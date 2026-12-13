@@ -1,0 +1,1 @@
+# Módulo raiz: polkit ya está en la base; no pide paquetes.

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Módulo «hibernacion» (10 §6, 08 §5.6): hibernar como apagado real (modo shutdown) y
+# suspender → hibernar a los 10 min. Antes comprueba que el equipo puede hibernar.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+SLEEP=/etc/systemd/sleep.conf.d/90-aunori.conf
+
+# Swap en disco (no zram) al menos del tamaño de la RAM.
+ram_kb="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
+swap_kb="$(awk 'NR > 1 && $1 !~ /zram/ {s += $3} END {print s + 0}' /proc/swaps)"
+if [ "$swap_kb" -lt "$ram_kb" ]; then
+    aviso "Para hibernar hace falta swap en disco de al menos $((ram_kb / 1048576 + 1)) GB; hay $((swap_kb / 1048576)) GB (sin contar zram)."
+    exit 1
+fi
+decir "Swap en disco: $(( (swap_kb + 524288) / 1048576 )) GB para $(( (ram_kb + 524288) / 1048576 )) GB de RAM."
+puede="$(busctl --json=short call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate 2>/dev/null | jq -r '.data[0]')"
+# «inhibited»: puede, pero ahora lo detiene un inhibidor (systemd-inhibit --list); no es un fallo
+if [ "$puede" = "na" ] && ! grep -qw disk /sys/power/state 2>/dev/null \
+   && grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null; then
+    # el núcleo de Easy Anti-Cheat (lockdown) no deja hibernar; con el núcleo de siempre sí
+    decir "Este núcleo ($(uname -r)) no deja hibernar; con el de siempre sí. Se deja la configuración igual."
+elif [ "$puede" != "yes" ] && [ "$puede" != "challenge" ] && [ "$puede" != "inhibited" ]; then
+    aviso "logind dice que este equipo no puede hibernar («$puede»): revisa el swap y el arranque (resume)."
+    exit 1
+else
+    decir "logind: el equipo puede hibernar."
+fi
+
+# Se escribe solo la primera vez: después lo cambia aunori-raiz (reposo-config).
+if [ -f "$SLEEP" ]; then
+    decir "sleep.conf de Aunori ya existe ($(sed -n 's/^HibernateMode=//p' "$SLEEP"), $(sed -n 's/^HibernateDelaySec=//p' "$SLEEP"))."
+else
+    decir "Se piden permisos de administrador para crear $SLEEP"
+    root install -D -m 0644 -o root -g root "$AUNORI_DIR/sistema/reposo/sleep.conf" "$SLEEP"
+fi
+[ "$SIMULAR" = 1 ] && decir "[simular] módulo hibernacion quedaría instalado." || decir "Módulo hibernacion instalado."

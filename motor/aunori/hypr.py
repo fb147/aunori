@@ -1,0 +1,249 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Datos de Hyprland (10 §3–4). Órdenes del sistema, fuera del catálogo:
+
+  aunori hypr generar      escribe ~/.cache/aunori/hypr/datos.lua (y lo aplica en caliente)
+  aunori hypr pantallas    detecta las pantallas y escribe ~/.config/aunori/pantallas.json
+
+datos.lua es una tabla de datos sin código (como personal/atajos.lua, 09 §5.3): variables de la
+sesión (las del repositorio y las de los módulos instalados), teclado, pantallas, curvas, tiempos,
+desenfoque, medidas de las ventanas y los colores de la hora. hypr/lua/ la carga con un entorno
+vacío y vuelve a leerla con AUNORI.recargar().
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import shutil
+from pathlib import Path
+from typing import Any
+
+from . import datos
+from .base import state_dir, Resultado, cache_dir, config_dir, ejecutar, escribir_atomico, ruta_repo
+
+RE_INTERNA = re.compile(r"^(eDP|LVDS|DSI)(-|$)")
+
+
+def _json(nombre: str) -> dict[str, Any]:
+    """hardware.json e instalacion.json los escribe el instalador (sin esquema): lectura simple."""
+    try:
+        return json.loads((config_dir() / f"{nombre}.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def ruta_datos() -> Path:
+    return cache_dir() / "hypr" / "datos.lua"
+
+
+# ── Serializar a Lua (solo datos) ──────────────────────────────────────────────────────
+
+def a_lua(v: Any, sangria: str = "") -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if v is None:
+        return "nil"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)   # las comillas de JSON valen en Lua
+    s2 = sangria + " "
+    if isinstance(v, (list, tuple)):
+        return "{" + ", ".join(a_lua(x, s2) for x in v) + "}"
+    if isinstance(v, dict):
+        partes = []
+        for k, x in v.items():
+            clave = k if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k) else f"[{json.dumps(k)}]"
+            partes.append(f"\n{s2}{clave} = {a_lua(x, s2)}")
+        return "{" + ",".join(partes) + f"\n{sangria}}}"
+    raise TypeError(type(v))
+
+
+# ── Variables de la sesión (10 §3, 08 §7) ──────────────────────────────────────────────
+
+def _leer_env(p: Path) -> list[list[str]]:
+    pares = []
+    for linea in p.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if linea and not linea.startswith("#") and "=" in linea:
+            k, v = linea.split("=", 1)
+            pares.append([k.strip(), v.strip()])
+    return pares
+
+
+def variables(cursor: str, tamano: int = 24) -> list[list[str]]:
+    repo = ruta_repo()
+    pares = []
+    for p in sorted((repo / "hypr" / "environment.d").glob("*.conf")):
+        pares += _leer_env(p)
+    modulos = _json("instalacion").get("modulos", [])
+    for m in modulos:
+        for p in sorted((repo / "modulos" / m / "environment.d").glob("*.conf")):
+            pares += _leer_env(p)
+    for par in pares:   # el cursor sigue al paisaje (03 §3.6) y su tamaño a Accesibilidad
+        if par[0] in ("XCURSOR_THEME", "HYPRCURSOR_THEME"):
+            par[1] = cursor
+        elif par[0] in ("XCURSOR_SIZE", "HYPRCURSOR_SIZE"):
+            par[1] = str(tamano)
+    return pares
+
+
+# ── Pantallas (10 §4) ──────────────────────────────────────────────────────────────────
+
+def pantallas_detectar() -> Resultado:
+    lista: list[dict[str, Any]] = []
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
+        r = ejecutar(["hyprctl", "monitors", "-j"], timeout=3)
+        for m in json.loads(r.stdout or "[]"):
+            # la frecuencia más alta en la resolución de ahora: Hyprland arranca con «preferred», que en
+            # muchos paneles es 60 Hz aunque den 120–240 (con eso todo se siente menos fluido)
+            hz = m["refreshRate"]
+            for modo in m.get("availableModes") or []:
+                r = re.match(r"^(\d+)x(\d+)@([\d.]+)Hz$", modo)
+                if r and int(r.group(1)) == m["width"] and int(r.group(2)) == m["height"]:
+                    hz = max(hz, float(r.group(3)))
+            lista.append({"nombre": m["name"], "modo": f"{m['width']}x{m['height']}@{round(hz, 2)}",
+                          "escala": round(m["scale"], 4), "posicion": f"{m['x']}x{m['y']}",
+                          "interna": bool(RE_INTERNA.match(m["name"]))})
+    else:   # fuera de la sesión: lo conectado en /sys/class/drm, con modo y escala automáticos
+        for d in sorted(Path("/sys/class/drm").glob("card*-*")):
+            try:
+                if (d / "status").read_text().strip() != "connected":
+                    continue
+            except OSError:
+                continue
+            nombre = d.name.split("-", 1)[1]
+            lista.append({"nombre": nombre, "modo": "highrr" if RE_INTERNA.match(nombre) else "preferred", "escala": "auto", "posicion": "auto",
+                          "interna": bool(RE_INTERNA.match(nombre))})
+    if not lista:
+        return Resultado(False, "No encontré pantallas conectadas.")
+    lista.sort(key=lambda p: (not p["interna"], p["posicion"]))
+    for i, p in enumerate(lista):
+        p["principal"] = i == 0
+    v, _ = datos.cargar("pantallas")
+    conocidas = {p["nombre"]: p for p in v.get("pantallas", [])}
+    for p in lista:   # lo que ya se eligió en Ajustes se respeta
+        conocidas[p["nombre"]] = {**p, **{k: conocidas[p["nombre"]][k] for k in ("modo", "escala", "posicion")
+                                          if p["nombre"] in conocidas and k in conocidas[p["nombre"]]}}
+    v["pantallas"] = list(conocidas.values())
+    datos.guardar("pantallas", v)
+    return Resultado(True, "Pantallas: " + ", ".join(f"{p['nombre']} {p['modo']}" for p in lista) + ".",
+                     {"pantallas": lista})
+
+
+# ── El archivo de datos ────────────────────────────────────────────────────────────────
+
+def _rgba(h: str, alfa: str = "ff") -> str:
+    return f"rgba({h.lstrip('#')}{alfa})"
+
+
+def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
+    from . import apariencia
+    ap = apariencia.ajustes()["apariencia"]
+    g = apariencia._tema("generar_paletas")
+    momento = momento or dt.datetime.now().astimezone()
+    if not ap.get("sigue_hora", True):
+        momento = momento.replace(hour=13, minute=0)
+    pal = g.paleta(ap["paisaje"], ap["variante"], momento)["colores"]
+    tema = json.loads((ruta_repo() / "tema" / "tema.json").read_text(encoding="utf-8"))
+    fuente = g.fuente()
+    cursor = fuente["paisajes"][ap["paisaje"]]["cursor"]
+    hw = _json("hardware")
+    from . import preferencias as pref
+    pant = datos.cargar("pantallas")[0].get("pantallas", []) if (config_dir() / "pantallas.json").exists() else []
+    v = tema["ventanas"]
+    reducido = bool(ap.get("movimiento_reducido"))
+    acc = pref.seccion("accesibilidad")
+    cursor_tamano = int(24 if acc.get("cursor") is None else acc["cursor"])
+    efectos = ap.get("efectos")
+    if efectos not in ("fuerte", "equilibrado", "suave", "ninguno"):
+        efectos = "fuerte"
+    papeles = tema["transparencia"]   # 03 §5.2: la de fábrica de cada papel
+    transparencia = papeles["inactiva"] if ap.get("transparencia") is None else ap["transparencia"]
+    return {
+        "version": 1,
+        "generado": momento.isoformat(timespec="minutes"),
+        "entorno": variables(cursor, cursor_tamano),
+        "cursor": {"tema": cursor, "tamano": cursor_tamano},
+        "teclado": {**(hw.get("teclado") or {"layout": "us", "variante": "", "modelo": "", "opciones": ""}),
+                    **(pref.seccion("entrada")["teclado"] or {})},
+        "entrada": {k: x for k, x in pref.seccion("entrada").items() if k != "teclado"},
+        "zoom": acc["zoom"],
+        "touchpad": bool(hw.get("touchpad", False)),
+        "pantallas": pant,
+        "curvas": tema["curvas"],
+        "tiempos": tema["tiempos_ms"],
+        "curva_de": tema["curva_de"],
+        "reducido": reducido,
+        "efectos": efectos,
+        "desenfoque": tema["desenfoque"],
+        "ventanas": v,
+        "transparencia": max(0, min(40, int(transparencia))),
+        "proporcion_activa": round(papeles["activa"] / papeles["inactiva"], 6),
+        "mapa": mapa(pal, fuente),
+        "colores": {
+            "borde_activo": [_rgba(pal["acento"]), _rgba(pal["acento2"])],
+            "borde_inactivo": _rgba(pal["encabezado"]),
+            "sombra": _rgba(pal["fondo"], v["sombra_alfa"]),
+            "acento": _rgba(pal["acento"]),
+            "fondo": _rgba(pal["fondo"]),
+        },
+    }
+
+
+def _mezcla(a: str, b: str) -> str:
+    """Mitad y mitad (06 §6.2: el color del elemento al 50 % con el acento)."""
+    x = [(int(a[i:i + 2], 16) + int(b[i:i + 2], 16)) // 2 for i in (1, 3, 5)]
+    return "#" + "".join(f"{v:02x}" for v in x)
+
+
+def mapa(pal: dict[str, str], fuente: dict[str, Any]) -> dict[str, Any]:
+    """Entornos y elementos para el mapa de escritorios (06 §3.1) y la inmersión (§6.2)."""
+    from . import entornos
+    try:
+        f = entornos.foto()
+    except Exception:  # noqa: BLE001 — sin datos todavía: el mapa mínimo
+        return {"entornos": [{"numero": 1, "nombre": "Personal", "activo": True}], "grupos": [], "ultimo": 1}
+    colores = fuente.get("elementos", {})
+    es = f["entornos"]["entornos"]
+    por_id = {e["id"]: e for e in es}
+    grupos = []
+    for x in f["elementos"]["elementos"]:
+        e = por_id.get(x["entorno"])
+        if not e:
+            continue
+        c = colores.get(x["color"], pal["acento"])
+        grupos.append({"e": e["numero"], "p": x["posicion"], "sigla": x["sigla"], "orden": x.get("orden", x["posicion"]),
+                       "borde": [_rgba(_mezcla(c, pal["acento"])), _rgba(_mezcla(c, pal["acento2"]))]})
+    ultimo = por_id.get(f["entornos"].get("ultimo", ""), es[0] if es else {"numero": 1})
+    try:   # el último que se usó en la sesión (lo escribe Hyprland al cambiar, 06 §6.1)
+        n = int((state_dir() / "entorno").read_text().strip())
+        ultimo = next((e for e in es if e["numero"] == n and e["estado"] == "activo"), ultimo)
+    except (OSError, ValueError):
+        pass
+    return {"entornos": [{"numero": e["numero"], "nombre": e["nombre"], "activo": e["estado"] == "activo"} for e in es],
+            "grupos": grupos, "ultimo": ultimo["numero"]}
+
+
+def generar(aplicar: bool = True, momento: dt.datetime | None = None) -> Resultado:
+    d = armar(momento)
+    escribir_atomico(ruta_datos(), "-- GENERADO por aunori — no editar: lo escribe motor/aunori/hypr.py.\n"
+                                   "return " + a_lua(d) + "\n")
+    hecho = "Datos de Hyprland escritos."
+    if aplicar and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl") \
+            and os.environ.get("AUNORI_SIN_SISTEMA") != "1":
+        r = ejecutar(["hyprctl", "eval", "if AUNORI and AUNORI.recargar then AUNORI.recargar() end"], timeout=3)
+        if r.returncode == 0:
+            hecho += " Aplicados en caliente."
+    return Resultado(True, hecho, {"ruta": str(ruta_datos())})
+
+
+def despachar(args: list[str], origen: str) -> Resultado:
+    sub = args[0] if args else ""
+    if sub == "generar":
+        return generar(aplicar="--sin-aplicar" not in args)
+    if sub == "pantallas":
+        return pantallas_detectar()
+    return Resultado(False, "Uso: aunori hypr generar [--sin-aplicar] | pantallas")

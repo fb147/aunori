@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Quitar el módulo «juegos» no borra Steam ni Epic: son tus apps y tienen tus juegos.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+decir "Steam y Epic siguen instalados con tus juegos. Para quitarlos: sudo pacman -Rns steam epic-games-launcher-bin"
+[ -f /etc/pacman.conf.antes-de-aunori ] && decir "Tu pacman.conf de antes está en /etc/pacman.conf.antes-de-aunori (multilib sigue activo)."
+exit 0

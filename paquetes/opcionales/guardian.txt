@@ -1,0 +1,1 @@
+# Módulo guardian (08 §5.6): usa solo lo que ya trae el sistema (python, systemd).

@@ -1,0 +1,147 @@
+{
+ "_": "Esquema de ~/.config/aunori/entornos.json (06 §8).",
+ "type": "object",
+ "required": [
+  "version",
+  "entornos"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "const": 3
+  },
+  "entornos": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "numero",
+     "nombre",
+     "plantilla",
+     "estado"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,40}$"
+     },
+     "numero": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 199
+     },
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     },
+     "icono": {
+      "type": "string",
+      "enum": [
+       "casa",
+       "libro",
+       "maletin",
+       "video",
+       "mando",
+       "estrella",
+       "carpeta",
+       "calendario",
+       "musica",
+       "hoja"
+      ]
+     },
+     "color": {
+      "type": "string",
+      "enum": [
+       "Arcilla",
+       "Ocre",
+       "Oliva",
+       "Salvia",
+       "Jade",
+       "Turquesa",
+       "Cielo",
+       "Índigo",
+       "Lavanda",
+       "Ciruela",
+       "Rosa",
+       "Ladrillo"
+      ]
+     },
+     "plantilla": {
+      "type": "string",
+      "enum": [
+       "personal",
+       "escuela",
+       "trabajo",
+       "medios",
+       "juegos",
+       "vacia"
+      ]
+     },
+     "epoca": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "reglas": {
+      "type": "object",
+      "properties": {
+       "no_molestar": {
+        "type": "boolean"
+       },
+       "perfil": {
+        "type": "string",
+        "enum": [
+         "",
+         "ahorro",
+         "equilibrado",
+         "rendimiento",
+         "juego"
+        ]
+       }
+      }
+     },
+     "inicio": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+       "type": "string",
+       "pattern": "^(agenda|pendientes|elementos|sugerencias|proxima-clase|hoy|proyectos|seguir-viendo|colecciones|seguir-jugando|biblioteca|clima|notas|sistema|examenes|entregas|promedios|misiones)(:(p|m|g))?$"
+      }
+     },
+     "muelle": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      }
+     },
+     "descartadas": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "estado": {
+      "type": "string",
+      "enum": [
+       "activo",
+       "pausado",
+       "archivado"
+      ]
+     }
+    }
+   }
+  },
+  "ultimo": {
+   "type": "string"
+  },
+  "por_pantalla": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  }
+ }
+}

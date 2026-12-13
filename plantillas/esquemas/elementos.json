@@ -1,0 +1,120 @@
+{
+ "_": "Esquema de ~/.config/aunori/elementos.json (06 §8).",
+ "type": "object",
+ "required": [
+  "version",
+  "elementos"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "const": 1
+  },
+  "elementos": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "entorno",
+     "nombre",
+     "sigla",
+     "color",
+     "posicion"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,40}$"
+     },
+     "entorno": {
+      "type": "string"
+     },
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     },
+     "sigla": {
+      "type": "string",
+      "pattern": "^[A-ZÁÉÍÓÚÑ0-9]{1,4}$"
+     },
+     "color": {
+      "type": "string",
+      "enum": [
+       "Arcilla",
+       "Ocre",
+       "Oliva",
+       "Salvia",
+       "Jade",
+       "Turquesa",
+       "Cielo",
+       "Índigo",
+       "Lavanda",
+       "Ciruela",
+       "Rosa",
+       "Ladrillo"
+      ]
+     },
+     "posicion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 97
+     },
+     "carpeta": {
+      "type": "string"
+     },
+     "apps": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "arranque": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "horario": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "dia",
+        "inicio",
+        "fin"
+       ],
+       "properties": {
+        "dia": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 7
+        },
+        "inicio": {
+         "type": "string",
+         "pattern": "^\\d\\d:\\d\\d$"
+        },
+        "fin": {
+         "type": "string",
+         "pattern": "^\\d\\d:\\d\\d$"
+        }
+       }
+      }
+     },
+     "tasks": {
+      "type": "string"
+     },
+     "drive": {
+      "type": "string"
+     },
+     "orden": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+     }
+    }
+   }
+  }
+ }
+}

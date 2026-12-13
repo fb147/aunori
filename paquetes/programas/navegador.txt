@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# pregunta: Instalar Zen, el navegador de Aunori (queda como predeterminado)
+zen-browser-bin

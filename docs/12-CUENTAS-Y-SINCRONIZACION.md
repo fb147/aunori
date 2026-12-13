@@ -1,0 +1,159 @@
+# 13 — Cuentas y sincronización
+
+**Para qué:** ver lo mismo en la PC y en el teléfono (agenda, pendientes, archivos de cada elemento y avisos de correo importante) usando **Google como herramienta de sincronización**, para no construir infraestructura propia. En el teléfono no se instala nada: se usan las apps de Google de siempre.
+
+**Reglas:**
+1. **Todo funciona sin conexión y sin cuenta.** Los datos viven en el equipo (`tareas.json`, `agenda.json`, las carpetas); Google es una copia que se concilia.
+2. **Cada servicio es opcional** y se enciende por separado en Ajustes › Cuentas.
+3. **Las claves van al llavero del sistema**, nunca a un archivo ni al repositorio.
+4. **Lo mínimo:** solo los servicios y permisos que hacen falta para esto.
+5. **Del correo solo llega el aviso:** nunca su contenido.
+
+---
+
+## 1. Qué se sincroniza
+
+| Servicio | Qué | Dirección | En Aunori | En el teléfono |
+|---|---|---|---|---|
+| **Calendar** | Eventos (y, si se quiere, el horario de clases) | Las dos | Calendario, Inicio, isla | Google Calendar |
+| **Tasks** | Pendientes y entregas, **una lista por elemento** | Las dos | Tarjeta del elemento, globo de la barra lateral, widget Pendientes | Google Tasks (o Calendar, que también las muestra) |
+| **Drive** | **Una carpeta por elemento** | Las dos | La carpeta del elemento, en su lugar de siempre | Google Drive |
+| **Gmail** | **Solo** avisos de correo importante y un contador | Solo leer | Avisos, widget Correo | Gmail |
+
+Nada más: ni contactos, ni fotos, ni el resto del correo.
+
+---
+
+## 2. Conectar
+
+### 2.1 Por qué hace falta un «cliente» propio
+
+Google pide que cada programa que usa sus servicios esté registrado. Aunori es un dotfile sin servidor ni empresa detrás, así que **cada persona registra el suyo**, una sola vez, en unos 10 minutos. Sirve para los cuatro servicios.
+
+### 2.2 El asistente de Ajustes › Cuentas › Google
+
+Pasos con enlaces directos, capturas y un campo para pegar al final:
+1. Entrar a la consola de Google Cloud y crear un proyecto («Aunori»).
+2. Activar las API de Calendar, Tasks, Drive y Gmail (las que se vayan a usar).
+3. Configurar la pantalla de permiso como «Externa» y **publicarla** (si se queda «En pruebas», Google corta el permiso a los 7 días).
+4. Crear un «ID de cliente de OAuth» de tipo **App de escritorio**.
+5. Pegar el ID y el secreto en Aunori.
+6. **Conectar:** se abre el navegador; Google avisará que la app «no está verificada» (es la propia); se elige «Avanzado › Ir a Aunori» y se dan los permisos.
+7. Aunori guarda la llave en el llavero, prueba cada servicio y muestra ✓ o el error con qué hacer.
+
+### 2.3 Permisos que se piden
+
+| Servicio | Permiso | Por qué ese |
+|---|---|---|
+| Calendar | Leer y escribir eventos; leer la lista de calendarios | Crear y mover eventos desde Aunori |
+| Tasks | Leer y escribir tareas | Las dos direcciones |
+| Drive | Acceso a Drive | El permiso reducido solo ve lo que Aunori creó, y **no vería lo que se sube desde el teléfono**; por eso hace falta el completo. Aunori solo toca las carpetas vinculadas |
+| Gmail | **Solo metadatos** (remitente, asunto, etiquetas) | Para saber qué es importante sin leer el contenido de ningún correo |
+
+Solo se piden los de los servicios encendidos.
+
+### 2.4 Sin cuenta de Google Cloud
+
+Opción de **solo lectura** para el calendario: la «dirección secreta en formato iCal» de cada calendario. Se ve en Aunori, pero nada se crea en Google. Tasks, Drive y Gmail necesitan el cliente.
+
+---
+
+## 3. Calendar
+
+- **Calendarios:** se eligen con casillas; cada uno conserva su color. Uno recibe lo que se crea en Aunori (se recomienda crear «Aunori» en Google).
+- **Rango:** de 30 días atrás a 365 adelante.
+- **Correspondencia:** evento de Aunori (`titulo`, `fecha`, `hora`, `elemento`, `recordar`) ↔ evento de Google (título, inicio con zona horaria, 1 h por omisión, día completo si no tiene hora; el elemento va en una marca dentro de la descripción).
+- **Recordatorios:** `recordar` son los minutos de los recordatorios de aviso del evento (`reminders.overrides` con `popup`; los de correo no). Se conservan en los dos sentidos. Un evento con «los de siempre» (`useDefault`) no lleva `recordar`, y Aunori usa los de su calendario, que Google manda con cada lista de eventos (`defaultReminders`). Se guardan en el estado de la sincronización (`avisos_cal`). Lo que Aunori crea sin `recordar` toma en Google los de siempre del calendario, igual que en el teléfono. Los avisos los da Aunori (`05` §5).
+- **Horario de clases (opcional):** se publica en un calendario aparte, «Aunori · Clases», como eventos que se repiten cada semana del periodo. Es de un solo sentido (Aunori → Google): las clases se editan en Aunori.
+- **Calendarios ajenos** de solo lectura (familia, trabajo) se ven con su color y no se editan.
+
+---
+
+## 4. Tasks
+
+- **Una lista por elemento:** al agregar un elemento se ofrece «Crear la lista «Álgebra» en Google Tasks» o elegir una existente (`09` §3.2). Los pendientes sin elemento van a la lista «Aunori».
+- **Correspondencia:** pendiente de Aunori (`titulo`, `notas`, `vence`, `hecho`, `tipo`: tarea o entrega) ↔ tarea de Google (título, notas, fecha, completada). Google solo guarda la **fecha** de vencimiento, sin hora: si un pendiente tiene hora, va en las notas.
+- **Entregas** son pendientes de tipo «entrega»; en Google se ven como tareas normales con «Entrega ·» al inicio del título.
+- Una tarea creada en el teléfono en la lista de Álgebra aparece en la tarjeta de Álgebra y en su globo.
+
+---
+
+## 5. Drive
+
+- **Una carpeta por elemento:** al vincular, Aunori crea en Drive `Aunori/<entorno>/<elemento>/` (o se elige una existente) y la sincroniza con la carpeta local del elemento.
+- **Cómo:** `rclone bisync` (de los repositorios oficiales), en las dos direcciones, solo para las carpetas vinculadas. La configuración de `rclone` va cifrada y su contraseña sale del llavero.
+- **Cuándo:** cada 15 min, al guardar un archivo en una carpeta vinculada (con 30 s de espera para agrupar cambios), al volver la red y con «Sincronizar ahora».
+- **Conflictos:** si un archivo cambió en los dos lados, se conservan los dos («informe.pdf» y «informe (teléfono).pdf») y se avisa. Nunca se pierde una versión.
+- **Borrados:** un archivo borrado en un lado va a la papelera del otro (la de Drive o `gio trash`), nunca se elimina para siempre.
+- **Archivos grandes:** más de 200 MB piden confirmación la primera vez.
+- **(Opcional) Fotos desde el teléfono:** al llegar fotos nuevas a la carpeta de un elemento, aviso «2 fotos nuevas en Álgebra» con **Ver**.
+
+---
+
+## 6. Gmail
+
+- **Qué es «importante»:** sin leer, en la bandeja principal y con la marca «Importante» de Gmail. Se puede cambiar a «solo de estos remitentes» en Ajustes.
+- **Aviso** por cada correo importante nuevo: remitente y asunto, con **Abrir** (abre ese correo en el navegador). Se agrupan si llegan varios a la vez.
+- **Contador** de importantes sin leer en el widget Correo (`09` §2.4).
+- **Cuándo:** cada 5 min mientras haya red (solo pregunta si hay cambios desde la última vez).
+- **Nunca** se descarga el contenido de un correo.
+
+---
+
+## 7. Cómo funciona por dentro
+
+- **Servicio `aunori-sincronizar`** (de usuario, solo con alguna cuenta conectada). Lo hace todo; el shell solo lee su estado.
+- **Calendar, Tasks y Gmail** por sus API web, con la biblioteca estándar de Python (sin bibliotecas de Google ni entornos virtuales). Cada sincronización pide **solo los cambios** desde la anterior.
+- **Llave:** el permiso de Google (y el secreto del cliente) se guardan en el llavero (Secret Service). El archivo `cuentas.json` solo guarda el estado: servicios encendidos, última sincronización, errores.
+- **Conciliación** (Calendar y Tasks), en cada vuelta:
+  1. sube los cambios locales pendientes (altas, cambios, bajas);
+  2. baja los cambios remotos;
+  3. aplica a `agenda.json` y `tareas.json` por su identificador;
+  4. **si algo cambió en los dos lados, gana la versión de Google**; la local se guarda en `~/.local/state/aunori/conflictos/` y se avisa «Cambió en los dos lados; quedó la del teléfono» con **Ver la mía**.
+- **Cuándo** (Calendar y Tasks): 10 s después de un cambio local, cada 15 min, al volver la red, al despertar y con «Sincronizar ahora».
+- **Sin red:** todo se hace en local y queda pendiente; al volver, sube solo.
+- **Primera conexión:** baja todo el rango y **pregunta antes de subir** lo que solo estaba en Aunori («¿Subir 12 pendientes y 3 eventos?»).
+
+---
+
+## 8. En pantalla
+
+- **Calendario** (`05` §9): colores por calendario, ícono discreto en lo que viene de Google, «Sincronizado hace 3 min» y «Sincronizar ahora».
+- **Tarjeta del elemento** (`05` §7): pendientes con su lista, punto de Drive en la carpeta.
+- **Ajustes › Cuentas:** una tarjeta por servicio con su interruptor, estado, última sincronización, último error (con «Reintentar» o «Volver a conectar») y **Desconectar**.
+- **Avisos:** solo si algo falla 3 veces seguidas o el permiso caducó.
+- **Isla:** mientras sincroniza no se muestra nada (es silencioso); un ícono pequeño en el Calendario lo indica.
+
+---
+
+## 9. Desconectar
+
+- **Desconectar Google** borra la llave del llavero y deja de sincronizar.
+- **Lo local se queda:** eventos, pendientes y archivos siguen en el equipo.
+- Opción, apagada de fábrica: «Quitar también lo que solo vino de Google» (va a la papelera).
+- **Nunca** se borra nada en Google al desconectar.
+
+---
+
+## 10. Comprobaciones
+
+- Un evento creado en el Calendario de Aunori aparece en el teléfono en menos de 1 min; uno creado en el teléfono aparece en Aunori con «Sincronizar ahora» o en 15 min.
+- Una tarea en la lista «Álgebra» del teléfono sube el globo de la ficha ALG; marcarla en Aunori la marca en el teléfono.
+- Un PDF guardado en la carpeta de Álgebra aparece en Drive; una foto subida desde el teléfono a esa carpeta aparece en el equipo.
+- El mismo archivo cambiado en los dos lados deja dos copias y avisa.
+- Sin red: crear dos eventos y una tarea, reconectar, y suben solos.
+- El mismo evento editado en los dos lados: queda el de Google y el aviso ofrece «Ver la mía».
+- Un correo importante produce un aviso con «Abrir»; uno normal no.
+- Desconectar deja todo lo local y no toca Google.
+- Ningún token, secreto ni correo en el repositorio ni en archivos sin cifrar (`pruebas/portabilidad.sh` y revisión de `~/.config/aunori`).
+- Con la dirección iCal secreta, nada intenta escribir.
+
+---
+
+## 11. En resumen
+
+- **Cliente propio de Google**, con el asistente guiado.
+- **Permiso completo de Drive;** Aunori solo toca las carpetas vinculadas.
+- **Gmail solo con metadatos:** nunca se lee un correo; solo «Abrir».
+- **Horario de clases en Google:** opcional, de un solo sentido, en su propio calendario.
+- **Fotos desde el teléfono:** el aviso con **Ver**.

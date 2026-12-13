@@ -1,0 +1,15 @@
+# Aunori, módulo «reposo» (08 §5.6): inactividad con hypridle, solo dentro de Hyprland.
+[Unit]
+Description=Aunori: inactividad (atenuar, bloquear, apagar pantalla, suspender)
+PartOf=hyprland-session.target
+After=hyprland-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+# Los minutos de Ajustes › Energía (aunori energia inactividad) si existen; si no, los de fábrica
+ExecStart=@AUNORI_DIR@/modulos/reposo/inactividad
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=hyprland-session.target

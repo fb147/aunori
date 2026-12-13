@@ -1,0 +1,3 @@
+/etc/systemd/logind.conf.d/90-aunori.conf
+/etc/UPower/UPower.conf.d/90-aunori.conf
+/etc/udev/rules.d/90-aunori-usb.rules

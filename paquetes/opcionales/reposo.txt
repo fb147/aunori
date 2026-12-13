@@ -1,0 +1,5 @@
+# Módulo reposo (08 §5.6): inactividad, bloqueo y brillo.
+hypridle
+hyprlock
+brightnessctl
+upower

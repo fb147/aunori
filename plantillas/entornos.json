@@ -1,0 +1,33 @@
+{
+ "version": 3,
+ "entornos": [
+  {
+   "id": "personal",
+   "numero": 1,
+   "nombre": "Personal",
+   "icono": "casa",
+   "color": "Cielo",
+   "plantilla": "personal",
+   "epoca": "",
+   "reglas": {
+    "no_molestar": false,
+    "perfil": ""
+   },
+   "inicio": [
+    "agenda",
+    "pendientes",
+    "elementos",
+    "sugerencias"
+   ],
+   "muelle": [
+    "archivos",
+    "navegador",
+    "terminal"
+   ],
+   "descartadas": [],
+   "estado": "activo"
+  }
+ ],
+ "ultimo": "personal",
+ "por_pantalla": {}
+}

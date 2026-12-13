@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# pregunta: Instalar Tesseract para copiar el texto de una captura (español)
+tesseract
+tesseract-data-spa

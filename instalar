@@ -1,0 +1,461 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# instalar — instala Aunori desde esta carpeta (10 §7). Se puede repetir: lo que ya está bien no se toca.
+#
+#   ./instalar                 instala y pregunta por los módulos y los programas opcionales
+#   ./instalar --simular       dice cada paso sin hacer nada
+#   ./instalar --modulos a,b   agrega esos módulos (10 §6) sin preguntar
+#   ./instalar --programas a,b agrega esos programas (paquetes/programas: navegador, kde…) sin preguntar
+#   ./instalar --personal      instala también las apps de ~/.config/aunori/personal/paquetes.txt
+#   ./instalar --actualizar    lo usa «actualizar»: sin preguntas y con los mismos módulos
+#
+# Pasos: comprobaciones, paquetes, respaldo de lo que se reemplaza, enlaces y datos generados,
+# módulos con sudo y registro. Lo que ya está bien no se vuelve a hacer.
+set -Eeuo pipefail
+
+AUNORI_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export AUNORI_DIR
+ARGS="$*"
+
+uso() { sed -n '4,10p' "$AUNORI_DIR/instalar" | sed 's/^# \{0,1\}//'; }
+
+SIMULAR=0 MODULOS_PEDIDOS="" PROGRAMAS_PEDIDOS="" PERSONAL=0 ACTUALIZAR=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --simular) SIMULAR=1 ;;
+        --modulos)
+            [ $# -ge 2 ] || { echo "«--modulos» necesita una lista, por ejemplo: --modulos raiz,nvidia" >&2; exit 2; }
+            MODULOS_PEDIDOS="$2"; shift ;;
+        --modulos=*) MODULOS_PEDIDOS="${1#*=}" ;;
+        --programas)
+            [ $# -ge 2 ] || { echo "«--programas» necesita una lista, por ejemplo: --programas navegador,kde" >&2; exit 2; }
+            PROGRAMAS_PEDIDOS="$2"; shift ;;
+        --programas=*) PROGRAMAS_PEDIDOS="${1#*=}" ;;
+        --personal) PERSONAL=1 ;;
+        --actualizar) ACTUALIZAR=1 ;;
+        -h | --ayuda | --help) uso; exit 0 ;;
+        *) echo "Opción desconocida: $1" >&2; uso >&2; exit 2 ;;
+    esac
+    shift
+done
+export AUNORI_SIMULAR="$SIMULAR"
+# shellcheck source=modulos/comun.sh
+. "$AUNORI_DIR/modulos/comun.sh"
+
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+EST="${XDG_STATE_HOME:-$HOME/.local/state}/aunori"
+LOG="$EST/instalar.log"
+FECHA="$(date +%Y-%m-%d_%H%M%S)"
+
+PASO="inicio"
+paso() { PASO="$1"; printf '\n\033[1m%s\033[0m\n' "$1"; }
+pendiente() { decir "Pendiente: $1"; }
+fallo() {
+    local rc=$?
+    printf '\n  ✗ Se detuvo en «%s» (código %s).\n' "$PASO" "$rc" >&2
+    printf '    Lo de los pasos anteriores quedó hecho; lo de este paso en adelante, no.\n' >&2
+    [ "$SIMULAR" = 1 ] || printf '    Detalle completo en %s.\n' "$LOG" >&2
+    printf '    Corrige lo que dice arriba y vuelve a correr «%s %s»: es seguro repetirlo.\n' "$0" "$ARGS" >&2
+    exit "$rc"
+}
+trap fallo ERR
+
+en_lista() { local x="$1"; shift; local y; for y in "$@"; do [ "$x" = "$y" ] && return 0; done; return 1; }
+lista_paquetes() { sed 's/#.*//' "$@" 2>/dev/null | tr -s ' \t' '\n\n' | sed '/^$/d' | sort -u; }
+hay_nvidia() {
+    local d
+    for d in /sys/bus/pci/devices/*; do
+        [ "$(cat "$d/vendor" 2>/dev/null)" = "0x10de" ] && [[ "$(cat "$d/class" 2>/dev/null)" == 0x03* ]] && return 0
+    done
+    return 1
+}
+
+hay_logitech() { grep -qsx 046d /sys/bus/usb/devices/*/idVendor; }
+# Programas que solo se ofrecen si el equipo los usa
+programa_viene() { case "$1" in logitech) hay_logitech ;; *) return 0 ;; esac; }
+
+es_portatil() { compgen -G '/proc/acpi/button/lid/*' >/dev/null && grep -qx Battery /sys/class/power_supply/*/type 2>/dev/null; }
+hay_swap_disco() {
+    local ram_kb swap_kb
+    ram_kb="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
+    swap_kb="$(awk 'NR > 1 && $1 !~ /zram/ {s += $3} END {print s + 0}' /proc/swaps 2>/dev/null || echo 0)"
+    [ "$ram_kb" -gt 0 ] && [ "$swap_kb" -ge "$ram_kb" ]
+}
+
+# Escribe lo que llega por la entrada en «destino» solo si cambió (idempotente).
+# Enlace al repositorio (10 §3). El paso 5 ya apartó lo que hubiera.
+enlazar() {
+    local fuente="$1" destino="$2"
+    if [ -L "$destino" ] && [ "$(readlink -f "$destino")" = "$(readlink -f "$fuente")" ]; then
+        decir "al día: ${destino/#$HOME/\~}"
+        return 0
+    fi
+    hacer mkdir -p "$(dirname "$destino")"
+    hacer ln -sfn "$fuente" "$destino"
+    [ "$SIMULAR" = 1 ] || decir "enlazado: ${destino/#$HOME/\~}"
+}
+
+escribir() {
+    local destino="$1" tmp
+    tmp="$(mktemp)"
+    cat >"$tmp"
+    if [ -f "$destino" ] && cmp -s "$tmp" "$destino"; then
+        rm -f "$tmp" # temporal propio
+        decir "al día: ${destino/#$HOME/\~}"
+        return 0
+    fi
+    if [ "$SIMULAR" = 1 ]; then
+        rm -f "$tmp"
+        decir "[simular] escribir ${destino/#$HOME/\~}"
+        return 0
+    fi
+    mkdir -p "$(dirname "$destino")"
+    chmod 0644 "$tmp"
+    mv "$tmp" "$destino"
+    decir "escrito: ${destino/#$HOME/\~}"
+}
+
+# ── 1. Comprobaciones (antes de usar python3, jq o tocar archivos) ──────────────────────
+paso "1. Comprobaciones"
+if [ "$(id -u)" -eq 0 ]; then
+    aviso "No corras el instalador como root: pide sudo él mismo, solo cuando lo necesita."
+    exit 1
+fi
+# shellcheck disable=SC1091
+. /etc/os-release
+case " ${ID:-} ${ID_LIKE:-} " in
+    *" arch "* | *" cachyos "*) decir "Sistema: ${PRETTY_NAME:-$ID}" ;;
+    *) aviso "Aunori necesita Arch Linux o CachyOS (este equipo tiene ${PRETTY_NAME:-otro sistema})."; exit 1 ;;
+esac
+command -v sudo >/dev/null || { aviso "Falta sudo."; exit 1; }
+command -v jq >/dev/null || { aviso "Falta jq: instálalo con «sudo pacman -S jq» y vuelve a correr el instalador."; exit 1; }
+command -v python3 >/dev/null || { aviso "Falta python3: instálalo con «sudo pacman -S python» y vuelve a correr el instalador."; exit 1; }
+if ! command -v paru >/dev/null; then
+    if pacman -Si paru >/dev/null 2>&1; then
+        decir "Falta paru (para AUR); está en los repositorios."
+        root pacman -S --needed paru
+    else
+        aviso "Falta paru (para AUR). Instálalo siguiendo https://github.com/Morganamilo/paru y vuelve a correr el instalador."
+        exit 1
+    fi
+fi
+decir "sudo, jq, python3 y paru: sí"
+
+if [ "$SIMULAR" = 0 ]; then
+    mkdir -p "$EST"
+    exec > >(tee -a "$LOG") 2>&1
+fi
+printf '===== Aunori · instalar %s · %s%s\n' "$ARGS" "$(date -Is)" "$([ "$SIMULAR" = 1 ] && echo ' · SIMULACIÓN: no se cambia nada')"
+decir "Repositorio: $AUNORI_DIR"
+
+# ── 0. Módulos (10 §6): se eligen antes, porque traen sus paquetes ──────────────────────
+paso "2. Módulos"
+MOD_DISPONIBLES=()
+for d in "$AUNORI_DIR"/modulos/*/; do
+    [ -x "$d/instalar" ] && MOD_DISPONIBLES+=("$(basename "$d")")
+done
+MOD_ELEGIDOS=()
+while IFS= read -r m; do [ -n "$m" ] && MOD_ELEGIDOS+=("$m"); done < <(motor_aunori instalacion modulos --json 2>/dev/null | jq -r '.datos.modulos[]?' 2>/dev/null || true)
+[ ${#MOD_ELEGIDOS[@]} -eq 0 ] || decir "Ya instalados: ${MOD_ELEGIDOS[*]}"
+if [ -n "$MODULOS_PEDIDOS" ]; then
+    IFS=',' read -r -a pedidos <<<"$MODULOS_PEDIDOS"
+    for m in "${pedidos[@]}"; do
+        m="${m// /}"
+        [ -n "$m" ] || continue
+        if ! en_lista "$m" "${MOD_DISPONIBLES[@]}"; then
+            aviso "No hay un módulo «$m». Disponibles: ${MOD_DISPONIBLES[*]}"
+            exit 2
+        fi
+        en_lista "$m" "${MOD_ELEGIDOS[@]}" || MOD_ELEGIDOS+=("$m")
+    done
+elif [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
+    ofrecer() {
+        local m="$1" pregunta="$2" r
+        en_lista "$m" "${MOD_DISPONIBLES[@]}" || return 0
+        en_lista "$m" "${MOD_ELEGIDOS[@]}" && return 0
+        read -r -p "  ¿$pregunta? [S/n] " r || r="n"
+        case "${r,,}" in n | no) decir "Sin «$m» (se agrega después con --modulos $m)." ;; *) MOD_ELEGIDOS+=("$m") ;; esac
+    }
+    ofrecer raiz "Instalar «raiz» (recomendado): energía e instantáneas sin contraseña, solo en la sesión local"
+    ofrecer arranque "Instalar «arranque»: Plymouth y pantalla de entrada de Aunori; con el disco cifrado, entrada directa a Hyprland"
+    ofrecer juegos "Instalar «juegos»: Steam y Epic Games Launcher para el entorno Juegos (sus juegos aparecen solos en el muelle)"
+    hay_nvidia && ofrecer nvidia "Instalar «nvidia»: hay una GPU NVIDIA (aceleración de video y GLX en Hyprland)"
+    if es_portatil; then
+        if hay_swap_disco; then
+            ofrecer hibernacion "Instalar «hibernacion»: hibernar como apagado real; suspender pasa a hibernar a los 10 min"
+        else
+            decir "Sin swap en disco suficiente para hibernar (zram no cuenta): se omite «hibernacion»."
+        fi
+        ofrecer reposo "Instalar «reposo»: tapa, botón, batería al 5 %, USB que no despierta e inactividad"
+        ofrecer guardian "Instalar «guardian»: guardián de la funda y diario del reposo"
+    fi
+fi
+decir "Módulos de esta instalación: ${MOD_ELEGIDOS[*]:-ninguno}"
+
+# ── Programas opcionales (paquetes/programas): cada grupo con su pregunta ───────────────
+paso "3. Programas"
+PROG_DISPONIBLES=()   # en este orden se pregunta; un grupo nuevo sin lugar va al final
+for g in navegador kde ocr impresion logitech; do [ -f "$AUNORI_DIR/paquetes/programas/$g.txt" ] && PROG_DISPONIBLES+=("$g"); done
+for f in "$AUNORI_DIR"/paquetes/programas/*.txt; do en_lista "$(basename "$f" .txt)" "${PROG_DISPONIBLES[@]}" || PROG_DISPONIBLES+=("$(basename "$f" .txt)"); done
+PROG_REGISTRO="$(motor_aunori instalacion programas --json 2>/dev/null | jq -c '.datos.programas' 2>/dev/null || echo null)"
+PROG_ELEGIDOS=() PROG_NUEVOS=()
+if [ "$PROG_REGISTRO" = null ] && [ -f "$CFG/aunori/instalacion.json" ]; then
+    PROG_ELEGIDOS=("${PROG_DISPONIBLES[@]}")   # instalado antes de que se pudiera elegir: traía todos
+else
+    while IFS= read -r g; do [ -n "$g" ] && PROG_ELEGIDOS+=("$g"); done < <(jq -r '.[]?' <<<"$PROG_REGISTRO" 2>/dev/null || true)
+fi
+# del registro, solo los grupos que existen hoy
+r=()
+for g in "${PROG_ELEGIDOS[@]}"; do
+    if en_lista "$g" "${PROG_DISPONIBLES[@]}" && ! en_lista "$g" "${r[@]}"; then r+=("$g"); fi
+done
+PROG_ELEGIDOS=("${r[@]}")
+[ ${#PROG_ELEGIDOS[@]} -eq 0 ] || decir "Ya elegidos: ${PROG_ELEGIDOS[*]}"
+elegir_programa() { en_lista "$1" "${PROG_ELEGIDOS[@]}" || { PROG_ELEGIDOS+=("$1"); PROG_NUEVOS+=("$1"); }; }
+if [ -n "$PROGRAMAS_PEDIDOS" ]; then
+    IFS=',' read -r -a pedidos <<<"$PROGRAMAS_PEDIDOS"
+    for g in "${pedidos[@]}"; do
+        g="${g// /}"; [ -n "$g" ] || continue
+        en_lista "$g" "${PROG_DISPONIBLES[@]}" || { aviso "No hay un grupo de programas «$g». Disponibles: ${PROG_DISPONIBLES[*]}"; exit 2; }
+        elegir_programa "$g"
+    done
+elif [ "$ACTUALIZAR" = 0 ]; then
+    for g in "${PROG_DISPONIBLES[@]}"; do
+        en_lista "$g" "${PROG_ELEGIDOS[@]}" && continue
+        programa_viene "$g" || continue
+        if [ -t 0 ]; then
+            read -r -p "  ¿$(sed -n 's/^# pregunta: //p' "$AUNORI_DIR/paquetes/programas/$g.txt")? [S/n] " r || r="n"
+            case "${r,,}" in n | no) decir "Sin «$g» (se agrega después con --programas $g)." ;; *) elegir_programa "$g" ;; esac
+        else
+            elegir_programa "$g"   # sin terminal: los de fábrica
+        fi
+    done
+fi
+decir "Programas de esta instalación: ${PROG_ELEGIDOS[*]:-ninguno opcional}"
+
+# ── 2. Paquetes ─────────────────────────────────────────────────────────────────────────
+paso "4. Paquetes"
+LISTAS=("$AUNORI_DIR/paquetes/base.txt" "$AUNORI_DIR/paquetes/aur.txt")
+for m in "${MOD_ELEGIDOS[@]}"; do
+    [ -f "$AUNORI_DIR/paquetes/opcionales/$m.txt" ] && LISTAS+=("$AUNORI_DIR/paquetes/opcionales/$m.txt")
+done
+for g in "${PROG_ELEGIDOS[@]}"; do LISTAS+=("$AUNORI_DIR/paquetes/programas/$g.txt"); done
+PERSONALES="$CFG/aunori/personal/paquetes.txt"
+if [ "$PERSONAL" = 1 ]; then
+    if [ -f "$PERSONALES" ]; then LISTAS+=("$PERSONALES"); else aviso "No existe ${PERSONALES/#$HOME/\~}: no hay apps personales que instalar."; fi
+fi
+mapfile -t TODOS < <(lista_paquetes "${LISTAS[@]}")
+if [ "${ID:-}" = "cachyos" ] && pacman -Si cachy-update >/dev/null 2>&1; then
+    en_lista cachy-update "${TODOS[@]}" || TODOS+=(cachy-update)
+fi
+mapfile -t FALTAN < <(pacman -T "${TODOS[@]}" 2>/dev/null || true)
+if [ ${#FALTAN[@]} -eq 0 ]; then
+    decir "Los ${#TODOS[@]} paquetes ya están instalados."
+else
+    if ! getent ahosts archlinux.org >/dev/null 2>&1; then
+        aviso "Faltan ${#FALTAN[@]} paquetes y no hay red. Conéctate y vuelve a correr el instalador."
+        exit 1
+    fi
+    DE_REPO=() DE_AUR=()
+    for p in "${FALTAN[@]}"; do
+        if pacman -Si "$p" >/dev/null 2>&1; then DE_REPO+=("$p"); else DE_AUR+=("$p"); fi
+    done
+    if [ ${#DE_REPO[@]} -gt 0 ]; then
+        decir "De los repositorios (${#DE_REPO[@]}): ${DE_REPO[*]}"
+        root pacman -S --needed "${DE_REPO[@]}"
+    fi
+    if [ ${#DE_AUR[@]} -gt 0 ]; then
+        decir "De AUR con paru (${#DE_AUR[@]}): ${DE_AUR[*]}"
+        hacer paru -S --needed --noconfirm --skipreview "${DE_AUR[@]}"
+    fi
+fi
+# Lo que depende de los paquetes recién puestos (10 §7, comprobaciones).
+if command -v Hyprland >/dev/null; then
+    read -r hmaj hmin < <(Hyprland --version 2>/dev/null | sed -n '1s/^Hyprland \([0-9]*\)\.\([0-9]*\).*/\1 \2/p') || true
+    if [ -z "${hmaj:-}" ] || { [ "$hmaj" -eq 0 ] && [ "$hmin" -lt 57 ]; }; then
+        aviso "Aunori necesita Hyprland 0.57 o más nuevo (su configuración es en Lua)."
+        exit 1
+    fi
+    decir "Hyprland $hmaj.$hmin: sí"
+elif [ "$SIMULAR" = 0 ]; then
+    aviso "Hyprland no quedó instalado."
+    exit 1
+fi
+if command -v qs >/dev/null; then
+    if ! qs --version >/dev/null 2>&1 || ldd "$(command -v quickshell)" 2>/dev/null | grep -q 'not found'; then
+        aviso "Quickshell no arranca con el Qt instalado: actualiza el sistema («sudo pacman -Syu») y vuelve a intentarlo."
+        exit 1
+    fi
+    decir "Quickshell $(qs --version | sed -n '1s/^[Qq]uickshell \([0-9.]*\).*/\1/p'): sí"
+fi
+# Zen queda como navegador predeterminado solo si se eligió en esta instalación:
+# al actualizar no se toca el que haya escogido la persona después
+if en_lista navegador "${PROG_NUEVOS[@]}"; then
+    zen="$(cd /usr/share/applications 2>/dev/null && ls zen*.desktop 2>/dev/null | head -1)"
+    if [ -n "$zen" ]; then
+        hacer "$AUNORI_DIR/motor/bin/aunori" apps predeterminada navegador "$zen" --origen cli | sed 's/^/  /' || true
+    elif [ "$SIMULAR" = 1 ]; then
+        decir "[simular] Zen quedaría como navegador predeterminado."
+    fi
+fi
+
+# ── 3. Respaldo de lo que se va a reemplazar ────────────────────────────────────────────
+# Se copian los archivos que tocan los generadores del tema; se apartan los que van a ser enlaces
+# (motor/bin, ~/.config/hypr, el shell y los servicios).
+paso "5. Respaldo (en ~/.local/state/aunori/antes-de-aunori/)"
+SIM=()
+[ "$SIMULAR" = 1 ] && SIM=(--simular)
+DATOS="${XDG_DATA_HOME:-$HOME/.local/share}"
+BIN="$HOME/.local/bin"
+UNIDADES="$CFG/systemd/user"
+motor_aunori instalacion respaldar "$FECHA" "${SIM[@]}" \
+    --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$CFG/hypr" "$CFG/quickshell/aunori" \
+    --copiar "$CFG/environment.d/90-aunori.conf" "$CFG/environment.d/90-aunori-path.conf" "$CFG/fish/conf.d/90-aunori-path.fish" \
+    "$CFG/kitty/kitty.conf" "$CFG/kitty/aunori-colores.conf" "$CFG/gtk-3.0/gtk.css" "$CFG/gtk-4.0/gtk.css" \
+    "$CFG/kdeglobals" "$DATOS/color-schemes/Aunori.colors" "$HOME/.icons/default/index.theme" | sed 's/^/  /'
+motor_aunori instalacion gsettings-antes "${SIM[@]}" | sed 's/^/  /'
+
+# ── 4. Enlaces y archivos (10 §3) ───────────────────────────────────────────────────────
+paso "6. Enlaces y archivos"
+# Solo AUNORI_DIR: las variables de Wayland las pondrá Hyprland, para no tocar otras sesiones.
+printf '# GENERADO por aunori — no editar: lo escribe «instalar» (10 §3).\nAUNORI_DIR=%s\n' "$AUNORI_DIR" \
+    | escribir "$CFG/environment.d/90-aunori.conf"
+printf '# GENERADO por aunori — no editar: lo escribe «instalar» (PATH para ~/.local/bin).\nPATH=$HOME/.local/bin:$PATH\n' \
+    | escribir "$CFG/environment.d/90-aunori-path.conf"
+printf '# GENERADO por aunori — no editar: lo escribe «instalar» (PATH para ~/.local/bin).\nfish_add_path -g "$HOME/.local/bin"\n' \
+    | escribir "$CFG/fish/conf.d/90-aunori-path.fish"
+hacer systemctl --user set-environment "AUNORI_DIR=$AUNORI_DIR"
+decir "AUNORI_DIR=$AUNORI_DIR (environment.d y la sesión actual de systemd)"
+for b in aunori aunori-sesion aunori-sincronizar; do enlazar "$AUNORI_DIR/motor/bin/$b" "$BIN/$b"; done
+case ":$PATH:" in *":$BIN:"*) ;; *) decir "~/.local/bin quedó en PATH para sesiones nuevas (environment.d y fish)." ;; esac
+# Hyprland: primero sus datos, para que al recargar por el enlace nunca arranque sin ellos.
+if [ "$SIMULAR" = 1 ]; then
+    decir "[simular] aunori hypr generar → ~/.cache/aunori/hypr/datos.lua"
+else
+    "$AUNORI_DIR/motor/bin/aunori" hypr generar --sin-aplicar | sed 's/^/  /' || fallo "no se generaron los datos de Hyprland."
+fi
+enlazar "$AUNORI_DIR/hypr" "$CFG/hypr"
+# Hyprland no nota solo que su carpeta pasó a ser un enlace: se recarga si hay sesión.
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null; then
+    if [ "$SIMULAR" = 1 ]; then
+        decir "[simular] hyprctl reload"
+    else
+        hyprctl reload >/dev/null && decir "Hyprland recargado con la configuración de Aunori."
+    fi
+fi
+enlazar "$AUNORI_DIR/shell" "$CFG/quickshell/aunori"
+
+# ── 5. Detección (10 §4) ────────────────────────────────────────────────────────────────
+paso "7. Detección del equipo"
+if [ "$SIMULAR" = 1 ]; then
+    decir "[simular] detectar el equipo → ~/.config/aunori/hardware.json"
+else
+    motor_aunori hardware detectar | sed 's/^/  /'
+fi
+if [ "$SIMULAR" = 1 ]; then
+    decir "[simular] detectar las pantallas → ~/.config/aunori/pantallas.json"
+else
+    "$AUNORI_DIR/motor/bin/aunori" hypr pantallas | sed 's/^/  /'
+fi
+
+# ── 6. Generadores ──────────────────────────────────────────────────────────────────────
+paso "8. Generadores"
+# El paisaje y la variante salen de ajustes.json (de fábrica, Tierra; 03 §3.2).
+APA="$("$AUNORI_DIR/motor/bin/aunori" apariencia estado --json | python3 -I -c 'import json,sys; d=json.load(sys.stdin)["datos"]; print(d["paisaje"], d["variante"])')"
+read -r PAISAJE VARIANTE <<<"$APA"
+if [ "$SIMULAR" = 1 ]; then
+    decir "[simular] paletas por hora, íconos en degradado, sonidos, y kitty, GTK, Qt/KDE y cursor en $PAISAJE"
+else
+    for gen in "generar_paletas.py --tablas" "generar_iconos.py" "generar_sonidos.py" "generar_apps.py --paisaje $PAISAJE --variante $VARIANTE --aplicar"; do
+        # shellcheck disable=SC2086
+        python3 -I "$AUNORI_DIR/tema/"$gen | sed 's/^/  /' || fallo "el generador ${gen%% *} no terminó."
+    done
+    # Datos de Hyprland con las pantallas detectadas; Hyprland exporta atajos.json al cargarlos.
+    "$AUNORI_DIR/motor/bin/aunori" hypr generar | sed 's/^/  /' || fallo "no se generaron los datos de Hyprland."
+fi
+
+# ── 7. Servicios ────────────────────────────────────────────────────────────────────
+paso "9. Servicios"
+# Cuelgan de hyprland-session.target (02 §5): Plasma no los arranca.
+for u in aunori-sesion aunori-shell aunori-portapapeles aunori-sincronizar; do enlazar "$AUNORI_DIR/systemd/$u.service" "$UNIDADES/$u.service"; done
+hacer systemctl --user daemon-reload
+hacer systemctl --user enable aunori-sesion.service aunori-shell.service aunori-portapapeles.service
+if systemctl --user is-active -q hyprland-session.target; then
+    hacer systemctl --user restart aunori-sesion.service aunori-shell.service aunori-portapapeles.service
+    # la sincronización: encendida si Google está conectado (si ya corría, con el código nuevo)
+    if python3 -I -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["google"]["conectada"] else 1)' "$CFG/aunori/cuentas.json" 2>/dev/null; then
+        hacer systemctl --user enable aunori-sincronizar.service
+        hacer systemctl --user restart aunori-sincronizar.service
+    fi
+fi
+decir "aunori-sesion: reloj, color por hora y estado · aunori-shell: barras, muelle, fondo y paneles"
+decir "aunori-sincronizar: se enciende al conectar Google (Ajustes › Cuentas) · aunori-respaldo: al activar el respaldo"
+
+# ── 8. Módulos de sistema ───────────────────────────────────────────────────────────────
+paso "10. Módulos de sistema"
+SISTEMA=() MOD_INSTALADOS=() AVISOS=0
+for m in "${MOD_ELEGIDOS[@]}"; do
+    decir "— $m"
+    if "$AUNORI_DIR/modulos/$m/instalar"; then
+        MOD_INSTALADOS+=("$m")
+        if [ -f "$AUNORI_DIR/modulos/$m/archivos" ]; then
+            while IFS= read -r a; do [ -n "$a" ] && SISTEMA+=("$a"); done <"$AUNORI_DIR/modulos/$m/archivos"
+        fi
+    else
+        aviso "El módulo «$m» no se pudo instalar (el resto de Aunori continúa)."
+        AVISOS=$((AVISOS + 1))
+    fi
+done
+[ ${#MOD_ELEGIDOS[@]} -gt 0 ] || decir "Ninguno (se agregan con «./instalar --modulos raiz,nvidia»)."
+
+# ── 9. Registro (instalacion.json) ──────────────────────────────────────────────────────
+paso "11. Registro"
+VERSION="$(git -C "$AUNORI_DIR" describe --tags --always --dirty 2>/dev/null || echo desconocida)"
+motor_aunori instalacion registrar "${SIM[@]}" --version "$VERSION" \
+    --modulos "$(IFS=,; echo "${MOD_INSTALADOS[*]}")" --sistema "$(IFS=,; echo "${SISTEMA[*]}")" \
+    --programas "$(IFS=,; echo "${PROG_ELEGIDOS[*]}")" | sed 's/^/  /'
+
+# ── 10. Verificación ────────────────────────────────────────────────────────────────────
+paso "12. Verificación"
+if [ "$SIMULAR" = 1 ]; then
+    decir "[simular] Hyprland --verify-config · probar de cada módulo · pruebas/portabilidad.sh"
+else
+    HCONF="$CFG/hypr/hyprland.lua"
+    if [ ! -f "$HCONF" ]; then
+        decir "Sin $HCONF: Hyprland generará su configuración de fábrica al entrar."
+    elif AUNORI_HYPR_ESTRICTO=1 Hyprland --verify-config -c "$HCONF" 2>&1 | grep -q 'config ok'; then
+        decir "Hyprland --verify-config: config ok"
+    else
+        aviso "Hyprland --verify-config no dio «config ok»:"
+        AUNORI_HYPR_ESTRICTO=1 Hyprland --verify-config -c "$HCONF" 2>&1 | tail -n 15 | sed 's/^/    /'
+        AVISOS=$((AVISOS + 1))
+    fi
+    for m in "${MOD_INSTALADOS[@]}"; do
+        [ -x "$AUNORI_DIR/modulos/$m/probar" ] || continue
+        "$AUNORI_DIR/modulos/$m/probar" || AVISOS=$((AVISOS + 1))
+    done
+    # Portabilidad: solo si esta copia tiene cambios propios (quien modifica Aunori); un clon limpio
+    # trae lo mismo que el repositorio publicado, y el nombre de la cuenta puede ser una palabra común.
+    if [ -n "$(git -C "$AUNORI_DIR" status --porcelain 2>/dev/null)" ] ||
+        [ -n "$(git -C "$AUNORI_DIR" rev-list '@{u}..HEAD' 2>/dev/null)" ]; then
+        "$AUNORI_DIR/pruebas/portabilidad.sh" | tail -n 1 | sed 's/^/  /' || AVISOS=$((AVISOS + 1))
+    fi
+fi
+
+paso "Listo"
+if [ "$SIMULAR" = 1 ]; then
+    decir "Simulación terminada: no se cambió nada."
+elif [ "$AVISOS" -gt 0 ]; then
+    decir "Instalado, con $AVISOS aviso(s) arriba. Bitácora: ${LOG/#$HOME/\~}"
+else
+    decir "Instalado. Bitácora: ${LOG/#$HOME/\~}"
+fi
+# Lo que sigue, si aún no se está en Hyprland (la primera vez, desde Plasma u otra sesión)
+if [ "$SIMULAR" = 0 ] && [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    # con los datos de una instalación anterior la bienvenida ya está hecha: se vuelve a lo de antes
+    if jq -e '.primer_uso.hecho == true' "$CFG/aunori/ajustes.json" >/dev/null 2>&1; then
+        decir "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Hyprland». Tus ajustes de antes siguen ahí."
+    else
+        decir "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Hyprland». Al entrar verás la bienvenida."
+    fi
+fi

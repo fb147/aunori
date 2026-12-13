@@ -1,0 +1,190 @@
+# 11 — Dotfile e instalación
+
+Aunori se reparte como un repositorio con instalador que cualquiera puede usar en su equipo con CachyOS o Arch. Este documento fija los principios, la estructura, dónde queda cada cosa, la detección del equipo, los módulos y cómo se instala, actualiza y quita.
+
+**Estado:** el instalador, `actualizar`, `desinstalar`, los módulos `raiz` y `nvidia`, la detección y la prueba de portabilidad **ya existen** (`02` §7). Este documento es la meta; lo que falta o cambia se marca **(por hacer)**.
+
+---
+
+## 1. Principios
+
+1. **Nada personal en el repositorio:** ni nombres, ni materias, ni rutas `/home/…`, ni coordenadas, ni cuentas, ni claves. Lo personal vive en `~/.config/aunori/` y lo crea la bienvenida.
+2. **Todo por el instalador.** Ningún paso a mano. Lo que necesita `sudo` lo pide el instalador, diciendo antes qué archivo toca. Correrlo otra vez es seguro (idempotente).
+3. **Equipo detectado, no supuesto:** pantallas, GPU, batería, retroiluminación, teclado, touchpad, fabricante.
+4. **Lo de un equipo concreto es un módulo opcional,** que solo se ofrece si el hardware coincide.
+5. **Funciona sin cuentas.**
+6. **Se puede quitar:** el desinstalador deja la cuenta como estaba.
+7. **Español primero.** Otros idiomas, después de 1.0.
+8. **Solo pacman y AUR** (con `paru`). Sin entornos virtuales, `pip` ni Flatpak.
+
+---
+
+## 2. Estructura del repositorio
+
+La de `02` §4.1. Además:
+
+| Carpeta | Qué guarda |
+|---|---|
+| `paquetes/` | `base.txt` (pacman), `aur.txt` (paru), `opcionales/<módulo>.txt` y `programas/<grupo>.txt` (lo que se puede dejar fuera) |
+| `plantillas/` | Plantillas de entorno, sugerencias (`sugerencias.json`), ajustes por omisión y esquemas de los JSON |
+| `modulos/<nombre>/` | `instalar`, `quitar`, `probar` y su lista de paquetes |
+| `sistema/` | `aunori-raiz`, su regla de polkit, `tmpfiles`, plantillas de `logind` y `sleep` |
+| `docs/` | Estos documentos |
+
+---
+
+## 3. Dónde queda cada cosa
+
+| Qué | Dónde | Cómo |
+|---|---|---|
+| Repositorio | Donde se clone (el README usa `~/aunori`) | `git clone` |
+| Raíz del repositorio | Variable `AUNORI_DIR` en `~/.config/environment.d/90-aunori.conf` | La escribe el instalador |
+| Hyprland | `~/.config/hypr` → `$AUNORI_DIR/hypr` | Enlace |
+| Shell | `~/.config/quickshell/aunori` → `$AUNORI_DIR/shell` | Enlace |
+| Órdenes | `~/.local/bin/aunori` y los servicios | Enlaces a `$AUNORI_DIR/motor/bin/` |
+| Servicios de usuario | `~/.config/systemd/user/aunori-*.service` | Generados con la ruta real |
+| Variables de Wayland | `hypr/environment.d/90-aunori.conf` (más las de módulos) | Solo dentro de Hyprland: las lee `hyprland.lua`, las pasa a systemd al arrancar y las quita al salir. Plasma no hereda nada |
+| Datos, estado, caché, sonidos | `02` §4.2 | — |
+| Piezas de sistema | `/usr/lib/aunori/`, polkit, `tmpfiles`, temas de SDDM y Plymouth | `sudo`, por módulo |
+
+---
+
+## 4. Detección del equipo
+
+Al instalar y en cada arranque de sesión; resultado en `hardware.json` y `pantallas.json`. Lo que la persona cambie en Ajustes manda sobre lo detectado.
+
+| Qué | Cómo | Qué decide |
+|---|---|---|
+| Pantallas | `/sys/class/drm` al instalar; `hyprctl monitors -j` en sesión | Principal (interna o primera), extras, resoluciones de los fondos, escala inicial. Lo hace `aunori hypr pantallas`; lo elegido en Ajustes (modo, escala, posición) se conserva |
+| GPU | `lspci -nnk` | Ofrece el módulo `nvidia` |
+| Portátil | Batería y tapa en `/sys` y `/proc/acpi` | Ofrece `reposo`, `hibernacion` y `guardian` |
+| Retroiluminación | `/sys/class/backlight`, `kbd_backlight` | Brillo interno; sin él, brillo por DDC en las externas |
+| Teclado | `localectl` | Distribución en Hyprland, `hyprlock`, SDDM y Plymouth |
+| Touchpad | `hyprctl devices -j` | Gestos |
+| Fabricante | `/sys/class/dmi/id` | Módulos de fabricante |
+| Zona, idioma | `timedatectl`, `localectl` | Reloj, fechas, primer día de la semana |
+
+Ningún nombre de pantalla, GPU o fabricante queda escrito en el código.
+
+---
+
+## 5. Capa personal
+
+En `~/.config/aunori/personal/`, lo que cada quien cambia sin tocar el repositorio:
+
+| Archivo | Qué |
+|---|---|
+| `atajos.json` | Roles, propuestos y atajos propios (`09` §5.3) |
+| `hypr.lua` | Lua propio que se carga al final (reglas de ventanas, atajos extra) |
+| `paquetes.txt` | Apps personales; las instala `instalar --personal` |
+
+**Roles de apps:** terminal, archivos, navegador, segundo navegador, código, notas, PDF, imágenes, video, música, mensajes, juegos, monitor del sistema. Cada uno se resuelve con lo instalado y las apps predeterminadas del sistema; se cambia en Ajustes › Apps.
+
+**Carpetas:** la de cada elemento es `<base>/<entorno>/<elemento>/`. La base es `~/Documentos/Aunori` o la que se elija (por ejemplo, una carpeta sincronizada).
+
+---
+
+## 6. Módulos
+
+Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece según el equipo; los de sistema piden `sudo` uno por uno y antes dicen qué archivos crean.
+
+| Módulo | Se ofrece si | Qué hace | Estado |
+|---|---|---|---|
+| `raiz` (recomendado) | Siempre | `aunori-raiz` y su regla de polkit (`08` §2) | Existe |
+| `nvidia` | Hay GPU NVIDIA | Variables solo en Hyprland; memoria de video al hibernar | Existe |
+| `reposo` | Es portátil | `logind`, `hypridle`, batería al 5 %, USB sin despertar (`08` §5.6) | F2 |
+| `hibernacion` | Portátil con swap suficiente | Modo `platform`, suspender → hibernar; comprueba que el equipo puede hibernar (`08` §5.6) | F2 |
+| `guardian` | Es portátil | Guardián de la funda, diario del reposo y comprobación al volver (`08` §5.6) | F2 |
+| `arranque` | Se pregunta (recomendado) | Temas de SDDM y Plymouth generados desde la paleta; **entrada directa a Hyprland** tras la contraseña del disco (inicio automático de SDDM); Plasma queda en el selector al cerrar sesión | Por hacer |
+| `juego` | Se pregunta | `gamemode` y el perfil Juego (`08` §3) | Por hacer |
+| `cuentas` | Se pregunta | Lo necesario para sincronizar con Google (`12`) y el servicio `aunori-sincronizar` | Por hacer |
+| `respaldo` | Se pregunta | `restic` y su temporizador, apagado hasta que se configure (`08` §9) | Por hacer |
+| De fabricante | Si coincide el fabricante y el controlador lo admite | Por ejemplo, luz del teclado | Por hacer |
+
+---
+
+## 7. Instalar
+
+```text
+./instalar [--simular] [--modulos a,b] [--programas a,b] [--personal] [--actualizar]
+```
+
+| Paso | Qué hace |
+|---|---|
+| 1. Comprobaciones | CachyOS o Arch; no root; red y `sudo`; `paru`; Hyprland 0.57 o más nuevo; Quickshell compilado contra el Qt instalado |
+| 2. Módulos | Detecta el equipo y pregunta qué módulos instalar |
+| 3. Programas | Pregunta por cada grupo de `paquetes/programas/` (todos «sí» por defecto): Zen, el navegador de Aunori (queda como predeterminado), las apps de KDE (Kate, Okular, Gwenview, Ark), Tesseract, impresoras y escáneres, y Solaar si hay algo Logitech conectado. Lo elegido queda en `instalacion.json` («programas»); `actualizar` no vuelve a preguntar |
+| 4. Paquetes | `base.txt`, `aur.txt` y los de los módulos y programas elegidos (`--needed`) |
+| 5. Respaldo | Lo que se va a reemplazar, a `~/.local/state/aunori/antes-de-aunori/<fecha>/` |
+| 6. Enlaces y archivos | §3, con `AUNORI_DIR` |
+| 7. Detección | `hardware.json`, `pantallas.json` |
+| 8. Generadores | Paletas por hora, GTK, Qt/KDE, kitty, `hyprlock`, íconos coloreados, cursor, fondos para cada pantalla y paisaje, sonidos, datos de Hyprland (`hypr/datos.lua`, también antes del enlace del paso 6, para que Hyprland nunca cargue sin ellos) y con ellos `atajos.json` |
+| 9. Servicios | `aunori-shell`, `aunori-sesion`, `aunori-portapapeles`, ecualizador (`filter-chain`), y los de los módulos |
+| 10. Módulos de sistema | Uno por uno |
+| 11. Registro | `instalacion.json`: versión, ruta, módulos y archivos de sistema creados |
+| 12. Verificación | `Hyprland --verify-config`, `aunori diagnostico todo`, el shell sin errores QML, `pruebas/portabilidad.sh` |
+| Listo | Fuera de Hyprland: «Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Hyprland». Al entrar verás la bienvenida.» |
+
+- **`--simular`:** dice cada paso sin hacerlo.
+- **Fallos:** se detiene, dice qué paso falló y cómo reintentar. Nunca deja el sistema a medias sin decirlo.
+- **Bitácora:** `~/.local/state/aunori/instalar.log`.
+- **Tiempo:** sin contar las descargas, menos de 5 min (los fondos de cinco paisajes son lo más largo; se generan en segundo plano si hace falta).
+
+---
+
+## 8. Actualizar
+
+`./actualizar` o Ajustes › Sistema › «Actualizar Aunori»:
+1. Se niega si hay cambios locales en el repositorio y lo dice.
+2. Copia los datos de `~/.config/aunori/` a `~/.local/state/aunori/copias/<fecha>/`.
+3. `git pull --ff-only`.
+4. `instalar --actualizar`: paquetes nuevos, migraciones de los JSON, regenerar lo generado.
+5. Reinicia el shell y recarga Hyprland.
+6. Muestra lo nuevo del `CHANGELOG.md`.
+
+---
+
+## 9. Desinstalar
+
+`./desinstalar [--simular] [--borrar-datos]`:
+- Pide confirmación.
+- Quita los módulos en orden inverso, los servicios de usuario y los enlaces; restaura `antes-de-aunori/`.
+- **Conserva** `~/.config/aunori/`; con `--borrar-datos`, lo manda a la papelera.
+- **Paquetes:** los lista para quitarlos a mano; no se desinstalan solos.
+
+---
+
+## 10. Portabilidad
+
+`pruebas/portabilidad.sh` corre en cada instalación y antes de cada publicación, y **falla** si encuentra en el repositorio (fuera de `docs/` y `modulos/`):
+- `/home/` o el nombre de quien construye;
+- nombres de pantalla escritos fijos (`eDP-1`, `HDMI-A-1`);
+- coordenadas;
+- `client_secret`, `refresh_token`, `ya29.` o cualquier token;
+- direcciones de correo.
+
+---
+
+## 11. Publicación
+
+- **Licencia:** GPL-3.0-or-later.
+- **Antes de publicar:** portabilidad en verde; pruebas de `11` en una cuenta limpia y en una máquina virtual; capturas con datos ficticios.
+- **Historial de git:** se publica limpio, sin datos personales.
+
+---
+
+## 12. Comprobaciones
+
+- Instalar en una cuenta nueva del mismo equipo: entra a la bienvenida sin errores.
+- Instalar en una máquina virtual sin NVIDIA ni batería: no ofrece esos módulos y todo funciona.
+- Instalar dos veces seguidas: la segunda no cambia nada.
+- `--simular` no cambia nada.
+- Desinstalar deja `~/.config/hypr` y lo demás como estaban antes.
+- En Plasma no hay ninguna variable ni servicio de Aunori.
+- Portabilidad en verde.
+
+---
+
+## 13. En resumen
+
+- **Dónde clonar:** el README usa `~/aunori`; cualquier carpeta sirve.

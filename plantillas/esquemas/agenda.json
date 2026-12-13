@@ -1,0 +1,63 @@
+{
+ "_": "Esquema de ~/.config/aunori/agenda.json (06 §8): eventos locales; Google Calendar se concilia con ella (15).",
+ "type": "object",
+ "required": [
+  "version",
+  "eventos"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "const": 1
+  },
+  "eventos": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "titulo",
+     "fecha"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,40}$"
+     },
+     "titulo": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "fecha": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+     },
+     "hora": {
+      "type": "string",
+      "pattern": "^(\\d\\d:\\d\\d)?$"
+     },
+     "fin": {
+      "type": "string",
+      "pattern": "^(\\d\\d:\\d\\d)?$"
+     },
+     "elemento": {
+      "type": "string"
+     },
+     "google": {
+      "type": "string"
+     },
+     "recordar": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 40320
+      }
+     }
+    }
+   }
+  }
+ }
+}

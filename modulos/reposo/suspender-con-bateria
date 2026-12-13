@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Suspende (y después hiberna, 08 §5.2 regla 3) solo si el equipo no está enchufado.
+set -uo pipefail
+for ps in /sys/class/power_supply/*; do
+    [ "$(cat "$ps/type" 2>/dev/null)" = "Mains" ] && [ "$(cat "$ps/online" 2>/dev/null)" = "1" ] && exit 0
+done
+# con el núcleo de Easy Anti-Cheat no se puede hibernar: solo suspende
+grep -qw disk /sys/power/state 2>/dev/null || exec systemctl suspend
+exec systemctl suspend-then-hibernate

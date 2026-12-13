@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Menú de apagado (05 §13, 04 §6.6): velo desenfocado y seis botones de 82 px. Hibernar viene
+// elegido; ←/→ eligen, Intro ejecuta, Esc cancela; debajo, qué hará el elegido. Al elegir apagar,
+// reiniciar o cerrar sesión: los demás se recogen hacia él, un velo «fondo» cubre todo con el
+// emblema y la palabra, y se pide la orden al motor. Si una app quiere guardar, el motor no apaga:
+// el velo se retira y llega el aviso.
+import QtQuick
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import qs.comun
+
+PanelWindow {
+    id: m
+    required property var modelData
+    screen: modelData
+    readonly property bool abierto: Estado.apagado === modelData.name
+    visible: abierto || velo.opacity > 0.01 || salida.opacity > 0.01
+    // al cerrarse sigue visible mientras se desvanece: ya no toma el puntero
+    mask: abierto ? null : sinPuntero
+    Region { id: sinPuntero }
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "aunori-apagado"
+    WlrLayershell.keyboardFocus: abierto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: "transparent"
+
+    readonly property var opciones: [
+        { o: "bloquear", t: "Bloquear", i: "candado", d: "Bloquea la pantalla; todo sigue abierto." },
+        { o: "suspender", t: "Suspender", i: "luna", d: "Duerme gastando muy poco; vuelve al instante." },
+        { o: "hibernar", t: "Hibernar", i: "hibernar", d: "Guarda todo y apaga del todo; vuelve como estaba." },
+        { o: "salir", t: "Cerrar sesión", i: "salir", d: "Cierra tus apps con cuidado y vuelve a la pantalla de entrada.", w: "Cerrando sesión" },
+        { o: "reiniciar", t: "Reiniciar", i: "reiniciar", d: "Cierra tus apps con cuidado y vuelve a encender.", w: "Reiniciando" },
+        { o: "apagar", t: "Apagar", i: "apagado", d: "Cierra tus apps con cuidado y apaga el equipo.", w: "Apagando" }]
+    property int elegido: -1                     // nada marcado hasta que el puntero o el teclado eligen
+    readonly property int inicial: m.puedeHibernar === "na" || m.puedeHibernar === "no" ? 1 : 2
+    function mover(d) { elegido = elegido < 0 ? inicial : (elegido + d + 6) % 6 }
+    property string puedeHibernar: "yes"
+    property string saliendo: ""                // la palabra del velo mientras se apaga
+    property int elegidoFinal: -1
+
+    onAbiertoChanged: if (abierto) { elegido = -1; elegidoFinal = -1; saliendo = ""; consulta.running = true; teclas.forceActiveFocus() }
+    Process {   // ¿hibernar está listo? (necesita swap; «inhibited» = algo lo impide ahora)
+        id: consulta
+        command: ["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "CanHibernate"]
+        stdout: StdioCollector { onStreamFinished: { m.puedeHibernar = (text.match(/"(\w+)"/) || [, "yes"])[1] } }
+    }
+    function disponible(i) { return opciones[i].o !== "hibernar" || (puedeHibernar !== "na" && puedeHibernar !== "no") }
+    function explicar(i) {
+        if (opciones[i].o === "hibernar" && !disponible(i)) return "Ahora no se puede hibernar: falta un espacio de intercambio o el núcleo no lo permite (como el de Easy Anti-Cheat)."
+        if (opciones[i].o === "hibernar" && puedeHibernar === "inhibited") return opciones[i].d + " Ahora algo lo está deteniendo."
+        return opciones[i].d
+    }
+    function cerrar() { Estado.apagado = "" }
+    function hacer(i) {
+        if (!disponible(i) || elegidoFinal >= 0) return
+        const x = opciones[i]
+        elegidoFinal = i
+        if (x.w) { saliendo = x.w; espera.start() }       // primero la animación (≤ 600 ms)
+        else { cerrar(); orden.correr(x.o) }
+    }
+    Timer { id: espera; interval: 450; onTriggered: orden.correr(m.opciones[m.elegidoFinal].o) }
+    Process {
+        id: orden
+        property bool _fp: false; property bool _fo: false; property bool _fe: false; property int _cod: 0
+        function _fin() {
+            if (!_fp || !_fo || !_fe) return
+            _fp = false; _fo = false; _fe = false
+            if (_cod === 0) return
+            Avisos.propio((so.text + se.text).trim().split("\n").pop() || "No se pudo.", "", null, "No se apagó")
+            m.saliendo = ""; m.elegidoFinal = -1; m.cerrar()
+        }
+        function correr(o) { _fp = false; _fo = false; _fe = false; command = ["aunori", "sesion", o, "--origen", "shell", "--confirmado"]; running = true }
+        stdout: StdioCollector { id: so; onStreamFinished: { orden._fo = true; orden._fin() } }
+        stderr: StdioCollector { id: se; onStreamFinished: { orden._fe = true; orden._fin() } }
+        onExited: code => { orden._cod = code; orden._fp = true; orden._fin() }
+    }
+
+    Item {
+        id: teclas
+        anchors.fill: parent
+        focus: m.abierto
+        Keys.onLeftPressed: m.mover(-1)
+        Keys.onRightPressed: m.mover(1)
+        Keys.onTabPressed: m.mover(1)
+        Keys.onBacktabPressed: m.mover(-1)
+        Keys.onReturnPressed: if (m.elegido >= 0) m.hacer(m.elegido)
+        Keys.onEnterPressed: if (m.elegido >= 0) m.hacer(m.elegido)
+        Keys.onSpacePressed: if (m.elegido >= 0) m.hacer(m.elegido)
+        Keys.onEscapePressed: m.cerrar()
+    }
+
+    Rectangle {
+        id: velo
+        anchors.fill: parent
+        color: Tema.velo
+        opacity: m.abierto ? 0.72 : 0
+        Behavior on opacity { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
+        MouseArea { anchors.fill: parent; enabled: m.abierto && !m.saliendo; onClicked: m.cerrar() }
+    }
+
+    Column {
+        anchors.centerIn: parent
+        spacing: 30
+        opacity: m.abierto ? 1 : 0
+        scale: m.abierto ? 1 : 0.96
+        Behavior on opacity { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
+        Behavior on scale { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
+
+        Row {
+            id: fila
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 26
+            Repeater {
+                model: m.opciones
+                Column {
+                    id: b
+                    required property var modelData
+                    required property int index
+                    readonly property bool marcado: m.elegido === index
+                    readonly property bool listo: m.disponible(index)
+                    readonly property bool final_: m.elegidoFinal === index
+                    readonly property bool recoger: m.elegidoFinal >= 0 && !final_
+                    spacing: 12
+                    // cascada inversa hacia el elegido (35 ms por distancia, 200 ms)
+                    property real _entra: m.abierto ? 1 : 0
+                    Behavior on _entra {
+                        SequentialAnimation {
+                            PauseAnimation { duration: m.abierto ? Tema.tiempo("apagado_escalon") * b.index : 0 }
+                            Mov { clave: m.abierto ? "paneles" : "desvanecer"; curvaNombre: m.abierto ? "entra" : "sale" }
+                        }
+                    }
+                    opacity: (recoger ? 0 : (listo ? 1 : 0.4)) * b._entra
+                    scale: (recoger ? 0.8 : 1) * (0.90 + 0.10 * b._entra)
+                    transform: Translate {
+                        x: b.recoger ? (m.elegidoFinal - b.index) * 40 : 0
+                        y: (1 - b._entra) * 14
+                        Behavior on x { SequentialAnimation { PauseAnimation { duration: Tema.tiempo("apagado_escalon") * (5 - Math.abs(m.elegidoFinal - b.index)) }
+                            NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } } } }
+                    Behavior on opacity { SequentialAnimation { PauseAnimation { duration: b.recoger ? Tema.tiempo("apagado_escalon") * (5 - Math.abs(m.elegidoFinal - b.index)) : 0 }
+                        NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } } }
+                    Behavior on scale { NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } }
+
+                    Item {
+                        width: 82; height: 82
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        scale: z.pressed && b.listo ? 0.94 : (b.final_ ? 1.12 : (b.marcado ? 1.07 : (z.containsMouse ? 1.03 : 1)))
+                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                        Shape {   // aura radial suave (no disco plano)
+                            id: auraBtn
+                            anchors.centerIn: parent; width: 132; height: 132
+                            opacity: b.marcado && Tema.conEfectos ? 1 : 0
+                            visible: opacity > 0.01
+                            Behavior on opacity { Mov { clave: "hover" } }
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                strokeWidth: -1; strokeColor: "transparent"
+                                fillGradient: RadialGradient {
+                                    centerX: auraBtn.width / 2; centerY: auraBtn.height / 2
+                                    focalX: auraBtn.width / 2; focalY: auraBtn.height / 2
+                                    centerRadius: auraBtn.width / 2; focalRadius: 0
+                                    GradientStop { position: 0.0; color: Tema.alfa(Tema.acento, 0.38 * Tema.luz) }
+                                    GradientStop { position: 0.55; color: Tema.alfa(Tema.acento2, 0.14 * Tema.luz) }
+                                    GradientStop { position: 1.0; color: Tema.alfa(Tema.acento2, 0) }
+                                }
+                                PathRectangle { x: 0; y: 0; width: auraBtn.width; height: auraBtn.height }
+                            }
+                        }
+                        Vidrio {
+                            anchors.fill: parent; radio: 41; elevado: true; activo: b.marcado
+                            Rectangle { anchors.fill: parent; radius: 41; color: Tema.alfa(Tema.acento, b.marcado ? 0.34 : 0)
+                                        Behavior on color { MovColor { clave: "hover" } } }
+                            Icono { anchors.centerIn: parent; nombre: b.modelData.i; lado: 30 }
+                        }
+                        MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: b.listo ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onEntered: m.elegido = b.index; onExited: if (m.elegido === b.index) m.elegido = -1
+                                    onClicked: m.hacer(b.index) }
+                    }
+                    Texto { anchors.horizontalCenter: parent.horizontalCenter; text: b.modelData.t; estilo: "control"
+                            font.weight: b.marcado ? 700 : 500; color: b.marcado ? Tema.textoVivo : Tema.texto }
+                }
+            }
+        }
+        Texto {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: m.elegido < 0 ? "Elige con el puntero, o con ←/→ e Intro" : m.explicar(m.elegido); estilo: "base"; color: Tema.textoSecundario
+            opacity: m.elegidoFinal >= 0 ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Tema.tiempo("contenido") } }
+        }
+    }
+
+    // Velo de salida (04 §6.6): «fondo» que cubre todo, con el emblema y la palabra
+    Rectangle {
+        id: salida
+        anchors.fill: parent
+        color: Tema.fondo
+        opacity: m.saliendo ? 1 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: m.saliendo ? Tema.tiempo("salir") : Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
+        // detrás del emblema, la luz del acento que respira, como en el arranque:
+        // apagar se ve igual que encender, al revés
+        Shape {
+            id: halo
+            width: 300; height: 300
+            visible: salida.opacity > 0.01 && Tema.conEfectos
+            anchors.centerIn: parent; anchors.verticalCenterOffset: -24
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: 0; strokeColor: "transparent"
+                fillGradient: RadialGradient {
+                    centerX: halo.width / 2; centerY: halo.height / 2; focalX: halo.width / 2; focalY: halo.height / 2; centerRadius: halo.width / 2; focalRadius: 0
+                    GradientStop { position: 0.0; color: Tema.alfa(Tema.acento, 0.55) }
+                    GradientStop { position: 0.45; color: Tema.alfa(Tema.acento2, 0.18) }
+                    GradientStop { position: 1.0; color: Tema.alfa(Tema.acento2, 0) }
+                }
+                PathRectangle { x: 0; y: 0; width: halo.width; height: halo.height }
+            }
+            opacity: 0.4
+            SequentialAnimation on opacity {
+                running: !!m.saliendo && !Tema.reducido && Tema.conEfectos; loops: Animation.Infinite
+                onRunningChanged: if (!running) opacity = 0.4
+                NumberAnimation { to: 0.9; duration: Tema.tiempo("respirar"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                NumberAnimation { to: 0.35; duration: Tema.tiempo("respirar"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            }
+        }
+        Column {
+            anchors.centerIn: parent; spacing: 18
+            scale: m.saliendo ? 1 : 0.92
+            Behavior on scale { NumberAnimation { duration: Tema.tiempo("salir"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
+            Icono { anchors.horizontalCenter: parent.horizontalCenter; nombre: "emblema"; lado: 96 }
+            Texto { anchors.horizontalCenter: parent.horizontalCenter; text: m.saliendo; estilo: "titulo_panel"; color: Tema.textoVivo }
+        }
+    }
+}

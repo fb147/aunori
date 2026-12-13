@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Módulo «nvidia» (10 §6, 08 §4 y §5.6).
+# - Sesión: con el módulo en instalacion.json, la configuración de Hyprland de Aunori pone
+#   las variables de modulos/nvidia/environment.d/91-aunori-nvidia.conf (solo en Hyprland).
+# - Sistema: la memoria de video al dormir la guardan los servicios de NVIDIA.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+if ! command -v nvidia-smi >/dev/null; then
+    aviso "No está nvidia-smi (paquete nvidia-utils): el controlador de NVIDIA no está instalado."
+    exit 1
+fi
+CONF=/etc/modprobe.d/90-aunori-nvidia.conf
+SERVICIOS=(nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service nvidia-suspend-then-hibernate.service)
+faltan=0
+for s in "${SERVICIOS[@]}"; do systemctl --quiet is-enabled "$s" 2>/dev/null || faltan=1; done
+if igual "$AUNORI_DIR/sistema/nvidia-modprobe.conf" "$CONF" && [ "$faltan" = 0 ]; then
+    decir "NVIDIA: servicios de reposo y opciones del controlador al día."
+else
+    decir "Se piden permisos de administrador para crear $CONF y activar los servicios de reposo de NVIDIA."
+    root install -D -m 0644 -o root -g root "$AUNORI_DIR/sistema/nvidia-modprobe.conf" "$CONF"
+    root systemctl enable "${SERVICIOS[@]}"
+fi
+if ! grep -q '^PreserveVideoMemoryAllocations: 1' /proc/driver/nvidia/params 2>/dev/null \
+    || ! grep -q '^UseKernelSuspendNotifiers: 0' /proc/driver/nvidia/params 2>/dev/null; then
+    aviso "NVIDIA: las opciones nuevas del controlador se aplican al reiniciar. No suspendas ni hibernes antes."
+fi
+decir "NVIDIA: las variables de video y GLX se ponen al entrar a Hyprland."

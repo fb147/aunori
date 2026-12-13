@@ -1,0 +1,416 @@
+{
+ "_": "Extraído de docs/03 (§3.2, §3.3, §3.5 y §3.6) por tema/extraer.py. No se edita a mano: se cambia 03.",
+ "orden": [
+  "tierra",
+  "pradera",
+  "bosque",
+  "mar",
+  "montana"
+ ],
+ "paisajes": {
+  "tierra": {
+   "nombre": "Ámbar",
+   "lema": "Naranja y oro sobre grafito tibio. Cálido y sereno, el de siempre.",
+   "detalle": "Luz de tarde",
+   "dia": {
+    "fondo": "#140e0a",
+    "ventana": "#1e1712",
+    "boton": "#2b221d",
+    "boton_hover": "#372d26",
+    "encabezado": "#3f2818",
+    "borde_sutil": "#43362e",
+    "vidrio": "#18120e",
+    "vidrio_elevado": "#221b16",
+    "velo": "#0c0705",
+    "sombra": "#070402",
+    "tinte": "#fdf1e9",
+    "texto_vivo": "#fef5ef",
+    "texto_fuerte": "#f7f1ed",
+    "texto": "#eae1dc",
+    "texto_secundario": "#b2a79f",
+    "texto_tenue": "#807771",
+    "acento": "#ef773b",
+    "acento_hover": "#ff8e59",
+    "acento_pulsado": "#d76120",
+    "acento2": "#fac55c",
+    "sobre_acento": "#140e0a",
+    "enlace": "#56ccd2",
+    "visitado": "#dc8ab1",
+    "exito": "#6ccd83",
+    "aviso": "#f9b64f",
+    "error": "#f06c65",
+    "brillo_fin": "#ffe8c0",
+    "osd_inicio": "#fef9f6",
+    "osd_fin": "#e9ddd5",
+    "especular": "#fef5ef",
+    "borde_vidrio": "#fcf1ea",
+    "isla": "#0e0906",
+    "chip_tablero": "#110c08"
+   },
+   "variantes": [
+    {
+     "nombre": "Brasa",
+     "acento": "#f26b59",
+     "acento2": "#ffc48a"
+    },
+    {
+     "nombre": "Miel",
+     "acento": "#ee9733",
+     "acento2": "#ecd877"
+    }
+   ],
+   "cerros": [
+    "#e3b47d",
+    "#d78951",
+    "#b36139",
+    "#7c3e2f",
+    "#44241f"
+   ],
+   "tinte_cielo": {
+    "color": "#c96a35",
+    "fuerza": 0.0
+   },
+   "cursor": "Bibata-Modern-Amber",
+   "carpetas": "orange"
+  },
+  "pradera": {
+   "nombre": "Flor",
+   "lema": "Rosa y durazno sobre ciruela honda. Suave y luminoso.",
+   "detalle": "Pétalos de luz",
+   "dia": {
+    "fondo": "#140d0e",
+    "ventana": "#1f1617",
+    "boton": "#2c2122",
+    "boton_hover": "#382b2d",
+    "encabezado": "#412429",
+    "borde_sutil": "#443436",
+    "vidrio": "#191112",
+    "vidrio_elevado": "#23191b",
+    "velo": "#0c0707",
+    "sombra": "#080304",
+    "tinte": "#ffeff1",
+    "texto_vivo": "#fff4f5",
+    "texto_fuerte": "#f8f0f1",
+    "texto": "#ebe0e1",
+    "texto_secundario": "#b3a5a7",
+    "texto_tenue": "#817577",
+    "acento": "#f0738f",
+    "acento_hover": "#ff8ca3",
+    "acento_pulsado": "#d85e7a",
+    "acento2": "#ffc299",
+    "sobre_acento": "#140d0e",
+    "enlace": "#b6adf3",
+    "visitado": "#cf94c9",
+    "exito": "#6ccd83",
+    "aviso": "#f9b64f",
+    "error": "#f06c65",
+    "brillo_fin": "#ffe6d5",
+    "osd_inicio": "#fff8f9",
+    "osd_fin": "#eadbdd",
+    "especular": "#fff4f5",
+    "borde_vidrio": "#feeff1",
+    "isla": "#0f0809",
+    "chip_tablero": "#120b0c"
+   },
+   "variantes": [
+    {
+     "nombre": "Orquídea",
+     "acento": "#d677c3",
+     "acento2": "#ffbebd"
+    },
+    {
+     "nombre": "Durazno",
+     "acento": "#f28569",
+     "acento2": "#f7cd87"
+    }
+   ],
+   "cerros": [
+    "#f2a999",
+    "#df7e82",
+    "#b5596d",
+    "#793b52",
+    "#412330"
+   ],
+   "tinte_cielo": {
+    "color": "#9aa070",
+    "fuerza": 0.1
+   },
+   "cursor": "Bibata-Modern-Amber",
+   "carpetas": "pink"
+  },
+  "bosque": {
+   "nombre": "Bosque",
+   "lema": "Esmeralda y brote sobre verde hondo. Vivo y fresco.",
+   "detalle": "Brillo de hojas",
+   "dia": {
+    "fondo": "#0b110e",
+    "ventana": "#121a16",
+    "boton": "#1d2722",
+    "boton_hover": "#27322c",
+    "encabezado": "#193426",
+    "borde_sutil": "#2f3d35",
+    "vidrio": "#0e1511",
+    "vidrio_elevado": "#161f1a",
+    "velo": "#050907",
+    "sombra": "#020503",
+    "tinte": "#eaf7f0",
+    "texto_vivo": "#f0f9f4",
+    "texto_fuerte": "#eef4f0",
+    "texto": "#dce5e0",
+    "texto_secundario": "#a1ada6",
+    "texto_tenue": "#727c76",
+    "acento": "#49ca81",
+    "acento_hover": "#6bdc98",
+    "acento_pulsado": "#2ab36c",
+    "acento2": "#ceea6c",
+    "sobre_acento": "#0b110e",
+    "enlace": "#69cee6",
+    "visitado": "#c499ce",
+    "exito": "#6ccd83",
+    "aviso": "#f9b64f",
+    "error": "#f06c65",
+    "brillo_fin": "#e5f3be",
+    "osd_inicio": "#f6fcf8",
+    "osd_fin": "#d7e3dc",
+    "especular": "#f0f9f4",
+    "borde_vidrio": "#ebf7f0",
+    "isla": "#060c08",
+    "chip_tablero": "#090f0b"
+   },
+   "variantes": [
+    {
+     "nombre": "Jade",
+     "acento": "#3ac8a4",
+     "acento2": "#b2eb93"
+    },
+    {
+     "nombre": "Lima",
+     "acento": "#9ed24d",
+     "acento2": "#f0e07f"
+    }
+   ],
+   "cerros": [
+    "#78d1c0",
+    "#46b68c",
+    "#318f5a",
+    "#2f5f32",
+    "#20341b"
+   ],
+   "tinte_cielo": {
+    "color": "#4b8660",
+    "fuerza": 0.12
+   },
+   "cursor": "Bibata-Modern-Ice",
+   "carpetas": "green"
+  },
+  "noche": {
+   "nombre": "Noche",
+   "lema": "",
+   "detalle": "",
+   "dia": {
+    "fondo": "#0e0f16",
+    "ventana": "#161721",
+    "boton": "#222330",
+    "boton_hover": "#2c2e3c",
+    "encabezado": "#282a4a",
+    "borde_sutil": "#363849",
+    "vidrio": "#12131b",
+    "vidrio_elevado": "#1a1b26",
+    "velo": "#07080e",
+    "sombra": "#04040a",
+    "tinte": "#f1f2ff",
+    "texto_vivo": "#f5f6ff",
+    "texto_fuerte": "#f1f2fa",
+    "texto": "#e0e2ee",
+    "texto_secundario": "#a6a8b8",
+    "texto_tenue": "#767884",
+    "acento": "#9798f9",
+    "acento_hover": "#acaeff",
+    "acento_pulsado": "#8382e2",
+    "acento2": "#d4d8fc",
+    "sobre_acento": "#0e0f16",
+    "enlace": "#64d1d7",
+    "visitado": "#d297cc",
+    "exito": "#6ccd83",
+    "aviso": "#f9b64f",
+    "error": "#f06c65",
+    "brillo_fin": "#e7eaff",
+    "osd_inicio": "#f9faff",
+    "osd_fin": "#dcdeef",
+    "especular": "#f5f6ff",
+    "borde_vidrio": "#f1f2ff",
+    "isla": "#090911",
+    "chip_tablero": "#0c0d14"
+   },
+   "variantes": [
+    {
+     "nombre": "Ciruela",
+     "acento": "#c480d4",
+     "acento2": "#dcd1f4"
+    },
+    {
+     "nombre": "Aurora",
+     "acento": "#5ad0ac",
+     "acento2": "#d3d3fe"
+    }
+   ],
+   "cerros": [
+    "#cdafec",
+    "#a090e3",
+    "#7070bf",
+    "#414e84",
+    "#222d47"
+   ],
+   "tinte_cielo": {
+    "color": "#4f5279",
+    "fuerza": 0.22
+   },
+   "cursor": "Bibata-Modern-Ice",
+   "carpetas": "violet"
+  },
+  "mar": {
+   "nombre": "Mar",
+   "lema": "Turquesa y espuma sobre azul abismo. Limpio y amplio.",
+   "detalle": "Corriente de luz",
+   "dia": {
+    "fondo": "#091114",
+    "ventana": "#0f1a1e",
+    "boton": "#1a272c",
+    "boton_hover": "#233238",
+    "encabezado": "#093341",
+    "borde_sutil": "#2a3c44",
+    "vidrio": "#0c1519",
+    "vidrio_elevado": "#131e23",
+    "velo": "#04090c",
+    "sombra": "#010508",
+    "tinte": "#e6f7fe",
+    "texto_vivo": "#edf9fe",
+    "texto_fuerte": "#ecf4f7",
+    "texto": "#dae5ea",
+    "texto_secundario": "#9dacb3",
+    "texto_tenue": "#6f7b80",
+    "acento": "#00c3db",
+    "acento_hover": "#4fd5eb",
+    "acento_pulsado": "#00abc0",
+    "acento2": "#8df1db",
+    "sobre_acento": "#091114",
+    "enlace": "#96b2fb",
+    "visitado": "#cb95ce",
+    "exito": "#6ccd83",
+    "aviso": "#f9b64f",
+    "error": "#f06c65",
+    "brillo_fin": "#b9fbeb",
+    "osd_inicio": "#f4fbfe",
+    "osd_fin": "#d3e3ea",
+    "especular": "#edf9fe",
+    "borde_vidrio": "#e7f6fd",
+    "isla": "#050b0f",
+    "chip_tablero": "#070f12"
+   },
+   "variantes": [
+    {
+     "nombre": "Laguna",
+     "acento": "#35c9c2",
+     "acento2": "#abeeb8"
+    },
+    {
+     "nombre": "Abismo",
+     "acento": "#46a6ef",
+     "acento2": "#79e5eb"
+    }
+   ],
+   "cerros": [
+    "#82c7f0",
+    "#25afd2",
+    "#008a9b",
+    "#005f63",
+    "#023536"
+   ],
+   "tinte_cielo": {
+    "color": "#305673",
+    "fuerza": 0.16
+   },
+   "cursor": "Bibata-Modern-Ice",
+   "carpetas": "cyan"
+  },
+  "montana": {
+   "nombre": "Cielo",
+   "lema": "Azul y lavanda sobre pizarra nocturna. Alto y claro.",
+   "detalle": "Aurora alta",
+   "dia": {
+    "fondo": "#0c0f16",
+    "ventana": "#141820",
+    "boton": "#1f252f",
+    "boton_hover": "#292f3b",
+    "encabezado": "#202e47",
+    "borde_sutil": "#323947",
+    "vidrio": "#10131a",
+    "vidrio_elevado": "#181d25",
+    "velo": "#06080d",
+    "sombra": "#030409",
+    "tinte": "#edf4ff",
+    "texto_vivo": "#f2f7ff",
+    "texto_fuerte": "#eff3f9",
+    "texto": "#dee3ed",
+    "texto_secundario": "#a3aab6",
+    "texto_tenue": "#737983",
+    "acento": "#5c9eff",
+    "acento_hover": "#7fb3ff",
+    "acento_pulsado": "#4688e8",
+    "acento2": "#cbbbff",
+    "sobre_acento": "#0c0f16",
+    "enlace": "#67d2cc",
+    "visitado": "#d993ca",
+    "exito": "#6ccd83",
+    "aviso": "#f9b64f",
+    "error": "#f06c65",
+    "brillo_fin": "#ece7ff",
+    "osd_inicio": "#f7faff",
+    "osd_fin": "#d9e0ed",
+    "especular": "#f2f7ff",
+    "borde_vidrio": "#edf4ff",
+    "isla": "#070a10",
+    "chip_tablero": "#0a0d13"
+   },
+   "variantes": [
+    {
+     "nombre": "Índigo",
+     "acento": "#838bf9",
+     "acento2": "#e9b7eb"
+    },
+    {
+     "nombre": "Alba",
+     "acento": "#47b7f1",
+     "acento2": "#93e5e4"
+    }
+   ],
+   "cerros": [
+    "#b5b7f7",
+    "#7e9be9",
+    "#4b7bc0",
+    "#245682",
+    "#153045"
+   ],
+   "tinte_cielo": {
+    "color": "#86a2c0",
+    "fuerza": 0.08
+   },
+   "cursor": "Bibata-Modern-Ice",
+   "carpetas": "indigo"
+  }
+ },
+ "elementos": {
+  "Arcilla": "#9e502b",
+  "Ocre": "#8d5e02",
+  "Oliva": "#677008",
+  "Salvia": "#427935",
+  "Jade": "#017c59",
+  "Turquesa": "#087878",
+  "Cielo": "#05729e",
+  "Índigo": "#4f64ab",
+  "Lavanda": "#7458a1",
+  "Ciruela": "#8d4e88",
+  "Rosa": "#9d4966",
+  "Ladrillo": "#a14b42"
+ }
+}

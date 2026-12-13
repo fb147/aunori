@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Base del motor: rutas, resultado, escritura atómica, órdenes del sistema y aunori-raiz."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import tempfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+# Quién pide (07 §1); queda en el registro.
+ORIGENES = ("shell", "atajo", "sesion", "cli")
+
+
+# ── Rutas (02 §4.2) ────────────────────────────────────────────────────────────────────
+
+def ruta_repo() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def xdg_dir(var: str, respaldo: str) -> Path:
+    v = os.environ.get(var)
+    return Path(v) if v and os.path.isabs(v) else Path.home() / respaldo
+
+
+def config_dir() -> Path:
+    return xdg_dir("XDG_CONFIG_HOME", ".config") / "aunori"
+
+
+def state_dir() -> Path:
+    return xdg_dir("XDG_STATE_HOME", ".local/state") / "aunori"
+
+
+def cache_dir() -> Path:
+    return xdg_dir("XDG_CACHE_HOME", ".cache") / "aunori"
+
+
+def runtime_dir() -> Path:
+    v = os.environ.get("XDG_RUNTIME_DIR")
+    base = Path(v) if v else Path(tempfile.gettempdir()) / f"aunori-{os.getuid()}"
+    return base / "aunori"
+
+
+def ahora_iso() -> str:
+    return dt.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+# ── Resultado de una orden (07 §1) ─────────────────────────────────────────────────────
+
+@dataclass
+class Resultado:
+    ok: bool
+    mensaje: str
+    datos: dict[str, Any] = field(default_factory=dict)
+
+    def como_dict(self) -> dict[str, Any]:
+        return {"ok": self.ok, "mensaje": self.mensaje, "datos": self.datos}
+
+
+# ── Escritura atómica (02 §4.3): temporal y renombrar ──────────────────────────────────
+
+def escribir_atomico(ruta: Path, texto: str, modo: int = 0o644) -> None:
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="." + ruta.name + ".", dir=ruta.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(texto)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, modo)
+        os.replace(tmp, ruta)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def escribir_json(ruta: Path, datos: Any) -> None:
+    escribir_atomico(ruta, json.dumps(datos, ensure_ascii=False, indent=1) + "\n")
+
+
+# ── Órdenes del sistema ────────────────────────────────────────────────────────────────
+
+def ejecutar(cmd: list[str], timeout: float = 10.0, check: bool = False) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=check)
+
+
+def hay_nvidia() -> bool:
+    try:
+        for d in Path("/sys/bus/pci/devices").iterdir():
+            if (d / "vendor").read_text().strip() == "0x10de" and (d / "class").read_text().startswith("0x03"):
+                return True
+    except OSError:
+        pass
+    return False
+
+
+# ── aunori-raiz (08 §2): lista cerrada, validada aquí y otra vez allá ──────────────────
+
+AUNORI_RAIZ = Path("/usr/lib/aunori/aunori-raiz")
+RE_DESC_INSTANTANEA = re.compile(r"[A-Za-z0-9ÁÉÍÓÚáéíóúÑñÜü -]{1,60}")
+
+# acción → validador de sus argumentos
+ACCIONES_RAIZ_PERMITIDAS: dict[str, Any] = {
+    "arranque": lambda a: a in (["juegos"], ["trabajo"]),
+    "cpu-turbo": lambda a: a in (["on"], ["off"]),
+    "cpu-frecuencia-max": lambda a: len(a) == 1 and a[0].isdigit(),
+    "gpu-relojes": lambda a: a == ["libre"] or (len(a) == 2 and all(x.isdigit() for x in a)),
+    "powerd": lambda a: a in (["on"], ["off"]),
+    "perfil-escribir": lambda a: len(a) == 1 and a[0] in ("ahorro", "normal", "alto"),
+    "wifi-revisar": lambda a: a == [],
+    "instantanea-crear": lambda a: len(a) == 1 and bool(RE_DESC_INSTANTANEA.fullmatch(a[0])),
+    "instantanea-listar": lambda a: a == [],
+    "logind-tapa": lambda a: len(a) == 1 and a[0] in ("suspender-hibernar", "suspender", "hibernar", "nada"),
+    "logind-boton": lambda a: len(a) == 1 and a[0] in ("hibernar", "suspender", "apagar", "nada"),
+    "reposo-config": lambda a: len(a) == 2 and a[0] in ("shutdown", "platform") and a[1] in ("5", "10", "15", "30", "60"),
+    "entrada-fondo": lambda a: len(a) == 1 and bool(re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){7}", a[0])),
+    "teclado-arranque": lambda a: 1 <= len(a) <= 2 and bool(re.fullmatch(r"[a-z]{2,10}(,[a-z]{2,10}){0,3}", a[0]))
+                                  and (len(a) == 1 or bool(re.fullmatch(r"[a-z0-9_-]{0,20}", a[1]))),
+    "cortafuegos-activar": lambda a: a == [],
+}
+
+
+def validar_accion_raiz(accion: str, args: list[str]) -> tuple[bool, str]:
+    v = ACCIONES_RAIZ_PERMITIDAS.get(accion)
+    if v is None:
+        return False, f"«{accion}» no está en la lista de aunori-raiz."
+    if any(x.startswith("-") for x in args) or not v(args):
+        return False, f"Valores no válidos para «{accion}»: {' '.join(args) or '(ninguno)'}."
+    return True, ""
+
+
+def llamar_raiz(accion: str, *args: str, entrada: bytes | None = None) -> Resultado:
+    """Pide una acción a aunori-raiz con pkexec. Sin aunori-raiz instalado, falla (nunca simula)."""
+    lista = list(args)
+    valido, err = validar_accion_raiz(accion, lista)
+    if not valido:
+        return Resultado(False, err, {"accion": accion, "rechazada": True})
+    if not AUNORI_RAIZ.exists():
+        return Resultado(False, "Falta aunori-raiz. Instálalo con «./instalar --modulos raiz».", {"accion": accion})
+    try:
+        if entrada is None:
+            r = ejecutar(["pkexec", "--disable-internal-agent", str(AUNORI_RAIZ), accion, *lista], timeout=60)
+        else:   # datos por la entrada estándar (p. ej. la imagen de entrada-fondo)
+            b = subprocess.run(["pkexec", "--disable-internal-agent", str(AUNORI_RAIZ), accion, *lista],
+                               input=entrada, capture_output=True, timeout=60)
+            r = subprocess.CompletedProcess(b.args, b.returncode, b.stdout.decode(errors="replace"), b.stderr.decode(errors="replace"))
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return Resultado(False, f"aunori-raiz no respondió ({e}).", {"accion": accion})
+    salida = (r.stdout or "").strip()
+    if r.returncode != 0:
+        return Resultado(False, (r.stderr or salida or "aunori-raiz falló.").strip(), {"accion": accion})
+    return Resultado(True, salida or "Hecho.", {"accion": accion, "salida": salida})

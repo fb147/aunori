@@ -1,0 +1,4 @@
+# Aunori, módulo «reposo» (08 §5.2, regla 8): el USB no despierta el equipo;
+# solo la tapa y el botón. Vale para cualquier equipo: no nombra dispositivos.
+ACTION=="add|bind|change", SUBSYSTEM=="usb", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"
+ACTION=="add|bind|change", SUBSYSTEM=="pci", DRIVER=="xhci_hcd", TEST=="power/wakeup", ATTR{power/wakeup}="disabled"

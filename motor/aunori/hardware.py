@@ -1,0 +1,184 @@
+"""Detección de hardware (10 §4): escribe ~/.config/aunori/hardware.json.
+
+La corre el instalador y la vuelve a correr `aunori-sesion` al arrancar. Solo lee
+/sys, /proc y las órdenes de consulta del sistema; no cambia nada del equipo.
+Las pantallas van aparte, en pantallas.json (`aunori pantalla detectar`).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from .base import Resultado, ahora_iso, ejecutar, hay_nvidia, xdg_dir
+
+VERSION = 1
+SYS = Path("/sys")
+
+
+def ruta_hardware() -> Path:
+    return xdg_dir("XDG_CONFIG_HOME", ".config") / "aunori" / "hardware.json"
+
+
+def cargar_hardware() -> dict[str, Any]:
+    try:
+        d = json.loads(ruta_hardware().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _leer(p: Path) -> str:
+    try:
+        return p.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def _gpus() -> list[dict[str, str]]:
+    """lspci -nnk: clase VGA o 3D y el controlador en uso."""
+    gpus: list[dict[str, str]] = []
+    if not shutil.which("lspci"):
+        return gpus
+    r = ejecutar(["lspci", "-nnk"], timeout=5.0)
+    actual: dict[str, str] | None = None
+    for linea in r.stdout.splitlines():
+        if linea and not linea[0].isspace():
+            actual = None
+            m = re.match(r"^(\S+)\s+(VGA compatible controller|3D controller|Display controller)\s+\[[0-9a-f]{4}\]:\s+(.*)$", linea)
+            if m:
+                desc = m.group(3)
+                fab = "nvidia" if "NVIDIA" in desc else "amd" if re.search(r"AMD|ATI", desc) else "intel" if "Intel" in desc else "otra"
+                actual = {"pci": m.group(1), "fabricante": fab, "nombre": desc, "controlador": ""}
+                gpus.append(actual)
+        elif actual is not None:
+            m = re.match(r"^\s+Kernel driver in use:\s+(\S+)", linea)
+            if m:
+                actual["controlador"] = m.group(1)
+    return gpus
+
+
+def _portatil() -> dict[str, Any]:
+    baterias = sorted(p.name for p in (SYS / "class" / "power_supply").glob("BAT*"))
+    tapas = sorted(p.name for p in Path("/proc/acpi/button/lid").glob("*")) if Path("/proc/acpi/button/lid").is_dir() else []
+    return {"es_portatil": bool(baterias), "baterias": baterias, "tapa": tapas[0] if tapas else ""}
+
+
+def _retroiluminacion() -> dict[str, list[str]]:
+    return {
+        "pantalla": sorted(p.name for p in (SYS / "class" / "backlight").glob("*")),
+        "teclado": sorted(p.name for p in (SYS / "class" / "leds").glob("*kbd_backlight*")),
+    }
+
+
+def _localectl() -> dict[str, str]:
+    """localectl status: distribución del teclado e idioma del sistema."""
+    datos: dict[str, str] = {}
+    if not shutil.which("localectl"):
+        return datos
+    try:
+        r = subprocess.run(["localectl", "status"], capture_output=True, text=True, timeout=5.0,
+                           env={**os.environ, "LC_ALL": "C"})
+    except (OSError, subprocess.SubprocessError):
+        return datos
+    for linea in r.stdout.splitlines():
+        if ":" not in linea:
+            continue
+        clave, valor = (s.strip() for s in linea.split(":", 1))
+        datos[clave] = valor
+    return datos
+
+
+def _teclado(loc: dict[str, str]) -> dict[str, str]:
+    return {
+        "layout": loc.get("X11 Layout", ""),
+        "variante": loc.get("X11 Variant", ""),
+        "modelo": loc.get("X11 Model", ""),
+        "opciones": loc.get("X11 Options", ""),
+    }
+
+
+def _idioma(loc: dict[str, str]) -> str:
+    m = re.search(r"\bLANG=(\S+)", loc.get("System Locale", ""))
+    return m.group(1) if m else os.environ.get("LANG", "")
+
+
+def _zona_horaria() -> str:
+    if shutil.which("timedatectl"):
+        r = ejecutar(["timedatectl", "show", "-p", "Timezone", "--value"], timeout=5.0)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    try:
+        return str(Path("/etc/localtime").resolve()).split("/zoneinfo/", 1)[1]
+    except (OSError, IndexError):
+        return ""
+
+
+def _touchpad() -> bool | None:
+    """hyprctl devices -j, solo dentro de la sesión; fuera de ella queda sin saber (None)."""
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or not shutil.which("hyprctl"):
+        return None
+    r = ejecutar(["hyprctl", "devices", "-j"], timeout=3.0)
+    try:
+        ratones = json.loads(r.stdout).get("mice", [])
+    except ValueError:
+        return None
+    return any("touchpad" in str(m.get("name", "")).lower() for m in ratones)
+
+
+def detectar() -> dict[str, Any]:
+    """Escribe hardware.json. Un dato que no se pudo leer conserva el que ya había."""
+    anterior = cargar_hardware()
+    loc = _localectl()
+    teclado = _teclado(loc)
+    if not teclado["layout"] and isinstance(anterior.get("teclado"), dict):
+        teclado = anterior["teclado"]
+    touchpad = _touchpad()
+    if touchpad is None:
+        touchpad = anterior.get("touchpad")
+    d = {
+        "version": VERSION,
+        "detectado": ahora_iso(),
+        "gpus": _gpus(),
+        "nvidia": hay_nvidia(),
+        "portatil": _portatil(),
+        "retroiluminacion": _retroiluminacion(),
+        "teclado": teclado,
+        "touchpad": touchpad,
+        "fabricante": {
+            "sys_vendor": _leer(SYS / "class" / "dmi" / "id" / "sys_vendor"),
+            "product_name": _leer(SYS / "class" / "dmi" / "id" / "product_name"),
+        },
+        "zona_horaria": _zona_horaria() or str(anterior.get("zona_horaria", "")),
+        "idioma": _idioma(loc) or str(anterior.get("idioma", "")),
+    }
+    p = ruta_hardware()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, p)
+    return d
+
+
+def despachar(args: list[str], origen: str) -> Resultado:
+    sub = args[0] if args else "ver"
+    if sub == "detectar":
+        d = detectar()
+        gpu = ", ".join(g["fabricante"] for g in d["gpus"]) or "sin GPU detectada"
+        return Resultado(
+            True,
+            f"Hardware detectado: GPU {gpu}; {'portátil' if d['portatil']['es_portatil'] else 'equipo de escritorio'}; "
+            f"teclado {d['teclado'].get('layout') or 'sin dato'}.",
+            d,
+        )
+    if sub == "ver":
+        d = cargar_hardware()
+        if not d:
+            return Resultado(False, "Aún no hay hardware.json: corre «aunori hardware detectar».")
+        return Resultado(True, f"hardware.json del {d.get('detectado', '?')}.", d)
+    return Resultado(False, "Uso: aunori hardware <detectar|ver>")

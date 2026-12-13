@@ -1,0 +1,346 @@
+{
+ "_": "Plantillas de entorno (06 §2): forma, vocabulario, carpetas de cada elemento, los 3 elementos con que nace (iniciales), propuestas para agregar en el modo editar y los widgets del Inicio del entorno (general) y de cada elemento (inicio_elemento, lo de ese elemento).",
+ "colores": [
+  "Arcilla",
+  "Ocre",
+  "Oliva",
+  "Salvia",
+  "Jade",
+  "Turquesa",
+  "Cielo",
+  "Índigo",
+  "Lavanda",
+  "Ciruela",
+  "Rosa",
+  "Ladrillo"
+ ],
+ "iconos": [
+  "casa",
+  "libro",
+  "maletin",
+  "video",
+  "mando",
+  "estrella",
+  "carpeta",
+  "calendario",
+  "musica",
+  "hoja"
+ ],
+ "plantillas": {
+  "personal": {
+   "nombre": "Personal",
+   "icono": "casa",
+   "color": "Cielo",
+   "elemento": "elemento",
+   "elementos": "Elementos",
+   "agregar": "Agregar elemento",
+   "muelle": [
+    "archivos",
+    "navegador",
+    "terminal"
+   ],
+   "inicio": [
+    "agenda",
+    "entregas",
+    "elementos",
+    "sugerencias"
+   ],
+   "carpetas": [
+    "Documentos",
+    "Fotos",
+    "Recibos"
+   ],
+   "reglas": {
+    "no_molestar": false,
+    "perfil": ""
+   },
+   "iniciales": [
+    {
+     "nombre": "Salud",
+     "sigla": "SAL",
+     "color": "Jade"
+    },
+    {
+     "nombre": "Finanzas",
+     "sigla": "FIN",
+     "color": "Ocre"
+    },
+    {
+     "nombre": "Hogar",
+     "sigla": "HOG",
+     "color": "Cielo"
+    }
+   ],
+   "propuestas": [
+    "Viajes",
+    "Ejercicio",
+    "Familia",
+    "Trámites",
+    "Ideas",
+    "Mascotas",
+    "Auto"
+   ],
+   "inicio_elemento": [
+    "entregas",
+    "agenda",
+    "carpetas"
+   ],
+   "tarea": "pendiente"
+  },
+  "escuela": {
+   "nombre": "Escuela",
+   "icono": "libro",
+   "color": "Índigo",
+   "elemento": "materia",
+   "elementos": "Materias",
+   "agregar": "Agregar materia",
+   "muelle": [
+    "archivos",
+    "navegador",
+    "terminal"
+   ],
+   "inicio": [
+    "proxima-clase",
+    "examenes",
+    "entregas",
+    "promedios",
+    "sugerencias"
+   ],
+   "carpetas": [
+    "Apuntes",
+    "Tareas",
+    "Exámenes",
+    "Calificaciones",
+    "Recursos"
+   ],
+   "reglas": {
+    "no_molestar": false,
+    "perfil": "equilibrado"
+   },
+   "iniciales": [
+    {
+     "nombre": "Matemáticas",
+     "sigla": "MAT",
+     "color": "Índigo"
+    },
+    {
+     "nombre": "Lenguas",
+     "sigla": "LEN",
+     "color": "Rosa"
+    },
+    {
+     "nombre": "Historia",
+     "sigla": "HIS",
+     "color": "Ocre"
+    }
+   ],
+   "propuestas": [
+    "Física",
+    "Química",
+    "Biología",
+    "Inglés",
+    "Geografía",
+    "Filosofía",
+    "Programación",
+    "Arte",
+    "Economía",
+    "Educación física"
+   ],
+   "inicio_elemento": [
+    "promedio",
+    "examenes",
+    "entregas",
+    "carpetas"
+   ],
+   "tarea": "entrega"
+  },
+  "trabajo": {
+   "nombre": "Trabajo",
+   "icono": "maletin",
+   "color": "Jade",
+   "elemento": "proyecto",
+   "elementos": "Proyectos",
+   "agregar": "Agregar proyecto",
+   "muelle": [
+    "archivos",
+    "navegador",
+    "terminal"
+   ],
+   "inicio": [
+    "proyectos",
+    "agenda",
+    "entregas",
+    "sugerencias"
+   ],
+   "carpetas": [
+    "Documentos",
+    "Entregables",
+    "Reuniones",
+    "Recursos"
+   ],
+   "reglas": {
+    "no_molestar": false,
+    "perfil": "rendimiento"
+   },
+   "iniciales": [
+    {
+     "nombre": "Clientes",
+     "sigla": "CLI",
+     "color": "Jade"
+    },
+    {
+     "nombre": "Administración",
+     "sigla": "ADM",
+     "color": "Ocre"
+    },
+    {
+     "nombre": "Ideas",
+     "sigla": "IDE",
+     "color": "Lavanda"
+    }
+   ],
+   "propuestas": [
+    "Ventas",
+    "Marketing",
+    "Reuniones",
+    "Capacitación",
+    "Equipo",
+    "Facturas",
+    "Proveedores"
+   ],
+   "inicio_elemento": [
+    "entregas",
+    "agenda",
+    "carpetas"
+   ],
+   "tarea": "tarea"
+  },
+  "medios": {
+   "nombre": "Medios",
+   "icono": "video",
+   "color": "Ciruela",
+   "elemento": "colección",
+   "elementos": "Colecciones",
+   "agregar": "Agregar colección",
+   "muelle": [
+    "archivos",
+    "navegador",
+    "terminal"
+   ],
+   "inicio": [
+    "seguir-viendo",
+    "colecciones",
+    "sugerencias"
+   ],
+   "carpetas": [],
+   "reglas": {
+    "no_molestar": false,
+    "perfil": ""
+   },
+   "iniciales": [
+    {
+     "nombre": "Películas",
+     "sigla": "PEL",
+     "color": "Ciruela"
+    },
+    {
+     "nombre": "Series",
+     "sigla": "SER",
+     "color": "Lavanda"
+    },
+    {
+     "nombre": "Música",
+     "sigla": "MUS",
+     "color": "Rosa"
+    }
+   ],
+   "propuestas": [
+    "Podcasts",
+    "Libros",
+    "Anime",
+    "Documentales",
+    "Fotos",
+    "Videos caseros"
+   ],
+   "inicio_elemento": [
+    "seguir-viendo",
+    "notas",
+    "carpetas"
+   ],
+   "tarea": "pendiente"
+  },
+  "juegos": {
+   "nombre": "Juegos",
+   "icono": "mando",
+   "color": "Ladrillo",
+   "elemento": "tienda",
+   "elementos": "Tiendas",
+   "agregar": "Agregar tienda",
+   "muelle": [
+    "archivos",
+    "navegador",
+    "terminal"
+   ],
+   "inicio": [
+    "biblioteca",
+    "seguir-jugando",
+    "misiones",
+    "sugerencias"
+   ],
+   "carpetas": [],
+   "reglas": {
+    "no_molestar": false,
+    "perfil": ""
+   },
+   "iniciales": [
+    {
+     "nombre": "Epic",
+     "sigla": "EPI",
+     "color": "Ocre"
+    },
+    {
+     "nombre": "Steam",
+     "sigla": "STM",
+     "color": "Índigo"
+    }
+   ],
+   "propuestas": [],
+   "inicio_elemento": [
+    "elementos",
+    "misiones",
+    "carpetas"
+   ],
+   "tarea": "misión"
+  },
+  "vacia": {
+   "nombre": "Vacía",
+   "icono": "estrella",
+   "color": "Salvia",
+   "elemento": "elemento",
+   "elementos": "Elementos",
+   "agregar": "Agregar elemento",
+   "muelle": [
+    "archivos",
+    "navegador",
+    "terminal"
+   ],
+   "inicio": [
+    "agenda"
+   ],
+   "carpetas": [
+    "Documentos"
+   ],
+   "reglas": {
+    "no_molestar": false,
+    "perfil": ""
+   },
+   "iniciales": [],
+   "propuestas": [],
+   "inicio_elemento": [
+    "entregas",
+    "carpetas"
+   ],
+   "tarea": "pendiente"
+  }
+ }
+}

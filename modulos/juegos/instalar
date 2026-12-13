@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Módulo «juegos»: Steam y Epic Games Launcher para el entorno Juegos. Al instalarse,
+# Aunori los ve solos: cada tienda en la barra lateral de Juegos y sus juegos en el muelle.
+# - Steam vive en el repositorio multilib; si está apagado, se activa en /etc/pacman.conf (con copia).
+# - Epic: epic-games-launcher-bin del repositorio de CachyOS; en otro Arch, del AUR con paru.
+# Si una tienda no se instala, el resto de la instalación sigue: se puede después desde el widget Biblioteca.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+
+# ── Steam ──
+if command -v steam >/dev/null; then
+    decir "Steam: ya está instalado."
+else
+    if ! pacman-conf --repo-list 2>/dev/null | grep -qx multilib; then
+        if grep -q '^#\[multilib\]' /etc/pacman.conf; then
+            decir "Steam está en el repositorio multilib (programas de 32 bits), que está apagado."
+            decir "Se piden permisos de administrador para activarlo en /etc/pacman.conf (copia en /etc/pacman.conf.antes-de-aunori)."
+            [ -f /etc/pacman.conf.antes-de-aunori ] || root cp -a /etc/pacman.conf /etc/pacman.conf.antes-de-aunori
+            root sed -i '/^#\[multilib\]$/{s/^#//;n;s/^#[[:space:]]*Include/Include/}' /etc/pacman.conf
+            root pacman -Syu --needed
+        else
+            aviso "No encuentro la sección [multilib] en /etc/pacman.conf: actívala a mano y vuelve a correr «./instalar --modulos juegos»."
+        fi
+    fi
+    if [ "$SIMULAR" = 1 ] || pacman -Si steam >/dev/null 2>&1; then
+        decir "Instalando Steam (si pregunta por el controlador de Vulkan de 32 bits, elige el de tu tarjeta)."
+        root pacman -S --needed steam || aviso "Steam no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar."
+    else
+        aviso "Steam no está disponible: activa multilib y vuelve a correr «./instalar --modulos juegos»."
+    fi
+fi
+
+# ── Epic Games Launcher ──
+if command -v epic-games-launcher >/dev/null; then
+    decir "Epic Games Launcher: ya está instalado."
+elif [ "$SIMULAR" = 1 ] || pacman -Si epic-games-launcher-bin >/dev/null 2>&1; then
+    decir "Instalando Epic Games Launcher (repositorio de CachyOS)."
+    root pacman -S --needed epic-games-launcher-bin || aviso "Epic no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar."
+elif command -v paru >/dev/null; then
+    decir "Epic Games Launcher no está en tus repositorios: se instala del AUR con paru."
+    hacer paru -S --needed --noconfirm --skipreview epic-games-launcher-bin || aviso "Epic no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar."
+else
+    aviso "Epic Games Launcher no está en tus repositorios y falta paru: instálalo del AUR (epic-games-launcher-bin)."
+fi
+decir "Juegos: las tiendas instaladas aparecen solas en la barra lateral de Juegos y sus juegos en el muelle."

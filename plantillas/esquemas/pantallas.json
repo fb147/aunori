@@ -1,0 +1,59 @@
+{
+ "_": "Esquema de ~/.config/aunori/pantallas.json (10 §4, 05 Pantallas).",
+ "type": "object",
+ "required": [
+  "version",
+  "pantallas"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "const": 1
+  },
+  "pantallas": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "nombre"
+    ],
+    "properties": {
+     "nombre": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "modo": {
+      "type": "string",
+      "pattern": "^(preferred|highres|highrr|\\d+x\\d+(@[\\d.]+)?)$"
+     },
+     "escala": {
+      "type": [
+       "number",
+       "string"
+      ]
+     },
+     "posicion": {
+      "type": "string",
+      "pattern": "^(auto|-?\\d+x-?\\d+)$"
+     },
+     "interna": {
+      "type": "boolean"
+     },
+     "principal": {
+      "type": "boolean"
+     },
+     "lado": {
+      "type": "string",
+      "enum": [
+       "izquierda",
+       "derecha",
+       "arriba",
+       "abajo"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

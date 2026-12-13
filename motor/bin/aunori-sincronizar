@@ -1,0 +1,11 @@
+#!/usr/bin/python3 -IB
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Servicio de sincronización de Aunori (docs/12 §7). Lo arranca aunori-sincronizar.service,
+# que se enciende al conectar una cuenta y se apaga al desconectarla.
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+from aunori.sincronizar import main  # noqa: E402
+
+sys.exit(main())

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Rendimiento (01 §6.4, 02 §7): cada orden del motor en menos de 100 ms (la lectura de todo Ajustes, 400); con la sesión abierta, el
+# shell en reposo con menos de 1 % de CPU (20 s sin tocar nada, con el fondo vivo quieto), el fondo vivo a la vista con menos
+# de 4 % y menos de 500 MB de memoria propia.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+fallos=0
+medir() {   # orden y máximo en ms
+    local o="$1" max="$2" t0 ms
+    t0=$(date +%s%N)
+    for _ in 1 2 3 4 5; do motor/bin/aunori $o --json >/dev/null 2>&1; done
+    ms=$(( ($(date +%s%N) - t0) / 5000000 ))
+    if [ "$ms" -lt "$max" ]; then echo "  OK    aunori $o: $ms ms"; else echo "  FALLA aunori $o: $ms ms (máximo $max)"; fallos=$((fallos + 1)); fi
+}
+for o in "apariencia estado" "entorno listar" "accion catalogo" "apariencia luz fuerte --simular"; do medir "$o" 100; done
+# La lectura de todo Ajustes junta unas 20 consultas al sistema, en paralelo: se abre una vez por visita
+medir "ajustes estado" 400
+pid=$(systemctl --user show -p MainPID --value aunori-shell 2>/dev/null)
+if [ -n "$pid" ] && [ "$pid" != 0 ]; then
+    # el fondo vivo anima a 30 pasos por segundo cuando se ve: el reposo se mide con él quieto,
+    # y él aparte, con su propio máximo
+    qs -c aunori ipc call fondo quieto 25 >/dev/null 2>&1; sleep 1
+    t1=$(awk '{print $14 + $15}' "/proc/$pid/stat"); sleep 20; t2=$(awk '{print $14 + $15}' "/proc/$pid/stat")
+    cpu=$(( (t2 - t1) * 1000 / (20 * $(getconf CLK_TCK)) ))   # décimas de %
+    qs -c aunori ipc call fondo quieto 0 >/dev/null 2>&1; sleep 1
+    # dos intentos, como en F6: justo después de otra fase (F15 abre la bienvenida) el primero puede caer
+    # en lo que esa dejó andando; el segundo mide solo el fondo
+    for intento in 1 2; do
+        f1=$(awk '{print $14 + $15}' "/proc/$pid/stat"); sleep 10; f2=$(awk '{print $14 + $15}' "/proc/$pid/stat")
+        fondo=$(( (f2 - f1) * 1000 / (10 * $(getconf CLK_TCK)) ))
+        [ "$fondo" -lt 40 ] && break
+    done
+    if [ "$fondo" -lt 40 ]; then echo "  OK    con el fondo vivo (si se ve): $((fondo / 10)).$((fondo % 10)) % de CPU"; else echo "  FALLA con el fondo vivo: $((fondo / 10)).$((fondo % 10)) % de CPU (máximo 4 %)"; fallos=$((fallos + 1)); fi
+    anon=$(awk '/^Pss_Anon:/{print int($2 / 1024)}' "/proc/$pid/smaps_rollup")
+    if [ "$cpu" -lt 10 ]; then echo "  OK    shell en reposo: $((cpu / 10)).$((cpu % 10)) % de CPU"; else echo "  FALLA shell en reposo: $((cpu / 10)).$((cpu % 10)) % de CPU (máximo 1 %)"; fallos=$((fallos + 1)); fi
+    if [ "$anon" -lt 500 ]; then echo "  OK    memoria propia del shell: $anon MB"; else echo "  FALLA memoria propia del shell: $anon MB (máximo 500)"; fallos=$((fallos + 1)); fi
+else
+    echo "  (sin aunori-shell en marcha: se salta la parte del shell)"
+fi
+echo "Rendimiento: $([ $fallos -eq 0 ] && echo 'todo bien' || echo "$fallos falla(s)")."
+[ $fallos -eq 0 ]

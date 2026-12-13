@@ -1,0 +1,111 @@
+{
+ "_": "Sugerencias del widget de Inicio (06 §2.1). Proponen, nunca hacen solas. «orden» es la orden aunori que corre el botón; «abrir» un panel del shell; «app» un paquete de los repositorios oficiales o del AUR. «si»: «sin-google» la quita cuando Google ya está conectado (decisión 111).",
+ "personal": [
+  {
+   "id": "primer-elemento",
+   "texto": "Agrega tu primer elemento",
+   "boton": "Agregar",
+   "abrir": "elemento-nuevo"
+  },
+  {
+   "id": "google",
+   "texto": "Conecta Google para ver tu agenda en el teléfono",
+   "boton": "Conectar",
+   "abrir": "cuentas",
+   "si": "sin-google"
+  },
+  {
+   "id": "paisaje",
+   "texto": "Elige el paisaje del día",
+   "boton": "Elegir",
+   "abrir": "apariencia"
+  }
+ ],
+ "escuela": [
+  {
+   "id": "materias",
+   "texto": "Agrega tus materias con su horario",
+   "boton": "Agregar",
+   "abrir": "elemento-nuevo"
+  },
+  {
+   "id": "carpetas",
+   "texto": "Organiza cada materia en Apuntes, Tareas, Exámenes y Recursos",
+   "boton": "Entendido",
+   "hecho": true
+  },
+  {
+   "id": "obsidian",
+   "texto": "Instala Obsidian para tus apuntes",
+   "boton": "Instalar",
+   "app": "obsidian"
+  },
+  {
+   "id": "tasks",
+   "texto": "Vincula cada materia con una lista de Google Tasks",
+   "boton": "Vincular",
+   "abrir": "cuentas"
+  }
+ ],
+ "trabajo": [
+  {
+   "id": "proyecto",
+   "texto": "Agrega un proyecto desde una carpeta o repositorio",
+   "boton": "Agregar",
+   "abrir": "elemento-nuevo"
+  },
+  {
+   "id": "code",
+   "texto": "Instala VS Code",
+   "boton": "Instalar",
+   "app": "code"
+  },
+  {
+   "id": "drive",
+   "texto": "Vincula una carpeta de Drive para compartir entregables",
+   "boton": "Vincular",
+   "abrir": "cuentas"
+  }
+ ],
+ "medios": [
+  {
+   "id": "colecciones",
+   "texto": "Agrega tus colecciones (Videos, Fotos, Música)",
+   "boton": "Agregar",
+   "abrir": "elemento-nuevo"
+  },
+  {
+   "id": "mpv",
+   "texto": "Instala mpv para videos",
+   "boton": "Instalar",
+   "app": "mpv"
+  },
+  {
+   "id": "spotify",
+   "texto": "Fija Spotify en el muelle",
+   "boton": "Fijar",
+   "orden": "entorno editar {entorno} muelle +spotify"
+  }
+ ],
+ "juegos": [
+  {
+   "id": "biblioteca",
+   "texto": "Instala tus tiendas desde Biblioteca: aparecen solas en la barra lateral y sus juegos en el muelle, cada uno en los escritorios de su tienda",
+   "boton": "Entendido",
+   "hecho": true
+  },
+  {
+   "id": "perfil-juego",
+   "texto": "Al abrir un juego, el equipo pasa solo a rendimiento y silencia los avisos",
+   "boton": "Entendido",
+   "hecho": true
+  },
+  {
+   "id": "misiones-encima",
+   "texto": "Mientras juegas, Super + Shift + G abre las misiones y apuntes de ese juego encima, sin salir de él",
+   "boton": "Probar",
+   "abrir": "misiones"
+  }
+ ],
+ "vacia": []
+}

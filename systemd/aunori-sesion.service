@@ -1,0 +1,16 @@
+# GENERADO por aunori — no editar: lo enlaza «instalar» (docs/07 §7).
+[Unit]
+Description=Aunori: reloj de la sesión, color por hora y estado
+PartOf=hyprland-session.target
+After=hyprland-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/aunori-sesion
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=hyprland-session.target

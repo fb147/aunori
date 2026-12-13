@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Agregar o editar un elemento (06 §6.3): nombre, sigla (se propone sola), color y, al editar, sus
+// apps propias y su arranque. Con el vocabulario de la plantilla: «Agregar materia», «proyecto»…
+import QtQuick
+import qs.comun
+import qs.controles
+
+Column {
+    id: f
+    property var pedido                     // { tipo: "elemento", entorno } o { tipo: "editar-elemento", id }
+    signal listo()
+    spacing: 14
+
+    readonly property var actual: pedido.tipo === "editar-elemento" ? Estado.elementos.find(x => x.id === pedido.id) : null
+    readonly property int numero: actual ? (Estado.entornos.find(x => x.id === actual.entorno) || { numero: 1 }).numero : (pedido.entorno || Estado.pantalla(pedido.pantalla || Estado.pantallaFoco).entorno || 1)
+    readonly property var ent: Estado.entorno(numero)
+    readonly property var modelo: Estado.modelo(ent.plantilla)
+    readonly property var hermanos: Estado.elementosDe(numero).filter(x => !actual || x.id !== actual.id)
+    property string color: actual ? actual.color
+        : ((Estado.modelos.colores || []).find(c => hermanos.every(x => x.color !== c)) || "Cielo")
+    property bool siglaEditada: !!(pedido.valores && pedido.valores.sigla)
+    property bool enviando: false
+    property string errorGuardar: ""
+
+    function siglaDe(n) {
+        const llano = n.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase()
+        const p = llano.split(/\s+/).filter(x => x)
+        return (p.length > 1 ? p.map(x => x[0]).join("") : llano.replace(/[^A-Z0-9]/g, "")).slice(0, 3)
+    }
+    readonly property string error: {
+        const n = nombre.texto.trim()
+        if (!n) return ""
+        if (hermanos.some(x => x.nombre.toLowerCase() === n.toLowerCase())) return ent.nombre + " ya tiene «" + n + "»."
+        if (hermanos.some(x => x.sigla === sigla.texto.trim().toUpperCase())) return "Esa sigla ya la usa otro: cámbiala."
+        return ""
+    }
+    readonly property bool puede: !enviando && nombre.texto.trim() !== "" && sigla.texto.trim() !== "" && error === ""
+
+    function _correrPasos(lista) {
+        if (!lista.length) { f.listo(); return }
+        f.enviando = true; f.errorGuardar = ""
+        function paso(i) {
+            if (i >= lista.length) { f.enviando = false; f.listo(); return }
+            Estado.ordenLuego(lista[i], (ok, msg) => {
+                if (!ok) { f.enviando = false; f.errorGuardar = msg; return }
+                paso(i + 1)
+            })
+        }
+        paso(0)
+    }
+    function guardar() {
+        if (!puede) return
+        const n = nombre.texto.trim(), s = sigla.texto.trim().toUpperCase()
+        if (!actual) {
+            _correrPasos([["elemento", "agregar", ent.id, n, s, color]])
+        } else {
+            const l = []
+            if (n !== actual.nombre) l.push(["elemento", "editar", actual.id, "nombre", n])
+            if (s !== actual.sigla) l.push(["elemento", "editar", actual.id, "sigla", s])
+            if (color !== actual.color) l.push(["elemento", "editar", actual.id, "color", color])
+            if (apps.texto.trim() !== (actual.apps || []).join(", ")) l.push(["elemento", "editar", actual.id, "apps", apps.texto.trim() || ","])
+            if (arranque.texto.trim() !== (actual.arranque || []).join("; ")) l.push(["elemento", "arranque", actual.id, arranque.texto.trim()])
+            _correrPasos(l)
+        }
+    }
+
+    // arriba, cómo quedará su ficha en la barra lateral, mientras escribes
+    Row {
+        spacing: 14
+        Rectangle {
+            id: cara
+            width: 48; height: 48; radius: 16
+            anchors.verticalCenter: parent.verticalCenter
+            readonly property color b: Tema.elemento(f.color)
+            gradient: Gradient {
+                GradientStop { position: 0; color: Tema.mezcla(cara.b, Tema.blanco, 0.30 * Tema.luz) }
+                GradientStop { position: 1; color: Tema.mezcla(cara.b, Tema.fondo, 0.30) }
+            }
+            border.width: 1; border.color: Tema.alfa(Tema.blanco, 0.28)
+            Texto { anchors.centerIn: parent; text: sigla.texto.trim().toUpperCase() || "?"; estilo: "control"; font.weight: 700; color: Tema.blanco }
+        }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Texto { text: f.actual ? "Editar " + f.actual.nombre : f.modelo.agregar; estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { text: "En " + f.ent.nombre + ". Tendrá su carpeta, su ficha y su color."; estilo: "meta"; color: Tema.textoSecundario
+                    visible: !f.actual }
+        }
+    }
+
+    Row {
+        spacing: 12
+        Campo {
+            id: nombre
+            width: 300
+            pista: "Nombre (por ejemplo, " + ({ materia: "Álgebra", proyecto: "Tienda", tienda: "GOG", "colección": "Documentales" }[f.modelo.elemento] || "Viaje") + ")"
+            texto: f.actual ? f.actual.nombre : ((f.pedido.valores || {}).nombre || "")   // puede llegar prellenado
+            error: f.error
+            onTextoChanged: if (!f.siglaEditada && !f.actual) sigla.texto = f.siglaDe(texto)
+            onAceptado: f.guardar()
+            Component.onCompleted: enfocar()
+        }
+        Campo {
+            id: sigla
+            width: 84
+            pista: "Sigla"
+            texto: f.actual ? f.actual.sigla : ((f.pedido.valores || {}).sigla || "")
+            onTextoChanged: if (sigla.foco) f.siglaEditada = true
+            onAceptado: f.guardar()
+        }
+    }
+
+    // ideas de la plantilla (en Juegos, las tiendas instaladas que aún no tienen ficha): un toque llena el nombre
+    readonly property var ideas: (f.ent.plantilla === "juegos" ? Estado.tiendas.map(t => t.nombre) : (f.modelo.propuestas || []))
+        .filter(n => !f.hermanos.some(h => h.nombre.toLowerCase() === String(n).toLowerCase())).slice(0, 8)
+    Column {
+        visible: !f.actual && f.ideas.length > 0
+        spacing: 6
+        Texto { text: "Ideas"; estilo: "meta"; color: Tema.textoSecundario }
+        Flow {
+            width: 410; spacing: 6
+            Repeater {
+                model: f.ideas
+                Chip { required property string modelData; texto: modelData; elegido: nombre.texto.trim() === modelData
+                       onPulsado: { f.siglaEditada = false; nombre.texto = modelData } }
+            }
+        }
+    }
+
+    Texto { text: "Color"; estilo: "meta"; color: Tema.textoSecundario }
+    Colores { width: 410; elegido: f.color; ocupados: f.hermanos.map(x => x.color); onElige: n => f.color = n }
+
+    Column {
+        visible: f.actual !== null
+        spacing: 8
+        Texto { text: "Sus apps (para Super + Ctrl + 1…3), separadas por comas"; estilo: "meta"; color: Tema.textoSecundario }
+        Campo { id: apps; width: 400; pista: "okular, obsidian"; texto: f.actual ? (f.actual.apps || []).join(", ") : "" }
+        Texto { text: "Al abrir su grupo, abrir (separadas por «;», {carpeta} es su carpeta)"; estilo: "meta"; color: Tema.textoSecundario }
+        Campo { id: arranque; width: 400; pista: "dolphin {carpeta}; obsidian"; texto: f.actual ? (f.actual.arranque || []).join("; ") : ""
+                onAceptado: f.guardar() }
+    }
+
+    Texto { visible: f.errorGuardar !== ""; width: 410; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.error; text: f.errorGuardar }
+    Row {
+        spacing: 10
+        Boton { texto: f.enviando ? "Guardando…" : (f.actual ? "Guardar" : "Agregar"); enabled: f.puede; onPulsado: f.guardar() }
+        Boton { texto: "Cancelar"; tipo: "secundario"; onPulsado: f.listo() }
+    }
+}

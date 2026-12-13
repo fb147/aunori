@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Modos de pantalla (Super + P, 05 §12): cuatro tarjetas — Solo laptop, Duplicar, Extender, Solo
+// externa —; ←/→ eligen, Intro aplica, Esc cierra. Luego, Confirmar pantallas (05 §14):
+// «¿Conservar esta configuración?» con la cuenta atrás de 15 s; Revertir vuelve al momento. El
+// temporizador real corre en systemd --user (lo pone el motor): revierte aunque el shell falle.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import qs.comun
+import qs.controles
+
+PanelWindow {
+    id: s
+    required property var modelData
+    screen: modelData
+    readonly property bool eleccion: Estado.pantallasModo === modelData.name
+    readonly property bool confirma: !!Estado.pantallasConfirmar && (Estado.pantallasConfirmar.pantalla || Estado.pantallasConfirmarPantalla || Estado.pantallaFoco) === modelData.name
+    readonly property bool abierto: eleccion || confirma
+    visible: abierto || velo.opacity > 0.01
+    mask: abierto ? null : sinPuntero
+    Region { id: sinPuntero }
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "aunori-pantallas"
+    WlrLayershell.keyboardFocus: abierto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: "transparent"
+
+    readonly property var modos: [
+        { m: "interna", t: "Solo laptop", d: "Solo la pantalla del equipo." },
+        { m: "duplicar", t: "Duplicar", d: "Lo mismo en las dos: para presentar." },
+        { m: "extender", t: "Extender", d: "Más espacio: la externa a la derecha." },
+        { m: "externa", t: "Solo externa", d: "Apaga la del equipo; usa solo la externa." }]
+    property int elegido: -1           // nada marcado hasta el puntero o el teclado; el modo actual lleva su contorno
+    readonly property int actualIdx: Math.max(0, modos.findIndex(x => x.m === actual))
+    function mover(d) { elegido = elegido < 0 ? actualIdx : (elegido + d + 4) % 4 }
+    property string actual: ""
+    property int quedan: 15
+    readonly property int totalSeg: Math.max(1, (Estado.pantallasConfirmar && Estado.pantallasConfirmar.segundos) || 15)
+
+    onEleccionChanged: if (eleccion) { leer.running = true; teclas.forceActiveFocus() }
+    onConfirmaChanged: if (confirma) { quedan = s.totalSeg; cuenta.restart(); teclas.forceActiveFocus() } else cuenta.stop()
+    Process {
+        id: leer
+        command: ["sh", "-c", "hyprctl monitors all -j"]
+        stdout: StdioCollector { onStreamFinished: {
+            let ms = []; try { ms = JSON.parse(text) } catch (e) {}
+            const ext = ms.filter(m => !/^(eDP|LVDS|DSI)/.test(m.name)), int = ms.filter(m => /^(eDP|LVDS|DSI)/.test(m.name))
+            s.actual = !ext.length || ext.every(m => m.disabled) ? "interna" : int.length && int.every(m => m.disabled) ? "externa"
+                     : ext.some(m => (m.mirrorOf || "none") !== "none") ? "duplicar" : "extender"
+            s.hayExterna = ext.length > 0
+            s.elegido = -1
+        } }
+    }
+    property bool hayExterna: false
+    Timer { id: cuenta; interval: 1000; repeat: true; onTriggered: { s.quedan--; if (s.quedan <= 0) { stop(); Estado.pantallasConfirmar = null } } }
+
+    function aplicar(i) {
+        Estado.pantallasModo = ""
+        if (modos[i].m === actual) return
+        Estado.orden(["pantalla", "modo", modos[i].m])
+    }
+    function conservar() { cuenta.stop(); Estado.pantallasConfirmar = null; Estado.orden(["pantalla", "conservar"]) }
+    function revertir() {
+        cuenta.stop(); const a = Estado.pantallasConfirmar; Estado.pantallasConfirmar = null
+        Quickshell.execDetached(["sh", "-c", "systemctl --user stop aunori-pantallas-confirmar.timer; systemctl --user start aunori-pantallas-confirmar.service"])
+    }
+
+    Item {
+        id: teclas
+        anchors.fill: parent
+        focus: s.abierto
+        Keys.onLeftPressed: if (s.eleccion) s.mover(-1)
+        Keys.onRightPressed: if (s.eleccion) s.mover(1)
+        Keys.onTabPressed: if (s.eleccion) s.mover(1)
+        Keys.onReturnPressed: s.eleccion ? (s.elegido >= 0 && (s.elegido === 0 || s.hayExterna) && s.aplicar(s.elegido)) : s.conservar()
+        Keys.onEnterPressed: s.eleccion ? (s.elegido >= 0 && (s.elegido === 0 || s.hayExterna) && s.aplicar(s.elegido)) : s.conservar()
+        Keys.onEscapePressed: s.eleccion ? Estado.pantallasModo = "" : s.revertir()
+    }
+
+    Rectangle {
+        id: velo
+        anchors.fill: parent
+        color: Tema.velo
+        opacity: s.abierto ? 0.55 : 0
+        Behavior on opacity { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
+        MouseArea { anchors.fill: parent; enabled: s.eleccion; onClicked: Estado.pantallasModo = "" }
+    }
+
+    // ── Elección de modo ──
+    Emergente {
+        abierto: s.eleccion
+        familia: "centrada"
+        anchors.centerIn: parent
+        width: filaModos.implicitWidth + 48; height: 250
+        Vidrio { anchors.fill: parent; radio: 28; elevado: true; flotante: true }
+        Texto { x: 24; y: 20; text: "Pantallas"; estilo: "titulo_panel"; color: Tema.textoFuerte }
+        Row {
+            id: filaModos
+            x: 24; y: 62; spacing: 14
+            Repeater {
+                model: s.modos
+                Rectangle {
+                    id: t
+                    required property var modelData
+                    required property int index
+                    readonly property bool listo: modelData.m === "interna" || s.hayExterna
+                    width: 150; height: 120; radius: 20
+                    opacity: listo ? 1 : 0.4
+                    color: s.elegido === index ? Tema.alfa(Tema.acento, 0.24) : Tema.alfa(Tema.tinte, 0.05)
+                    Behavior on color { MovColor { clave: "hover" } }
+                    border.width: s.actual === modelData.m ? 1.5 : 0; border.color: Tema.acento2
+                    Behavior on border.color { MovColor { clave: "hover" } }
+                    scale: z.pressed && t.listo ? 0.95 : (s.elegido === index ? 1.04 : 1)
+                    Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                    // dibujo del modo: uno o dos rectángulos
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 90; height: 46
+                        Rectangle { visible: t.modelData.m !== "externa"; x: t.modelData.m === "interna" ? 25 : (t.modelData.m === "duplicar" ? 10 : 0); y: 6
+                                    width: 40; height: 28; radius: 5; color: Tema.alfa(Tema.acento, 0.5); border.width: 1.5; border.color: Tema.acento }
+                        Rectangle { visible: t.modelData.m !== "interna"; x: t.modelData.m === "externa" ? 22 : (t.modelData.m === "duplicar" ? 30 : 44); y: 0
+                                    width: 46; height: 34; radius: 5; color: Tema.alfa(Tema.acento2, t.modelData.m === "duplicar" ? 0.35 : 0.5); border.width: 1.5; border.color: Tema.acento2 }
+                    }
+                    Texto { anchors.horizontalCenter: parent.horizontalCenter; y: 76; text: t.modelData.t; estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
+                    MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onEntered: s.elegido = t.index; onExited: if (s.elegido === t.index) s.elegido = -1
+                                onClicked: if (t.listo) s.aplicar(t.index) }
+                }
+            }
+        }
+        Texto { x: 24; y: 200; width: parent.width - 48; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
+                text: s.elegido < 0 ? "Ahora: " + s.modos[s.actualIdx].t + " · elige otro con el puntero o con ←/→ e Intro"
+                    : !s.hayExterna && s.elegido > 0 ? "Conecta otra pantalla para usar este modo." : s.modos[s.elegido].d }
+    }
+
+    // ── Confirmar ──
+    Emergente {
+        abierto: s.confirma
+        familia: "centrada"
+        anchors.centerIn: parent
+        width: 440; height: 200
+        Vidrio { anchors.fill: parent; radio: 28; elevado: true; flotante: true }
+        Column {
+            x: 24; y: 22; width: parent.width - 48; spacing: 10
+            Texto { text: "¿Conservar esta configuración?"; estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
+                    text: "Si no respondes, vuelve a «" + (Estado.pantallasConfirmar ? Estado.pantallasConfirmar.anterior : "") + "» en " + s.quedan + " s." }
+            Rectangle {   // la cuenta atrás, visible
+                width: parent.width; height: 6; radius: 3; color: Tema.alfa(Tema.tinte, 0.10)
+                Rectangle { height: parent.height; radius: 3; width: parent.width * s.quedan / s.totalSeg
+                            Behavior on width { NumberAnimation { duration: Tema.tiempo("cuenta_atras") } }
+                            gradient: Gradient { orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: Tema.acento } GradientStop { position: 1; color: Tema.acento2 } } }
+            }
+            Item { width: 1; height: 6 }
+            Row {
+                anchors.right: parent.right; spacing: 8
+                Boton { tipo: "secundario"; texto: "Revertir"; onPulsado: s.revertir() }
+                Boton { texto: "Conservar"; onPulsado: s.conservar() }
+            }
+        }
+    }
+}

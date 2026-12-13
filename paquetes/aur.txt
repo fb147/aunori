@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Paquetes de AUR que Aunori necesita en cualquier equipo (10 §7). Se instalan con paru (en CachyOS, de sus repositorios).
+papirus-folders
+gpu-screen-recorder   # grabar la pantalla con la GPU y con sonido (sin él, wf-recorder)

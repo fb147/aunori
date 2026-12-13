@@ -1,0 +1,923 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Acciones del equipo que usan el Centro de control, el menú de apagado y las teclas.
+
+Áreas: sonido (silenciar, micrófono, medios), pantalla (brillo, luz nocturna), avisos (No molestar),
+red (Wi-Fi, modo avión), bt (Bluetooth), energia (perfil, siguiente) y sesion (bloquear, suspender,
+hibernar, salir, reiniciar, apagar). Cada una con su contrato (07 §2): validar, leer, aplicar y
+verificar leyendo el estado real; las de sesión no se deshacen.
+Qué perfil manda lo decide el árbitro (arbitro.py, 08 §3.2); aquí solo se pide a power-profiles-daemon.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import os
+import re
+import shutil
+from pathlib import Path
+import subprocess
+import time
+
+from . import datos
+from .acciones import accion
+from .base import Resultado, ejecutar, escribir_json, runtime_dir
+
+
+def _ok(r: subprocess.CompletedProcess[str], que: str) -> None:
+    if r.returncode != 0:
+        raise ValueError(f"No pude cambiar {que}: {(r.stderr or r.stdout).strip()[:120] or 'sin respuesta'}.")
+
+
+def _si_no_alternar(actual):
+    def v(args: list[str]) -> bool:
+        a = args[0] if args else "alternar"
+        if a in ("alternar", "cambiar"):
+            return not actual()
+        if a in ("si", "sí", "on", "encender"):
+            return True
+        if a in ("no", "off", "apagar"):
+            return False
+        raise ValueError("Di «sí», «no» o «alternar».")
+    return v
+
+
+def _esperar(cond, segundos: float = 1.5) -> bool:
+    fin = time.monotonic() + segundos
+    while time.monotonic() < fin:
+        if cond():
+            return True
+        time.sleep(0.08)
+    return cond()
+
+
+def _palabra(si: str, no: str):
+    return lambda v: si if v else no
+
+
+# ── Sonido ───────────────────────────────────────────────────────────────────────────────
+
+def _resolver(dispositivo: str) -> str:
+    """@DEFAULT_AUDIO_SOURCE@ falla si WirePlumber no tiene una entrada elegida (pasa en equipos nuevos):
+    entonces se usa la primera entrada que haya, la misma que ve PulseAudio."""
+    if dispositivo != "@DEFAULT_AUDIO_SOURCE@" or ejecutar(["wpctl", "inspect", dispositivo], timeout=2).returncode == 0:
+        return dispositivo
+    bloque = re.search(r"Sources:\n(.*?)\n\s*[│├└]─", ejecutar(["wpctl", "status"], timeout=3).stdout or "", re.S)
+    ids = re.findall(r"(\*?)\s*(\d+)\.", bloque.group(1)) if bloque else []
+    if not ids:
+        raise RuntimeError("no hay micrófono")
+    return next((i for m, i in ids if m), ids[0][1])
+
+
+def _mudo(dispositivo: str) -> bool:
+    dispositivo = _resolver(dispositivo)
+    r = ejecutar(["wpctl", "get-volume", dispositivo], timeout=2)
+    if r.returncode != 0:
+        raise RuntimeError("PipeWire no respondió")
+    return "MUTED" in r.stdout
+
+
+def _poner_mudo(dispositivo: str):
+    def poner(v: bool) -> None:
+        _ok(ejecutar(["wpctl", "set-mute", _resolver(dispositivo), "1" if v else "0"], timeout=2), "el silencio")
+        if dispositivo == "@DEFAULT_AUDIO_SOURCE@" and shutil.which("qs"):   # el micrófono no tiene ícono en la barra: una píldora lo dice
+            subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "isla", "pildora", "Micrófono silenciado" if v else "Micrófono con sonido"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return poner
+
+
+for _id, _orden, _disp, _res in (("son.silenciar", "silenciar", "@DEFAULT_AUDIO_SINK@", "Sonido"),
+                                  ("son.microfono", "microfono", "@DEFAULT_AUDIO_SOURCE@", "Micrófono")):
+    accion(id=_id, area="sonido", orden=_orden, resumen=_res, uso="[alternar|sí|no]",
+           validar=_si_no_alternar(lambda d=_disp: _mudo(d)), leer=lambda d=_disp: _mudo(d), aplicar=_poner_mudo(_disp),
+           verificar=lambda v, d=_disp: _mudo(d) == v, describir=_palabra("silenciado", "con sonido"))
+
+
+def medios(args: list[str]) -> Resultado:
+    """Reproductor activo (el último que sonó): alternar, siguiente, anterior. No se deshace."""
+    o = {"alternar": "play-pause", "siguiente": "next", "anterior": "previous", "pausa": "pause"}.get(args[0] if args else "alternar")
+    if not o:
+        return Resultado(False, "Uso: aunori sonido medios <alternar|siguiente|anterior|pausa>.")
+    if not shutil.which("playerctl"):
+        return Resultado(False, "Falta playerctl para controlar los medios.")
+    r = ejecutar(["playerctl", o], timeout=2)
+    return Resultado(r.returncode == 0, "Hecho." if r.returncode == 0 else "No hay nada reproduciéndose.")
+
+
+# ── Pantalla ─────────────────────────────────────────────────────────────────────────────
+
+def _brillo() -> int:
+    r = ejecutar(["brightnessctl", "-m"], timeout=2)
+    m = re.search(r",(\d+)%,", r.stdout or "")
+    if r.returncode != 0 or not m:
+        raise RuntimeError("no encontré la luz de la pantalla")
+    return int(m.group(1))
+
+
+def _validar_brillo(args: list[str]) -> int:
+    if len(args) != 1 or not re.fullmatch(r"[+-]?\d{1,3}", args[0]):
+        raise ValueError("Di el brillo de 1 a 100, o un cambio como +5 o −5.")
+    v = int(args[0])
+    if args[0][0] in "+-":
+        v = _brillo() + v
+    return max(1, min(100, v))   # nunca 0: la pantalla negra parece apagada
+
+
+def _indicar(tipo: str, v: int) -> None:
+    """Avisa al shell para que muestre su indicador (04 §5.4). Sin shell no pasa nada."""
+    if shutil.which("qs"):
+        subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "indicador", tipo, str(v)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def _poner_brillo(v: int) -> None:
+    _ok(ejecutar(["brightnessctl", "-q", "set", f"{v}%"], timeout=2), "el brillo")
+    _indicar("brillo", v)
+
+
+accion(id="pan.brillo", area="pantalla", orden="brillo", resumen="Brillo", uso="<1–100|+N|-N>",
+       validar=_validar_brillo, leer=_brillo, aplicar=_poner_brillo,
+       verificar=lambda v: abs(_brillo() - v) <= 2, describir=lambda v: f"{v} %")
+
+
+# Modos de pantalla (Super + P, 05 §12) con Confirmar (05 §14): al cambiar, un temporizador de
+# systemd --user vuelve al modo anterior en 15 s salvo que se pulse «Conservar». Así revierte
+# aunque el shell falle.
+MODOS = {"interna": "Solo laptop", "duplicar": "Duplicar", "extender": "Extender", "externa": "Solo externa"}
+UNIDAD_CONFIRMAR = "aunori-pantallas-confirmar"
+
+
+def _monitores() -> list[dict]:
+    import json
+    r = ejecutar(["hyprctl", "monitors", "all", "-j"], timeout=3)
+    try:
+        return json.loads(r.stdout or "[]")
+    except ValueError:
+        return []
+
+
+def _partes() -> tuple[list[dict], list[dict]]:
+    from .hypr import RE_INTERNA
+    ms = _monitores()
+    return [m for m in ms if RE_INTERNA.match(m["name"])], [m for m in ms if not RE_INTERNA.match(m["name"])]
+
+
+def _modo() -> str:
+    internas, externas = _partes()
+    if not externas or all(m.get("disabled") for m in externas):
+        return "interna"
+    if internas and all(m.get("disabled") for m in internas):
+        return "externa"
+    if any((m.get("mirrorOf") or "none") != "none" for m in externas):
+        return "duplicar"
+    return "extender"
+
+
+def _validar_modo(args: list[str]) -> dict:
+    if not args or args[0] not in MODOS:
+        raise ValueError("Di el modo: " + ", ".join(MODOS) + ".")
+    internas, externas = _partes()
+    if args[0] != "interna" and not externas:
+        raise ValueError("Solo hay una pantalla conectada.")
+    if args[0] in ("interna", "duplicar") and not internas:
+        raise ValueError("Este equipo no tiene pantalla interna.")
+    return {"modo": args[0], "confirmar": "sin-confirmar" not in args[1:]}
+
+
+def _lua_modo(modo: str) -> list[str]:
+    internas, externas = _partes()
+    base = internas[0]["name"] if internas else ""
+    lua = []
+    for m in internas:
+        lua.append(f"hl.monitor({{ output = '{m['name']}', disabled = {'true' if modo == 'externa' else 'false'},"
+                   f" mode = 'highrr', position = '0x0', scale = 'auto' }})")
+    for m in externas:
+        if modo == "interna":
+            lua.append(f"hl.monitor({{ output = '{m['name']}', disabled = true }})")
+        elif modo == "duplicar":
+            lua.append(f"hl.monitor({{ output = '{m['name']}', mode = 'preferred', position = 'auto', scale = 'auto', mirror = '{base}' }})")
+        else:
+            g = _guardado(m["name"])   # lo elegido en Ajustes (modo, escala, lado) se respeta
+            lua.append(f"hl.monitor({{ output = '{m['name']}', disabled = false, mode = '{g.get('modo') or 'preferred'}',"
+                       f" position = '{'0x0' if modo == 'externa' else (g.get('posicion') or 'auto-right')}', scale = '{g.get('escala') or 'auto'}' }})")
+    return lua
+
+
+def _poner_modo(v) -> None:
+    modo, confirmar = (v, True) if isinstance(v, str) else (v["modo"], v["confirmar"])
+    anterior = _modo()
+    _ok(ejecutar(["hyprctl", "eval", "; ".join(_lua_modo(modo))], timeout=5), "las pantallas")
+    if confirmar and anterior != modo:
+        ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
+        ejecutar(["systemctl", "--user", "reset-failed", f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
+        aunori = shutil.which("aunori") or str(Path(__file__).resolve().parents[1] / "bin" / "aunori")
+        r = ejecutar(["systemd-run", "--user", "--collect", f"--unit={UNIDAD_CONFIRMAR}", "--on-active=15", "--timer-property=AccuracySec=200ms",
+                      "--description=Aunori: volver al modo de pantalla anterior si no se confirma",
+                      aunori, "pantalla", "modo", anterior, "sin-confirmar", "--origen", "sesion"], timeout=5)
+        if r.returncode != 0:   # sin la vuelta automática no se cambia: con la externa negra no habría salida
+            ejecutar(["hyprctl", "eval", "; ".join(_lua_modo(anterior))], timeout=5)
+            raise RuntimeError("no pude programar la vuelta automática; dejé el modo como estaba")
+        if shutil.which("qs"):
+            subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "pantallas", "confirmar", MODOS[anterior], "15"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+accion(id="pan.modo", area="pantalla", orden="modo", resumen="Modo de pantalla",
+       uso="<interna|duplicar|extender|externa>", validar=_validar_modo, leer=_modo, aplicar=_poner_modo,
+       verificar=lambda v: _esperar(lambda: _modo() == (v if isinstance(v, str) else v["modo"]), 3),
+       describir=lambda v: MODOS.get(v if isinstance(v, str) else v["modo"], str(v)))
+
+
+def _validar_interna(args: list[str]) -> dict:
+    internas, externas = _partes()
+    if not internas:
+        raise ValueError("Este equipo no tiene pantalla interna.")
+    a = args[0] if args else "alternar"
+    activa_ahora = not all(m.get("disabled") for m in internas)
+    if a in ("alternar", "cambiar"):
+        encender = not activa_ahora
+    elif a in ("si", "sí", "on", "encender"):
+        encender = True
+    elif a in ("no", "off", "apagar"):
+        encender = False
+    else:
+        raise ValueError("Di «sí», «no» o «alternar».")
+    if not encender and not externas:
+        raise ValueError("Solo está la pantalla de la laptop; conéctale otra para apagarla.")
+    modo = ("extender" if externas else "interna") if encender else "externa"
+    return {"modo": modo, "encender": encender, "confirmar": "sin-confirmar" not in args[1:]}
+
+
+accion(id="pan.interna", area="pantalla", orden="interna", resumen="Pantalla de la laptop",
+       uso="[alternar|sí|no]", validar=_validar_interna,
+       leer=lambda: {"modo": _modo(), "encender": _modo() != "externa", "confirmar": False},
+       aplicar=_poner_modo,
+       verificar=lambda v: _esperar(lambda: (_modo() != "externa") == v["encender"], 3) if isinstance(v, dict) else True,
+       describir=lambda v: ("encendida" if v["encender"] else "apagada") if isinstance(v, dict) else str(v))
+
+
+# ── Ajustar una pantalla: resolución y Hz, escala, y dónde está la otra ──────────
+# La externa cambia al momento, con 15 s para confirmar. En la interna la escala también;
+# su modo y Hz solo se guardan y se aplican al entrar de nuevo: en equipos con la pantalla interna en
+# la NVIDIA, un cambio de modo en caliente es riesgoso. Lo elegido se guarda en pantallas.json y se respeta también en «modo extender».
+ESCALAS = ("1", "1.25", "1.5", "1.6", "1.75", "2")
+LADOS = ("izquierda", "derecha", "arriba", "abajo")
+
+
+def _logico(m: dict) -> tuple[int, int]:
+    w, h = m["width"], m["height"]
+    if m.get("transform", 0) % 2:
+        w, h = h, w
+    return round(w / (m.get("scale") or 1)), round(h / (m.get("scale") or 1))
+
+
+def _guardado(nombre: str) -> dict:
+    v, _ = datos.cargar("pantallas")
+    return next((x for x in v.get("pantallas", []) if x.get("nombre") == nombre), {})
+
+
+def _guardar_pantalla(nombre: str, **cambios) -> None:
+    from .hypr import RE_INTERNA
+    v, _ = datos.cargar("pantallas")
+    lista = v.get("pantallas", [])
+    x = next((x for x in lista if x.get("nombre") == nombre), None)
+    if x is None:
+        x = {"nombre": nombre, "interna": bool(RE_INTERNA.match(nombre))}
+        lista.append(x)
+    x.update(cambios)
+    v["pantallas"] = lista
+    datos.guardar("pantallas", v)
+
+
+def _lado_actual(nombre: str = "") -> str:
+    internas, externas = _partes()
+    ext = [m for m in externas if not m.get("disabled") and (not nombre or m["name"] == nombre)]
+    if not internas or not ext:
+        return ""
+    i, e = internas[0], ext[0]
+    if e["x"] >= i["x"] + _logico(i)[0] - 1:
+        return "derecha"
+    if e["x"] + _logico(e)[0] <= i["x"] + 1:
+        return "izquierda"
+    return "abajo" if e["y"] > i["y"] else "arriba"
+
+
+def _posicion(lado: str, interna: dict, externa: dict) -> str:
+    iw, ih = _logico(interna)
+    ew, eh = _logico(externa)
+    ix, iy = interna.get("x", 0), interna.get("y", 0)   # relativa a donde esté la laptop, no a 0x0
+    return {"izquierda": f"{ix - ew}x{iy}", "derecha": f"{ix + iw}x{iy}", "arriba": f"{ix}x{iy - eh}", "abajo": f"{ix}x{iy + ih}"}[lado]
+
+
+def _ajuste_actual(nombre: str, que: str) -> str:
+    from .hypr import RE_INTERNA
+    m = next((m for m in _monitores() if m["name"] == nombre), None)
+    if que == "lado":
+        return _lado_actual(nombre)
+    g = _guardado(nombre)
+    if que == "modo":
+        if RE_INTERNA.match(nombre) and g.get("modo"):
+            return str(g.get("modo"))
+        return f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}" if m else str(g.get("modo") or "")
+    # Escala en vivo de hyprctl (en pantallas.json puede venir «auto», que saltaba la vuelta de 15 s)
+    e = m["scale"] if m and m.get("scale") is not None else g.get("escala", "")
+    try:
+        x = round(float(e), 6)   # «1.0» → «1»; 4/3 → «1.333333» (con «:g» quedaba 1.33333 y Hyprland la rechazaba)
+        return str(int(x)) if x == int(x) else str(x)
+    except (TypeError, ValueError):
+        return ""
+
+
+def _validar_ajuste(args: list[str]) -> dict:
+    from .hypr import RE_INTERNA
+    if len(args) < 3 or args[1] not in ("modo", "escala", "lado"):
+        raise ValueError("Uso: aunori pantalla ajustar <pantalla> modo <ancho>x<alto>@<Hz> | escala <1…2> | lado <izquierda|derecha|arriba|abajo>.")
+    nombre, que, valor = args[0], args[1], args[2]
+    m = next((m for m in _monitores() if m["name"] == nombre), None)
+    if not m:
+        raise ValueError(f"No hay una pantalla «{nombre}» conectada.")
+    if que == "modo":
+        hay = {re.sub(r"Hz$", "", x) for x in m.get("availableModes") or []}
+        r = re.fullmatch(r"(\d+)x(\d+)@([\d.]+)", valor)
+        if not r or not any(x.startswith(f"{r.group(1)}x{r.group(2)}@") and abs(float(x.split("@")[1]) - float(r.group(3))) < 0.05 for x in hay):
+            raise ValueError(f"«{valor}» no es un modo de {nombre}. Tiene: " + ", ".join(sorted(hay)[:6]) + "…")
+    elif que == "escala":
+        try:
+            ok = 1 <= float(valor) <= 2
+        except ValueError:
+            ok = False
+        if not ok:
+            raise ValueError("Escala: un número de 1 a 2, como " + ", ".join(ESCALAS) + ".")
+        # Hyprland solo acepta escalas que dejan un tamaño lógico entero
+        w, h = (m["height"], m["width"]) if m.get("transform", 0) % 2 else (m["width"], m["height"])
+        if any(abs(x / float(valor) - round(x / float(valor))) > 0.01 for x in (w, h)):
+            buenas = sorted({k / 120 for k in range(120, 241) if (w * 120) % k == 0 and (h * 120) % k == 0},
+                            key=lambda k: abs(k - float(valor)))[:3]
+            raise ValueError(f"{nombre} no admite la escala {valor} ({w} × {h} no se divide parejo). Prueba "
+                             + ", ".join(f"{round(k * 100)} %" for k in sorted(buenas)) + ".")
+    elif que == "lado":
+        if valor not in LADOS:
+            raise ValueError("Lado: " + ", ".join(LADOS) + ".")
+        if RE_INTERNA.match(nombre):
+            raise ValueError("El lado se elige para la otra pantalla, no para la de la laptop.")
+        if not _partes()[0]:
+            raise ValueError("No hay pantalla interna con la cual acomodarla.")
+    return {"nombre": nombre, "que": que, "valor": valor, "interna": bool(RE_INTERNA.match(nombre)),
+            "confirmar": "sin-confirmar" not in args[3:]}
+
+
+def _aplicar_ajuste(v: dict) -> None:
+    nombre, que, valor = v["nombre"], v["que"], v["valor"]
+    m = next(m for m in _monitores() if m["name"] == nombre)
+    g = _guardado(nombre)
+    modo = g.get("modo") or f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
+    escala = g.get("escala") or m["scale"]
+    posicion = g.get("posicion") or f"{m['x']}x{m['y']}"
+    anterior = _ajuste_actual(nombre, que)
+    if que == "modo":
+        modo = valor
+    elif que == "escala":
+        escala = float(valor)
+    lado = valor if que == "lado" else (g.get("lado") or (_lado_actual(nombre) if not v["interna"] else ""))
+    internas = _partes()[0]
+    if lado and internas and not v["interna"]:
+        # la posición se recalcula con el tamaño nuevo: cambiar modo o escala no deja hueco entre pantallas
+        w, h = (int(x) for x in re.match(r"(\d+)x(\d+)", str(modo)).groups()) if re.match(r"\d+x\d+", str(modo)) else (m["width"], m["height"])
+        posicion = _posicion(lado, internas[0], {**m, "width": w, "height": h, "scale": float(escala) if str(escala) != "auto" else m["scale"]})
+    _guardar_pantalla(nombre, modo=modo, escala=escala, posicion=posicion, **({"lado": lado} if lado else {}))
+    if v["interna"] and que != "escala":
+        return   # modo y Hz: al entrar de nuevo (01-pantallas.lua lee pantallas.json en la primera carga)
+    if v["interna"]:
+        # la escala sí en caliente: con el modo que ya está puesto, sin tocar resolución ni Hz
+        modo = f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
+        posicion = f"{m['x']}x{m['y']}"
+    lua = f"hl.monitor({{ output = '{nombre}', disabled = false, mode = '{modo}', position = '{posicion}', scale = '{escala}' }})"
+    _ok(ejecutar(["hyprctl", "eval", lua], timeout=5), "la pantalla")
+    if v["confirmar"] and anterior and anterior != valor:
+        ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
+        ejecutar(["systemctl", "--user", "reset-failed", f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
+        aunori = shutil.which("aunori") or str(Path(__file__).resolve().parents[1] / "bin" / "aunori")
+        r = ejecutar(["systemd-run", "--user", "--collect", f"--unit={UNIDAD_CONFIRMAR}", "--on-active=15", "--timer-property=AccuracySec=200ms",
+                      "--description=Aunori: volver al ajuste de pantalla anterior si no se confirma",
+                      aunori, "pantalla", "ajustar", nombre, que, anterior, "sin-confirmar", "--origen", "sesion"], timeout=5)
+        if r.returncode == 0 and shutil.which("qs"):
+            etiqueta = f"escala {round(float(anterior) * 100)} %" if que == "escala" else anterior
+            subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "pantallas", "confirmar", etiqueta, "15"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def _verificar_ajuste(v: dict) -> bool:
+    if v["interna"] and v["que"] != "escala":
+        g = _guardado(v["nombre"])
+        return str(g.get("modo" if v["que"] == "modo" else "escala" if v["que"] == "escala" else "posicion")) != ""
+    if v["que"] == "lado":
+        return _esperar(lambda: _lado_actual(v["nombre"]) == v["valor"], 3)
+    def ok():
+        m = next((m for m in _monitores() if m["name"] == v["nombre"]), None)
+        if not m:
+            return False
+        if v["que"] == "escala":
+            return abs(m["scale"] - float(v["valor"])) < 0.01
+        w, h, hz = re.fullmatch(r"(\d+)x(\d+)@([\d.]+)", v["valor"]).groups()
+        return m["width"] == int(w) and m["height"] == int(h) and abs(m["refreshRate"] - float(hz)) < 0.5
+    return _esperar(ok, 4)
+
+
+accion(id="pan.ajustar", area="pantalla", orden="ajustar", resumen="Ajustar una pantalla",
+       uso="<pantalla> modo <ancho>x<alto>@<Hz> | escala <1…2> | lado <izquierda|derecha|arriba|abajo>",
+       validar=_validar_ajuste, leer=lambda: "", aplicar=_aplicar_ajuste, verificar=_verificar_ajuste, deshacible=False,
+       describir=lambda v: (f"{v['nombre']}: " + {"modo": "modo ", "escala": "escala ", "lado": "a la "}[v["que"]] + v["valor"]
+                            + (" (al volver a entrar)" if v["interna"] and v["que"] != "escala" else "")) if isinstance(v, dict) else str(v))
+
+
+def _conservar(args: list[str]) -> Resultado:
+    ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer"], timeout=3)
+    return Resultado(True, "Configuración de pantallas conservada.")
+
+
+TEMP_NOCHE = 4300   # sin ajuste guardado (intensidad 53)
+
+
+# Luz nocturna: intensidad, horario (manual, con el sol o de hora a hora) y «apagar en…».
+# ajustes.pantalla.noche = {intensidad 10–100, horario manual|sol|fijo, desde, hasta, apagar (ISO o «»)}
+def _noche() -> dict:
+    n = ((_ajustes().get("pantalla") or {}).get("noche")) or {}
+    return {"intensidad": int(n.get("intensidad", 53)), "horario": n.get("horario", "manual"),
+            "desde": n.get("desde", "21:00"), "hasta": n.get("hasta", "07:00"), "apagar": n.get("apagar", "")}
+
+
+def _guardar_noche(**cambios) -> None:
+    a = _ajustes()
+    pan = dict(a.get("pantalla") or {})
+    pan["noche"] = {**_noche(), **cambios}
+    a["pantalla"] = pan
+    datos.guardar("ajustes", a)
+
+
+def temperatura(intensidad: int) -> int:
+    """10 % → 5700 K (apenas), 100 % → 2800 K (muy cálida)."""
+    i = max(10, min(100, int(intensidad)))
+    return int(round(6020 - 32.2 * i, -1))
+
+
+def _luz_nocturna() -> bool:
+    return ejecutar(["pgrep", "-x", "hyprsunset"], timeout=2).returncode == 0
+
+
+def _poner_luz(v: bool, *, apagar: str = "") -> None:
+    if v and not _luz_nocturna():
+        subprocess.Popen(["hyprsunset", "-t", str(temperatura(_noche()["intensidad"]))], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    elif not v:
+        ejecutar(["pkill", "-x", "hyprsunset"], timeout=2)
+    if (_noche()["apagar"] or "") != apagar:
+        _guardar_noche(apagar=apagar)
+
+
+def _hasta(t: str) -> str:
+    ahora = dt.datetime.now().replace(second=0, microsecond=0)
+    if t == "mañana":
+        fin = ahora.replace(hour=7, minute=0)
+        if ahora.hour >= 7:
+            fin += dt.timedelta(days=1)
+    elif re.fullmatch(r"\d{1,2}:\d\d", t):
+        h, m = map(int, t.split(":"))
+        fin = ahora.replace(hour=h, minute=m)
+        if fin <= ahora:
+            fin += dt.timedelta(days=1)
+    elif re.fullmatch(r"\d+(h|min)", t):
+        fin = ahora + (dt.timedelta(hours=int(t[:-1])) if t.endswith("h") else dt.timedelta(minutes=int(t[:-3])))
+    else:
+        raise ValueError("Di una hora como 23:30, una duración como 1h o 30min, o «mañana».")
+    return fin.isoformat(timespec="minutes")
+
+
+def _validar_luz(args: list[str]) -> dict:
+    if args and args[0] == "hasta":
+        if len(args) != 2:
+            raise ValueError("Uso: aunori pantalla luz-nocturna hasta <23:30|1h|30min|mañana>.")
+        return {"luz": True, "apagar": _hasta(args[1])}
+    return {"luz": _si_no_alternar(_luz_nocturna)(args), "apagar": ""}
+
+
+accion(id="pan.luz", area="pantalla", orden="luz-nocturna", resumen="Luz nocturna",
+       uso="[alternar|sí|no|hasta 23:30|hasta 1h|hasta mañana]",
+       validar=_validar_luz, leer=lambda: {"luz": _luz_nocturna(), "apagar": _noche()["apagar"]},
+       aplicar=lambda v: _poner_luz(v["luz"], apagar=v.get("apagar", "")) if isinstance(v, dict) else _poner_luz(bool(v)),
+       verificar=lambda v: _esperar(lambda: _luz_nocturna() == (v["luz"] if isinstance(v, dict) else bool(v))),
+       describir=lambda v: ((("encendida hasta las " + v["apagar"][11:16]) if v.get("apagar") else "encendida") if v.get("luz") else "apagada")
+       if isinstance(v, dict) else ("encendida" if v else "apagada"))
+
+
+def _validar_intensidad(args: list[str]) -> int:
+    if len(args) != 1 or not re.fullmatch(r"\d{1,3}", args[0]) or not 10 <= int(args[0]) <= 100:
+        raise ValueError("Uso: aunori pantalla luz-intensidad <10–100>.")
+    return int(args[0])
+
+
+def _poner_intensidad(i: int) -> None:
+    _guardar_noche(intensidad=i)
+    if _luz_nocturna():   # en caliente, por el IPC de hyprsunset; si no responde, se vuelve a lanzar
+        r = ejecutar(["hyprctl", "hyprsunset", "temperature", str(temperatura(i))], timeout=3)
+        if r.returncode != 0 or "ok" not in (r.stdout or "").lower():
+            ejecutar(["pkill", "-x", "hyprsunset"], timeout=2)
+            _esperar(lambda: not _luz_nocturna(), 2)
+            _poner_luz(True, apagar=_noche()["apagar"])
+
+
+accion(id="pan.luz_intensidad", area="pantalla", orden="luz-intensidad", resumen="Intensidad de la luz nocturna",
+       uso="<10–100>", validar=_validar_intensidad, leer=lambda: _noche()["intensidad"], aplicar=_poner_intensidad,
+       verificar=lambda v: _noche()["intensidad"] == v, describir=lambda v: f"{v} % ({temperatura(v)} K)")
+
+
+def _validar_horario(args: list[str]) -> dict:
+    a = args[0] if args else ""
+    if a in ("manual", "sol"):
+        return {"horario": a}
+    r = re.fullmatch(r"(\d{1,2}:\d\d)-(\d{1,2}:\d\d)", a)
+    if r:
+        return {"horario": "fijo", "desde": r.group(1).zfill(5), "hasta": r.group(2).zfill(5)}
+    raise ValueError("Uso: aunori pantalla luz-horario <manual|sol|21:00-07:00>.")
+
+
+accion(id="pan.luz_horario", area="pantalla", orden="luz-horario", resumen="Horario de la luz nocturna",
+       uso="<manual|sol|21:00-07:00>", validar=_validar_horario,
+       leer=lambda: {k: _noche()[k] for k in ("horario", "desde", "hasta")},
+       aplicar=lambda v: (_guardar_noche(**v), _NOCHE.update(previo=None)),
+       verificar=lambda v: all(_noche()[k] == x for k, x in v.items()),
+       describir=lambda v: {"manual": "a mano", "sol": "al ponerse el sol"}.get(v["horario"]) or f"de {v['desde']} a {v['hasta']}")
+
+
+_NOCHE: dict = {"previo": None}
+
+
+def noche_toca(n: dict, ahora: dt.datetime, sol: float | None) -> bool | None:
+    """Lo que pide el horario ahora (None: a mano). Pura: se prueba sin equipo."""
+    if n["horario"] == "sol":
+        return sol is not None and sol < 3   # un poco antes de ocultarse
+    if n["horario"] == "fijo":
+        a, b = n["desde"], n["hasta"]
+        h = ahora.strftime("%H:%M")
+        return (a <= h < b) if a <= b else (h >= a or h < b)
+    return None
+
+
+def luz_paso(sol: float | None) -> None:
+    """Cada vuelta de la sesión: el «apagar en…» y el horario. El horario solo actúa al cambiar
+    (de día a noche o al revés): encender o apagar a mano entre medio se respeta."""
+    n = _noche()
+    ahora = dt.datetime.now()
+    if n["apagar"]:
+        try:
+            if dt.datetime.fromisoformat(n["apagar"]).replace(tzinfo=None) <= ahora:
+                _poner_luz(False)
+        except ValueError:
+            _guardar_noche(apagar="")
+    toca = noche_toca(n, ahora, sol)
+    if toca is not None and toca != _NOCHE["previo"]:
+        if _NOCHE["previo"] is not None or toca:   # al arrancar solo enciende si toca
+            if toca != _luz_nocturna():
+                _poner_luz(toca)
+    _NOCHE["previo"] = toca
+
+
+# ── Avisos: No molestar (05 §5) ──────────────────────────────────────────────────────────
+
+def _ajustes():
+    return datos.cargar("ajustes")[0]
+
+
+def _nm() -> dict:
+    a = _ajustes().get("avisos") or {}
+    hasta = a.get("hasta", "")
+    try:   # ya vencido cuenta como apagado, igual que en el shell: si no, «alternar» lo dejaba apagado
+        if hasta and dt.datetime.fromisoformat(hasta) <= dt.datetime.now():
+            return {"no_molestar": False, "hasta": ""}
+    except ValueError:
+        pass
+    return {"no_molestar": bool(a.get("no_molestar")), "hasta": hasta}
+
+
+def _validar_nm(args: list[str]) -> dict:
+    a = args[0] if args else "alternar"
+    if a == "hasta":
+        if len(args) != 2:
+            raise ValueError("Di la hora: aunori avisos no-molestar hasta 18:30, o «mañana».")
+        if args[1] == "mañana":
+            ahora = dt.datetime.now().replace(second=0, microsecond=0)
+            fin = ahora.replace(hour=7, minute=0)
+            if ahora.hour >= 7:
+                fin += dt.timedelta(days=1)
+        elif re.fullmatch(r"\d{1,2}:\d\d", args[1]):
+            h, m = map(int, args[1].split(":"))
+            fin = dt.datetime.now().replace(hour=h, minute=m, second=0, microsecond=0)
+            if fin <= dt.datetime.now():
+                fin += dt.timedelta(days=1)
+        elif re.fullmatch(r"\d+h", args[1]):
+            fin = dt.datetime.now().replace(second=0, microsecond=0) + dt.timedelta(hours=int(args[1][:-1]))
+        else:
+            raise ValueError("Di una hora como 18:30, una duración como 1h, o «mañana».")
+        return {"no_molestar": True, "hasta": fin.isoformat(timespec="minutes")}
+    return {"no_molestar": _si_no_alternar(lambda: _nm()["no_molestar"])([a]), "hasta": ""}
+
+
+def _poner_nm(v: dict) -> None:
+    a = _ajustes()
+    a["avisos"] = {**(a.get("avisos") or {}), **v}
+    datos.guardar("ajustes", a)
+
+
+accion(id="not.nomolestar", area="avisos", orden="no-molestar", resumen="No molestar",
+       uso="[alternar|sí|no|hasta HH:MM|hasta 1h|hasta mañana]",
+       validar=_validar_nm, leer=_nm, aplicar=_poner_nm, verificar=lambda v: _nm() == v,
+       describir=lambda v: ("activado hasta las " + v["hasta"][11:16]) if v.get("hasta") else ("activado" if v.get("no_molestar") else "desactivado"))
+
+
+# Horario de No molestar: «cada noche de 23:00 a 07:00». Al entrar en el horario se
+# enciende «hasta» su final (vence solo); como la luz nocturna, solo actúa al cambiar: apagarlo a mano
+# entre medio se respeta. ajustes.avisos.horario = «HH:MM-HH:MM» o «».
+def _validar_nm_horario(args: list[str]) -> dict:
+    a = args[0] if args else ""
+    if a in ("no", "nunca", "apagado", ""):
+        return {"horario": ""}
+    m = re.fullmatch(r"(\d{1,2}):(\d\d)-(\d{1,2}):(\d\d)", a)
+    if not m or int(m[1]) > 23 or int(m[3]) > 23 or int(m[2]) > 59 or int(m[4]) > 59:
+        raise ValueError("Di «no» o un horario como 23:00-07:00.")
+    d, h = f"{int(m[1]):02d}:{m[2]}", f"{int(m[3]):02d}:{m[4]}"
+    if d == h:
+        raise ValueError("El horario necesita una hora de inicio y otra de final distintas.")
+    return {"horario": f"{d}-{h}"}
+
+
+accion(id="not.nm_horario", area="avisos", orden="no-molestar-horario", resumen="Horario de No molestar",
+       uso="<no|HH:MM-HH:MM>", validar=_validar_nm_horario,
+       leer=lambda: {"horario": (_ajustes().get("avisos") or {}).get("horario", "")},
+       aplicar=lambda v: (_poner_nm(v), _NM.update(previo=None)),
+       verificar=lambda v: (_ajustes().get("avisos") or {}).get("horario", "") == v["horario"],
+       describir=lambda v: ("cada día de " + v["horario"].replace("-", " a ")) if v["horario"] else "sin horario")
+
+_NM: dict = {"previo": None}
+
+
+def nm_fin(hasta: str, ahora: dt.datetime) -> dt.datetime:
+    """El próximo «hasta» (hoy o mañana). Pura."""
+    h, m = map(int, hasta.split(":"))
+    fin = ahora.replace(hour=h, minute=m, second=0, microsecond=0)
+    return fin if fin > ahora else fin + dt.timedelta(days=1)
+
+
+def nm_paso() -> None:
+    """Cada vuelta de la sesión: entra o sale del horario de No molestar."""
+    hor = (_ajustes().get("avisos") or {}).get("horario", "")
+    if not hor:
+        _NM["previo"] = None
+        return
+    desde, hasta = hor.split("-")
+    ahora = dt.datetime.now()
+    toca = noche_toca({"horario": "fijo", "desde": desde, "hasta": hasta}, ahora, None)
+    if toca and toca != _NM["previo"] and not _nm()["no_molestar"]:
+        _poner_nm({"no_molestar": True, "hasta": nm_fin(hasta, ahora).isoformat(timespec="minutes")})
+    _NM["previo"] = toca
+
+
+# ── Red y Bluetooth ──────────────────────────────────────────────────────────────────────
+
+def _wifi() -> bool:
+    return ejecutar(["nmcli", "radio", "wifi"], timeout=3).stdout.strip() == "enabled"
+
+
+accion(id="red.wifi", area="red", orden="wifi", resumen="Wi-Fi", uso="[alternar|sí|no]",
+       validar=_si_no_alternar(_wifi), leer=_wifi,
+       aplicar=lambda v: _ok(ejecutar(["nmcli", "radio", "wifi", "on" if v else "off"], timeout=5), "el Wi-Fi"),
+       verificar=lambda v: _esperar(lambda: _wifi() == v, 3), describir=_palabra("encendido", "apagado"))
+
+
+def _avion() -> bool:
+    r = ejecutar(["rfkill", "-n", "-o", "SOFT"], timeout=2)
+    estados = r.stdout.split()
+    return bool(estados) and all(s == "blocked" for s in estados)
+
+
+def _validar_avion(args: list[str]) -> bool:
+    if not ejecutar(["rfkill", "-n", "-o", "SOFT"], timeout=2).stdout.split():
+        raise ValueError("Este equipo no tiene radios inalámbricas (Wi-Fi o Bluetooth).")
+    return _si_no_alternar(_avion)(args)
+
+
+accion(id="red.avion", area="red", orden="avion", resumen="Modo avión", uso="[alternar|sí|no]",
+       validar=_validar_avion, leer=_avion,
+       aplicar=lambda v: _ok(ejecutar(["rfkill", "block" if v else "unblock", "all"], timeout=3), "el modo avión"),
+       verificar=lambda v: _esperar(lambda: _avion() == v, 3), describir=_palabra("activado", "desactivado"))
+
+
+def _bt() -> bool:
+    r = ejecutar(["bluetoothctl", "show"], timeout=3)
+    return "Powered: yes" in (r.stdout or "")
+
+
+def _poner_bt(v: bool) -> None:
+    if v:
+        r = ejecutar(["rfkill", "-n", "-o", "TYPE,SOFT,HARD"], timeout=2)
+        for linea in (r.stdout or "").splitlines():
+            partes = linea.split()
+            if len(partes) >= 3 and partes[0] == "bluetooth":
+                if partes[2] == "blocked":
+                    raise RuntimeError("El Bluetooth está bloqueado por un interruptor físico del equipo.")
+                if partes[1] == "blocked":
+                    ejecutar(["rfkill", "unblock", "bluetooth"], timeout=3)
+    _ok(ejecutar(["bluetoothctl", "power", "on" if v else "off"], timeout=6), "el Bluetooth")
+
+
+accion(id="bt.alternar", area="bt", orden="encendido", resumen="Bluetooth", uso="[alternar|sí|no]",
+       validar=_si_no_alternar(_bt), leer=_bt, aplicar=_poner_bt,
+       verificar=lambda v: _esperar(lambda: _bt() == v, 3), describir=_palabra("encendido", "apagado"))
+
+
+# ── Energía: perfil (quién manda lo decide arbitro.py, 08 §3.2) ─────────────────────────
+
+PERFILES = {"ahorro": "power-saver", "equilibrado": "balanced", "rendimiento": "performance"}
+NOMBRES = {v: k for k, v in PERFILES.items()}
+
+
+def _perfil() -> str:
+    r = ejecutar(["powerprofilesctl", "get"], timeout=3)
+    if r.returncode != 0:
+        raise RuntimeError("power-profiles-daemon no responde")
+    return NOMBRES.get(r.stdout.strip(), r.stdout.strip())
+
+
+def _validar_perfil(args: list[str]) -> str:
+    if len(args) == 1 and args[0] == "siguiente":
+        orden = list(PERFILES)
+        return orden[(orden.index(_perfil()) + 1) % len(orden)] if _perfil() in orden else "equilibrado"
+    if len(args) != 1 or args[0] not in PERFILES:
+        raise ValueError("Elige un perfil: ahorro, equilibrado o rendimiento.")
+    return args[0]
+
+
+def _poner_perfil(v: str) -> None:
+    """Una elección a mano: el árbitro la respeta hasta «Automático» o un juego más nuevo (08 §3.2).
+    «auto:<perfil>» (lo que guarda Deshacer si estaba en Automático) devuelve el control al árbitro."""
+    from . import arbitro
+    if v.startswith("auto:"):
+        arbitro.elegir_manual(None)
+        arbitro.paso()
+        return
+    arbitro.elegir_manual(v)
+    _ok(ejecutar(["powerprofilesctl", "set", PERFILES[v]], timeout=5), "el perfil")
+    arbitro.paso()
+
+
+def _leer_perfil() -> str:
+    from . import arbitro
+    p = _perfil()
+    return p if (arbitro.memoria().get("manual") or None) else f"auto:{p}"
+
+
+def _desc_perfil(v: str) -> str:
+    return f"Automático ({v[5:]})" if v.startswith("auto:") else v.capitalize()
+
+
+def _automatico(v: bool) -> None:
+    from . import arbitro
+    if v:
+        arbitro.elegir_manual(None)
+        arbitro.paso()
+
+
+# «No dormir» (08 §5): un bloqueo de logind de reposo automático y tapa —nunca de «sleep»—
+# que se quita solo. Es una unidad de usuario pasajera; «no» la detiene.
+_DESPIERTO = "aunori-no-dormir"
+
+
+def despierto_estado() -> dict[str, str | bool]:
+    """Estado estructurado de «No dormir» para Ajustes."""
+    r = ejecutar(["systemctl", "--user", "show", _DESPIERTO, "-p", "ActiveState,ActiveEnterTimestampMonotonic"], timeout=3)
+    d = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
+    if d.get("ActiveState") != "active":
+        return {"activo": False, "hasta": "", "duracion": ""}
+    import json
+    info_f = runtime_dir() / "no-dormir"
+    hasta_f = runtime_dir() / "no-dormir-hasta"
+    hasta, dur = "", ""
+    try:
+        info = json.loads(info_f.read_text(encoding="utf-8"))
+        hasta = str(info.get("hasta", ""))
+        dur = str(info.get("duracion", ""))
+    except (OSError, ValueError):
+        pass
+    if not hasta:
+        hasta = hasta_f.read_text(encoding="utf-8").strip() if hasta_f.exists() else "activo"
+    if dur not in ("1h", "2h"):
+        dur = "1h"
+    return {"activo": True, "hasta": hasta, "duracion": dur}
+
+
+def despierto() -> str:
+    """«» si no está; si está, hasta qué hora."""
+    return despierto_estado()["hasta"]
+
+
+def _val_despierto(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in ("1h", "2h", "no", "alternar"):
+        raise ValueError("Di 1h, 2h o no.")
+    if args[0] == "alternar":
+        return "no" if despierto() else "1h"
+    return args[0]
+
+
+def _poner_despierto(v: str) -> None:
+    ejecutar(["systemctl", "--user", "stop", _DESPIERTO], timeout=5)
+    ejecutar(["systemctl", "--user", "reset-failed", _DESPIERTO], timeout=5)
+    m = runtime_dir() / "no-dormir-hasta"
+    f_dur = runtime_dir() / "no-dormir"
+    if v == "no":
+        m.unlink(missing_ok=True)
+        f_dur.unlink(missing_ok=True)
+        return
+    seg = 3600 if v == "1h" else 7200
+    r = ejecutar(["systemd-run", "--user", "--collect", f"--unit={_DESPIERTO}", "--description=Aunori: No dormir",
+                  "systemd-inhibit", "--what=idle:handle-lid-switch", "--who=aunori", "--why=No dormir", "--mode=block",
+                  "sleep", str(seg)], timeout=10)
+    if r.returncode != 0:
+        raise RuntimeError("no pude poner «No dormir»: " + (r.stderr.strip()[:120] or "systemd-run falló"))
+    hora = time.strftime("%H:%M", time.localtime(time.time() + seg))
+    m.parent.mkdir(parents=True, exist_ok=True)
+    m.write_text(hora, encoding="utf-8")
+    escribir_json(f_dur, {"hasta": hora, "duracion": v})
+
+
+accion(id="ene.despierto", area="energia", orden="no-dormir", resumen="No dormir", uso="<1h|2h|no|alternar>",
+       validar=_val_despierto, leer=lambda: despierto_estado()["duracion"] or "no", aplicar=_poner_despierto, deshacible=False,
+       verificar=lambda v: bool(despierto()) == (v != "no"),
+       describir=lambda v: "se vuelve a dormir solo" if v == "no" else f"sin reposo automático hasta las {despierto()}")
+
+
+accion(id="ene.automatico", area="energia", orden="automatico", resumen="Perfil automático", uso="",
+       validar=lambda a: True, leer=lambda: False, aplicar=_automatico, deshacible=False,
+       verificar=lambda v: True, describir=lambda v: "el árbitro decide" if v else "")
+
+
+accion(id="ene.perfil", area="energia", orden="perfil", resumen="Perfil de energía", uso="<ahorro|equilibrado|rendimiento|siguiente>",
+       validar=_validar_perfil, leer=_leer_perfil,
+       aplicar=_poner_perfil,
+       verificar=lambda v: v.startswith("auto:") or _esperar(lambda: _perfil() == v, 2), describir=_desc_perfil)
+
+
+accion(id="ene.siguiente", area="energia", orden="siguiente", resumen="Perfil de energía", uso="",
+       validar=lambda a: _validar_perfil(["siguiente"]), leer=_leer_perfil,
+       aplicar=_poner_perfil,
+       verificar=lambda v: v.startswith("auto:") or _esperar(lambda: _perfil() == v, 2), describir=_desc_perfil)
+
+
+# ── Sesión (05 §13): no se deshacen ──────────────────────────────────────────────────────
+
+SESION = {
+    "bloquear": (["sh", "-c", 'c="${XDG_CACHE_HOME:-$HOME/.cache}/aunori/hyprlock.conf"; pidof hyprlock >/dev/null || if [ -f "$c" ]; then setsid -f hyprlock -c "$c" >/dev/null 2>&1; else setsid -f hyprlock >/dev/null 2>&1; fi'], "Bloqueado"),
+    "suspender": (["systemctl", "suspend"], "Suspendiendo"),
+    "hibernar": (["systemctl", "hibernate"], "Hibernando"),
+    "salir": (["hyprctl", "dispatch", "hl.dsp.exit()"], "Cerrando la sesión"),
+    "reiniciar": (["systemctl", "reboot"], "Reiniciando"),
+    "apagar": (["systemctl", "poweroff"], "Apagando"),
+}
+def _ventanas() -> list[dict]:
+    import json
+    r = ejecutar(["hyprctl", "clients", "-j"], timeout=3)
+    try:
+        return [c for c in json.loads(r.stdout or "[]") if c.get("mapped", True)]
+    except ValueError:
+        return []
+
+
+def _cerrar_todo(segundos: float = 6) -> None:
+    """Pide a cada ventana que se cierre, como al pulsar su ×, y espera (04 §6.6 punto 5).
+    Si alguna sigue abierta (una app que pide guardar), no se apaga a la fuerza."""
+    for c in _ventanas():
+        ejecutar(["hyprctl", "eval", f"hl.dispatch(hl.dsp.window.close({{ window = 'address:{c['address']}' }}))"], timeout=2)
+    if not _esperar(lambda: not _ventanas(), segundos):
+        quedan = sorted({c.get("class") or c.get("title") or "una app" for c in _ventanas()})
+        raise RuntimeError("no apagué: " + ", ".join(quedan[:3]) + " sigue abierta (quizá quiere que guardes algo)")
+
+
+def _bloqueado() -> bool:
+    return ejecutar(["pidof", "hyprlock"], timeout=2).returncode == 0
+
+
+def _sesion(orden: str, cmd: list[str]) -> None:
+    if orden in ("salir", "reiniciar", "apagar"):
+        _cerrar_todo()
+    if orden in ("suspender", "hibernar") and not _bloqueado():
+        # al volver, siempre bloqueado (con o sin el módulo «reposo», que también lo hace por hypridle)
+        ejecutar(SESION["bloquear"][0], timeout=5)
+        if not _esperar(_bloqueado, 3):
+            raise RuntimeError("no se pudo bloquear la pantalla; no suspendí")
+    _ok(ejecutar(cmd, timeout=10), "la sesión")
+
+
+for _o, (_cmd, _txt) in SESION.items():
+    accion(id=f"ses.{_o}", area="sesion", orden=_o, resumen=_txt, uso="", validar=lambda a: True, leer=lambda: None,
+           aplicar=lambda v, o=_o, c=_cmd: _sesion(o, c),
+           verificar=(lambda v: _esperar(_bloqueado, 3)) if _o == "bloquear" else (lambda v: True),
+           deshacible=False, describir=lambda v: "")
+
+
+LECTURAS = {"medios": medios, "conservar": _conservar}

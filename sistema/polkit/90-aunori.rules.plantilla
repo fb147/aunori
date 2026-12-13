@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Aunori, módulo «raiz»: aunori-raiz corre sin contraseña solo para la sesión
+// local activa de @USUARIO@. Cualquier otro caso sigue pidiendo contraseña.
+// La lista cerrada de acciones la valida el propio aunori-raiz.
+polkit.addRule(function (action, subject) {
+    if (action.id === "org.freedesktop.policykit.exec" &&
+        action.lookup("program") === "/usr/lib/aunori/aunori-raiz" &&
+        subject.user === "@USUARIO@" &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

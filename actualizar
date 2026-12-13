@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# actualizar — trae la versión nueva de Aunori y la aplica (10 §8).
+#   ./actualizar             git pull --ff-only, copia de los datos e «instalar --actualizar»
+#   ./actualizar --simular   dice lo que haría
+set -Eeuo pipefail
+
+AUNORI_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export AUNORI_DIR
+SIMULAR=0
+[ "${1:-}" = "--simular" ] && SIMULAR=1
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+EST="${XDG_STATE_HOME:-$HOME/.local/state}/aunori"
+trap 'echo "  ✗ La actualización se detuvo. Los datos no cambiaron; se puede volver a intentar." >&2' ERR
+cd "$AUNORI_DIR"
+
+# 1. Solo avanza si no hay cambios locales en el repositorio (los generados están en .gitignore).
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "  Hay cambios locales en $AUNORI_DIR. Guárdalos (git stash o un commit) y vuelve a intentarlo:" >&2
+    git status --short --untracked-files=no >&2
+    exit 1
+fi
+antes="$(git rev-parse HEAD)"
+if ! git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+    echo "  Este repositorio no sigue a una rama remota: no hay cambios que traer; se vuelve a aplicar lo que hay."
+elif [ "$SIMULAR" = 1 ]; then
+    git fetch --quiet
+    echo "  [simular] git pull --ff-only ($(git rev-list --count 'HEAD..@{u}') cambio(s) nuevos)"
+else
+    git pull --ff-only
+fi
+
+# 3. Copia de los datos antes de que el motor los migre (lo hace solo al leerlos, por su campo «version»).
+if compgen -G "$CFG/aunori/*.json" >/dev/null; then
+    copia="$EST/copias/$(date +%Y-%m-%d_%H%M%S)"
+    if [ "$SIMULAR" = 1 ]; then
+        echo "  [simular] copiar ${CFG/#$HOME/\~}/aunori/*.json y personal/ a ${copia/#$HOME/\~}"
+    else
+        mkdir -p "$copia/personal"
+        cp -a "$CFG"/aunori/*.json "$copia"/
+        cp -a "$CFG"/aunori/personal/. "$copia"/personal/ 2>/dev/null || true   # atajos propios y su Lua
+        echo "  Copia de los datos en ${copia/#$HOME/\~}"
+    fi
+fi
+
+# 2, 4 y 5: paquetes nuevos, lo generado, y reiniciar el shell y recargar Hyprland (lo hace instalar).
+if [ "$SIMULAR" = 1 ]; then
+    "$AUNORI_DIR/instalar" --actualizar --simular
+else
+    "$AUNORI_DIR/instalar" --actualizar
+fi
+
+# 6. Lo nuevo de CHANGELOG.md
+if [ "$SIMULAR" = 0 ] && ! git diff --quiet "$antes" HEAD -- CHANGELOG.md; then
+    echo
+    echo "Novedades:"
+    git diff --no-color -U0 "$antes" HEAD -- CHANGELOG.md | sed -n 's/^+\([^+]\)/  \1/p'
+fi

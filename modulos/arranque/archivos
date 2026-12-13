@@ -1,0 +1,7 @@
+/usr/share/sddm/themes/aunori/ (tema de la pantalla de entrada)
+/etc/sddm.conf.d/10-aunori.conf (tema Aunori y entrada directa a Hyprland)
+/var/lib/aunori/entrada/ (fondo y colores del día, los escribe aunori-raiz)
+/usr/share/plymouth/themes/aunori/ (tema de arranque) y el initramfs regenerado
+/etc/pam.d/sddm-autologin (una línea: pam_systemd_loadkey)
+/etc/systemd/system/sddm.service.d/aunori-llavero.conf (KeyringMode=inherit)
+sddm.service como pantalla de entrada (la anterior se anota en /var/lib/aunori/pantalla-anterior y vuelve al quitar el módulo)

@@ -1,0 +1,49 @@
+{
+ "_": "Esquema de ~/.config/aunori/tareas.json (06 §8): pendientes y entregas por elemento; Google Tasks se concilia con ella (15).",
+ "type": "object",
+ "required": [
+  "version",
+  "tareas"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "const": 1
+  },
+  "tareas": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "texto",
+     "hecha"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,40}$"
+     },
+     "texto": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "fecha": {
+      "type": "string",
+      "pattern": "^(\\d{4}-\\d\\d-\\d\\d)?$"
+     },
+     "hecha": {
+      "type": "boolean"
+     },
+     "elemento": {
+      "type": "string"
+     },
+     "google": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

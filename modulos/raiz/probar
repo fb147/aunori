@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Prueba del módulo «raiz» (08 §2): instalado, sin contraseña en la sesión
+# local activa y fiel a la lista cerrada. Sin sudo; no cambia nada del equipo.
+set -uo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+B=/usr/lib/aunori/aunori-raiz
+R=/usr/share/polkit-1/rules.d/90-aunori.rules
+fallos=0
+ok()  { printf '  OK    %s\n' "$1"; }
+mal() { printf '  FALLA %s\n' "$1"; fallos=$((fallos + 1)); }
+
+[ -x "$B" ] && [ "$(stat -c '%U:%a' "$B")" = "root:755" ] && ok "aunori-raiz en $B (root, 755)" || mal "aunori-raiz no está en $B como root 755"
+cmp -s "$B" "$AUNORI_DIR/sistema/aunori-raiz" && ok "aunori-raiz igual al del repositorio" || mal "aunori-raiz distinto del repositorio: corre «instalar --modulos raiz»"
+[ -r "$R" ] && grep -q "subject.user === \"$(id -un)\"" "$R" && ok "regla de polkit para $(id -un)" || mal "falta la regla $R para $(id -un)"
+[ -d /run/aunori ] && ok "/run/aunori existe" || mal "falta /run/aunori"
+
+# Sin contraseña solo en la sesión local activa (la regla lo exige): desde SSH o sin sesión no se puede probar.
+local_activa=0
+if [ -n "${XDG_SESSION_ID:-}" ] && [ "$(loginctl show-session "$XDG_SESSION_ID" -p Remote --value 2>/dev/null)" = no ] &&
+    [ "$(loginctl show-session "$XDG_SESSION_ID" -p Active --value 2>/dev/null)" = yes ]; then
+    local_activa=1
+fi
+if [ $local_activa = 0 ]; then
+    printf '  —     sin contraseña: se comprueba desde la sesión local (esta es remota o no tiene sesión)\n'
+    [ $fallos -eq 0 ] && echo "  módulo raiz: todo bien" || echo "  módulo raiz: $fallos falla(s)"
+    exit $((fallos > 0))
+fi
+
+# «snapper -c root list» pide permiso a una cuenta normal: basta ver que exista la configuración
+if ! command -v snapper >/dev/null || [ ! -e /etc/snapper/configs/root ]; then
+    printf '  —     sin configuración snapper «root» (ext4 o sin snapper): se omite instantanea-listar\n'
+else
+    salida="$(pkexec --disable-internal-agent "$B" instantanea-listar 2>&1)"; c=$?
+    if [ $c -eq 0 ] && printf '%s' "$salida" | python3 -I -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null; then
+        ok "sin contraseña: instantanea-listar responde JSON"
+    elif grep -qiE 'unknown config|config.*not found|not found|no btrfs' <<<"$salida"; then
+        printf '  —     sin configuración snapper «root»: se omite instantanea-listar\n'
+    else
+        mal "pkexec instantanea-listar (código $c): ${salida:0:120}"
+    fi
+fi
+pkexec --disable-internal-agent "$B" accion-inventada >/dev/null 2>&1; c=$?
+[ $c -eq 2 ] && ok "una acción fuera de la lista se rechaza (código 2)" || mal "la acción inventada devolvió $c (se esperaba 2)"
+pkexec --disable-internal-agent "$B" cpu-turbo quizas >/dev/null 2>&1; c=$?
+[ $c -eq 2 ] && ok "un argumento inválido se rechaza (código 2)" || mal "el argumento inválido devolvió $c (se esperaba 2)"
+
+pkexec --disable-internal-agent "$B" arranque windows >/dev/null 2>&1; c=$?
+[ $c -eq 2 ] && ok "arranque solo acepta juegos o trabajo (código 2)" || mal "arranque con «windows» devolvió $c (se esperaba 2)"
+
+[ $fallos -eq 0 ] && echo "  módulo raiz: todo bien" || echo "  módulo raiz: $fallos falla(s)"
+exit $((fallos > 0))

@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Arranca hypridle con los minutos de Ajustes › Energía (los escribe «aunori energia inactividad»
+# en ~/.cache/aunori/hypridle.conf); si aún no existen, con los de fábrica en ~/.cache/aunori/hypridle.base.conf.
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/aunori"
+# se rehace en cada arranque con los ajustes de ahora: uno viejo (de otra versión, con otras rutas o
+# sin la ruta del bloqueo) dejaba la pantalla sin bloquear
+python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from aunori.preferencias import escribir_inactividad, seccion; escribir_inactividad(seccion("energia"))' \
+    "$(dirname "$(readlink -f "$0")")/../../motor" 2>/dev/null || true
+f="$cache/hypridle.conf"
+[ -f "$f" ] || f="$cache/hypridle.base.conf"
+[ -f "$f" ] || f="$(dirname "$(readlink -f "$0")")/hypridle.conf"
+exec /usr/bin/hypridle -c "$f"

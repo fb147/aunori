@@ -1,0 +1,296 @@
+"""Rastro de la instalación (10 §7–§9): ~/.config/aunori/instalacion.json y antes-de-aunori/.
+
+Lo usan `instalar`, `actualizar` y `desinstalar` por medio de `motor_aunori instalacion …`
+(modulos/comun.sh) hasta que exista la orden `aunori`:
+
+  ver                          el registro tal como está
+  modulos                      los módulos instalados
+  programas                    los grupos de programas elegidos (null: instalación de antes, con todos)
+  respaldar <fecha> [--simular] --mover <rutas…> --copiar <rutas…>
+                               guarda lo que se va a reemplazar en antes-de-aunori/<fecha>/
+  gsettings-antes [--simular]  anota los valores de GNOME que el tema cambia (solo la primera vez)
+  registrar [--simular] --version V --modulos a,b --sistema r1,r2 [--programas a,b] [--filter-chain-antes E]
+  deshacer [--simular]         lo de `desinstalar`: devuelve lo respaldado y manda a la
+                               papelera lo que creó Aunori (nunca borra: `gio trash`)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from .base import Resultado, ahora_iso, ruta_repo, xdg_dir
+
+VERSION = 1
+ENCABEZADO = "GENERADO por aunori"
+# Lo que el tema cambiará en dconf: se anota antes para devolverlo al desinstalar.
+GSETTINGS = [
+    ("org.gnome.desktop.interface", "color-scheme"),
+    ("org.gnome.desktop.interface", "gtk-theme"),
+    ("org.gnome.desktop.interface", "icon-theme"),
+    ("org.gnome.desktop.interface", "cursor-theme"),
+    ("org.gnome.desktop.interface", "cursor-size"),
+    ("org.gnome.desktop.interface", "font-name"),
+]
+
+
+def ruta_registro() -> Path:
+    return xdg_dir("XDG_CONFIG_HOME", ".config") / "aunori" / "instalacion.json"
+
+
+def dir_respaldos() -> Path:
+    return xdg_dir("XDG_STATE_HOME", ".local/state") / "aunori" / "antes-de-aunori"
+
+
+def cargar() -> dict[str, Any]:
+    try:
+        d = json.loads(ruta_registro().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar(d: dict[str, Any]) -> None:
+    p = ruta_registro()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def _relativa(p: Path) -> str:
+    """Ruta relativa a la carpeta personal: así el registro no lleva el nombre de la cuenta."""
+    try:
+        return str(p.relative_to(Path.home()))
+    except ValueError:
+        return str(p)
+
+
+def _absoluta(rel: str) -> Path:
+    p = Path(rel)
+    return p if p.is_absolute() else Path.home() / p
+
+
+def es_de_aunori(p: Path) -> bool:
+    """Un enlace a este repositorio o un archivo con el encabezado de los generadores."""
+    repo = ruta_repo().resolve()
+    if p.is_symlink():
+        try:
+            destino = p.resolve()
+        except OSError:
+            return False
+        repos = [repo]
+        viejo = cargar().get("ruta_anterior")
+        if viejo:
+            repos.append(_absoluta(viejo))
+        return any(destino == r or r in destino.parents for r in repos)
+    if p.is_file():
+        try:
+            cabeza = p.read_bytes()[:600].decode("utf-8", "replace")
+        except OSError:
+            return False
+        return ENCABEZADO in cabeza
+    return False
+
+
+def _existe(p: Path) -> bool:
+    return p.exists() or p.is_symlink()
+
+
+def _a_la_papelera(p: Path, simular: bool) -> str:
+    if simular:
+        return f"[simular] gio trash ~/{_relativa(p)}"
+    r = subprocess.run(["gio", "trash", "--", str(p)], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"No se pudo mandar a la papelera ~/{_relativa(p)}: {r.stderr.strip()}")
+    return f"a la papelera: ~/{_relativa(p)}"
+
+
+def _copiar(origen: Path, destino: Path) -> None:
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    if origen.is_dir() and not origen.is_symlink():
+        shutil.copytree(origen, destino, symlinks=True)
+    else:
+        shutil.copy2(origen, destino, follow_symlinks=False)
+
+
+# ── Respaldo ───────────────────────────────────────────────────────────────────────────
+
+def respaldar(fecha: str, mover: list[str], copiar: list[str], simular: bool) -> Resultado:
+    """10 §7 paso 3. «mover»: lo que se reemplaza por un enlace (siempre se aparta si no es
+    de Aunori). «copiar»: lo que los generadores van a reescribir (una sola vez por ruta)."""
+    d = cargar()
+    respaldados: dict[str, str] = dict(d.get("respaldados") or {})
+    creados: set[str] = set(d.get("creados") or [])
+    destino_base = dir_respaldos() / fecha
+    lineas: list[str] = []
+    for modo, lista in (("mover", mover), ("copiar", copiar)):
+        for ruta in lista:
+            p = Path(ruta).expanduser()
+            rel = _relativa(p)
+            if not _existe(p):
+                if rel not in respaldados:
+                    creados.add(rel)
+                continue
+            if es_de_aunori(p):
+                if rel not in respaldados:
+                    creados.add(rel)   # lo puso Aunori: desinstalar lo quita
+                continue
+            if modo == "copiar" and (rel in respaldados or rel in creados):
+                continue  # ya se respaldó o lo creó Aunori en una instalación anterior
+            dest = destino_base / rel
+            if simular:
+                lineas.append(f"[simular] {'apartar' if modo == 'mover' else 'copiar'} ~/{rel} → antes-de-aunori/{fecha}/")
+                continue
+            if modo == "mover":
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(p), str(dest))
+            else:
+                _copiar(p, dest)
+            respaldados.setdefault(rel, str(dest))
+            creados.discard(rel)
+            lineas.append(f"respaldado: ~/{rel}")
+    if not simular:
+        d["respaldados"] = respaldados
+        d["creados"] = sorted(creados)
+        guardar(d)
+    if not lineas:
+        lineas.append("Nada que respaldar: no había archivos propios en esos lugares.")
+    return Resultado(True, "\n".join(lineas), {"respaldados": respaldados, "creados": sorted(creados)})
+
+
+def gsettings_antes(simular: bool) -> Resultado:
+    d = cargar()
+    if d.get("gsettings_antes") is not None:
+        return Resultado(True, "Los valores de GNOME de antes ya estaban anotados.", {"gsettings_antes": d["gsettings_antes"]})
+    if not shutil.which("gsettings"):
+        return Resultado(True, "Sin gsettings: nada que anotar.", {})
+    valores: dict[str, str] = {}
+    for esquema, clave in GSETTINGS:
+        r = subprocess.run(["gsettings", "get", esquema, clave], capture_output=True, text=True)
+        if r.returncode == 0:
+            valores[f"{esquema} {clave}"] = r.stdout.strip()
+    if simular:
+        return Resultado(True, f"[simular] anotar {len(valores)} valores de GNOME para devolverlos al desinstalar.", {})
+    d["gsettings_antes"] = valores
+    guardar(d)
+    return Resultado(True, f"Anotados {len(valores)} valores de GNOME para devolverlos al desinstalar.", {"gsettings_antes": valores})
+
+
+# ── Registro ───────────────────────────────────────────────────────────────────────────
+
+def registrar(version: str, modulos: list[str], sistema: list[str], filter_chain_antes: str, simular: bool,
+              programas: list[str] | None = None) -> Resultado:
+    d = cargar()
+    ahora = ahora_iso()
+    previos = [m for m in d.get("modulos") or [] if isinstance(m, str)]
+    nuevos = previos + [m for m in modulos if m and m not in previos]
+    sis = sorted(set(d.get("archivos_sistema") or []) | {s for s in sistema if s})
+    d.update({
+        "version": VERSION,
+        "aunori": version,
+        "ruta": _relativa(ruta_repo()),
+        "instalado": d.get("instalado") or ahora,
+        "actualizado": ahora,
+        "modulos": nuevos,
+        "archivos_sistema": sis,
+    })
+    if programas is not None:   # se suman, como los módulos: decir que no después no quita lo instalado
+        antes = [g for g in d.get("programas") or [] if isinstance(g, str)]
+        d["programas"] = antes + [g for g in programas if g and g not in antes]
+    if filter_chain_antes and "filter_chain_antes" not in d:
+        d["filter_chain_antes"] = filter_chain_antes
+    if simular:
+        return Resultado(True, f"[simular] registrar módulos {', '.join(nuevos) or 'ninguno'}.", d)
+    guardar(d)
+    return Resultado(True, f"Registro al día ({_relativa(ruta_registro())}): módulos {', '.join(nuevos) or 'ninguno'}.", d)
+
+
+# ── Desinstalar ────────────────────────────────────────────────────────────────────────
+
+def deshacer(simular: bool) -> Resultado:
+    """10 §9: lo creado por Aunori va a la papelera y lo respaldado vuelve a su lugar."""
+    d = cargar()
+    if not d:
+        return Resultado(False, "No hay instalacion.json: no se sabe qué instaló Aunori aquí.")
+    lineas: list[str] = []
+    respaldados: dict[str, str] = d.get("respaldados") or {}
+    # Primero lo más profundo, para que un enlace de carpeta no se lleve lo de adentro.
+    for rel in sorted(set(d.get("creados") or []) | set(respaldados), key=lambda r: -r.count("/")):
+        p = _absoluta(rel)
+        if _existe(p):
+            lineas.append(_a_la_papelera(p, simular))
+        resp = respaldados.get(rel)
+        if resp and _existe(Path(resp)):
+            if simular:
+                lineas.append(f"[simular] devolver ~/{rel} desde antes-de-aunori")
+            else:
+                _copiar(Path(resp), p)
+                lineas.append(f"devuelto: ~/{rel}")
+    # Lo que el motor crea después (el respaldo programado): no está en «creados», pero es de Aunori
+    for extra in ("aunori-respaldo.timer", "aunori-respaldo.service"):
+        p = _absoluta(f".config/systemd/user/{extra}")
+        if _existe(p):
+            lineas.append(_a_la_papelera(p, simular))
+    antes = d.get("gsettings_antes") or {}
+    if antes and shutil.which("gsettings"):
+        for clave_compuesta, valor in antes.items():
+            esquema, clave = clave_compuesta.split(" ", 1)
+            if simular:
+                lineas.append(f"[simular] gsettings set {esquema} {clave} {valor}")
+                continue
+            # gsettings get devuelve el valor en formato GVariant; set lo acepta igual.
+            subprocess.run(["gsettings", "set", esquema, clave, valor], capture_output=True, text=True)
+        if not simular:
+            lineas.append(f"Valores de GNOME devueltos ({len(antes)}).")
+    lineas.append(_a_la_papelera(ruta_registro(), simular))
+    return Resultado(True, "\n".join(lineas), {"filter_chain_antes": d.get("filter_chain_antes", "")})
+
+
+def _tomar_lista(args: list[str], bandera: str) -> list[str]:
+    if bandera not in args:
+        return []
+    i = args.index(bandera) + 1
+    vals: list[str] = []
+    while i < len(args) and not args[i].startswith("--"):
+        vals.append(args[i])
+        i += 1
+    return vals
+
+
+def _tomar_valor(args: list[str], bandera: str) -> str:
+    vals = _tomar_lista(args, bandera)
+    return vals[0] if vals else ""
+
+
+def despachar(args: list[str], origen: str) -> Resultado:
+    sub = args[0] if args else "ver"
+    simular = "--simular" in args
+    if sub == "ver":
+        d = cargar()
+        return Resultado(bool(d), "Registro de la instalación." if d else "Aunori no está instalado aquí (no hay instalacion.json).", d)
+    if sub == "modulos":
+        mods = [m for m in cargar().get("modulos") or [] if isinstance(m, str)]
+        return Resultado(True, ", ".join(mods) or "Sin módulos.", {"modulos": mods})
+    if sub == "programas":
+        g = cargar().get("programas")
+        g = [x for x in g if isinstance(x, str)] if isinstance(g, list) else None
+        return Resultado(True, ", ".join(g) if g else ("Ninguno." if g == [] else "Sin registro (todos)."), {"programas": g})
+    if sub == "respaldar" and len(args) >= 2:
+        return respaldar(args[1], _tomar_lista(args, "--mover"), _tomar_lista(args, "--copiar"), simular)
+    if sub == "gsettings-antes":
+        return gsettings_antes(simular)
+    if sub == "registrar":
+        mods = [m.strip() for m in _tomar_valor(args, "--modulos").split(",") if m.strip()]
+        sis = [s.strip() for s in _tomar_valor(args, "--sistema").split(",") if s.strip()]
+        progs = [g.strip() for g in _tomar_valor(args, "--programas").split(",") if g.strip()] if "--programas" in args else None
+        return registrar(_tomar_valor(args, "--version") or "desconocida", mods, sis,
+                         _tomar_valor(args, "--filter-chain-antes"), simular, progs)
+    if sub == "deshacer":
+        return deshacer(simular)
+    return Resultado(False, "Uso: aunori instalacion ver | modulos | respaldar <fecha> --mover … --copiar … | "
+                            "gsettings-antes | programas | registrar --version V --modulos a,b --sistema r1,r2 [--programas a,b] | deshacer [--simular]")

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+
+# Generados en la instalación o por el tema (08 §2): se escriben a través del
+# enlace ~/.config/hypr y son propios de cada equipo.
+/hypr/xdph.conf
+/hypr/hyprlock.conf

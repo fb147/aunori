@@ -1,0 +1,2 @@
+# Módulo nvidia (10 §6): el controlador lo pone el instalador de la distribución.
+nvidia-utils

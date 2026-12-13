@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Aunori
+Description=Arranque de Aunori: el emblema sobre el color del fondo (04 §6.1)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/aunori
+ScriptFile=/usr/share/plymouth/themes/aunori/aunori.script

@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Widgets con datos de cada elemento: entregas (y pendientes), exámenes y promedio(s).
+// En el Inicio del entorno son lo general (de todos sus elementos, con su sigla); en el Inicio de un
+// elemento, solo lo suyo y con una fila para agregar. Leen tareas.json, agenda.json y elementos.json.
+import QtQuick
+import qs.comun
+import qs.controles
+
+Column {
+    id: w
+    property string tipo            // entregas · pendientes · examenes · promedio · promedios
+    property int entorno: 1
+    property var elemento: null     // el del Inicio de un elemento; null en el del entorno
+    spacing: 8
+    readonly property string tarea: Estado.modelo(Estado.entorno(entorno).plantilla).tarea || "pendiente"
+
+    readonly property var suyos: elemento ? [elemento] : Estado.elementosDe(entorno)
+    readonly property var ids: suyos.map(x => x.id)
+    function de(id) { return suyos.find(x => x.id === id) || null }
+    property date _ahora: new Date()
+    onVisibleChanged: if (visible) _ahora = new Date()
+    Timer { interval: 60000; repeat: true; running: w.visible; onTriggered: w._ahora = new Date() }
+    readonly property string hoy: Qt.formatDate(_ahora, "yyyy-MM-dd")
+    readonly property real escalaMax: {
+        const todas = suyos.reduce((acc, el) => acc.concat(el.calificaciones || []), [])
+        return todas.some(c => c.valor > 10) ? 100 : 10
+    }
+    function dias(f) { return Math.round((Date.parse(f + "T12:00:00") - Date.parse(hoy + "T12:00:00")) / 86400000) }
+    function cuando(f) {
+        if (!f) return "sin fecha"
+        const d = dias(f)
+        return d < 0 ? "venció" : d === 0 ? "hoy" : d === 1 ? "mañana" : d < 7 ? "en " + d + " días" : f.slice(8) + "/" + f.slice(5, 7)
+    }
+    function urgente(f) { return f && dias(f) <= 2 }
+
+    // ── Entregas y pendientes: las tareas sin hacer, las más próximas primero ──
+    readonly property bool deTareas: tipo === "entregas" || tipo === "pendientes"
+    readonly property var tareas: !deTareas ? [] : Estado.tareas
+        .filter(t => !t.hecha && (elemento ? t.elemento === elemento.id : (tipo === "pendientes" || ids.indexOf(t.elemento) >= 0)))
+        .sort((a, b) => (a.fecha || "9999") < (b.fecha || "9999") ? -1 : ((a.fecha || "9999") > (b.fecha || "9999") ? 1 : 0)).slice(0, 6)
+    // ── Exámenes: los eventos de la agenda que lo dicen en su título, desde hoy ──
+    readonly property var examenes: tipo !== "examenes" ? [] : Estado.eventos
+        .filter(e => e.fecha >= hoy && /exam|parcial|quiz|prueba|final/i.test(e.titulo) && (elemento ? e.elemento === elemento.id : ids.indexOf(e.elemento) >= 0))
+        .sort((a, b) => { const ka = (a.fecha || "") + (a.hora || ""), kb = (b.fecha || "") + (b.hora || ""); return ka < kb ? -1 : (ka > kb ? 1 : 0) }).slice(0, 5)
+    // ── Promedios ──
+    function promedio(x) {
+        const c = (x && x.calificaciones) || []
+        return c.length ? c.reduce((s, y) => s + y.valor, 0) / c.length : -1
+    }
+    function texto(p) { return p < 0 ? "—" : (Math.round(p * 10) / 10).toString() }
+    readonly property var lista: tipo === "entregas" || tipo === "pendientes" ? tareas : tipo === "examenes" ? examenes : []
+
+    Repeater {
+        model: w.lista
+        Item {
+            id: f
+            required property var modelData
+            readonly property var el: w.de(modelData.elemento)
+            readonly property string fecha: modelData.fecha || ""
+            width: w.width; height: 34
+            Rectangle {   // casilla (tareas) o barra del color del elemento (exámenes)
+                id: casilla
+                anchors.verticalCenter: parent.verticalCenter
+                width: w.deTareas ? 20 : 4; height: w.deTareas ? 20 : 28; radius: w.deTareas ? 6 : 2
+                color: w.deTareas ? "transparent" : Tema.elemento(f.el ? f.el.color : "")
+                border.width: w.deTareas ? 1.5 : 0; border.color: Tema.alfa(Tema.textoFuerte, 0.4)
+                MouseArea { anchors.fill: parent; anchors.margins: -6; enabled: w.deTareas; cursorShape: Qt.PointingHandCursor
+                            onClicked: Estado.ordenes([["tareas", "hecha", f.modelData.id, "sí"]], true) }
+            }
+            Texto {
+                x: casilla.width + 10; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - fe.width - 8; elide: Text.ElideRight
+                text: (f.el && !w.elemento ? f.el.sigla + " · " : "") + (f.modelData.texto || f.modelData.titulo)
+                estilo: "control"; color: Tema.textoFuerte
+            }
+            Texto {
+                id: fe
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                text: w.cuando(f.fecha) + (f.modelData.hora ? " · " + f.modelData.hora : "")
+                estilo: "meta"; tabular: true; font.weight: w.urgente(f.fecha) ? 700 : 400
+                color: w.urgente(f.fecha) ? Tema.acento : Tema.textoSecundario
+            }
+        }
+    }
+    Texto {
+        visible: (w.deTareas || w.tipo === "examenes") && w.lista.length === 0
+        width: w.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
+        text: w.tipo === "examenes" ? (w.elemento ? "Sin exámenes próximos. Agrégalos abajo y aparecerán con cuánto falta." : "Sin exámenes próximos en tus " + Estado.modelo(Estado.entorno(w.entorno).plantilla).elementos.toLowerCase() + ".")
+            : w.elemento ? "Nada pendiente. Agrega " + (/a$|ón$|dad$|tad$|tud$/i.test(w.tarea) ? "una " : "un ") + w.tarea + " abajo." : "Nada pendiente. Se agregan en el Inicio de cada " + Estado.modelo(Estado.entorno(w.entorno).plantilla).elemento + "."
+    }
+
+    // ── Promedio de un elemento: el número grande y sus calificaciones ──
+    Row {
+        visible: w.tipo === "promedio" && !!w.elemento
+        spacing: 16
+        Texto { text: w.texto(w.promedio(w.elemento)); estilo: "saludo"; color: Tema.textoVivo; tabular: true }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            Repeater {
+                model: w.elemento ? (w.elemento.calificaciones || []).slice(-4) : []
+                Row {
+                    required property var modelData
+                    spacing: 6
+                    Texto { text: modelData.nombre; estilo: "meta"; color: Tema.texto }
+                    Texto { text: modelData.valor.toString(); estilo: "meta"; font.weight: 700; tabular: true; color: Tema.textoFuerte }
+                    Texto { text: "×"; estilo: "meta"; color: Tema.textoTenue
+                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
+                                        onClicked: Estado.ordenes([["elemento", "descalificar", w.elemento.id, modelData.id]], true) } }
+                }
+            }
+            Texto { visible: w.elemento && !(w.elemento.calificaciones || []).length; text: "Sin calificaciones todavía."
+                    estilo: "meta"; color: Tema.textoSecundario }
+        }
+    }
+    // ── Promedios del entorno: uno por elemento, con su barra ──
+    Repeater {
+        model: w.tipo === "promedios" ? w.suyos : []
+        Item {
+            required property var modelData
+            readonly property real p: w.promedio(modelData)
+            width: w.width; height: 26
+            Texto { id: n; width: 110; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
+                    text: modelData.nombre; estilo: "control"; color: Tema.textoFuerte }
+            Rectangle {
+                x: 118; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 118 - 44; height: 8; radius: 4; color: Tema.alfa(Tema.textoFuerte, 0.1)
+                Rectangle { width: parent.width * Math.max(0, Math.min(1, parent.parent.p / w.escalaMax)); height: parent.height; radius: 4
+                            color: Tema.elemento(parent.parent.modelData.color) }
+            }
+            Texto { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    text: w.texto(parent.p); estilo: "control"; font.weight: 700; tabular: true; color: Tema.textoFuerte }
+        }
+    }
+
+    // ── Agregar, solo en el Inicio de un elemento ──
+    Row {
+        visible: !!w.elemento && (w.deTareas || w.tipo === "examenes" || w.tipo === "promedio")
+        spacing: 8
+        Campo { id: que; width: w.width - 108
+                pista: w.tipo === "promedio" ? "+ Calificación" : w.tipo === "examenes" ? "+ Examen" : "+ " + w.tarea.charAt(0).toUpperCase() + w.tarea.slice(1)
+                onTextoChanged: if (error) error = ""
+                onAceptado: w.agregar() }
+        Campo { id: dato; width: 100; pista: w.tipo === "promedio" ? "Nota" : "Fecha"
+                onTextoChanged: if (error) error = ""
+                onAceptado: w.agregar() }
+    }
+    function agregar() {
+        const t = que.texto.trim(), d = dato.texto.trim()
+        if (!t || !w.elemento) return
+        if ((w.tipo === "promedio" || w.tipo === "examenes") && !d) { dato.enfocar(); return }
+        const cmd = w.tipo === "promedio" ? ["elemento", "calificar", w.elemento.id, t, d]
+                  : w.tipo === "examenes" ? ["agenda", "agregar", /exam|parcial|quiz|prueba|final/i.test(t) ? t : "Examen: " + t, d, "", "", w.elemento.id]
+                  : ["tareas", "agregar", t, d || "-", w.elemento.id]
+        Estado.ordenLuego(cmd, (ok, msg) => {
+            if (ok) { que.texto = ""; dato.texto = ""; que.error = ""; dato.error = "" }
+            else dato.error = msg
+        })
+    }
+}

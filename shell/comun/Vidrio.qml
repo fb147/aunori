@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Superficie de vidrio con luz (03 §5.1). Capas estáticas, de abajo arriba:
+// relleno · borde · filo especular · reflejo inferior · velo de luz · línea iridiscente · halo · sombra.
+// Nada se anima en bucle; solo cambian los alfas con el puntero. El puntero se mira con un
+// HoverHandler (no exclusivo: sigue encendido sobre los botones de dentro) y la pulsación con un
+// PointHandler pasivo (no roba clics). La sombra y el halo solo existen mientras se ven.
+import QtQuick
+import QtQuick.Effects
+
+Item {
+    id: vidrio
+    property real radio: Tema.radios.panel
+    property bool elevado: false      // capas 4–6 y relleno más denso
+    property bool flotante: false     // sombra (capa 8)
+    property bool activo: false       // borde de acento
+    property bool conHalo: true
+    property real alfa: -1            // ≥ 0: relleno propio (paneles con mucho texto sobre ventanas)
+    readonly property bool encima: sobre.hovered
+    readonly property bool pulsado: toque.active
+    default property alias contenido: interior.data
+
+    readonly property var ef: Tema.efectos
+    property real brillo: (encima || activo) ? Math.min(0.48, ef.brillo * 1.65) : ef.brillo
+    Behavior on brillo { Mov { clave: "hover" } }
+
+    HoverHandler { id: sobre; onHoveredChanged: if (!hovered) apagandose.restart() }
+    Timer { id: apagandose; interval: Tema.tiempo("halo_aparecer") }   // lo que tarda el halo en apagarse
+    PointHandler { id: toque; acceptedButtons: Qt.LeftButton | Qt.RightButton }
+
+    // 8 · sombra flotante (estática; solo se crea si la superficie flota)
+    Loader {
+        active: vidrio.flotante && Tema.conEfectos
+        anchors.fill: relleno
+        sourceComponent: MultiEffect {
+            source: relleno
+            shadowEnabled: true
+            shadowColor: Tema.alfa(Tema.sombra, 0.35)
+            shadowBlur: 0.8
+            shadowVerticalOffset: 8
+            shadowHorizontalOffset: 0
+        }
+    }
+    // 1 · relleno
+    Rectangle {
+        id: relleno
+        anchors.fill: parent
+        radius: vidrio.radio
+        color: vidrio.alfa >= 0 ? Tema.alfa(vidrio.elevado ? Tema.vidrioElevado : Tema.vidrio, Tema.contraste ? 0.97 : vidrio.alfa)
+             : vidrio.elevado ? Tema.alfa(Tema.vidrioElevado, Tema.contraste ? 0.97 : Tema.alfaElevado)
+                              : Tema.alfa(Tema.vidrio, Tema.contraste ? 0.95 : Tema.alfaVidrio)
+    }
+    // 5 · velo de luz: tinte 0.07 arriba → transparente al 42 %
+    Rectangle {
+        visible: vidrio.elevado
+        anchors.fill: parent
+        radius: vidrio.radio
+        gradient: Gradient {
+            GradientStop { position: 0; color: Tema.alfa(Tema.tinte, 0.07 * vidrio.ef.luz) }
+            GradientStop { position: 0.42; color: "transparent" }
+        }
+    }
+    // 7 · luz del puntero: se crea al entrar el puntero y se destruye cuando termina de apagarse
+    // (con un temporizador: mirar la opacidad del halo haría un ciclo con «active»)
+    Loader {
+        id: luz
+        anchors.fill: parent
+        active: vidrio.conHalo && Tema.conEfectos && (sobre.hovered || apagandose.running)
+        sourceComponent: Halo {
+            radio: vidrio.radio
+            encendido: sobre.hovered
+            pulsado: toque.active
+            puntero: sobre.point.position
+        }
+    }
+    // 2 · borde de 1 px
+    Rectangle {
+        anchors.fill: parent
+        radius: vidrio.radio
+        color: "transparent"
+        border.width: 1
+        border.color: vidrio.activo ? Tema.alfa(Tema.acento, 0.55) : Tema.alfa(Tema.contraste ? Tema.textoFuerte : Tema.bordeVidrio, Tema.contraste ? 0.5 : vidrio.ef.bordeVidrio)
+        Behavior on border.color { ColorAnimation { duration: Tema.tiempo("hover"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
+    }
+    // 3 · filo especular superior, recortado radio × 0.55 a cada lado
+    Rectangle {
+        x: vidrio.radio; y: 0   // solo sobre el tramo recto: en una cápsula no asoma por encima de la curva
+        width: Math.max(0, parent.width - 2 * x); height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 0.5; color: Tema.alfa(Tema.especular, vidrio.brillo) }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
+    // 6 · línea iridiscente (solo elevado), multiplicada por luz
+    Rectangle {
+        visible: vidrio.elevado && Tema.conEfectos
+        x: vidrio.radio; y: 0   // solo sobre el tramo recto: en una cápsula no asoma por encima de la curva
+        width: Math.max(0, parent.width - 2 * x); height: 1
+        opacity: vidrio.ef.luz
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.06; color: Tema.alfa(Tema.acento, 0) }
+            GradientStop { position: 0.24; color: Tema.alfa(Tema.acento, 0.55) }
+            GradientStop { position: 0.44; color: Tema.alfa(Tema.acento2, 0.60) }
+            GradientStop { position: 0.64; color: Tema.alfa(Tema.enlace, 0.50) }
+            GradientStop { position: 0.80; color: Tema.alfa(Tema.visitado, 0.45) }
+            GradientStop { position: 0.94; color: Tema.alfa(Tema.visitado, 0) }
+        }
+    }
+    // 4 · reflejo inferior (solo elevado)
+    Rectangle {
+        visible: vidrio.elevado
+        x: vidrio.radio; y: parent.height - 1
+        width: Math.max(0, parent.width - 2 * x); height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 0.5; color: Tema.alfa(Tema.acento2, vidrio.brillo * 0.45) }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
+    Item { id: interior; anchors.fill: parent }
+}

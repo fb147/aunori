@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""F7: áreas entorno, elemento y grupo del motor (06 §6.3, 07), en carpetas XDG temporales.
+
+Crear, editar, pausar, archivar y borrar entornos y elementos, cada paso con Deshacer; los
+límites (el único entorno activo, nombres repetidos) y que Hyprland reciba el mapa en datos.lua.
+"""
+import json
+from urllib.parse import quote
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+T = Path(tempfile.mkdtemp(prefix="aunori-f7-"))
+ENV = {**os.environ, "HOME": str(T / "home"), "XDG_CONFIG_HOME": str(T / "config"), "XDG_CACHE_HOME": str(T / "cache"),
+       "XDG_STATE_HOME": str(T / "state"), "XDG_DATA_HOME": str(T / "data"),
+       "XDG_RUNTIME_DIR": str(T / "run"), "AUNORI_SIN_SISTEMA": "1"}
+ENV.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+(T / "run").mkdir()
+(T / "home").mkdir()   # las carpetas de los entornos van a la raíz de HOME: nunca a la real
+bien = total = 0
+
+
+def aunori(*a):
+    r = subprocess.run([str(REPO / "motor/bin/aunori"), *a, "--json"], env=ENV, capture_output=True, text=True)
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return {"ok": False, "mensaje": r.stderr.strip()}
+
+
+def es(nombre, cond):
+    global bien, total
+    total += 1
+    bien += bool(cond)
+    if not cond:
+        print("  falla:", nombre)
+
+
+def datos(n):
+    return json.loads((T / "config/aunori" / f"{n}.json").read_text())
+
+
+def el(i):
+    return next(x for x in datos("elementos")["elementos"] if x["id"] == i)
+
+
+r = aunori("entorno", "listar")
+es("de fábrica solo «Personal»", r["ok"] and "Personal" in r["mensaje"] and "Escuela" not in r["mensaje"])
+
+es("crear Escuela", aunori("entorno", "crear", "escuela")["ok"])
+e = next(x for x in datos("entornos")["entornos"] if x["id"] == "escuela")
+es("Escuela es el entorno 2, con su plantilla", e["numero"] == 2 and e["muelle"] == ["archivos", "navegador", "terminal"] and e["icono"] == "libro")
+ini = [x["nombre"] for x in datos("elementos")["elementos"]]
+es("nace con Matemáticas, Lenguas e Historia", ini == ["Matemáticas", "Lenguas", "Historia"])
+es("cada una en ~/Escuela/<materia> con Calificaciones y Exámenes",
+   (T / "home/Escuela/Matemáticas/Calificaciones").is_dir() and (T / "home/Escuela/Historia/Exámenes").is_dir())
+lug = (T / "data/user-places.xbel").read_text() if (T / "data/user-places.xbel").exists() else ""
+es("~/Escuela aparece en Lugares de Dolphin una sola vez",
+   lug.count("<ID>aunori-escuela</ID>") == 1 and quote(str(T / "home" / "Escuela")) + '"' in lug)
+es("sembrar no duplica si ya tiene", aunori("entorno", "sembrar", "escuela")["ok"] and len(datos("elementos")["elementos"]) == 3)
+es("nombre repetido se rechaza", not aunori("entorno", "crear", "trabajo", "Escuela")["ok"])
+es("plantilla inexistente se rechaza", not aunori("entorno", "crear", "nada")["ok"])
+
+carpeta = T / "docs" / "Álgebra"
+r = aunori("elemento", "agregar", "escuela", "Álgebra", "", "", str(carpeta))
+es("agregar Álgebra", r["ok"])
+x = el("algebra")
+es("sigla sin tilde y primer color libre", x["sigla"] == "ALG" and x["posicion"] == 4 and x["color"] == "Arcilla")
+es("su carpeta con las subcarpetas de Escuela y CONTEXTO.md",
+   (carpeta / "Apuntes").is_dir() and (carpeta / "Exámenes").is_dir() and (carpeta / "CONTEXTO.md").exists())
+aunori("elemento", "agregar", "escuela", "Física", "", "", str(T / "docs/Física"))
+y = el("fisica")
+es("el siguiente toma la posición 5 y otro color", y["posicion"] == 5 and y["color"] != x["color"])
+es("calificar", aunori("elemento", "calificar", "matematicas", "Parcial 1", "8.5")["ok"]
+   and aunori("elemento", "calificar", "matematicas", "Parcial 2", "9,5")["ok"]
+   and [c["valor"] for c in el("matematicas")["calificaciones"]] == [8.5, 9.5])
+es("calificación que no es número se explica", not aunori("elemento", "calificar", "matematicas", "X", "diez")["ok"])
+cid = el("matematicas")["calificaciones"][0]["id"]
+es("descalificar", aunori("elemento", "descalificar", "matematicas", cid)["ok"] and len(el("matematicas")["calificaciones"]) == 1)
+
+es("horario", aunori("elemento", "horario", "algebra", "lun 08:00-09:30, mié 08:00-09:30")["ok"]
+   and len(el("algebra")["horario"]) == 2)
+es("horario mal escrito se explica", not aunori("elemento", "horario", "algebra", "lunes ocho")["ok"])
+es("arranque", aunori("elemento", "arranque", "algebra", "dolphin {carpeta}; okular")["ok"]
+   and el("algebra")["arranque"] == ["dolphin {carpeta}", "okular"])
+
+H = T / "home"
+es("editar el nombre del entorno", aunori("entorno", "editar", "escuela", "nombre", "Prepa")["ok"])
+es("su carpeta y las de sus materias van con él",
+   (H / "Prepa/Matemáticas/Exámenes").is_dir() and not (H / "Escuela").exists()
+   and el("matematicas")["carpeta"] == str(H / "Prepa/Matemáticas"))
+es("deshacer devuelve «Escuela»", aunori("accion", "deshacer")["ok"]
+   and any(e["nombre"] == "Escuela" for e in datos("entornos")["entornos"]))
+es("y su carpeta vuelve", (H / "Escuela/Matemáticas").is_dir() and not (H / "Prepa").exists()
+   and el("matematicas")["carpeta"] == str(H / "Escuela/Matemáticas"))
+(H / "Choca").mkdir()
+es("renombrar hacia una carpeta que ya existe se rechaza, sin mezclar", not aunori("entorno", "editar", "escuela", "nombre", "Choca")["ok"]
+   and (H / "Escuela/Matemáticas").is_dir() and not any((H / "Choca").iterdir()))
+(H / "Choca").rmdir()
+es("renombrar una materia renombra su carpeta", aunori("elemento", "editar", "matematicas", "nombre", "Mate")["ok"]
+   and (H / "Escuela/Mate").is_dir() and not (H / "Escuela/Matemáticas").exists())
+es("deshacer la devuelve", aunori("accion", "deshacer")["ok"] and (H / "Escuela/Matemáticas").is_dir()
+   and not (H / "Escuela/Mate").exists())
+es("muelle +app y -app", aunori("entorno", "editar", "escuela", "muelle", "+spotify")["ok"]
+   and "spotify" in datos("entornos")["entornos"][1]["muelle"])
+
+es("pausar Escuela", aunori("entorno", "pausar", "escuela")["ok"] and datos("entornos")["entornos"][1]["estado"] == "pausado")
+es("no se puede pausar el único activo", not aunori("entorno", "pausar", "personal")["ok"])
+es("reactivar", aunori("entorno", "desarchivar", "escuela")["ok"])
+
+es("quitar Física", aunori("elemento", "quitar", "fisica")["ok"] and len(datos("elementos")["elementos"]) == 4)
+es("su carpeta sigue (no se marcó)", (T / "docs/Física").is_dir())
+es("deshacer la devuelve", aunori("accion", "deshacer")["ok"] and len(datos("elementos")["elementos"]) == 5)
+
+es("borrar Escuela", aunori("entorno", "borrar", "escuela")["ok"])
+es("se van el entorno y sus elementos", len(datos("entornos")["entornos"]) == 1 and datos("elementos")["elementos"] == [])
+es("las carpetas siguen", carpeta.is_dir())
+es("deshacer devuelve todo", aunori("accion", "deshacer")["ok"]
+   and len(datos("entornos")["entornos"]) == 2 and len(datos("elementos")["elementos"]) == 5)
+
+lua = (T / "cache/aunori/hypr/datos.lua").read_text()
+es("Hyprland recibe el mapa (siglas y entornos)", 'sigla = "ALG"' in lua and 'nombre = "Escuela"' in lua)
+es("el catálogo lista las 22 acciones (07; ordenar y widget desde F10; sembrar y calificaciones)",
+   sum(1 for a in aunori("accion", "catalogo")["datos"]["acciones"] if a["id"].split(".")[0] in ("entorno", "elemento", "grupo")) == 22)
+
+print(f"Motor de entornos: {bien} de {total}.")
+raise SystemExit(0 if bien == total else 1)

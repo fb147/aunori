@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Un aviso: ícono de la app, título, texto (3 líneas como máximo) y hasta 3 botones. Entra desde la
+// derecha; arrastrado a la derecha se descarta y deja partículas; hacia arriba se guarda.
+// «enCentro»: la misma tarjeta dentro del centro de avisos (sin reloj ni gestos; × lo borra).
+// Un recordatorio lleva el color de su elemento: un velo sobre el vidrio, el filo y su ficha con la
+// insignia de su entorno (CaraAviso), para saber de dónde es sin leerlo.
+import QtQuick
+import Quickshell
+import Quickshell.Widgets
+import qs.comun
+import qs.controles
+
+Item {
+    id: b
+    property var aviso
+    property bool enCentro: false
+    readonly property bool recordatorio: aviso.tipo === "recordatorio"
+    readonly property var el: aviso.elemento ? (Estado.elementos.find(x => x.id === b.aviso.elemento) || null) : null
+    readonly property var ent: el ? (Estado.entornos.find(x => x.id === b.el.entorno) || null) : null
+    readonly property color tono: el ? Tema.elemento(el.color) : Tema.acento
+    readonly property int ladoIcono: recordatorio ? 36 : 30
+    signal estalla(real x, real y)
+    implicitHeight: caja.height
+    height: caja.height
+
+    property real entra: enCentro ? 1 : 0
+    property bool saliendo: false
+    Component.onCompleted: if (!enCentro) animEntra.start()
+    NumberAnimation { id: animEntra; target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos")
+                      easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+    SequentialAnimation {
+        id: animSale
+        NumberAnimation { target: b; property: "entra"; to: 0; duration: Tema.tiempo("avisos")
+                          easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+        ScriptAction { script: Avisos.descartar(b.aviso) }
+    }
+    function salir() { if (b.enCentro) Avisos.borrar(b.aviso); else if (!b.saliendo) { b.saliendo = true; animEntra.stop(); animSale.start() } }
+
+    // El reloj: 5 s, detenido con el puntero encima de cualquiera; los críticos se quedan
+    Timer {
+        running: !b.enCentro && !b.saliendo && b.aviso.urgencia < 2 && !Avisos.pausa
+        interval: Tema.espera("aviso") || 5000
+        onTriggered: b.salir()
+    }
+
+    Vidrio {
+        id: caja
+        width: parent.width
+        height: col.implicitHeight + 28
+        property real dragX: arrastre.active ? Math.max(0, arrastre.translation.x) : 0
+        property real dragY: arrastre.active ? Math.min(0, arrastre.translation.y) : 0
+        Behavior on dragX { enabled: !arrastre.active; Mov { clave: "avisos"; curvaNombre: "entra" } }
+        Behavior on dragY { enabled: !arrastre.active; Mov { clave: "avisos"; curvaNombre: "entra" } }
+        x: dragX + (1 - b.entra) * 60
+        y: dragY
+        opacity: b.entra * (1 - Math.min(1, Math.max(0, x) / 260))
+        elevado: true; flotante: true
+        radio: 20
+        activo: b.aviso.urgencia === 2
+        Rectangle {
+            visible: b.aviso.urgencia === 2
+            anchors.fill: parent; radius: 20; color: "transparent"
+            border.width: 1; border.color: Tema.alfa(Tema.error, 0.55)
+        }
+        Rectangle {   // recordatorio: el color de su elemento entra por la izquierda y se desvanece; el vidrio sigue
+            visible: b.recordatorio && !!b.el && b.aviso.urgencia < 2   // sin elemento: vidrio solo (no se confunde con uno)
+            anchors.fill: parent; radius: 20
+            gradient: Gradient { orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Tema.alfa(b.tono, 0.62) }      // se nota aun sobre fondo oscuro y vidrio muy transparente
+                GradientStop { position: 0.5; color: Tema.alfa(b.tono, 0.30) }
+                GradientStop { position: 1; color: Tema.alfa(b.tono, 0.12) } }
+            border.width: 1; border.color: Tema.alfa(b.tono, 0.85)
+        }
+
+        HoverHandler { onHoveredChanged: if (!b.enCentro) Avisos.pausa = hovered }
+        DragHandler {
+            id: arrastre
+            enabled: !b.enCentro && !b.saliendo
+            target: null
+            onActiveChanged: if (!active) {
+                if (translation.x > 120) { b.estalla(b.width - 40, b.height / 2); Avisos.descartar(b.aviso) }
+                else if (translation.y < -50) b.salir()
+            }
+        }
+
+        Column {
+            id: col
+            x: 14; y: 14
+            width: parent.width - 28
+            spacing: 8
+            Row {
+                spacing: 10
+                width: parent.width
+                Item {
+                    width: b.ladoIcono; height: b.ladoIcono
+                    CaraAviso { visible: b.recordatorio; anchors.fill: parent; lado: b.ladoIcono; elemento: b.el; entorno: b.ent }
+                    IconoImagen {
+                        anchors.fill: parent
+                        visible: b.aviso.app !== "Aunori" && !b.recordatorio
+                        source: b.aviso.icono.indexOf("/") === 0 ? "file://" + b.aviso.icono
+                                : Quickshell.iconPath(b.aviso.icono || (Estado.entrada(b.aviso.app.toLowerCase()) || { icon: "" }).icon, "dialog-information")
+                    }
+                    Icono { visible: b.aviso.app === "Aunori" && !b.recordatorio; anchors.centerIn: parent; nombre: "casa"; lado: 22 }
+                }
+                Column {
+                    width: parent.width - b.ladoIcono - 10 - 34
+                    anchors.verticalCenter: b.recordatorio ? parent.verticalCenter : undefined
+                    spacing: 2
+                    Texto { width: parent.width; text: b.aviso.titulo || b.aviso.app; estilo: "control"; font.weight: 700
+                            color: Tema.textoFuerte; elide: Text.ElideRight; textFormat: Text.PlainText }
+                    Texto { width: parent.width; visible: text !== ""; text: b.aviso.texto || ""; estilo: "meta"; color: Tema.texto
+                            wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; textFormat: Text.PlainText }
+                }
+                Item {
+                    width: 24; height: 24
+                    scale: zx.pressed ? 0.90 : 1
+                    Behavior on scale { Mov { clave: "pulsar" } }
+                    Rectangle { anchors.fill: parent; radius: 12; color: Tema.alfa(Tema.tinte, zx.containsMouse ? 0.16 : 0)
+                                Behavior on color { MovColor { clave: "hover" } } }
+                    Icono { anchors.centerIn: parent; nombre: "cerrar"; lado: 11; opacity: zx.containsMouse ? 1 : 0.5 }
+                    MouseArea { id: zx; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: b.salir() }
+                }
+            }
+            Row {
+                visible: b.aviso.acciones.length > 0
+                x: b.ladoIcono + 10; spacing: 8
+                Repeater {
+                    model: b.aviso.acciones.slice(0, 3)
+                    Boton { required property var modelData; required property int index
+                            mini: true; tipo: index === 0 ? "principal" : "secundario"; texto: modelData.texto
+                            onPulsado: Avisos.actuar(b.aviso, index) }
+                }
+            }
+        }
+    }
+}

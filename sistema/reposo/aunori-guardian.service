@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aunori, módulo «guardian» (08 §5.6): guardián de la funda.
+[Unit]
+Description=Aunori: guardián de la funda
+After=systemd-logind.service
+
+[Service]
+ExecStartPre=+/usr/bin/install -d -m 0755 /var/log/aunori /run/aunori
+ExecStart=/usr/lib/aunori/aunori-guardian
+Restart=on-failure
+RestartSec=5
+Nice=10
+ProtectHome=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=-/var/log/aunori -/run/aunori
+
+[Install]
+WantedBy=multi-user.target

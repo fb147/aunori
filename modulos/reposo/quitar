@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Quita lo que puso el módulo «reposo». El USB vuelve a poder despertar el equipo al reiniciar.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+AQUI="$AUNORI_DIR/modulos/reposo"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/aunori"
+UNIDAD="$CFG/systemd/user/aunori-inactividad.service"
+if [ -f "$UNIDAD" ]; then
+    hacer systemctl --user disable --now aunori-inactividad.service
+    hacer gio trash "$UNIDAD"
+    hacer systemctl --user daemon-reload
+fi
+[ -f "$CACHE/hypridle.base.conf" ] && hacer gio trash "$CACHE/hypridle.base.conf"
+[ -f "$AQUI/hypridle.generado.conf" ] && hacer gio trash "$AQUI/hypridle.generado.conf"
+decir "Se piden permisos de administrador para quitar:"
+sed 's/^/    /' "$AQUI/archivos"
+# shellcheck disable=SC2046
+root rm -f $(cat "$AQUI/archivos")
+root systemctl reload systemd-logind.service
+root systemctl try-restart upower.service
+root udevadm control --reload
+[ "$SIMULAR" = 1 ] && decir "[simular] módulo reposo quedaría quitado." || decir "Módulo reposo quitado (el USB vuelve a despertar el equipo tras reiniciar)."

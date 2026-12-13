@@ -1,0 +1,206 @@
+{
+ "_": "Esquema de ~/.config/aunori/ajustes.json (07 §6).",
+ "type": "object",
+ "required": [
+  "version",
+  "apariencia"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "const": 1
+  },
+  "apariencia": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "paisaje": {
+     "type": "string",
+     "enum": [
+      "tierra",
+      "pradera",
+      "bosque",
+      "mar",
+      "montana"
+     ]
+    },
+    "diario": {
+     "type": "boolean"
+    },
+    "vuelta": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "tierra",
+       "pradera",
+       "bosque",
+       "mar",
+       "montana"
+      ]
+     }
+    },
+    "variante": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2
+    },
+    "sigue_hora": {
+     "type": "boolean"
+    },
+    "efectos": {
+     "type": "string",
+     "enum": [
+      "fuerte",
+      "equilibrado",
+      "suave",
+      "ninguno"
+     ]
+    },
+    "movimiento_reducido": {
+     "type": "boolean"
+    },
+    "sonidos": {
+     "type": "boolean"
+    },
+    "bloqueo": {
+     "type": "string",
+     "enum": [
+      "clasico",
+      "espacial",
+      "minimo"
+     ]
+    },
+    "reloj_espacial": {
+     "_": "sin uso: se acepta y se ignora",
+     "type": "boolean"
+    },
+    "profundidad": {
+     "type": "boolean"
+    },
+    "botones": {
+     "type": "object",
+     "properties": {
+      "rendimiento": {
+       "type": "boolean"
+      },
+      "atajos": {
+       "type": "boolean"
+      },
+      "apagado": {
+       "type": "boolean"
+      },
+      "portapapeles": {
+       "type": "boolean"
+      }
+     }
+    },
+    "mosaicos": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "wifi",
+       "bt",
+       "nm",
+       "luz",
+       "avion",
+       "vpn",
+       "microfono",
+       "punto",
+       "ecualizador",
+       "perfil",
+       "desechable",
+       "despierto"
+      ]
+     }
+    },
+    "transparencia": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 40,
+     "default": 32
+    }
+   }
+  },
+  "avisos": {
+   "type": "object",
+   "properties": {
+    "no_molestar": {
+     "type": "boolean"
+    },
+    "hasta": {
+     "type": "string"
+    },
+    "horario": {
+     "type": "string"
+    }
+   }
+  },
+  "ubicacion": {
+   "type": "object",
+   "required": [
+    "nombre",
+    "lat",
+    "lon"
+   ],
+   "properties": {
+    "nombre": {
+     "type": "string"
+    },
+    "lat": {
+     "type": "number",
+     "minimum": -90,
+     "maximum": 90
+    },
+    "lon": {
+     "type": "number",
+     "minimum": -180,
+     "maximum": 180
+    }
+   }
+  },
+  "entrada": {
+   "type": "object",
+   "description": "Ajustes › Teclado y Ratón"
+  },
+  "fecha": {
+   "type": "object",
+   "description": "Ajustes › Fecha e idioma"
+  },
+  "accesibilidad": {
+   "type": "object",
+   "description": "Ajustes › Accesibilidad"
+  },
+  "energia": {
+   "type": "object",
+   "description": "Ajustes › Energía (minutos; 0 = nunca)"
+  },
+  "apps": {
+   "type": "object",
+   "description": "Ajustes › Apps"
+  },
+  "recordatorios": {
+   "type": "object",
+   "properties": {
+    "activos": {
+     "type": "boolean"
+    },
+    "eventos": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1440
+    },
+    "clases": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 120
+    },
+    "entregas": {
+     "type": "string",
+     "pattern": "^\\d\\d:\\d\\d$"
+    }
+   }
+  }
+ }
+}

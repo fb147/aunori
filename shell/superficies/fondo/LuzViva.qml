@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// El fondo de luz: shaders/luz.frag. Orbes de color, estelas de seda y el sol que
+// cruza el cielo con la hora (de noche, la luna y unas pocas estrellas). Mientras se ve, el tiempo
+// avanza 30 veces por segundo y todo se mueve con periodos de minutos; tapado, quieto.
+import QtQuick
+import qs.comun
+
+ShaderEffect {
+    id: s
+    property real sol: Tema.sol
+    property string clima: Tema.clima
+    property int semillaDia: 1
+    property bool vivo: true
+    property int minuto: Tema.minuto
+
+    property real t: (semillaDia % 13) * 37.0
+    // avanza 30 veces por segundo según el reloj real: a 8 por segundo las cintas
+    // saltaban unos 4 px y se veía entrecortado; a 30, cada paso es de un píxel o menos y se ve
+    // continuo. A 60 la gráfica gastaba 11 W más que quieto; a 30, unos 4
+    property double _antes: 0
+    Timer {
+        interval: 33; repeat: true; running: s.vivo && s.visible
+        onRunningChanged: s._antes = Date.now()
+        onTriggered: {
+            const ahora = Date.now()
+            s.t = (s.t + Math.min((ahora - s._antes) / 1000, 0.1)) % 40000
+            s._antes = ahora
+        }
+    }
+
+    property size tam: Qt.size(width, height)
+    // el sol cruza de izquierda (7:00) a derecha (19:00); la luna, igual de noche
+    readonly property real _hora: minuto / 60
+    property real solX: 0.12 + 0.76 * Math.max(0, Math.min(1, (((noche > 0.5 ? _hora + 12 : _hora) % 24) - 7) / 12))
+    property real solY: 0.78 - 0.56 * Math.max(0, Math.sin(Math.min(1, Math.abs(sol) / 55) * Math.PI / 2))
+    property real noche: Tema._suave((6 - sol) / 12)
+    property real crep: Tema._suave(1 - Math.abs(sol) / 6)
+    property real gris: clima === "nublado" ? 0.45 : clima === "lluvia" ? 0.6 : clima === "tormenta" ? 0.75 : 0
+    property real semilla: (semillaDia % 97) * 1.37
+    property real fuerza: Tema.nivel === "ninguno" ? 0.55 : Tema.nivel === "suave" ? 0.8 : 1
+    readonly property real dia: 1 - noche
+    // las miniaturas de los temas pasan la paleta de día de su tema; si no, la del tema actual
+    property var paleta: null
+    function k(n, d) { return s.paleta && s.paleta[n] ? Qt.color(s.paleta[n]) : d }
+    readonly property color _fondo: k("fondo", Tema.fondo)
+    readonly property color _velo: k("velo", Tema.velo)
+    readonly property color _enc: k("encabezado", Tema.encabezado)
+    readonly property color _a: k("acento", Tema.acento)
+    readonly property color _a2: k("acento2", Tema.acento2)
+    readonly property color _en: k("enlace", Tema.enlace)
+    readonly property color _base: Tema.mezcla(_fondo, _velo, 0.5)
+    property color cielo0: Tema.mezcla(_base, _enc, 0.55 + 0.25 * dia)
+    property color cielo1: Tema.mezcla(_base, _enc, 0.22)
+    property color cielo2: Tema.mezcla(_base, _velo, 0.9)
+    property color o1: _a
+    property color o2: _a2
+    property color o3: _en
+    property color o4: Tema.mezcla(_a, k("visitado", Tema.visitado), 0.55)
+    property color cinta1: Tema.mezcla(_a2, Tema.blanco, 0.25)
+    property color cinta2: Tema.mezcla(_a, _en, 0.35)
+    property color sol_: Tema.mezcla(k("brillo_fin", Tema.brilloFin), Tema.blanco, 0.35)
+    property color luna: Tema.mezcla(Tema.textoVivo, Tema.enlace, 0.12)
+    property color calido: Tema.mezcla(Tema.aviso, Tema.error, 0.35)
+
+    fragmentShader: Qt.resolvedUrl("shaders/luz.frag.qsb")
+}

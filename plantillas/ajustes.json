@@ -1,0 +1,25 @@
+{
+ "version": 1,
+ "apariencia": {
+  "paisaje": "tierra",
+  "diario": true,
+  "vuelta": [
+   "tierra",
+   "pradera",
+   "bosque",
+   "mar",
+   "montana"
+  ],
+  "variante": 0,
+  "sigue_hora": true,
+  "efectos": "fuerte",
+  "movimiento_reducido": false,
+  "sonidos": true,
+  "bloqueo": "clasico",
+  "profundidad": true
+ },
+ "avisos": {
+  "no_molestar": false,
+  "hasta": ""
+ }
+}

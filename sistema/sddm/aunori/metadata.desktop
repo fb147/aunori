@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Aunori
+Description=Pantalla de entrada de Aunori (04 §6.2)
+Author=Aunori
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

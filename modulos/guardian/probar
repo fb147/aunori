@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Prueba del módulo «guardian» (08 §5.6). Sin sudo; no duerme el equipo: la lógica se prueba
+# con lecturas falsas (--prueba) y la funda de verdad es la prueba física.
+set -uo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+fallos=0
+ok()  { printf '  OK    %s\n' "$1"; }
+mal() { printf '  FALLA %s\n' "$1"; fallos=$((fallos + 1)); }
+G=/usr/lib/aunori/aunori-guardian
+for f in aunori-guardian aunori-diario comun_reposo.py; do
+    cmp -s "/usr/lib/aunori/$f" "$AUNORI_DIR/sistema/reposo/$f" && ok "$f igual al del repositorio" || mal "$f falta o es distinto: corre «instalar --modulos guardian»"
+done
+[ "$(readlink /usr/lib/systemd/system-sleep/aunori-diario)" = "/usr/lib/aunori/aunori-diario" ] && ok "gancho del diario en system-sleep" || mal "falta el gancho del diario"
+systemctl --quiet is-active aunori-guardian.service && ok "aunori-guardian en marcha" || mal "aunori-guardian no está en marcha"
+[ -r /var/log/aunori/guardian.log ] && ok "guardian.log legible sin sudo" || mal "guardian.log no existe o no se lee"
+
+d="$(mktemp -d)"
+caso() {  # nombre, lecturas JSON, texto esperado en la salida
+    printf '%s' "$2" >"$d/l.json"
+    local salida
+    salida="$(python3 -I "$G" --prueba "$d/l.json" --intervalo 0.1 --espera 0.3 --ciclos 6 2>&1)"
+    if grep -q "$3" <<<"$salida"; then ok "$1"; else mal "$1"; fi
+}
+caso "tapa cerrada sin pantalla: hiberna" '{"tapa":"cerrada","externas":0}' 'systemctl hibernate -i'
+caso "sin hibernación (núcleo EAC): suspende" '{"tapa":"cerrada","externas":0,"hibernar":false}' 'systemctl suspend -i'
+caso "con «No dormir» y 60 °C: espera" '{"tapa":"cerrada","externas":0,"no_dormir":true,"temp":60}' '"espera"'
+caso "con «No dormir» y 95 °C: hiberna" '{"tapa":"cerrada","externas":0,"no_dormir":true,"temp":95}' '95 °C'
+printf '{"tapa":"cerrada","externas":1}' >"$d/l.json"
+salida="$(python3 -I "$G" --prueba "$d/l.json" --intervalo 0.1 --espera 0.3 --ciclos 6 2>&1)"
+grep -qE '"(hibernar|suspender)"' <<<"$salida" && mal "con pantalla externa no debe hibernar" || ok "con pantalla externa: sigue trabajando"
+rm -r "$d" # carpeta temporal propia
+[ $fallos -eq 0 ] && echo "  módulo guardian: todo bien" || echo "  módulo guardian: $fallos falla(s)"
+exit $((fallos > 0))

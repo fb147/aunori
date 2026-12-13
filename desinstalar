@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# desinstalar — quita lo que puso «instalar» y devuelve lo de antes (10 §9).
+#   ./desinstalar                 quita Aunori y conserva los datos (~/.config/aunori)
+#   ./desinstalar --borrar-datos  también manda los datos a la papelera
+#   ./desinstalar --simular       dice lo que haría
+# Nada se borra: lo que se quita va a la papelera (gio trash). Los paquetes no se desinstalan.
+set -Eeuo pipefail
+
+AUNORI_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+export AUNORI_DIR
+SIMULAR=0 BORRAR_DATOS=0
+for a in "$@"; do
+    case "$a" in
+        --simular) SIMULAR=1 ;;
+        --borrar-datos) BORRAR_DATOS=1 ;;
+        -h | --ayuda | --help) sed -n '4,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Opción desconocida: $a" >&2; exit 2 ;;
+    esac
+done
+export AUNORI_SIMULAR="$SIMULAR"
+# shellcheck source=modulos/comun.sh
+. "$AUNORI_DIR/modulos/comun.sh"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+SIM=()
+[ "$SIMULAR" = 1 ] && SIM=(--simular)
+trap 'echo "  ✗ Se detuvo a la mitad: corre «$0» otra vez para terminar (es seguro repetirlo)." >&2' ERR
+
+if ! motor_aunori instalacion ver --json >/dev/null 2>&1; then
+    echo "  Aunori no está instalado aquí (no hay ${CFG/#$HOME/\~}/aunori/instalacion.json)."
+    exit 1
+fi
+if [ "$SIMULAR" = 0 ] && [ -t 0 ]; then
+    read -r -p "  Esto quita Aunori de la sesión y devuelve la configuración de antes. ¿Seguir? [s/N] " r || r=""
+    case "${r,,}" in s | si | sí) ;; *) echo "  Nada cambió."; exit 0 ;; esac
+fi
+
+echo "1. Módulos"
+mapfile -t MODS < <(motor_aunori instalacion modulos --json | jq -r '.datos.modulos[]?')
+for ((i = ${#MODS[@]} - 1; i >= 0; i--)); do
+    m="${MODS[$i]}"
+    if [ -x "$AUNORI_DIR/modulos/$m/quitar" ]; then
+        decir "— $m"
+        "$AUNORI_DIR/modulos/$m/quitar"
+    fi
+done
+
+echo "2. Servicios"
+# Los que instaló Aunori (aunori-*.service); el archivo lo manda a la papelera el paso 3.
+hay_servicios=0
+for f in "$CFG"/systemd/user/aunori-*.timer "$CFG"/systemd/user/aunori-*.service; do   # los temporizadores primero
+    [ -e "$f" ] || continue
+    hay_servicios=1
+    # primero se detiene (si nunca arrancó, como sincronizar sin Google, no pasa nada) y luego se
+    # desactiva: con «disable --now», la unidad enlazada deja de existir antes de detenerla y falla
+    hacer systemctl --user stop "$(basename "$f")" 2>/dev/null || true
+    hacer systemctl --user disable "$(basename "$f")"
+done
+# Las pasajeras (No dormir, la vuelta de un modo de pantalla) no tienen archivo
+for u in aunori-no-dormir.service aunori-pantallas-confirmar.timer aunori-pantallas-confirmar.service; do
+    systemctl --user -q is-active "$u" 2>/dev/null && { hay_servicios=1; hacer systemctl --user stop "$u"; }
+done
+[ "$hay_servicios" = 1 ] || decir "Ninguno."
+
+echo "3. Enlaces y archivos de Aunori (a la papelera) y lo de antes de vuelta"
+motor_aunori instalacion deshacer "${SIM[@]}" | sed 's/^/  /'
+for extra in "$CFG/environment.d/90-aunori-path.conf" "$CFG/fish/conf.d/90-aunori-path.fish"; do
+    if [ -e "$extra" ] || [ -L "$extra" ]; then
+        if [ -L "$extra" ] && [[ "$(readlink -f "$extra" 2>/dev/null)" == "$AUNORI_DIR"/* ]]; then
+            hacer gio trash -- "$extra"
+        elif [ -f "$extra" ] && grep -q "GENERADO por aunori" "$extra" 2>/dev/null; then
+            hacer gio trash -- "$extra"
+        fi
+    fi
+done
+hacer systemctl --user unset-environment AUNORI_DIR
+hacer systemctl --user daemon-reload
+
+if [ "$BORRAR_DATOS" = 1 ] && [ -d "$CFG/aunori" ]; then
+    echo "4. Datos"
+    hacer gio trash "$CFG/aunori"
+    decir "~/.config/aunori está en la papelera (se recupera desde ahí)."
+else
+    decir "Los datos se quedan en ${CFG/#$HOME/\~}/aunori (para quitarlos: --borrar-datos)."
+fi
+
+echo
+echo "Paquetes: no se desinstalan solos para no romper otras cosas. Los de Aunori están en:"
+for f in "$AUNORI_DIR"/paquetes/base.txt "$AUNORI_DIR"/paquetes/aur.txt "$AUNORI_DIR"/paquetes/opcionales/*.txt; do
+    echo "  ${f#"$AUNORI_DIR"/}"
+done
+echo "Cierra sesión para volver al escritorio de antes."

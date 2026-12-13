@@ -1,0 +1,2 @@
+# Módulo arranque (10 §6): SDDM ya está en la base.
+plymouth

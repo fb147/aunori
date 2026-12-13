@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Selector de entorno (05 §2.1, 06 §6.1): ícono y nombre del entorno de esta pantalla con ▾.
+// Clic: la lista de entornos (el selector, que nace de aquí). Rueda del ratón: el anterior o el siguiente; deslizar en el touchpad: abre la lista.
+import QtQuick
+import qs.comun
+
+Item {
+    id: s
+    Timer { id: pausaRueda; interval: 350 }
+    property int entorno: 1
+    property string pantalla
+    readonly property var datos: Estado.entorno(entorno)
+    activeFocusOnTab: true
+    Keys.onReturnPressed: { Estado._cerrarOtros("selector"); Estado.selector = pantalla }
+    Keys.onSpacePressed: { Estado._cerrarOtros("selector"); Estado.selector = pantalla }
+    AnilloFoco { mostrar: s.activeFocus }
+    implicitWidth: fila.implicitWidth + 20
+    implicitHeight: 30
+    scale: zona.pressed ? 0.95 : (zona.containsMouse ? 1.02 : 1)
+    Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
+
+    function paso(d) {
+        const l = Estado.activos
+        if (l.length < 2) return
+        let i = l.findIndex(x => x.numero === s.entorno)
+        i = (i + d + l.length) % l.length
+        Estado.orden(["entorno", "entrar", l[i].id])
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: height / 2
+        color: Tema.alfa(Tema.tinte, zona.containsMouse || Estado.selector === s.pantalla ? 0.12 : 0)
+        Behavior on color { MovColor { clave: "hover" } }
+    }
+    Row {
+        id: fila
+        anchors.centerIn: parent
+        spacing: 6
+        Icono { nombre: s.datos.icono || "casa"; lado: 16; anchors.verticalCenter: parent.verticalCenter }
+        Texto { text: s.datos.nombre; estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
+        Texto { text: "▾"; estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter
+                rotation: Estado.selector === s.pantalla ? 180 : 0
+                Behavior on rotation { Mov { clave: "paneles"; curvaNombre: "entra" } } }
+    }
+    MouseArea {
+        id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        onClicked: { const abierto = Estado.selector === s.pantalla && !Estado.porHover; Estado.porHover = false; if (!abierto) Estado._cerrarOtros("selector"); Estado.selector = abierto ? "" : s.pantalla }
+        onContainsMouseChanged: Estado.hoverBarra("entornos", containsMouse, s.pantalla)
+        // la rueda del ratón cambia de entorno; el deslizar del touchpad (pixelDelta) va al gesto de la barra
+        onWheel: ev => { if (ev.pixelDelta.y !== 0) { ev.accepted = false; return }
+                         if (pausaRueda.running) return      // un cambio de entorno a la vez
+                         pausaRueda.start(); s.paso(ev.angleDelta.y > 0 ? -1 : 1) }
+    }
+}

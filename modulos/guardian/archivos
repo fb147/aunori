@@ -1,0 +1,5 @@
+/usr/lib/aunori/aunori-guardian
+/usr/lib/aunori/aunori-diario
+/usr/lib/aunori/comun_reposo.py
+/usr/lib/systemd/system/aunori-guardian.service
+/usr/lib/systemd/system-sleep/aunori-diario

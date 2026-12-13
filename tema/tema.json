@@ -1,0 +1,296 @@
+{
+ "_": "Extraído de docs/03 y docs/04 por tema/extraer.py. No se edita a mano: se cambian los documentos.",
+ "curvas": {
+  "entra": [
+   0.2,
+   0.0,
+   0.2,
+   1.0
+  ],
+  "sale": [
+   0.4,
+   0.0,
+   1.0,
+   1.0
+  ],
+  "calma": [
+   0.4,
+   0.0,
+   0.2,
+   1.0
+  ]
+ },
+ "tiempos_ms": {
+  "abrir_ventana": 380,
+  "cerrar_ventana": 200,
+  "mover_ventana": 320,
+  "escritorio": 380,
+  "entorno": 300,
+  "especial": 360,
+  "capas": 220,
+  "borde": 300,
+  "paneles": 300,
+  "avisos": 250,
+  "banner_barra": 210,
+  "lateral": 300,
+  "hover": 120,
+  "pulsar": 80,
+  "cascada": 480,
+  "tema": 600,
+  "fondo": 4000,
+  "inicio_sesion": 680,
+  "bloquear": 500,
+  "desbloquear": 300,
+  "salir": 400,
+  "reducido": 150
+ },
+ "curva_de": {
+  "abrir_ventana": "entra",
+  "cerrar_ventana": "sale",
+  "mover_ventana": "entra",
+  "escritorio": "entra",
+  "entorno": "calma",
+  "especial": "entra / sale",
+  "capas": "entra / sale",
+  "borde": "calma",
+  "paneles": "entra",
+  "avisos": "entra / sale",
+  "banner_barra": "entra",
+  "lateral": "entra",
+  "hover": "calma",
+  "pulsar": "calma",
+  "cascada": "entra",
+  "tema": "calma",
+  "fondo": "InOutQuad",
+  "inicio_sesion": "entra",
+  "bloquear": "entra",
+  "desbloquear": "calma",
+  "salir": "calma",
+  "reducido": "calma"
+ },
+ "esperas_ms": {
+  "aviso": 5000,
+  "indicador": 1500,
+  "vista_previa": 400,
+  "banner_barra": 400,
+  "pulsacion_larga": 600,
+  "revertir_pantallas": 15000,
+  "selector_muestra": 1200,
+  "hover_abrir": 280,
+  "hover_cerrar": 450
+ },
+ "detalles_ms": {
+  "interruptor": 300,
+  "entrada_pausa": 200,
+  "entrada_piezas": 480,
+  "editar": 380,
+  "isla_muestra": 1400,
+  "latido": 800,
+  "parpadeo": 450,
+  "crecer": 180,
+  "contenido": 150,
+  "desvanecer": 200,
+  "apagado_escalon": 35,
+  "cuenta_atras": 1000,
+  "fila_resalta": 250,
+  "fila_queda": 1100,
+  "sacudida": 50,
+  "recorrido": 420,
+  "anillo": 1200,
+  "anillo_pausa": 1000,
+  "halo_seguir": 150,
+  "halo_aparecer": 450,
+  "halo_volver": 220,
+  "estela": 220,
+  "barrido": 1200,
+  "deslizador_envio": 70,
+  "inclinacion_seguir": 80,
+  "inclinacion_volver": 450,
+  "brillo_ficha": 700,
+  "lupa": 160,
+  "respirar": 2000
+ },
+ "letra": {
+  "reloj_bloqueo": {
+   "px": 92,
+   "peso": 700
+  },
+  "saludo": {
+   "px": 30,
+   "peso": 700
+  },
+  "titulo_vacio": {
+   "px": 21,
+   "peso": 700
+  },
+  "titulo_panel": {
+   "px": 17,
+   "peso": 700
+  },
+  "control": {
+   "px": 14,
+   "peso": 400
+  },
+  "base": {
+   "px": 14.7,
+   "peso": 400
+  },
+  "meta": {
+   "px": 12,
+   "peso": 400
+  },
+  "tecla": {
+   "px": 10.5,
+   "peso": 600
+  },
+  "mono": "JetBrainsMono Nerd Font",
+  "familia": "Nunito"
+ },
+ "efectos": {
+  "fuerte": {
+   "alfaVidrio": 0.28,
+   "alfaElevado": 0.54,
+   "halo": 0.24,
+   "brillo": 0.3,
+   "bordeVidrio": 0.16,
+   "luz": 1
+  },
+  "equilibrado": {
+   "alfaVidrio": 0.54,
+   "alfaElevado": 0.62,
+   "halo": 0.17,
+   "brillo": 0.22,
+   "bordeVidrio": 0.16,
+   "luz": 0.75
+  },
+  "suave": {
+   "alfaVidrio": 0.66,
+   "alfaElevado": 0.74,
+   "halo": 0.09,
+   "brillo": 0.13,
+   "bordeVidrio": 0.16,
+   "luz": 0.5
+  },
+  "ninguno": {
+   "alfaVidrio": 0.96,
+   "alfaElevado": 0.97,
+   "halo": 0,
+   "brillo": 0,
+   "bordeVidrio": 0.12,
+   "luz": 0
+  }
+ },
+ "efectos_fabrica": "fuerte",
+ "transparencia": {
+  "activa": 5,
+  "inactiva": 32,
+  "flotante": 8,
+  "lateral": 62,
+  "barra": 62
+ },
+ "radios": {
+  "panel": 22,
+  "editor": 26,
+  "ventana": 18
+ },
+ "botones": {
+  "alto": 32,
+  "alto_mini": 26
+ },
+ "mas": {
+  "caja": 46,
+  "radio_pct": 27
+ },
+ "cuadricula": 4,
+ "halo": {
+  "interior_px": 140,
+  "filo_px": 160,
+  "estela_puntos": 6
+ },
+ "particulas": [
+  {
+   "cuando": "Quitar un widget",
+   "cuantas": 26
+  },
+  {
+   "cuando": "Quitar un elemento",
+   "cuantas": 22
+  },
+  {
+   "cuando": "Borrar un atajo",
+   "cuantas": 18
+  },
+  {
+   "cuando": "Descartar un aviso con el gesto",
+   "cuantas": 16
+  },
+  {
+   "cuando": "Agregar un widget o un elemento",
+   "cuantas": 14
+  },
+  {
+   "cuando": "Fijar una app",
+   "cuantas": 12
+  }
+ ],
+ "familias": {
+  "barra": {
+   "escala_min": 0.92,
+   "desplazamiento": -12,
+   "origen": "Borde superior, bajo su botón"
+  },
+  "banner": {
+   "escala_min": 0.94,
+   "desplazamiento": -8,
+   "origen": "Bajo la zona que se señala"
+  },
+  "centrada": {
+   "escala_min": 0.94,
+   "desplazamiento": 0,
+   "origen": "Centro"
+  },
+  "muelle": {
+   "escala_min": 0.92,
+   "desplazamiento": 10,
+   "origen": "Borde inferior, sobre su ícono"
+  },
+  "lateral": {
+   "escala_min": 0.92,
+   "desplazamiento": 0,
+   "origen": "Borde izquierdo, junto a la ficha"
+  },
+  "ficha": {
+   "escala_min": 0.14,
+   "desplazamiento": 0,
+   "origen": "La ficha pulsada"
+  },
+  "puntero": {
+   "escala_min": 0.96,
+   "desplazamiento": 0,
+   "origen": "El punto del clic"
+  }
+ },
+ "desenfoque": {
+  "enabled": true,
+  "size": 4,
+  "passes": 2,
+  "new_optimizations": true,
+  "ignore_opacity": true,
+  "xray": false,
+  "noise": 0.015,
+  "contrast": 1.04,
+  "brightness": 0.96,
+  "vibrancy": 0.16
+ },
+ "ventanas": {
+  "radio": 18,
+  "rounding_power": 3.2,
+  "borde": 2,
+  "angulo_borde": 45,
+  "hueco_dentro": 5,
+  "hueco_fuera": 10,
+  "sombra_alfa": "88",
+  "sombra_alcance": 12,
+  "sombra_potencia": 3
+ }
+}

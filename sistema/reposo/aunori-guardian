@@ -1,0 +1,168 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""aunori-guardian: guardián de la funda (08 §5.2, regla 6, y §5.6).
+
+Cada 15 s mira la tapa, las pantallas externas, «No dormir» y la temperatura:
+- Tapa cerrada, sin pantalla externa y el equipo despierto 2 min → hiberna (aunque algo lo
+  bloquee: `systemctl hibernate -i`). Si el núcleo no deja hibernar (el de Easy Anti-Cheat), suspende.
+- Con «No dormir» activo, solo si la CPU o la GPU pasan de 90 °C.
+- Si dormir falla, o 90 s después el equipo sigue despierto → apaga de forma ordenada.
+Cada decisión va a /var/log/aunori/guardian.log y, si duerme o falla, al diario del reposo.
+
+    aunori-guardian                          servicio (root)
+    aunori-guardian --prueba ARCHIVO [...]   lee tapa, pantallas, temperatura y «No dormir»
+                                             del JSON ARCHIVO y solo dice lo que haría
+      --intervalo S  --espera S  --ciclos N  --registro RUTA
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import comun_reposo as cr  # noqa: E402
+
+os.environ["PATH"] = "/usr/bin:/usr/sbin:/bin:/sbin"
+LIMITE_C = 90.0
+GRACIA_S = 90
+
+
+class Lecturas:
+    """Lo que el guardián mira. En modo prueba sale de un JSON que la prueba va cambiando."""
+
+    def __init__(self, archivo: Path | None) -> None:
+        self.archivo = archivo
+
+    def _falsas(self) -> dict:
+        try:
+            return json.loads(self.archivo.read_text(encoding="utf-8"))  # type: ignore[union-attr]
+        except (OSError, ValueError):
+            return {}
+
+    def tapa_cerrada(self) -> bool | None:
+        if self.archivo:
+            return self._falsas().get("tapa") == "cerrada"
+        return cr.tapa_cerrada()
+
+    def externas(self) -> int:
+        return int(self._falsas().get("externas", 0)) if self.archivo else cr.pantallas_externas()
+
+    def no_dormir(self) -> bool:
+        return bool(self._falsas().get("no_dormir")) if self.archivo else cr.no_dormir_activo()
+
+    def puede_hibernar(self) -> bool:
+        return self._falsas().get("hibernar", True) is not False if self.archivo else cr.puede_hibernar()
+
+    def temperatura(self) -> float | None:
+        if self.archivo:
+            t = self._falsas().get("temp")
+            return float(t) if t is not None else None
+        return cr.temperatura()
+
+
+def main(argv: list[str]) -> int:
+    opciones = {"--prueba": "", "--intervalo": "15", "--espera": "120", "--ciclos": "0", "--registro": ""}
+    i = 0
+    while i < len(argv):
+        if argv[i] in opciones and i + 1 < len(argv):
+            opciones[argv[i]] = argv[i + 1]
+            i += 2
+        elif argv[i] in ("-h", "--ayuda", "--help"):
+            print(__doc__)
+            return 0
+        else:
+            print(f"Opción desconocida: {argv[i]}", file=sys.stderr)
+            return 2
+    prueba = Path(opciones["--prueba"]) if opciones["--prueba"] else None
+    if prueba is None and os.geteuid() != 0:
+        print("aunori-guardian corre como servicio root; sin root, solo con --prueba.", file=sys.stderr)
+        return 2
+    intervalo, espera, ciclos = float(opciones["--intervalo"]), float(opciones["--espera"]), int(opciones["--ciclos"])
+    registro = Path(opciones["--registro"]) if opciones["--registro"] else (None if prueba else cr.LOG_DIR / "guardian.log")
+    lect = Lecturas(prueba)
+
+    def anotar(datos: dict) -> None:
+        if registro:
+            cr.anotar(registro, datos)
+        else:
+            print(json.dumps(datos, ensure_ascii=False), flush=True)
+
+    def diario(datos: dict) -> None:
+        if not prueba:
+            cr.anotar(cr.DIARIO, datos)
+
+    def actuar(motivo: str) -> None:
+        modo = "hibernate" if lect.puede_hibernar() else "suspend"
+        anotar({"evento": "hibernar" if modo == "hibernate" else "suspender", "motivo": motivo, "prueba": bool(prueba)})
+        if prueba:
+            anotar({"evento": "haría", "orden": f"systemctl {modo} -i"})
+            return
+        try:
+            cr.RUN.mkdir(mode=0o755, parents=True, exist_ok=True)
+            cr.MOTIVO.write_text(motivo + "\n", encoding="utf-8")
+        except OSError:
+            pass
+        antes = cr.dormido_total()
+        r = subprocess.run(["systemctl", modo, "-i"], capture_output=True, text=True)
+        if r.returncode == 0:
+            limite = time.monotonic() + GRACIA_S
+            while time.monotonic() < limite:
+                time.sleep(2)
+                if cr.dormido_total() - antes > 5:
+                    anotar({"evento": "volvió", "motivo": motivo})
+                    return
+            detalle = f"sigue despierto {GRACIA_S} s después de pedir {modo}"
+        else:
+            detalle = f"{modo} falló: " + (r.stderr or r.stdout).strip()[:200]
+        anotar({"evento": "apagar", "detalle": detalle})
+        diario({"evento": "fallo", "motivo": motivo, "detalle": detalle, "accion": "apagar"})
+        subprocess.run(["systemctl", "poweroff", "-i"])
+
+    anotar({"evento": "inicio", "intervalo_s": intervalo, "espera_s": espera, "prueba": bool(prueba)})
+    if prueba is None and cr.tapa_cerrada() is None:
+        anotar({"evento": "sin tapa", "detalle": "este equipo no tiene tapa: el guardián no tiene nada que vigilar"})
+    cerrada_desde: float | None = None
+    dormido = cr.dormido_total()
+    aviso_no_dormir = False
+    n = 0
+    while ciclos == 0 or n < ciclos:
+        n += 1
+        d = cr.dormido_total()
+        if d - dormido > 5:  # el equipo durmió: se empieza a contar de nuevo
+            cerrada_desde = None
+        dormido = d
+        if lect.tapa_cerrada() and lect.externas() == 0:
+            if cerrada_desde is None:
+                cerrada_desde = time.monotonic()
+                anotar({"evento": "tapa cerrada sin pantalla"})
+            if time.monotonic() - cerrada_desde >= espera:
+                if lect.no_dormir():
+                    t = lect.temperatura()
+                    if t is not None and t > LIMITE_C:
+                        actuar(f"guardián: {t:.0f} °C con «No dormir»")
+                        cerrada_desde = None
+                    elif not aviso_no_dormir:
+                        anotar({"evento": "espera", "detalle": "«No dormir» activo y temperatura bajo el límite",
+                                "temp": t})
+                        aviso_no_dormir = True
+                else:
+                    actuar(f"guardián: tapa cerrada {espera:.0f} s sin dormir")
+                    cerrada_desde = None
+        else:
+            if cerrada_desde is not None:
+                anotar({"evento": "tapa abierta o con pantalla"})
+            cerrada_desde = None
+            aviso_no_dormir = False
+        if ciclos == 0 or n < ciclos:
+            time.sleep(intervalo)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

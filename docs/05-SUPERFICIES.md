@@ -1,0 +1,390 @@
+# 05 — Superficies
+
+Cada pieza que se ve en pantalla, en una ficha: **qué es, cómo se abre, qué tiene, cómo se comporta y cómo se comprueba que está terminada**. Lo visual común está en `03`; los tiempos y la dirección, en `04`; la personalización de cada pieza, en `09`.
+
+**Regla:** una superficie que no está aquí no existe en Aunori. Una nueva entra primero a este documento.
+
+**Reglas comunes a todas:**
+- Un panel a la vez: abrir uno cierra el anterior.
+- Se cierran con Esc, clic fuera, abrir otro panel, enfocar otra ventana, cambiar de escritorio, grupo o entorno, o pulsar `Super` solo. Excepciones: diálogos de permiso, Confirmar pantallas y asistentes (solo con sus botones o Esc).
+- Toda superficie funciona con teclado: Tab y flechas recorren, Intro activa, Esc cierra; el foco siempre se ve (`03` §8.1).
+- Cada pantalla tiene sus propias barras, muelle e Inicio, que leen el estado de **esa** pantalla (`06`).
+- Los textos de la interfaz no hablan de «tus» cosas ni del «usuario».
+
+---
+
+## 1. Mapa de la pantalla
+
+```text
+┌──────────────────────────────────────────────────────────────────────────┐
+│ ⌂ Escuela ▾  ◖ALG 1 2 +◗ FIS Li    │ 09:41 ☀ 21°  ♪ ▮▮ │  ▤ ● ES  ◐ 🔔 ⏻ │  ← barra superior
+├────┬─────────────────────────────────────────────────────────────────────┤
+│ALG │                                                                     │
+│FIS │                                                                     │
+│QUI │              escritorio (ventanas) o Inicio                         │
+│ +  │                                                                     │
+│    │                                                                     │
+│ ↑  │                                                                     │
+│barra                                                                     │
+│lateral          ┌──────────────────────────────────────────┐             │
+│    │            │ 📁 Ok │ 🗂 🦊 💬 🎮  (+)                 │  ← muelle    │
+└────┴────────────┴──────────────────────────────────────────┴─────────────┘
+```
+
+| Pieza | Medidas | Zona reservada |
+|---|---|---|
+| Barra superior | Cápsula flotante de 40 px de alto, a 6 px del borde superior y de los lados, radio 20 | 48 px |
+| Barra lateral | Columna flotante de 56 px de ancho, a 8 px del borde izquierdo, entre la barra y el muelle; fichas de 44, separación 8 | 72 px, solo dentro de un grupo |
+| Muelle | Cápsula flotante centrada de 64 px de alto, a 8 px del borde inferior; íconos de 44, separación 8 | 78 px |
+
+---
+
+## 2. Barra superior
+
+**Qué es.** La única barra horizontal. Dice dónde se está (izquierda), qué pasa ahora (centro) y cómo está el equipo (derecha).
+
+### 2.1 Izquierda: dónde estoy
+
+- **Selector de entorno:** ícono y nombre del entorno de esa pantalla, con ▾. Clic: menú con los entornos, «Entorno nuevo…» y «Editar entornos…». La rueda sobre él cambia de entorno.
+- **Grupos**, en orden: Inicio (ícono de casa), los elementos abiertos (por sigla, en su color) y Libre («Li»).
+  - El grupo activo se expande en una cápsula `acento` con sus escritorios `1 2 3…` y un «+». Una **gota** marca el escritorio activo y se desliza al cambiar (`04` §4.2).
+  - Los números siempre son seguidos: un escritorio vacío desaparece al salir de él y los demás se renumeran.
+  - Clic en un grupo: va a él. Clic en un número: va a ese escritorio. «+»: escritorio nuevo al final.
+- **Banner al dejar el puntero** (400 ms): miniaturas de los escritorios del grupo señalado.
+
+### 2.2 Centro: la isla
+
+- **Siempre:** la hora (cifras tabulares) y el clima (ícono y temperatura). Clic en la hora: **Calendario** (§9).
+- **Una cápsula viva**, solo la de mayor prioridad: Compartiendo pantalla > Grabando (con Detener) > Temporizador > Probando un tema.
+- **Cápsula de medios** (§3) cuando algo suena o está en pausa, venga de donde venga.
+- **Desde la isla bajan** las píldoras breves de estado: micrófono, copiado, la cuenta atrás de una captura, «Hoy: Bosque».
+- ** Barra contextual:** al copiar un enlace, una fecha o una dirección, la isla ofrece durante 6 s una píldora con la acción que toca («Abrir enlace», «Agendar el 12 de marzo», «Ver en el mapa»). Ignorarla no hace nada.
+
+### 2.3 Derecha: cómo está el equipo
+
+En este orden:
+1. **Bandeja** de apps (StatusNotifierItem), con sus menús.
+2. **Puntos de privacidad:** rojo si se comparte la pantalla, verde si se usa la cámara, ámbar si se usa el micrófono. Clic: qué app lo usa.
+3. **Distribución del teclado**, solo si la activa no es la principal («US»).
+4. **Rendimiento:** el ícono del perfil de energía (hoja Ahorro, pulso Equilibrado, rayo Rendimiento, mando Juego) y, cada dato con su etiqueta: CPU (con un decimal por debajo de 10 %), RAM, temperatura de la CPU y, con la batería descargándose, lo que gasta en vatios (por ejemplo «CPU 1,8% RAM 20% 68°C»). Se tiñe de `aviso` con la CPU a 90 °C o más, o al 90 % o más. Se mide cada 5 s con un solo `sh` que lee con `read` (sin abrir otros programas). Clic: panel de **Rendimiento**: el perfil (y «Volver a automático» si se eligió a mano); procesador con temperatura, memoria, gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla) y batería con su consumo, en barras de datos; y los cuatro programas que más usan la CPU ahora. Con el panel abierto se mide cada 2 s.
+5. **Cápsula de estado:** Wi-Fi, Bluetooth (atenuado si está apagado), volumen y batería, con porcentajes. Clic: Centro de control (§4). Rueda: volumen. Clic medio: silenciar.
+6. **Atajos** (ícono de teclado en degradado): panel de Atajos (`09`).
+7. **Campana** con el número de no leídos: centro de avisos (§5).
+8. **Apagado:** menú de apagado (§13).
+
+Rendimiento, atajos, portapapeles y apagado se pueden ocultar (`09`).
+
+### 2.4 Banners de la barra
+
+Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo (familia «Banners de la barra», `04` §5.1). Se queda mientras el puntero esté encima o a menos de 150 ms de haber salido. **Nunca aparece si la ventana activa está en pantalla completa.**
+
+| Zona | Qué muestra el banner |
+|---|---|
+| Grupos | Miniaturas de los escritorios del grupo |
+| Hora | La agenda de hoy (clases, eventos, tareas que vencen) y el clima de las próximas horas |
+| Medios | El banner de medios completo (§3) |
+| Cápsula viva | Detalle: tiempo restante, o qué se graba, con su botón |
+| Cápsula de estado | Red y su señal, dispositivos Bluetooth con batería, batería con tiempo restante y perfil |
+| Campana | Los tres últimos avisos |
+
+### 2.5 Criterios de aceptación
+
+- Con 1, 3 y 8 grupos abiertos, y con 1, 5 y 9 escritorios en el activo, nada se corta ni se encima; si no cabe, los grupos inactivos pasan a solo sigla y luego a punto.
+- La gota se desliza al escritorio correcto con tecla, gesto y clic, en el sentido del mapa.
+- Los números siempre son seguidos después de cerrar un escritorio intermedio.
+- Con dos pantallas, cada barra muestra el entorno, grupos y escritorios de la suya; cambiar en una no cambia la otra.
+- Hora y clima correctos; el clima sin red muestra el último dato con su hora.
+- Los porcentajes de la cápsula de estado cambian en menos de 200 ms tras cambiar volumen o enchufar el cargador (por eventos, no por consultas).
+- Los banners no aparecen con una ventana en pantalla completa.
+- La barra completa se recorre con teclado (`Super + B`, §19).
+- Ningún color escrito a mano; los cinco estados de la cápsula viva se ven bien en los cinco paisajes.
+
+---
+
+## 3. Medios: cápsula y banner
+
+**Qué es.** El control de lo que suena, siempre en el mismo lugar, venga del entorno, escritorio o pantalla que venga (MPRIS).
+
+- **Cápsula** en la isla: carátula de 16 × 16, título que se desplaza si no cabe (una sola pasada al aparecer, nunca en bucle), reproducir/pausar y siguiente.
+- **Banner de medios** (al dejar el puntero, o con clic en la carátula):
+  - carátula grande (160 × 160, radio 16) con un reflejo de su color dominante detrás;
+  - título, artista y álbum;
+  - barra de progreso que se puede arrastrar, con tiempo transcurrido y total;
+  - anterior, reproducir/pausar, siguiente; aleatorio y repetir si el reproductor los ofrece;
+  - volumen de esa app;
+  - **selector de reproductores** si hay más de uno (Spotify, Zen, mpv…), en chips;
+  - **«Ir a la ventana»**: salta al escritorio y la ventana de origen, aunque esté en otro entorno (fundido, `04` §4.1).
+- **Teclas:** `Super + F12` y las de medios del teclado controlan el reproductor activo (el último que sonó).
+
+**Criterios:**
+- Con Spotify y un video de Zen a la vez, el selector cambia entre los dos y la cápsula sigue al que suena.
+- Desde otro entorno, «Ir a la ventana» llega a la ventana correcta.
+- La barra de progreso avanza sin consultas periódicas al reproductor (posición calculada desde la última señal).
+- Sin nada reproduciéndose, la cápsula no está y la isla no deja hueco.
+
+---
+
+## 4. Centro de control
+
+**Se abre** con `Super + T` o clic en la cápsula de estado; nace de la esquina derecha. Ancho 380 px.
+
+- **Mosaicos** (cuadrícula de 2 columnas): Wi-Fi, Bluetooth, No molestar, Luz nocturna, Modo avión, Perfil de energía, Ecualizador, Desechable. El círculo del ícono enciende o apaga; el resto del mosaico abre su **detalle** dentro del mismo panel (lista de redes, dispositivos…), con la transición de `04` §5.3 y una flecha para volver.
+- **Deslizadores** de volumen y brillo (`03` §8.5), con arrastre en vivo.
+- **Perfil de energía:** control segmentado Ahorro · Equilibrado · Rendimiento · Automático, con el **motivo** del perfil activo debajo («Rendimiento: lo pidió Steam») (`08`).
+- **Medios:** tarjeta compacta del reproductor activo.
+- **Pie:** lápiz (editar mosaicos, `09`) y engrane (Ajustes).
+
+**Criterios:**
+- Cada mosaico cambia su estado en el sistema y el ícono lo refleja al confirmarse, no antes.
+- Un mosaico que el equipo no soporta dice «No disponible» con el motivo.
+- Apagar el Wi-Fi o el Bluetooth desde aquí en las pruebas siempre lleva temporizador de vuelta (`11`).
+
+---
+
+## 5. Avisos y centro de avisos
+
+**Aunori es el servidor de notificaciones** del sistema; no hay `mako` ni `dunst`.
+
+- **Banners** arriba a la derecha, bajo la barra, de 360 px de ancho, apilados (máximo 3; los demás esperan).
+  - Se van solos a los 5 s; los críticos se quedan. Con el puntero sobre cualquiera, se detiene el reloj de todos.
+  - Gestos: deslizar a la derecha descarta (con partículas), hacia arriba guarda sin descartar (`04` §7.5).
+  - Llevan ícono de la app, título, texto (3 líneas como máximo) y hasta 3 botones.
+- **Urgencia:** baja (sin sonido), normal (campanita), crítica (se queda y suena aun con No molestar).
+- **Centro de avisos** (`Super + N` o la campana), desde la esquina derecha:
+  - agrupados por app, con los más recientes arriba;
+  - los avisos con botones se guardan 7 días y sus botones siguen funcionando;
+  - los efímeros («Color copiado») no se guardan;
+  - arriba, No molestar con «hasta…» (1 h, hasta mañana, hasta que lo apague);
+  - «Borrar todo», con Deshacer.
+- **No molestar** se activa a mano, por horario, por entorno, «hasta HH:MM» y solo al compartir pantalla.
+- **Avisos propios de Aunori** siempre con una acción: Deshacer, Abrir Ajustes o Reintentar.
+- ** Gmail:** los avisos de correo importante (`12`) llegan como avisos normales de la app «Correo», con «Abrir» (solo metadatos: Aunori nunca lee el correo).
+- **Recordatorios** (`motor/aunori/recordatorios.py`, los revisa `aunori-sesion` cada minuto):
+  - **Eventos** con hora: a los minutos de sus propios recordatorios de Google Calendar. Si usa los de siempre, valen los de su calendario. Los eventos sin Google usan Ajustes › Notificaciones (30 min por omisión).
+  - **Clases** de los horarios: unos minutos antes (10 por omisión).
+  - **Entregas** (pendientes con fecha) y eventos propios de todo el día: ese día, a una hora (8:00 por omisión). Los de todo el día de calendarios ajenos, como los festivos, no avisan, salvo que traigan recordatorios propios.
+  - **Cómo se ve:** cada recordatorio lleva el **color de su elemento**: un velo que entra por la izquierda sobre el vidrio, el filo del banner y la ficha del elemento con su sigla. En la esquina de la ficha va una **insignia del color e ícono de su entorno**, así que se sabe de dónde es sin leerlo. Sin elemento: vidrio solo y una ficha de calendario.
+  - **«Abrir»** lleva al elemento (`aunori grupo ir`).
+  - Nunca avisa dos veces lo mismo (`~/.local/state/aunori/recordatorios.json`). Tras suspender, solo avisa lo que aún no empieza, y de varios recordatorios vencidos de lo mismo, uno.
+  - `aunori recordatorios proximos` lista lo de las próximas 24 h.
+
+**Criterios:**
+- `notify-send` con las tres urgencias, con y sin No molestar.
+- Un recordatorio de una materia y otro de un proyecto se distinguen por color sin leerlos. Con la escala de pantalla en 2.0 y el texto grande, la sigla cabe en su ficha.
+- Un aviso con botones de una app ya cerrada sigue funcionando desde el centro.
+- Cinco avisos a la vez: se ven 3 y los otros entran conforme se van.
+- El número de la campana cuenta los llegados desde la última vez que se abrió.
+
+---
+
+## 6. Barra lateral
+
+**Qué es.** Los elementos (materias, proyectos, colecciones) del entorno de esa pantalla. Solo aparece **dentro de un grupo**; en Inicio y en Libre se aparta (`04` §4.2).
+
+- **Ficha** de 44 px por elemento (`03` §9.4), con:
+  - un globo con el número de pendientes y entregas de la semana (de `tareas.json`, que se concilia con Google Tasks, `12`);
+  - un punto si su grupo está abierto;
+  - latido si está en clase ahora;
+  - apagada (saturación 0.55) si hoy no tiene clase.
+- **Clic:** va a su grupo (lo abre si está cerrado). Si ya es el grupo activo, abre su tarjeta (§7).
+- **Puntero encima:** etiqueta al momento; a los 400 ms, vista previa con la próxima clase, las entregas y las tareas.
+- **Clic derecho:** abrir, ver tarjeta, abrir carpeta, escritorio nuevo, cerrar grupo, «Editar la barra lateral…», «Quitar del entorno…».
+- **Al final, siempre, el (+)** «Agregar materia» (o proyecto, o colección, según la plantilla). Sin elementos, su etiqueta queda fija.
+- Si no caben, se desplazan con la rueda; las fichas se ordenan arrastrando (`04` §7.2).
+- Hasta que exista `elementos.json`, las fichas son los grupos abiertos del entorno.
+
+**Criterios:**
+- Entra y sale por la izquierda según el mapa; entre dos grupos no se mueve.
+- El globo coincide con las entregas y tareas pendientes de la semana, también las creadas en el teléfono tras sincronizar.
+- Con 15 elementos se puede llegar a todos con la rueda y el teclado.
+
+---
+
+## 7. Tarjeta del elemento
+
+**Se abre** desde la ficha (clic si ya es el grupo activo, o «Ver tarjeta»). Crece desde la ficha.
+
+- **Cabecera:** cara de 64 px, nombre, horario y próxima clase o fecha clave; botones «Trabajar» y cerrar.
+- **Secciones:**
+  - **Pendientes:** sus entregas y tareas (`tareas.json`, la misma lista que ve el teléfono en Google Tasks), por fecha; se marcan aquí y se agregan con «+ Pendiente».
+  - **Calificación** (anillo), solo en la plantilla Escuela.
+  - **Archivos:** recientes de su carpeta; con Drive conectado, un punto indica que la carpeta está sincronizada (`12`).
+  - **Notas:** las primeras líneas de `CONTEXTO.md` de su carpeta, con «Editar».
+- «Trabajar» cierra la tarjeta y abre la carpeta del elemento en su grupo.
+
+**Criterios:**
+- Una tarea marcada aquí aparece marcada en el teléfono tras sincronizar, y al revés.
+- La tarjeta vuelve a la ficha al cerrarse.
+
+---
+
+## 8. Muelle
+
+**Qué es.** Las apps del entorno de esa pantalla, más las del elemento en el que se está.
+
+- **Tramo del elemento** (solo dentro de un grupo, a la izquierda, separado por una línea): la pila «Carpetas» (subcarpetas del elemento en rejilla de 3 columnas) y las apps propias del elemento.
+- **Tramo del entorno:** las apps fijas del entorno, solo las instaladas.
+- **Lupa** hasta 138 % (radio de influencia 140 px, 160 ms).
+- **Indicador** bajo cada app con ventanas: un punto por ventana, hasta 3.
+- **Clic:** abre la app aquí o enfoca su ventana en este escritorio. **Clic medio:** otra ventana. **Clic derecho:** ventana nueva aquí, sus ventanas abiertas, quitar del muelle, «Todas las apps», «Editar el muelle…».
+- **Puntero 400 ms:** vista previa de sus ventanas.
+- **Al final, el (+)** «Fijar una app en el muelle». Con el muelle vacío, la etiqueta «Fija aquí las apps» queda fija.
+- No lleva «Todas las apps» (está en el teclado).
+- Hasta que existan los entornos, el tramo del entorno son las apps de los roles instaladas.
+
+**Criterios:**
+- Una app ya abierta en este escritorio se enfoca en lugar de abrir otra.
+- Desde Inicio, la app se abre en Libre y la vista la sigue.
+- Una app desinstalada desaparece del muelle sin dejar hueco.
+
+---
+
+## 9. Calendario
+
+**Se abre** con clic en la hora; nace del centro de la barra. Ancho 420 px.
+
+- **Vistas:** Mes (42 celdas) y Semana (7 filas con franjas horarias), con ‹ ›, «Hoy» y un segmentado Mes · Semana.
+- **Días** con puntos de color: clases, entregas, eventos y tareas (cada uno con el color de su elemento o de su calendario de Google).
+- **Agenda del día elegido**, abajo: lo de ese día en orden; las entregas y tareas se marcan aquí; los eventos se abren para editar o borrar (borrar con Deshacer).
+- **«+ Evento»:** formulario en línea (título, fecha, hora, elemento opcional, calendario de destino si hay varios). Con Google conectado, llega al teléfono (`12`).
+- ** Detalles de temporada:** en la cabecera del mes, un pequeño adorno de la estación (hojas en otoño, gotas en temporada de lluvias, flores en primavera, estrellas en diciembre), dibujado en los colores del paisaje. Estático.
+- **Estado de sincronización** al pie: «Sincronizado hace 3 min» o «Sin conexión: se enviará al volver», con «Sincronizar ahora».
+
+**Criterios:**
+- Un evento creado en el teléfono aparece en menos de 1 min con la red disponible (o al pulsar Sincronizar).
+- Un evento creado sin red se ve al momento y llega a Google al volver la red.
+- Mes ↔ Semana cambia de alto con la animación de `04` §5.3.
+
+---
+
+## 10. Inicio
+
+**Qué es.** La portada de cada entorno, en cada pantalla. **Nunca tiene ventanas**: lo que se abre desde aquí va a Libre.
+
+- **Fondo dinámico** a la vista (§18). Sin reloj grande: la hora la da la isla.
+- **Saludo** según la hora con el nombre de la persona y una línea: fecha · clima · lo próximo de hoy.
+- **Barra de gestión** (chips sobre el fondo): cambiar de entorno, entorno nuevo, editar, calendario.
+- **Widgets** de la plantilla, editables (`09`): próxima clase, hoy, pendientes, proyectos, seguir jugando, elementos, agenda, clima, medios, notas rápidas, recursos del equipo.
+- **Entrada en cascada** al llegar (`04` §5.2).
+- **«Editar Inicio»** abajo a la derecha, `Super + E`, clic derecho o pulsación larga en una zona vacía.
+- **Sin widgets:** tarjeta «Este es Inicio de <entorno>», que explica cada lugar y ofrece el recorrido (`09`).
+- **Escritorio vacío** (no Inicio): una tarjeta discreta «Escritorio 2 de Álgebra» al centro, para no confundirlo.
+
+**Criterios:**
+- Ninguna ventana se queda nunca en Inicio, de ninguna forma.
+- Con dos pantallas, cada Inicio es el del entorno de su pantalla.
+- Inicio completo aparece en menos de 1.3 s tras entrar.
+
+---
+
+## 11. Rendimiento
+
+Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «barra», de 380 px:
+- **Cabecera:** ícono de pulso, «Rendimiento» y el motivo del perfil («Rendimiento: lo elegiste tú»).
+- **Perfil:** segmentado Ahorro · Equilibrado · Rendimiento (y Juego, solo a la vista, cuando lo pone el árbitro); «Volver a automático» si se eligió a mano.
+- **Uso:** procesador con temperatura, memoria, gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla) y batería con su consumo, en barras de datos (03 §8.6) que pasan a `aviso` cerca del límite.
+- **Lo que más usa ahora:** los cuatro programas con más CPU en ese momento (el shell se llama «Shell de Aunori»).
+- **Pie:** engrane a Ajustes › Energía.
+- Mide cada 2 s mientras está abierto; cerrado, solo lo de la cápsula, cada 5 s.
+
+---
+
+## 12. Ventanas centradas
+
+| Superficie | Se abre con | Qué tiene | Criterios |
+|---|---|---|---|
+| **Todas las apps** | `Super` (toque corto) | Cuadrícula de íconos con búsqueda de foco inmediato; sin escribir, por grupos (Recientes, Todas, Internet…, Ctrl + ←/→); las flechas recorren, Intro abre; clic derecho o Ctrl + Intro: fijar en el muelle | Escribir 3 letras e Intro abre la primera coincidencia en menos de 100 ms |
+| **Portapapeles** | `Super + V` o su botón en la barra | Panel de la barra: historial con búsqueda y miniaturas de imágenes; × o Supr borra uno; vaciar con confirmación | Nunca guarda lo marcado como contraseña |
+| **Pantallas** | `Super + P` | Solo laptop · Duplicar · Extender · Solo externa | Cada cambio pasa por Confirmar pantallas (§14) |
+| **Ajustes** | `Super + I` | §16 | — |
+
+---
+
+## 13. Menú de apagado
+
+**Se abre** con `Super + Esc` o el botón de la barra. Velo desenfocado a pantalla completa.
+
+- Seis botones circulares de 82 px en vidrio, con ícono de 30 px: Bloquear, Suspender, **Hibernar** (elegido al abrir), Cerrar sesión, Reiniciar, Apagar.
+- El elegido crece a 1.07, se tiñe de su tono al 0.34 y lleva aura. ←/→ eligen, Intro ejecuta, Esc cancela.
+- Debajo del elegido, una línea que explica qué hará («Guarda todo y apaga del todo; vuelve como estaba»).
+- **Animación de salida** de `04` §6.6.
+
+**Criterios:**
+- Cada uno de los seis hace lo que dice (las pruebas de reposo de `08`).
+- Apagar con una app que pide guardar no fuerza el cierre.
+
+---
+
+## 14. Diálogos del sistema
+
+- **Permisos (polkit):** agente propio, en español. Dice qué app lo pide y para qué. La contraseña va directo a polkit; Aunori no la guarda. Avisa Bloq Mayús y, al tercer error, lo dice. Solo se cierra con sus botones o Esc.
+- **Confirmar pantallas:** «¿Conservar esta configuración?» con cuenta atrás de 15 s visible, Conservar y Revertir. El temporizador corre en `systemd --user`: revierte aunque el shell falle.
+
+---
+
+## 15. Navegación
+
+| Superficie | Se abre con | Qué tiene |
+|---|---|---|
+| **Vista de grupos** | `Super + Tab`, 3 dedos arriba | Los grupos de esa pantalla con miniaturas en vivo de sus escritorios; con Super sostenido, Tab avanza y Shift+Tab retrocede; al soltar Super, Intro o clic, se entra; × cierra un grupo |
+| **Selector de entornos** | `Super + Ctrl + ↑/↓` sostenido | Lista vertical de entornos con su ícono y color; al soltar Super se entra (fundido) |
+| **Cambiador de ventanas** | `Alt + Tab` | Primero las ventanas del grupo actual; al soltar Alt se entra; clic derecho, acciones de ventana |
+| **Captura** | `Super + Impr Pant` | Barra: zona, ventana y pantalla en grande; grabar, texto o QR y color al lado; esperar (ya, 3 o 10 s), «Editar al terminar» (Satty) y «Micrófono al grabar». Se graba con la GPU a 60 fps y con el sonido del sistema (`gpu-screen-recorder`; sin él, `wf-recorder`). La zona se elige con los colores del paisaje. Al capturar: vista previa abajo a la derecha con Editar, Abrir, Carpeta y Borrar; se va sola a los 7 s. Mientras graba, cápsula «Grabando» con Detener |
+
+Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); las superficies no toman el teclado.
+
+---
+
+## 16. Ajustes
+
+**Se abre** con `Super + I`, desde el engrane del Centro de control o con `qs -c aunori ipc call shell ajustes <página>`. Es una **ventana normal**: se abre en el escritorio actual, Hyprland la acomoda junto a lo que haya y se mueve de escritorio o se pone a flotar como cualquier app. Pedirla otra vez la trae al frente. En una ventana angosta, la lista de páginas se angosta y las filas largas bajan de línea.
+
+- **Lateral** con buscador arriba y las páginas: Red · Bluetooth · Sonido · Pantallas · Energía · Teclado y atajos · Ratón y touchpad · Impresoras · Almacenamiento · Entornos · Notificaciones · Apariencia · **Cuentas** · Apps · Privacidad y seguridad · Fecha e idioma · Accesibilidad · Sistema.
+- **Una página está completa** cuando:
+  1. cubre lo necesario sin abrir una terminal;
+  2. cada control tiene su acción del motor y su nivel (`07`);
+  3. cada error se explica en la misma línea, con lo que hay que hacer;
+  4. lo que puede dejar la pantalla inservible se aplica con cuenta atrás de 15 s;
+  5. el buscador encuentra cada fila (también por sinónimos);
+  6. lo que el equipo no soporta dice «No disponible» con el motivo.
+- El contenido de cada página se detalla en `07` (acciones), `08` (sistema), `09` (apariencia y atajos) y `12` (cuentas).
+
+**Criterios:** las seis condiciones, página por página (`11`).
+
+---
+
+## 17. Pantalla de entrada y bloqueo
+
+- **Entrada (SDDM):** `04` §6.2. Tarjeta de vidrio, selector de sesión Hyprland / Plasma (respaldo), tema generado desde la paleta.
+- **Bloqueo (`hyprlock`):** `04` §6.3.
+- ** Estilos de reloj del bloqueo**, a elegir en Apariencia, con vista previa:
+  1. **Clásico:** la tarjeta con el reloj de 92 px.
+  2. **Espacial:** el reloj grande y aireado, y la tarjeta abajo, más chica.
+  3. **Mínimo:** solo la hora y la fecha, abajo a la izquierda, y el campo al escribir.
+
+**Criterios:**
+- Los colores de SDDM, `hyprlock` y Plymouth son los del paisaje del día.
+- Bloq Mayús se avisa en las tres.
+
+---
+
+## 18. Fondo dinámico
+
+- **Fondo de luz** (`03` §6.5): orbes de color, cintas de seda y el sol que cruza el cielo con la hora (de noche, la luna y pocas estrellas), con los colores del tema. Sin dibujos figurativos.
+- **Cambios:** fundido de 4 s al cambiar la hora, el clima o el tema; quieto cuando no se ve.
+- **Clima:** de Open-Meteo con la ubicación elegida en el asistente; con nubes o lluvia el cielo pierde color y el sol se apaga un poco; sin red, el último dato; sin ubicación, el fondo solo sigue la hora.
+- **Para el bloqueo y SDDM:** la pantalla principal guarda la escena en `~/.cache/aunori/fondo-actual.png`.
+- **Resolución:** la de cada pantalla (es un shader: no hay imágenes que generar).
+
+**Criterios:**
+- Cambiar la hora del sistema a mano mueve el sol con su fundido.
+- Con ventanas encima, el fondo no gasta GPU.
+
+---
+
+## 19. En resumen
+
+- **Medidas:** barra flotante de 40 px, lateral de 56, muelle de 64.
+- **`Super + B`** pone el foco en la barra superior; «Segundo navegador» va en `Super + Shift + B`.
+- **Tres estilos** de reloj de bloqueo.
+- **Ajustes**, ventana en mosaico como cualquier app (de 960 × 680 si flota).

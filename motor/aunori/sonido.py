@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Área «sonido» (07 §1.1). El volumen de la salida."""
+
+from __future__ import annotations
+
+import re
+
+from .acciones import accion
+from .base import Resultado, ejecutar
+
+SALIDA = "@DEFAULT_AUDIO_SINK@"
+
+
+def _leer_vol() -> int:
+    r = ejecutar(["wpctl", "get-volume", SALIDA], timeout=2)
+    m = re.search(r"Volume:\s*([\d.]+)", r.stdout or "")
+    if r.returncode != 0 or not m:
+        raise RuntimeError("PipeWire no respondió")
+    return round(float(m.group(1)) * 100)
+
+
+def _validar_vol(args: list[str]) -> int:
+    if len(args) != 1 or not re.fullmatch(r"[+-]?\d{1,3}", args[0]):
+        raise ValueError("Di el volumen de 0 a 100, o un cambio como +5 o −5.")
+    v = int(args[0])
+    if args[0][0] in "+-":
+        v = _leer_vol() + v
+    return max(0, min(100, v))
+
+
+def _aplicar_vol(v: int) -> None:
+    r = ejecutar(["wpctl", "set-volume", "-l", "1.0", SALIDA, f"{v / 100:.2f}"], timeout=2)
+    if r.returncode != 0:
+        raise ValueError("No hay una salida de sonido activa. Conecta audífonos o elige una salida.")
+
+
+ENTRADA = "@DEFAULT_AUDIO_SOURCE@"
+
+
+def _leer_vol_entrada() -> int:
+    from .equipo import _resolver   # sin entrada elegida en WirePlumber, la primera
+    r = ejecutar(["wpctl", "get-volume", _resolver(ENTRADA)], timeout=2)
+    m = re.search(r"Volume:\s*([\d.]+)", r.stdout or "")
+    if r.returncode != 0 or not m:
+        raise RuntimeError("no hay micrófono")
+    return round(float(m.group(1)) * 100)
+
+
+def _validar_vol_entrada(args: list[str]) -> int:
+    if len(args) != 1 or not re.fullmatch(r"\d{1,3}", args[0]):
+        raise ValueError("Di el volumen del micrófono de 0 a 150.")
+    return max(0, min(150, int(args[0])))
+
+
+def _aplicar_vol_entrada(v: int) -> None:
+    from .equipo import _resolver
+    r = ejecutar(["wpctl", "set-volume", "-l", "1.5", _resolver(ENTRADA), f"{v / 100:.2f}"], timeout=2)
+    if r.returncode != 0:
+        raise ValueError("No hay un micrófono activo.")
+
+
+accion(id="son.vol_entrada", area="sonido", orden="vol-entrada", resumen="Volumen del micrófono", uso="<0–150>",
+       validar=_validar_vol_entrada, leer=_leer_vol_entrada, aplicar=_aplicar_vol_entrada,
+       verificar=lambda v: abs(_leer_vol_entrada() - v) <= 1, describir=lambda v: f"{v} %")
+accion(id="son.vol", area="sonido", orden="vol", resumen="Volumen", uso="<0–100|+N|-N>",
+       validar=_validar_vol, leer=_leer_vol, aplicar=_aplicar_vol,
+       verificar=lambda v: abs(_leer_vol() - v) <= 1, describir=lambda v: f"{v} %")
+
+
+def estado(args: list[str]) -> Resultado:
+    try:
+        return Resultado(True, f"Volumen: {_leer_vol()} %.", {"volumen": _leer_vol()})
+    except RuntimeError as e:
+        return Resultado(False, f"No pude leer el sonido: {e}.")
+
+
+# Silenciar, micrófono y medios viven en equipo.py; se cargan con el área
+from . import equipo  # noqa: E402
+
+LECTURAS = {"estado": estado, "medios": equipo.medios}

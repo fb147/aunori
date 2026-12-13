@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Módulo «guardian» (10 §6, 08 §5.6): guardián de la funda (servicio root), diario del
+# reposo y comprobación al volver (gancho de systemd-sleep).
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+SIS="$AUNORI_DIR/sistema/reposo"
+L=/usr/lib/aunori
+UNIDAD=/usr/lib/systemd/system/aunori-guardian.service
+GANCHO=/usr/lib/systemd/system-sleep/aunori-diario
+
+if igual "$SIS/aunori-guardian" "$L/aunori-guardian" && igual "$SIS/aunori-diario" "$L/aunori-diario" \
+    && igual "$SIS/comun_reposo.py" "$L/comun_reposo.py" && igual "$SIS/aunori-guardian.service" "$UNIDAD" \
+    && [ "$(readlink "$GANCHO" 2>/dev/null)" = "$L/aunori-diario" ]; then
+    decir "El guardián y el diario ya están al día."
+    if ! systemctl --quiet is-active aunori-guardian.service; then
+        root systemctl enable --now aunori-guardian.service
+    fi
+    exit 0
+fi
+decir "Se piden permisos de administrador para crear:"
+sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+root install -D -m 0755 -o root -g root "$SIS/aunori-guardian" "$L/aunori-guardian"
+root install -D -m 0755 -o root -g root "$SIS/aunori-diario" "$L/aunori-diario"
+root install -D -m 0644 -o root -g root "$SIS/comun_reposo.py" "$L/comun_reposo.py"
+root install -D -m 0644 -o root -g root "$SIS/aunori-guardian.service" "$UNIDAD"
+root ln -sfn "$L/aunori-diario" "$GANCHO"
+root install -d -m 0755 -o root -g root /var/log/aunori /run/aunori
+root systemctl daemon-reload
+root systemctl enable aunori-guardian.service
+root systemctl restart aunori-guardian.service
+[ "$SIMULAR" = 1 ] && decir "[simular] módulo guardian quedaría instalado." || decir "Guardián en marcha; diario en /var/log/aunori/reposo.jsonl."

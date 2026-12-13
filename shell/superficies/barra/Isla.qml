@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// La isla (05 §2.2): siempre la hora en cifras tabulares (y el clima cuando haya ubicación).
+// Clic en la hora: calendario. Si algo suena o está en pausa, la cápsula de medios (05 §3) al lado:
+// carátula de 16, título (una sola pasada si no cabe), reproducir/pausar y siguiente; clic en la
+// carátula o en el título: el banner de medios.
+import QtQuick
+import Quickshell
+import qs.comun
+
+Item {
+    id: i
+    implicitWidth: fila.implicitWidth + 28
+    implicitHeight: 30
+    // cuando aparece o se va la música, la grabación o el temporizador, la isla cambia de ancho con
+    // calma en vez de saltar; lo de dentro se recorta a la cápsula mientras tanto
+    Behavior on implicitWidth { Mov { clave: "paneles"; curvaNombre: "entra" } }
+    Item { id: marco; anchors.fill: parent; anchors.margins: 1; clip: true }
+    activeFocusOnTab: true
+    Keys.onReturnPressed: Estado.alternarPanel("calendario")
+    Keys.onSpacePressed: Estado.alternarPanel("calendario")
+    AnilloFoco { mostrar: i.activeFocus }
+
+    SystemClock { id: reloj; precision: SystemClock.Minutes }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: height / 2
+        color: Tema.alfa(Tema.isla, zona.containsMouse ? 0.55 : 0.38)
+        border.width: 1
+        border.color: Tema.alfa(Tema.bordeVidrio, 0.5)
+        Behavior on color { ColorAnimation { duration: Tema.tiempo("hover") } }
+    }
+    // Píldora breve («Copiado»): crece desde la isla y se va sola (05 §12). Va en su propia ventana
+    // emergente: dentro de la barra quedaba recortada bajo su borde y nunca se veía.
+    PopupWindow {
+        anchor.item: i
+        anchor.rect.x: (i.width - width) / 2
+        anchor.rect.y: i.height + 6
+        implicitWidth: pildora.width; implicitHeight: pildora.height
+        visible: pildora.opacity > 0.01
+        color: "transparent"
+    Rectangle {
+        id: pildora
+        width: tp.implicitWidth + 28; height: 28; radius: 14
+        gradient: Gradient { orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Tema.acento } GradientStop { position: 1; color: Tema.acento2 } }
+        opacity: 0; scale: 0.8
+        Texto { id: tp; anchors.centerIn: parent; text: Estado.pildoraDato ? Estado.pildoraDato.texto : ""; estilo: "control"; font.weight: 700; color: Tema.sobreAcento }
+        SequentialAnimation {
+            id: pAnim
+            ParallelAnimation {
+                NumberAnimation { target: pildora; property: "opacity"; to: 1; duration: Tema.tiempo("capas"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                NumberAnimation { target: pildora; property: "scale"; to: 1; duration: Tema.tiempo("capas"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+            }
+            PauseAnimation { duration: Tema.tiempo("isla_muestra") }
+            NumberAnimation { target: pildora; property: "opacity"; to: 0; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+            PropertyAction { target: pildora; property: "scale"; value: 0.8 }
+        }
+        Connections { target: Estado; function onPildoraDatoChanged() { if (Estado.pildoraDato) pAnim.restart() } }
+    }
+    }
+    Row {
+        id: fila
+        parent: marco
+        anchors.centerIn: parent
+        spacing: 8
+        Rectangle {   // cápsula «Grabando» con Detener (05 §12)
+            visible: Estado.grabando
+            width: visible ? gr.implicitWidth + 20 : 0; height: 22; radius: 11
+            anchors.verticalCenter: parent.verticalCenter
+            color: Tema.alfa(Tema.error, 0.22)
+            Row {
+                id: gr
+                anchors.centerIn: parent; spacing: 6
+                Rectangle { width: 8; height: 8; radius: 4; color: Tema.error; anchors.verticalCenter: parent.verticalCenter
+                            SequentialAnimation on opacity { running: Estado.grabando; loops: Animation.Infinite
+                                NumberAnimation { to: 0.3; duration: Tema.tiempo("latido") } NumberAnimation { to: 1; duration: Tema.tiempo("latido") } } }
+                Texto { text: "Grabando · Detener"; estilo: "meta"; font.weight: 700; color: Tema.textoFuerte }
+            }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Estado.orden(["captura", "grabar"]) }
+        }
+        Item {   // cápsula de medios
+            visible: Medios.hay
+            width: visible ? medios.implicitWidth : 0; height: 22
+            anchors.verticalCenter: parent.verticalCenter
+            Row {
+                id: medios
+                spacing: 6
+                Rectangle {
+                    width: 18; height: 18; radius: 5; clip: true
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Tema.alfa(Tema.acento, 0.35)
+                    Image { anchors.fill: parent; source: Medios.activo ? Medios.activo.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                }
+                Item {
+                    width: Math.min(titulo.implicitWidth, 150); height: 20; clip: true
+                    anchors.verticalCenter: parent.verticalCenter
+                    Texto {
+                        id: titulo
+                        text: Medios.activo ? Medios.activo.trackTitle : ""
+                        estilo: "meta"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter
+                        // si no cabe: una sola pasada hasta el final y de vuelta al principio, nunca en bucle;
+                        // en reposo se corta con «…» en vez de quedar mocho a media palabra
+                        width: pasada.running ? implicitWidth : 150
+                        elide: pasada.running ? Text.ElideNone : Text.ElideRight
+                        SequentialAnimation {
+                            id: pasada
+                            PauseAnimation { duration: Tema.tiempo("isla_muestra") }
+                            NumberAnimation { target: titulo; property: "x"; from: 0; to: -(titulo.implicitWidth - 150); duration: Math.max(0, titulo.implicitWidth - 150) * 30 }
+                            PauseAnimation { duration: Tema.tiempo("isla_muestra") }
+                            NumberAnimation { target: titulo; property: "x"; to: 0; duration: Tema.tiempo("desvanecer")
+                                              easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                        }
+                        onTextChanged: { pasada.stop(); x = 0; if (implicitWidth > 150 && !Tema.reducido) pasada.restart() }
+                    }
+                }
+            }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Estado.alternarPanel("medios") }
+        }
+        Row {
+            visible: Medios.hay; spacing: 0
+            anchors.verticalCenter: parent.verticalCenter
+            Repeater {
+                model: ["reproducir", "siguiente"]
+                Item {
+                    required property string modelData
+                    width: 22; height: 22
+                    Icono { anchors.centerIn: parent; lado: 14
+                            nombre: modelData === "reproducir" && Medios.sonando ? "pausa" : modelData }
+                    MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { const p = Medios.activo; if (!p) return
+                                             if (modelData === "siguiente") { if (p.canGoNext) p.next() } else if (p.canTogglePlaying) p.togglePlaying() } }
+                }
+            }
+        }
+        Rectangle { visible: Medios.hay; width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: Tema.alfa(Tema.textoFuerte, 0.2) }
+        Item {   // cuenta atrás («qs ipc call shell temporizador 600 Pomodoro»); clic la cancela
+            visible: !!Estado.temporizador
+            width: visible ? cuenta.implicitWidth : 0; height: 22
+            anchors.verticalCenter: parent.verticalCenter
+            property int resta: 0
+            Timer { interval: 500; repeat: true; running: !!Estado.temporizador; triggeredOnStart: true
+                    onTriggered: parent.resta = Estado.temporizador ? Math.max(0, Math.round((Estado.temporizador.fin - Date.now()) / 1000)) : 0 }
+            Row {
+                id: cuenta; spacing: 6; anchors.verticalCenter: parent.verticalCenter
+                Item {
+                    width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter
+                    Rectangle { anchors.fill: parent; radius: 8; color: "transparent"; border.width: 2; border.color: Tema.alfa(Tema.textoFuerte, 0.25) }
+                    Rectangle {   // lo que falta, como una barrita que se vacía
+                        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                        width: 6; radius: 3; color: Tema.acento2
+                        height: Estado.temporizador ? 14 * parent.parent.parent.resta / Math.max(1, Estado.temporizador.total) : 0
+                    }
+                }
+                Texto { text: Math.floor(parent.parent.resta / 60) + ":" + String(parent.parent.resta % 60).padStart(2, "0")
+                        estilo: "meta"; tabular: true; font.weight: 700; color: Tema.textoFuerte }
+            }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Estado.pildora("Cuenta atrás cancelada"); Estado.temporizador = null } }
+        }
+        Texto {
+            text: Tema.hora(reloj.date)
+            estilo: "control"; tabular: true; font.weight: 600
+            color: Tema.textoVivo
+            // solo el reloj abre el calendario al posar el puntero: de paso hacia los botones de la
+            // música o las demás cápsulas no se abre nada
+            HoverHandler { onHoveredChanged: Estado.hoverBarra("calendario", hovered, Estado.pantallaFoco) }
+        }
+    }
+    // Debajo de la fila (z: -1): la cápsula de medios, sus botones y las demás cápsulas tienen su propio
+    // clic y toman el ratón; antes esta zona iba encima y todo abría el calendario
+    MouseArea { id: zona; z: -1; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: { if (Estado.porHover && Estado.panel && Estado.panel.nombre === "calendario") { Estado.porHover = false; return }
+                             Estado.alternarPanel("calendario") }
+                onExited: Estado.hoverBarra("calendario", false, Estado.pantallaFoco) }
+}

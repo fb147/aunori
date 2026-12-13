@@ -1,0 +1,81 @@
+{
+ "_": "Esquema de ~/.config/aunori/personal/atajos.json (09 §5.3).",
+ "type": "object",
+ "required": [
+  "version",
+  "roles",
+  "propuestos",
+  "propios"
+ ],
+ "properties": {
+  "version": {
+   "type": "integer",
+   "const": 2
+  },
+  "roles": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string"
+     },
+     "tecla": {
+      "type": "string"
+     },
+     "activo": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "propuestos": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "tecla": {
+      "type": "string"
+     },
+     "activo": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "propios": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "tipo",
+     "valor",
+     "tecla",
+     "nombre"
+    ],
+    "properties": {
+     "tipo": {
+      "type": "string",
+      "enum": [
+       "app",
+       "carpeta",
+       "web",
+       "accion"
+      ]
+     },
+     "valor": {
+      "type": "string",
+      "minLength": 1
+     },
+     "tecla": {
+      "type": "string"
+     },
+     "nombre": {
+      "type": "string",
+      "maxLength": 48
+     }
+    }
+   }
+  }
+ }
+}

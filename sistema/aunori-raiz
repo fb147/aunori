@@ -1,0 +1,536 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""aunori-raiz: ayudante root de Aunori con una lista cerrada de acciones.
+
+Se instala en /usr/lib/aunori/aunori-raiz (módulo «raiz») y se llama así:
+
+    pkexec /usr/lib/aunori/aunori-raiz <acción> [argumentos]
+
+La regla de polkit 90-aunori.rules lo deja correr sin contraseña solo a la sesión
+local activa de quien instaló Aunori. Este programa:
+
+- acepta únicamente las acciones de ACCIONES (la misma lista que
+  ACCIONES_RAIZ_PERMITIDAS en motor/aunori/base.py) y vuelve a validar cada
+  argumento: no confía en quien lo llama;
+- no importa ni lee nada de la carpeta de la persona;
+- anota cada llamada, aceptada o rechazada, en /var/log/aunori/raiz.log.
+
+Códigos de salida: 0 bien, 1 falló al aplicar, 2 rechazada.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+os.environ["PATH"] = "/usr/bin:/usr/sbin:/bin:/sbin"
+os.umask(0o022)
+
+REGISTRO = Path("/var/log/aunori/raiz.log")
+RUN = Path("/run/aunori")
+CPUFREQ = Path("/sys/devices/system/cpu/cpufreq")
+NO_TURBO_INTEL = Path("/sys/devices/system/cpu/intel_pstate/no_turbo")
+RE_DESC = re.compile(r"[A-Za-z0-9ÁÉÍÓÚáéíóúÑñÜü -]{1,60}")
+PERFILES = ("ahorro", "normal", "alto")
+MAX_ARGS = 2
+MAX_LARGO_ARG = 64
+LOG_LIMITE = 5 * 1024 * 1024
+LOG_VIEJOS = 3
+INSTANTANEA_MIN_S = 60
+INSTANTANEA_MAX_HORA = 6
+
+
+class Rechazo(Exception):
+    """El pedido no cumple la lista cerrada o sus argumentos no son válidos."""
+
+
+def _rotar_log(ruta: Path, limite: int = LOG_LIMITE, viejos: int = LOG_VIEJOS) -> None:
+    try:
+        if ruta.stat().st_size < limite:
+            return
+    except OSError:
+        return
+    for n in range(viejos, 0, -1):
+        viejo = ruta.with_name(f"{ruta.name}.{n}")
+        anterior = ruta.with_name(f"{ruta.name}.{n - 1}") if n > 1 else ruta
+        if anterior.exists():
+            os.replace(anterior, viejo)
+
+
+def registrar(accion: str, args: list[str], ok: bool, detalle: str) -> None:
+    linea = {
+        "hora": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "uid": os.environ.get("PKEXEC_UID", str(os.getuid())),
+        "accion": accion[:MAX_LARGO_ARG],
+        "args": [a[:MAX_LARGO_ARG] for a in args[: MAX_ARGS + 1]],
+        "ok": ok,
+        "detalle": detalle[:300],
+    }
+    try:
+        REGISTRO.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        with open(REGISTRO.with_name(REGISTRO.name + ".lock"), "w", encoding="utf-8") as candado:
+            fcntl.flock(candado, fcntl.LOCK_EX)
+            _rotar_log(REGISTRO)
+            with REGISTRO.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(linea, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def correr(cmd: list[str], timeout: float = 30.0) -> str:
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout or f"{cmd[0]} terminó con {r.returncode}").strip())
+    return r.stdout
+
+
+def leer(ruta: Path) -> str:
+    return ruta.read_text(encoding="utf-8").strip()
+
+
+def escribir_sysfs(ruta: Path, valor: str) -> None:
+    with ruta.open("w", encoding="utf-8") as fh:
+        fh.write(valor)
+
+
+# ── Acciones ───────────────────────────────────────────────────────────────────
+
+def cpu_turbo(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in ("on", "off"):
+        raise Rechazo("cpu-turbo requiere 'on' u 'off'.")
+    encender = args[0] == "on"
+    if NO_TURBO_INTEL.exists():  # intel_pstate: el archivo va al revés
+        escribir_sysfs(NO_TURBO_INTEL, "0" if encender else "1")
+        if leer(NO_TURBO_INTEL) != ("0" if encender else "1"):
+            raise RuntimeError("El turbo no cambió (intel_pstate).")
+        return f"Turbo {'encendido' if encender else 'apagado'}."
+    valor = "1" if encender else "0"
+    global_ = CPUFREQ / "boost"
+    if global_.exists():
+        escribir_sysfs(global_, valor)
+        if leer(global_) != valor:
+            raise RuntimeError("El turbo no cambió.")
+        return f"Turbo {'encendido' if encender else 'apagado'}."
+    por_politica = sorted(CPUFREQ.glob("policy*/boost"))
+    if not por_politica:
+        raise RuntimeError("Este procesador no ofrece control del turbo en cpufreq.")
+    for p in por_politica:
+        escribir_sysfs(p, valor)
+    return f"Turbo {'encendido' if encender else 'apagado'} en {len(por_politica)} grupos de núcleos."
+
+
+def cpu_frecuencia_max(args: list[str]) -> str:
+    if len(args) != 1 or not args[0].isdigit() or len(args[0]) > 6:
+        raise Rechazo("cpu-frecuencia-max requiere un entero en MHz.")
+    khz = int(args[0]) * 1000
+    politicas = sorted(CPUFREQ.glob("policy*"))
+    if not politicas:
+        raise RuntimeError("No hay cpufreq en este equipo.")
+    limites = [(p, int(leer(p / "cpuinfo_min_freq")), int(leer(p / "cpuinfo_max_freq"))) for p in politicas]
+    minimo = max(mn for _, mn, _ in limites)
+    maximo = max(mx for _, _, mx in limites)
+    if not minimo <= khz <= maximo:
+        raise Rechazo(f"Fuera de rango: este procesador admite de {minimo // 1000} a {maximo // 1000} MHz.")
+    for p, _, mx in limites:
+        escribir_sysfs(p / "scaling_max_freq", str(min(khz, mx)))
+    return f"Frecuencia máxima de la CPU: {khz // 1000} MHz."
+
+
+def gpu_relojes(args: list[str]) -> str:
+    if not Path("/usr/bin/nvidia-smi").exists():
+        raise RuntimeError("No hay nvidia-smi: este equipo no tiene GPU NVIDIA con su controlador.")
+    if args == ["libre"]:
+        correr(["nvidia-smi", "-rgc"])
+        return "Relojes de la GPU libres."
+    if len(args) != 2 or not all(a.isdigit() and len(a) <= 5 for a in args):
+        raise Rechazo("gpu-relojes requiere '<min> <max>' en MHz o 'libre'.")
+    minimo, maximo = int(args[0]), int(args[1])
+    if not 0 < minimo <= maximo <= 10000:
+        raise Rechazo("gpu-relojes: el mínimo debe ser mayor que 0 y no pasar del máximo.")
+    correr(["nvidia-smi", "-lgc", f"{minimo},{maximo}"])
+    return f"Relojes de la GPU entre {minimo} y {maximo} MHz."
+
+
+def powerd(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in ("on", "off"):
+        raise Rechazo("powerd requiere 'on' u 'off'.")
+    if subprocess.run(["systemctl", "cat", "nvidia-powerd.service"], capture_output=True).returncode != 0:
+        raise RuntimeError("nvidia-powerd no está instalado en este equipo.")
+    correr(["systemctl", "start" if args[0] == "on" else "stop", "nvidia-powerd.service"])
+    return f"nvidia-powerd {'encendido' if args[0] == 'on' else 'apagado'}."
+
+
+def perfil_escribir(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in PERFILES:
+        raise Rechazo("perfil-escribir requiere ahorro, normal o alto.")
+    _escribir_root(RUN / "perfil", args[0] + "\n")
+    return f"Perfil: {args[0]}."
+
+
+def _interfaces_wifi() -> list[str]:
+    return sorted(p.parent.name for p in Path("/sys/class/net").glob("*/wireless"))
+
+
+def _radio_wifi_apagada() -> bool:
+    for r in Path("/sys/class/rfkill").glob("rfkill*"):
+        try:
+            if leer(r / "type") == "wlan" and (leer(r / "soft") == "1" or leer(r / "hard") == "1"):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _wifi_sano() -> bool:
+    """Hay interfaz y funciona: con enlace o, según NetworkManager, disponible."""
+    ifaces = _interfaces_wifi()
+    if not ifaces:
+        return False
+    for i in ifaces:
+        try:
+            if leer(Path("/sys/class/net") / i / "carrier") == "1":
+                return True
+        except OSError:
+            pass
+    try:
+        r = subprocess.run(["nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device"], capture_output=True, text=True, timeout=5)
+        for linea in r.stdout.splitlines():
+            partes = linea.split(":")
+            if len(partes) >= 3 and partes[1] == "wifi" and partes[2] not in ("unavailable", "unmanaged"):
+                return True
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return False
+
+
+def _modulo_wifi() -> str:
+    """Módulo del controlador del Wi-Fi, detectado (PCI de clase 0x0280: red inalámbrica)."""
+    for i in _interfaces_wifi():
+        mod = Path("/sys/class/net") / i / "device" / "driver" / "module"
+        if mod.exists():
+            return mod.resolve().name
+    for dev in Path("/sys/bus/pci/devices").glob("*"):
+        try:
+            if leer(dev / "class").startswith("0x0280") and (dev / "driver" / "module").exists():
+                return (dev / "driver" / "module").resolve().name
+        except OSError:
+            continue
+    return ""
+
+
+def wifi_revisar(args: list[str]) -> str:
+    if args:
+        raise Rechazo("wifi-revisar no acepta argumentos.")
+    if _radio_wifi_apagada():
+        return "El Wi-Fi está apagado: no hay nada que revisar."
+    for _ in range(10):
+        if _wifi_sano():
+            return "El Wi-Fi responde."
+        time.sleep(1)
+    modulo = _modulo_wifi()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", modulo or ""):
+        raise RuntimeError("El Wi-Fi no responde y no encontré su controlador.")
+    correr(["modprobe", "-r", modulo])
+    time.sleep(1)
+    correr(["modprobe", modulo])
+    return f"El Wi-Fi no respondía en 10 s: recargué el controlador {modulo}."
+
+
+def _limite_instantanea() -> None:
+    RUN.mkdir(mode=0o755, parents=True, exist_ok=True)
+    registro_ts = RUN / "instantaneas.json"
+    ahora = time.time()
+    with open(RUN / "instantanea.lock", "w", encoding="utf-8") as candado:
+        fcntl.flock(candado, fcntl.LOCK_EX)
+        try:
+            ts = [float(x) for x in json.loads(registro_ts.read_text(encoding="utf-8")) if ahora - float(x) < 3600]
+        except (OSError, ValueError, TypeError):
+            ts = []
+        if ts and ahora - max(ts) < INSTANTANEA_MIN_S:
+            raise Rechazo(f"Espera al menos {INSTANTANEA_MIN_S} s entre instantáneas.")
+        if len(ts) >= INSTANTANEA_MAX_HORA:
+            raise Rechazo(f"Límite alcanzado: máximo {INSTANTANEA_MAX_HORA} instantáneas por hora.")
+        ts.append(ahora)
+        _escribir_root(registro_ts, json.dumps(ts) + "\n")
+
+
+def instantanea_crear(args: list[str]) -> str:
+    if len(args) != 1 or not RE_DESC.fullmatch(args[0]):
+        raise Rechazo("Descripción inválida (máx. 60 caracteres; solo letras, números, espacios y guiones).")
+    _limite_instantanea()
+    numero = correr(["snapper", "-c", "root", "create", "--print-number", "--description", args[0]], timeout=120).strip()
+    return f"Instantánea {numero} creada: {args[0]}."
+
+
+def instantanea_listar(args: list[str]) -> str:
+    if args:
+        raise Rechazo("instantanea-listar no acepta argumentos.")
+    salida = correr(["snapper", "--jsonout", "-c", "root", "list"], timeout=60)
+    json.loads(salida)  # que sea JSON válido antes de devolverlo
+    return salida.strip()
+
+
+# ── Reposo (08 §2 y §5.6): tapa, botón y hibernación, con valores cerrados ─────────
+
+LOGIND = Path("/etc/systemd/logind.conf.d/90-aunori.conf")
+SLEEP = Path("/etc/systemd/sleep.conf.d/90-aunori.conf")
+TAPA = {"suspender-hibernar": "sleep", "suspender": "suspend", "hibernar": "hibernate", "nada": "ignore"}
+BOTON = {"hibernar": "hibernate", "suspender": "suspend", "apagar": "poweroff", "nada": "ignore"}
+MODOS_HIBERNAR = ("shutdown", "platform")
+MINUTOS = ("5", "10", "15", "30", "60")
+
+
+def _valores_ini(ruta: Path) -> dict[str, str]:
+    vals: dict[str, str] = {}
+    try:
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            if "=" in linea and not linea.lstrip().startswith(("#", "[")):
+                k, v = linea.split("=", 1)
+                vals[k.strip()] = v.strip()
+    except OSError:
+        pass
+    return vals
+
+
+def _escribir_bytes_atomico(ruta: Path, datos: bytes, modo: int = 0o644) -> None:
+    ruta.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix="." + ruta.name + ".", dir=ruta.parent)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(datos)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp, modo)
+        os.replace(tmp, ruta)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _escribir_root(ruta: Path, texto: str) -> None:
+    _escribir_bytes_atomico(ruta, texto.encode("utf-8"), 0o644)
+
+
+def _escribir_logind(tapa: str, boton: str) -> None:
+    _escribir_root(LOGIND, (
+        "# Aunori, módulo «reposo» (08 §5.2 y §5.6): tapa y botón de encendido.\n"
+        "# Lo escribe aunori-raiz (logind-tapa, logind-boton). Con pantalla externa,\n"
+        "# la tapa nunca duerme. «sleep» prueba en orden SleepOperation: si el núcleo no deja\n"
+        "# hibernar (el de Easy Anti-Cheat), suspende.\n"
+        "[Login]\n"
+        "SleepOperation=suspend-then-hibernate suspend\n"
+        f"HandleLidSwitch={tapa}\n"
+        f"HandleLidSwitchExternalPower={tapa}\n"
+        "HandleLidSwitchDocked=ignore\n"
+        f"HandlePowerKey={boton}\n"
+        "HandlePowerKeyLongPress=poweroff\n"))
+    correr(["systemctl", "reload", "systemd-logind.service"])
+
+
+def logind_tapa(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in TAPA:
+        raise Rechazo("logind-tapa requiere " + ", ".join(TAPA) + ".")
+    actual = _valores_ini(LOGIND)
+    _escribir_logind(TAPA[args[0]], actual.get("HandlePowerKey", BOTON["hibernar"]))
+    return f"Tapa cerrada sin pantalla externa: {args[0]}."
+
+
+def logind_boton(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in BOTON:
+        raise Rechazo("logind-boton requiere " + ", ".join(BOTON) + ".")
+    actual = _valores_ini(LOGIND)
+    _escribir_logind(actual.get("HandleLidSwitch", TAPA["suspender-hibernar"]), BOTON[args[0]])
+    return f"Botón de encendido: {args[0]}."
+
+
+def reposo_config(args: list[str]) -> str:
+    if len(args) != 2 or args[0] not in MODOS_HIBERNAR or args[1] not in MINUTOS:
+        raise Rechazo("reposo-config requiere <shutdown|platform> <" + "|".join(MINUTOS) + ">.")
+    _escribir_root(SLEEP, (
+        "# Aunori, módulo «hibernacion» (08 §5.1 y §5.6). Lo escribe aunori-raiz\n"
+        "# (reposo-config): modo de hibernar y minutos de suspender → hibernar.\n"
+        "[Sleep]\n"
+        f"HibernateMode={args[0]}\n"
+        f"HibernateDelaySec={args[1]}min\n"))
+    return f"Hibernar en modo {args[0]}; de suspender a hibernar: {args[1]} min."
+
+
+ENTRADA = Path("/var/lib/aunori/entrada")
+RE_COLORES = re.compile(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){7}")
+MAX_PNG = 12 * 1024 * 1024
+
+
+def entrada_fondo(args: list[str]) -> str:
+    """Pantalla de entrada (04 §6.2): el fondo (PNG por la entrada estándar) y los
+    8 colores del paisaje del día, para el tema de SDDM. Valida todo: no confía en quien llama."""
+    if len(args) != 1 or not RE_COLORES.fullmatch(args[0]):
+        raise Rechazo("entrada-fondo requiere 8 colores #rrggbb separados por comas.")
+    datos = sys.stdin.buffer.read(MAX_PNG + 1)
+    if len(datos) > MAX_PNG or datos[:8] != b"\x89PNG\r\n\x1a\n" or datos[12:16] != b"IHDR":
+        raise Rechazo("la imagen no es un PNG válido de menos de 12 MB.")
+    ancho, alto = int.from_bytes(datos[16:20], "big"), int.from_bytes(datos[20:24], "big")
+    if not (320 <= ancho <= 8192 and 200 <= alto <= 8192):
+        raise Rechazo("la imagen tiene un tamaño fuera de lo razonable.")
+    _escribir_bytes_atomico(ENTRADA / "fondo.png", datos, 0o644)
+    nombres = ("fondo", "vidrio", "acento", "acento2", "texto_fuerte", "texto_secundario", "error", "aviso")
+    _escribir_root(ENTRADA / "theme.conf.user", "# Aunori: lo escribe aunori-raiz (entrada-fondo) con el paisaje del día.\n[General]\n"
+                   f"fondoImagen={ENTRADA / 'fondo.png'}\n" + "".join(f"{n}={c}\n" for n, c in zip(nombres, args[0].split(","))))
+    return f"Pantalla de entrada: fondo de {ancho}×{alto} y colores del día."
+
+
+VCONSOLE = Path("/etc/vconsole.conf")
+TEMA_ARRANQUE = Path("/usr/share/plymouth/themes/aunori/aunori.script")
+RE_XKB = re.compile(r"[a-z]{2,10}(,[a-z]{2,10}){0,3}")
+RE_VARIANTE = re.compile(r"[a-z0-9_-]{0,20}")
+CONSOLA = {"latam": "la-latin1", "es": "es", "us": "us", "gb": "uk", "br": "br-abnt2", "pt": "pt-latin1",
+           "fr": "fr-latin1", "de": "de-latin1", "it": "it"}
+NOMBRES_XKB = {"latam": "Español (Latinoamérica)", "es": "Español (España)", "us": "Inglés (EE. UU.)", "gb": "Inglés (Reino Unido)",
+               "br": "Portugués (Brasil)", "pt": "Portugués", "fr": "Francés", "de": "Alemán", "it": "Italiano"}
+
+
+def teclado_arranque(args: list[str]) -> str:
+    """La distribución con la que se escribe la contraseña del disco: /etc/vconsole.conf
+    (KEYMAP de consola y XKBLAYOUT), el nombre en el tema de arranque y el initramfs, que se rehace
+    en segundo plano (tarda; su salida queda en /var/log/aunori/initramfs.log)."""
+    if not (1 <= len(args) <= 2) or not RE_XKB.fullmatch(args[0]) or (len(args) == 2 and not RE_VARIANTE.fullmatch(args[1])):
+        raise Rechazo("teclado-arranque requiere una distribución XKB (p. ej. latam o us,latam) y, si acaso, su variante.")
+    primero = args[0].split(",")[0]
+    mapa = CONSOLA.get(primero)
+    if not mapa:
+        raise Rechazo(f"no hay mapa de consola conocido para «{primero}».")
+    actual_vc = _valores_ini(VCONSOLE) if VCONSOLE.exists() else {}
+    modelo = actual_vc.get("XKBMODEL") or "pc105"
+    antes = {k: v for k, v in actual_vc.items() if k not in ("KEYMAP", "XKBLAYOUT", "XKBVARIANT", "XKBMODEL")}
+    lineas = [f"KEYMAP={mapa}", f"XKBLAYOUT={args[0]}", f"XKBMODEL={modelo}"] + ([f"XKBVARIANT={args[1]}"] if len(args) == 2 and args[1] else [])
+    lineas += [f"{k}={v}" for k, v in antes.items()]
+    _escribir_root(VCONSOLE, "\n".join(lineas) + "\n")
+    if TEMA_ARRANQUE.exists():
+        guion = TEMA_ARRANQUE.read_text()
+        guion = re.sub(r'^TECLADO = .*$', f'TECLADO = "{NOMBRES_XKB.get(primero, primero)}";   # aunori-raiz', guion, flags=re.M)
+        _escribir_root(TEMA_ARRANQUE, guion)
+    REGISTRO.parent.mkdir(parents=True, exist_ok=True)
+    initramfs_log = REGISTRO.parent / "initramfs.log"
+    _rotar_log(initramfs_log)
+    # una sola reconstrucción a la vez: flock la sostiene mientras corre mkinitcpio (si ya hay una, se
+    # salta: la que corre toma vconsole.conf ya escrito)
+    with open(initramfs_log, "ab") as log:
+        # con Limine (CachyOS), limine-mkinitcpio rehace las imágenes y actualiza sus entradas y hashes:
+        # con Secure Boot, un initramfs nuevo sin su hash no arrancaría; sin él, mkinitcpio -P
+        rehacer = ["limine-mkinitcpio"] if shutil.which("limine-mkinitcpio") else ["mkinitcpio", "-P"]
+        subprocess.Popen(["flock", "-n", "/run/aunori-initramfs.lock", *rehacer], stdout=log, stderr=log,
+                         stdin=subprocess.DEVNULL, start_new_session=True)
+    return f"El disco pedirá la contraseña con «{NOMBRES_XKB.get(primero, primero)}» desde el próximo arranque (el arranque se rehace en segundo plano)."
+
+
+def cortafuegos_activar(args: list[str]) -> str:
+    """Activa el cortafuegos ufw (una sola vía: nunca lo apaga)."""
+    if args:
+        raise Rechazo("cortafuegos-activar no acepta argumentos.")
+    if not shutil.which("ufw"):
+        raise RuntimeError("ufw no está instalado en este equipo.")
+    correr(["ufw", "--force", "enable"], timeout=30)
+    if subprocess.run(["systemctl", "cat", "ufw.service"], capture_output=True).returncode == 0:
+        correr(["systemctl", "enable", "ufw.service"], timeout=15)
+    return "Cortafuegos (ufw) activado."
+
+
+# ── Modo juegos: qué arranca primero, el núcleo de Easy Anti-Cheat o Limine ──
+# Solo cambia el orden de arranque de la placa (BootOrder) con las dos entradas que ya existen;
+# no crea, borra ni toca ninguna. Las entradas se buscan por su nombre, no por número.
+ETIQUETA_ARRANQUE = {"juegos": "CachyOS EAC", "trabajo": "Limine"}
+
+
+def _entradas_efi() -> tuple[list[str], dict[str, str]]:
+    r = subprocess.run(["efibootmgr"], capture_output=True, text=True, timeout=10)
+    if r.returncode != 0:
+        raise RuntimeError("efibootmgr no respondió: " + (r.stderr or "").strip()[:120])
+    m = re.search(r"^BootOrder:\s*([0-9A-Fa-f,]+)\s*$", r.stdout, re.M)
+    orden = m.group(1).split(",") if m else []
+    nombres = {n: t.strip() for n, t in re.findall(r"^Boot([0-9A-Fa-f]{4})\*?\s+([^\t\n]+)", r.stdout, re.M)}
+    return orden, nombres
+
+
+def arranque(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in ETIQUETA_ARRANQUE:
+        raise Rechazo("arranque requiere juegos o trabajo.")
+    orden, nombres = _entradas_efi()
+    num = next((n for n, t in nombres.items() if t == ETIQUETA_ARRANQUE[args[0]]), None)
+    if num is None:
+        raise Rechazo(f"No hay una entrada de arranque «{ETIQUETA_ARRANQUE[args[0]]}» (¿falta eac-setup?).")
+    nuevo = [num] + [n for n in orden if n != num]
+    if nuevo == orden:
+        return f"Ya arranca primero: {ETIQUETA_ARRANQUE[args[0]]}."
+    r = subprocess.run(["efibootmgr", "-o", ",".join(nuevo)], capture_output=True, text=True, timeout=10)
+    if r.returncode != 0:
+        raise RuntimeError("no se pudo cambiar el orden de arranque: " + (r.stderr or "").strip()[:160])
+    return f"Arranca primero: {ETIQUETA_ARRANQUE[args[0]]} ({','.join(nuevo)})."
+
+
+ACCIONES = {
+    "arranque": arranque,
+    "cpu-turbo": cpu_turbo,
+    "cpu-frecuencia-max": cpu_frecuencia_max,
+    "gpu-relojes": gpu_relojes,
+    "powerd": powerd,
+    "perfil-escribir": perfil_escribir,
+    "wifi-revisar": wifi_revisar,
+    "instantanea-crear": instantanea_crear,
+    "instantanea-listar": instantanea_listar,
+    "logind-tapa": logind_tapa,
+    "logind-boton": logind_boton,
+    "reposo-config": reposo_config,
+    "entrada-fondo": entrada_fondo,
+    "teclado-arranque": teclado_arranque,
+    "cortafuegos-activar": cortafuegos_activar,
+}
+
+
+def main(argv: list[str]) -> int:
+    if os.geteuid() != 0:
+        print("aunori-raiz se corre como root, con pkexec.", file=sys.stderr)
+        return 2
+    if not argv:
+        print("Uso: aunori-raiz <" + "|".join(ACCIONES) + "> [argumentos]", file=sys.stderr)
+        return 2
+    accion, args = argv[0], argv[1:]
+    if accion not in ACCIONES:
+        registrar(accion, args, False, "rechazada: no está en la lista cerrada")
+        print(f"Acción rechazada por aunori-raiz: '{accion[:MAX_LARGO_ARG]}' no está en la lista cerrada.", file=sys.stderr)
+        return 2
+    if len(args) > MAX_ARGS or any(len(a) > MAX_LARGO_ARG for a in args):
+        registrar(accion, args, False, "rechazada: demasiados argumentos o demasiado largos")
+        print("Acción rechazada: demasiados argumentos o demasiado largos.", file=sys.stderr)
+        return 2
+    if any(a.startswith("-") for a in args):
+        registrar(accion, args, False, "rechazada: argumento con '-' inicial")
+        print("Acción rechazada: los argumentos no pueden empezar con '-'.", file=sys.stderr)
+        return 2
+    try:
+        detalle = ACCIONES[accion](args)
+    except Rechazo as e:
+        registrar(accion, args, False, f"rechazada: {e}")
+        print(str(e), file=sys.stderr)
+        return 2
+    except Exception as e:  # noqa: BLE001 — se registra y se informa cualquier falla
+        registrar(accion, args, False, f"falló: {e}")
+        print(f"aunori-raiz: {e}", file=sys.stderr)
+        return 1
+    registrar(accion, args, True, "lista enviada" if accion == "instantanea-listar" else detalle)
+    print(detalle)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

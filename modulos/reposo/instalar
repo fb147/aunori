@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Módulo «reposo» (10 §6, 08 §5.6): tapa y botón (logind), batería al 5 % (UPower),
+# USB que no despierta (udev) e inactividad con hypridle (servicio de sesión, solo Hyprland).
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+AQUI="$AUNORI_DIR/modulos/reposo"
+SIS="$AUNORI_DIR/sistema/reposo"
+LOGIND=/etc/systemd/logind.conf.d/90-aunori.conf
+UPOWER=/etc/UPower/UPower.conf.d/90-aunori.conf
+USB=/etc/udev/rules.d/90-aunori-usb.rules
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/aunori"
+UNIDAD="$CFG/systemd/user/aunori-inactividad.service"
+
+# ── Sistema ──
+# Migración: la tapa en «suspend-then-hibernate» no hace nada con un núcleo que no deja
+# hibernar (el de Easy Anti-Cheat); «sleep» prueba hibernar y, si no se puede, suspende. aunori-raiz
+# la reescribe y conserva el botón.
+if [ -f "$LOGIND" ] && grep -q '^HandleLidSwitch=suspend-then-hibernate' "$LOGIND" && [ -x /usr/lib/aunori/aunori-raiz ]; then
+    decir "La tapa pasa a «sleep» (suspende si el núcleo no deja hibernar)."
+    root /usr/lib/aunori/aunori-raiz logind-tapa suspender-hibernar >/dev/null
+fi
+if [ -f "$LOGIND" ] && igual "$SIS/upower.conf" "$UPOWER" && igual "$SIS/usb.rules" "$USB"; then
+    decir "logind, UPower y udev ya están al día."
+else
+    decir "Se piden permisos de administrador para crear o poner al día:"
+    sed 's/^/    /' "$AQUI/archivos"
+    # La tapa y el botón solo se escriben la primera vez: después los cambia aunori-raiz (Ajustes).
+    if [ ! -f "$LOGIND" ]; then
+        root install -D -m 0644 -o root -g root "$SIS/logind.conf" "$LOGIND"
+        root systemctl reload systemd-logind.service
+    fi
+    if ! igual "$SIS/upower.conf" "$UPOWER"; then
+        root install -D -m 0644 -o root -g root "$SIS/upower.conf" "$UPOWER"
+        root systemctl try-restart upower.service
+    fi
+    if ! igual "$SIS/usb.rules" "$USB"; then
+        root install -D -m 0644 -o root -g root "$SIS/usb.rules" "$USB"
+        root udevadm control --reload
+        root udevadm trigger --action=change --subsystem-match=usb --subsystem-match=pci
+    fi
+fi
+
+# ── Sesión: inactividad (solo dentro de Hyprland) ──
+generar() {  # plantilla → destino, con la ruta real del repositorio
+    local tmp
+    tmp="$(mktemp)"
+    { printf '# GENERADO por aunori — no editar: lo escribe el módulo «reposo» desde %s\n' "${1#"$AUNORI_DIR"/}"
+      sed "s|@AUNORI_DIR@|$AUNORI_DIR|g" "$1"; } >"$tmp"
+    if [ -f "$2" ] && cmp -s "$tmp" "$2"; then rm -f "$tmp"; return 1; fi
+    if [ "$SIMULAR" = 1 ]; then rm -f "$tmp"; decir "[simular] escribir ${2/#$HOME/\~}"; return 0; fi
+    mkdir -p "$(dirname "$2")"; chmod 0644 "$tmp"; mv "$tmp" "$2"; decir "escrito: ${2/#$HOME/\~}"
+}
+cambio=0
+generar "$AQUI/hypridle.conf" "$CACHE/hypridle.base.conf" && cambio=1
+generar "$AQUI/aunori-inactividad.service" "$UNIDAD" && cambio=1
+hacer systemctl --user daemon-reload
+hacer systemctl --user enable aunori-inactividad.service
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    if [ "$cambio" = 1 ] || ! systemctl --user --quiet is-active aunori-inactividad.service; then
+        hacer systemctl --user restart aunori-inactividad.service
+    fi
+    decir "Inactividad en marcha (atenúa a los 9 min, bloquea a los 10)."
+else
+    decir "Inactividad: arranca al entrar a Hyprland."
+fi
+[ "$SIMULAR" = 1 ] && decir "[simular] módulo reposo quedaría instalado." || decir "Módulo reposo instalado."

@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Paquetes de Aunori para cualquier equipo (10 §7, sin lo de los módulos). Uno por línea.
+# Lo que se puede dejar fuera está en programas/ (el instalador pregunta por cada grupo).
+# «instalar» los pone con pacman; lo que no esté en los repositorios (en Arch:
+# bibata-cursor-theme) lo intenta con paru. En CachyOS «instalar» agrega cachy-update.
+hyprland
+hyprlock
+hyprsunset
+hyprpicker
+hypridle
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+sddm
+polkit
+quickshell
+ttf-nunito
+ttf-jetbrains-mono-nerd
+breeze-icons
+papirus-icon-theme
+adw-gtk-theme       # tema GTK 3 «adw-gtk3-dark» de tema/tema.json
+plasma-integration
+bibata-cursor-theme
+pipewire
+pipewire-audio
+pipewire-pulse
+wireplumber
+libpulse
+playerctl
+networkmanager
+bluez
+bluez-utils
+blueman
+upower
+power-profiles-daemon
+brightnessctl
+ddcutil
+grim
+slurp
+satty
+wf-recorder
+wl-clipboard
+wl-clip-persist
+cliphist
+wtype
+zbar
+udisks2
+udiskie
+util-linux
+snapper
+pacman-contrib
+git
+python
+python-gobject
+python-pillow
+python-numpy
+jq
+xdg-utils
+kitty
+dolphin
+# Herramientas que usan el buscador, Cuentas y Respaldo
+fd                     # Buscador › Archivos
+libqalculate           # Buscador › Calcular (qalc)
+libsecret              # secret-tool: el llavero de Cuentas y Respaldo
+xdg-user-dirs          # carpetas de Documentos, Imágenes…
+gnome-keyring          # el servicio del llavero: Cuentas y Respaldo

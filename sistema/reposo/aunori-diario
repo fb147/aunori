@@ -1,0 +1,139 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""aunori-diario: diario del reposo y comprobación al volver (08 §5.3, §5.5 y §5.6).
+
+Como gancho de systemd-sleep (/usr/lib/systemd/system-sleep/aunori-diario):
+    aunori-diario pre|post <suspend|hibernate|hybrid-sleep|suspend-then-hibernate>
+anota en /var/log/aunori/reposo.jsonl cada ida y cada regreso, con el motivo, la temperatura
+y la batería. Al volver, deja corriendo aparte la comprobación para no retrasar el regreso:
+    aunori-diario al-volver
+que espera 10 s y revisa Wi-Fi (si no responde, `aunori-raiz wifi-revisar`), GPU, Bluetooth y
+pantallas. El audio se revisa en la sesión (llega con el motor).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import comun_reposo as cr  # noqa: E402
+
+os.environ["PATH"] = "/usr/bin:/usr/sbin:/bin:/sbin"
+RAIZ = Path("/usr/lib/aunori/aunori-raiz")
+INICIO = cr.RUN / "reposo-inicio"
+
+
+def motivo() -> str:
+    """El que dejó quien pidió dormir (el guardián); si no, se deduce del equipo."""
+    try:
+        texto = cr.MOTIVO.read_text(encoding="utf-8").strip()
+        fresco = time.time() - cr.MOTIVO.stat().st_mtime < 300
+        cr.MOTIVO.unlink()
+        if texto and fresco:
+            return texto
+    except OSError:
+        pass
+    b = cr.bateria()
+    if cr.tapa_cerrada() and cr.pantallas_externas() == 0:
+        return "tapa cerrada"
+    if b["bateria"] is not None and b["bateria"] <= 5 and not b["cargador"]:
+        return "batería al 5 %"
+    return "orden, botón o inactividad"
+
+
+def lecturas() -> dict:
+    t = cr.temperatura()
+    return {"temp": round(t) if t is not None else None, **cr.bateria()}
+
+
+def antes(tipo: str) -> None:
+    try:
+        cr.RUN.mkdir(mode=0o755, parents=True, exist_ok=True)
+        INICIO.write_text(str(time.time()), encoding="utf-8")
+    except OSError:
+        pass
+    cr.anotar(cr.DIARIO, {"evento": "se duerme", "tipo": tipo,
+                          "fase": os.environ.get("SYSTEMD_SLEEP_ACTION", ""), "motivo": motivo(), **lecturas()})
+
+
+def despues(tipo: str) -> None:
+    datos = {"evento": "vuelve", "tipo": tipo, "fase": os.environ.get("SYSTEMD_SLEEP_ACTION", ""), **lecturas()}
+    try:
+        datos["duracion_s"] = round(time.time() - float(INICIO.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        pass
+    cr.anotar(cr.DIARIO, datos)
+    subprocess.run(["systemd-run", "--no-block", "--collect", "--quiet",
+                    f"--unit=aunori-al-volver-{int(time.time())}",
+                    "--description=Aunori: comprobación al volver del reposo",
+                    os.path.realpath(__file__), "al-volver"], capture_output=True)
+
+
+def _wifi() -> str:
+    ifaces = [p.parent.name for p in Path("/sys/class/net").glob("*/wireless")]
+    if not ifaces:
+        return "sin Wi-Fi"
+    if not RAIZ.exists():
+        return "sin revisar (falta el módulo raiz)"
+    r = subprocess.run([str(RAIZ), "wifi-revisar"], capture_output=True, text=True, timeout=60)
+    return (r.stdout or r.stderr).strip()[:200] if r.returncode == 0 else "falla: " + (r.stderr or r.stdout).strip()[:200]
+
+
+def _gpu() -> tuple[str, bool]:
+    if not Path("/usr/bin/nvidia-smi").exists():
+        return "sin GPU NVIDIA", True
+    r = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=15)
+    if r.returncode != 0:
+        return "nvidia-smi no ve la GPU", False
+    k = subprocess.run(["journalctl", "-k", "--since", "-2min", "--no-pager", "-q"], capture_output=True, text=True)
+    if "Flip event timeout" in k.stdout:
+        return "imagen trabada (Flip event timeout)", False
+    if "nv_drm_semsurf_fence_wait_ioctl" in k.stdout or "Xid" in k.stdout:
+        return "la GPU volvió con errores de sincronización (las apps pueden congelarse)", False
+    return "bien", True
+
+
+def _bluetooth() -> str:
+    tipos = [cr.leer(p / "type") for p in Path("/sys/class/rfkill").glob("rfkill*")]
+    if "bluetooth" not in tipos:
+        return "sin Bluetooth"
+    return "bien" if any(Path("/sys/class/bluetooth").glob("hci*")) else "no volvió"
+
+
+def al_volver() -> None:
+    time.sleep(10)
+    wifi = _wifi()
+    gpu, gpu_ok = _gpu()
+    bt = _bluetooth()
+    ok = gpu_ok and not wifi.startswith("falla") and bt != "no volvió"
+    cr.anotar(cr.DIARIO, {"evento": "comprobación", "ok": ok, "wifi": wifi, "gpu": gpu, "bluetooth": bt,
+                          "pantallas_externas": cr.pantallas_externas(), "audio": "se revisa en la sesión"})
+    if not ok:
+        print("aunori-diario: algo no volvió bien del reposo: " + json.dumps(
+            {"wifi": wifi, "gpu": gpu, "bluetooth": bt}, ensure_ascii=False), file=sys.stderr)
+
+
+def main(argv: list[str]) -> int:
+    if os.geteuid() != 0:
+        print("aunori-diario lo corre systemd-sleep como root.", file=sys.stderr)
+        return 2
+    if argv[:1] == ["pre"] and len(argv) == 2:
+        antes(argv[1])
+    elif argv[:1] == ["post"] and len(argv) == 2:
+        despues(argv[1])
+    elif argv == ["al-volver"]:
+        al_volver()
+    else:
+        print("Uso: aunori-diario pre|post <tipo> · aunori-diario al-volver", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

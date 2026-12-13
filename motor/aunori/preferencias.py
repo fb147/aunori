@@ -1,0 +1,1305 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Las acciones que faltaban para Ajustes (05 §16, 07 §1.1): entrada, fecha, accesibilidad, apps,
+almacenamiento, privacidad, inactividad, sistema, y lo fino de red, Bluetooth y sonido.
+
+Las preferencias propias viven en ajustes.json (secciones entrada, fecha, accesibilidad, energia,
+apps); lo que es del sistema se lee y se cambia con su herramienta (timedatectl, nmcli,
+bluetoothctl, wpctl, xdg-mime, udisksctl). «aunori ajustes estado» lo junta todo para la ventana.
+"""
+
+from __future__ import annotations
+
+import os
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from . import datos
+from .acciones import accion
+from .base import Resultado, cache_dir, config_dir, ejecutar
+
+FABRICA: dict[str, dict[str, Any]] = {
+    "entrada": {"tasa": 25, "retardo": 600, "natural": False, "toque": True, "escribiendo": True,
+                "sensibilidad": 0.0, "numlock": True, "teclado": None,
+                "zurdo": False, "natural_raton": False, "plana": False},   # ratón
+    "fecha": {"24h": True, "semana": "lunes"},
+    "accesibilidad": {"zoom": 1.0, "texto": 100, "cursor": 24, "contraste": False},
+    "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15},
+    "apps": {"silenciadas": []},
+    "primer_uso": {"hecho": False, "nombre": "", "recorrido": True},
+}
+CATEGORIAS = {   # apps predeterminadas: tipo → tipos MIME (10, 07 «apps.predeterminada»)
+    "navegador": ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"],
+    "correo": ["x-scheme-handler/mailto"],
+    "pdf": ["application/pdf"],
+    "imagenes": ["image/png", "image/jpeg", "image/webp", "image/gif"],
+    "video": ["video/mp4", "video/x-matroska", "video/webm"],
+    "musica": ["audio/mpeg", "audio/flac", "audio/ogg"],
+    "archivos": ["inode/directory"],
+    "texto": ["text/plain"],
+}
+
+
+# ── Utilidades ───────────────────────────────────────────────────────────────────────────
+
+def _aj() -> dict[str, Any]:
+    return datos.cargar("ajustes")[0]
+
+
+def seccion(nombre: str) -> dict[str, Any]:
+    return {**FABRICA[nombre], **(_aj().get(nombre) or {})}
+
+
+def _guardar(nombre: str, v: dict[str, Any]) -> None:
+    a = _aj()
+    a[nombre] = v
+    datos.guardar("ajustes", a)
+
+
+def _si(x: str) -> bool:
+    if x in ("sí", "si", "on", "true", "1"):
+        return True
+    if x in ("no", "off", "false", "0"):
+        return False
+    raise ValueError("Di sí o no.")
+
+
+def _numero(x: str, lo: float, hi: float, que: str) -> float:
+    try:
+        n = float(x)
+    except ValueError:
+        raise ValueError(f"{que}: un número.") from None
+    if not lo <= n <= hi:
+        raise ValueError(f"{que}: entre {lo:g} y {hi:g}.")
+    return n
+
+
+def _correr(cmd: list[str], que: str, timeout: float = 20) -> str:
+    if not shutil.which(cmd[0]):
+        raise RuntimeError(f"No está instalado {cmd[0]}: no se puede {que}.")
+    r = ejecutar(cmd, timeout=timeout)
+    if r.returncode != 0:
+        raise RuntimeError(f"No se pudo {que}: {(r.stderr or r.stdout).strip()[:200]}")
+    return r.stdout
+
+
+def _hypr_generar() -> None:
+    from . import hypr
+    try:
+        hypr.generar()
+    except Exception:  # noqa: BLE001 — sin Hyprland (pruebas): queda guardado
+        pass
+
+
+_ULTIMO: dict[str, list[str]] = {}
+
+
+def _cambio_seccion(id_: str, area: str, orden: str, resumen: str, uso: str, nombre: str,
+                    hacer, despues=None, describir=None) -> None:
+    """Una preferencia de ajustes.json: validar calcula la sección nueva; Deshacer la devuelve."""
+    def aplicar(v: dict[str, Any]) -> None:
+        antes = seccion(nombre)
+        _guardar(nombre, v)
+        if despues:
+            try:
+                despues(v)
+            except Exception:
+                _guardar(nombre, antes)
+                raise
+    def validar(args: list[str]) -> dict[str, Any]:
+        antes = seccion(nombre)
+        v = hacer(dict(antes), args)
+        _ULTIMO[nombre] = [k for k in v if v[k] != antes.get(k)]
+        return v
+
+    def describir_(v: Any) -> str:   # solo lo que cambió: «natural sí»
+        if not isinstance(v, dict):
+            return str(v)
+        claves = _ULTIMO.get(nombre) or []
+        if not claves:
+            return "como estaba"
+        f = lambda x: "sí" if x is True else "no" if x is False else ("nunca" if x == 0 and nombre == "energia" else
+                                                                      (", ".join(x) or "ninguna") if isinstance(x, list) else str(x))
+        return ", ".join(f"{k} {f(v[k])}" for k in claves if k in v)
+    accion(id=id_, area=area, orden=orden, resumen=resumen, uso=uso,
+           validar=validar, leer=lambda: seccion(nombre),
+           aplicar=aplicar, verificar=lambda v: seccion(nombre) == v, describir=describir or describir_)
+
+
+# ── Entrada: teclado, ratón y touchpad (aplicado por hypr/lua/02-entrada.lua) ────────────
+
+def _repeticion(s, args):
+    if len(args) != 2:
+        raise ValueError("Uso: aunori entrada repeticion <tasa 10–60> <retardo 150–1000>.")
+    s["tasa"] = int(_numero(args[0], 10, 60, "La tasa"))
+    s["retardo"] = int(_numero(args[1], 150, 1000, "El retardo"))
+    return s
+
+
+def _touchpad(s, args):
+    if len(args) != 2 or args[0] not in ("natural", "toque", "escribiendo"):
+        raise ValueError("Uso: aunori entrada touchpad <natural|toque|escribiendo> <sí|no>.")
+    s[args[0]] = _si(args[1])
+    return s
+
+
+_RATON = {"zurdo": "zurdo", "natural": "natural_raton", "plana": "plana"}
+
+
+def _raton(s, args):
+    """Sensibilidad (−1 a 1) o: zurdo (botones al revés), natural (rueda al revés)
+    y plana (aceleración plana: el puntero recorre lo mismo que la mano, como prefieren en los juegos)."""
+    if len(args) == 2 and args[0] in _RATON:
+        s[_RATON[args[0]]] = _si(args[1])
+        return s
+    if len(args) != 1:
+        raise ValueError("Uso: aunori entrada raton <sensibilidad −1 a 1>, o raton <zurdo|natural|plana> <sí|no>.")
+    s["sensibilidad"] = round(_numero(args[0], -1, 1, "La sensibilidad"), 2)
+    return s
+
+
+def _numlock(s, args):
+    s["numlock"] = _si(args[0] if args else "")
+    return s
+
+
+def _teclado(s, args):
+    if not args or not re.fullmatch(r"[a-z]{2,10}(,[a-z]{2,10})*", args[0]):
+        raise ValueError("Uso: aunori entrada teclado <distribución, p. ej. latam o us,es> [variante].")
+    s["teclado"] = {"layout": args[0], "variante": args[1] if len(args) > 1 else ""}
+    return s
+
+
+for _o, _f in (("repeticion", _repeticion), ("touchpad", _touchpad), ("raton", _raton),
+               ("numlock", _numlock), ("teclado", _teclado)):
+    _cambio_seccion(f"entrada.{_o}", "entrada", _o, "Teclado y ratón", "", "entrada", _f, lambda v: _hypr_generar())
+
+
+# ── El teclado al desbloquear el disco ─────────────────────────────────────
+
+def teclado_actual() -> tuple[str, str]:
+    """La distribución de la sesión: la elegida en Ajustes o, si no, la detectada al instalar."""
+    t = (seccion("entrada") or {}).get("teclado") or {}
+    if not t.get("layout"):
+        try:
+            t = json.loads((config_dir() / "hardware.json").read_text()).get("teclado") or {}
+        except (OSError, ValueError):
+            t = {}
+    return t.get("layout") or "us", t.get("variante") or ""
+
+
+_CONSOLA_A_XKB = {
+    "la-latin1": "latam", "es": "es", "us": "us", "uk": "gb", "br-abnt2": "br",
+    "pt-latin1": "pt", "fr-latin1": "fr", "de-latin1": "de", "it": "it",
+}
+
+
+def teclado_disco() -> str:
+    """La que usa hoy la contraseña del disco (/etc/vconsole.conf)."""
+    try:
+        t = Path("/etc/vconsole.conf").read_text()
+    except OSError:
+        return ""
+    m = re.search(r"^XKBLAYOUT=(\S+)", t, re.M)
+    if m:
+        return m.group(1)
+    m = re.search(r"^KEYMAP=(\S+)", t, re.M)
+    return _CONSOLA_A_XKB.get(m.group(1), m.group(1)) if m else ""
+
+
+def _arranque_aplicar(_v: Any) -> None:
+    from .base import llamar_raiz
+    layout, variante = teclado_actual()
+    r = llamar_raiz("teclado-arranque", layout, *([variante] if variante else []))
+    if not r.ok:
+        raise RuntimeError(r.mensaje)
+
+
+accion(id="entrada.arranque", area="entrada", orden="arranque", resumen="Teclado al desbloquear el disco",
+       uso="", validar=lambda a: True, leer=teclado_disco, aplicar=_arranque_aplicar, deshacible=False,
+       verificar=lambda v: teclado_disco().split(",")[0] == teclado_actual()[0].split(",")[0],
+       describir=lambda v: "la misma distribución que la sesión")
+
+
+# ── Fecha e idioma ───────────────────────────────────────────────────────────────────────
+
+def _fecha_pref(s, args):
+    if len(args) != 2 or args[0] not in ("24h", "semana"):
+        raise ValueError("Uso: aunori fecha formato <24h sí|no · semana lunes|domingo>.")
+    if args[0] == "24h":
+        s["24h"] = _si(args[1])
+    elif args[1] in ("lunes", "domingo"):
+        s["semana"] = args[1]
+    else:
+        raise ValueError("La semana empieza en lunes o domingo.")
+    return s
+
+
+def _actualizar_hyprlock() -> None:
+    if os.environ.get("AUNORI_SIN_SISTEMA"):
+        return
+    try:
+        from . import apariencia
+        ap = apariencia.ajustes()["apariencia"]
+        ga = apariencia._tema("generar_apps")
+        gp = apariencia._tema("generar_paletas")
+        dia = gp.paleta_dia(ap["paisaje"], ap["variante"], gp.fuente())
+        ga._escribir(ga.CACHE.parent / "hyprlock.conf", ga.hyprlock(dia, ga._estilo_bloqueo()))
+    except Exception:  # noqa: BLE001 — si aún no hay caché de tema, no falla
+        pass
+
+
+_cambio_seccion("fecha.formato", "fecha", "formato", "Formato de fecha", "<24h|semana> <valor>", "fecha", _fecha_pref,
+                lambda _v: _actualizar_hyprlock())
+
+
+def _timedate() -> dict[str, str]:
+    try:
+        out = ejecutar(["timedatectl", "show"], timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+
+
+def _zonas() -> list[str]:
+    try:
+        return ejecutar(["timedatectl", "list-timezones"], timeout=5).stdout.split()
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+
+
+def _val_zona(args):
+    if len(args) != 1 or args[0] not in _zonas():
+        raise ValueError("Zona horaria desconocida: escribe una como America/Mexico_City.")
+    return args[0]
+
+
+accion(id="fecha.zona", area="fecha", orden="zona", resumen="Zona horaria", uso="<Región/Ciudad>",
+       validar=_val_zona, leer=lambda: _timedate().get("Timezone", ""),
+       aplicar=lambda v: _correr(["timedatectl", "set-timezone", v], "cambiar la zona", timeout=60),
+       verificar=lambda v: _timedate().get("Timezone") == v, describir=str)
+accion(id="fecha.ntp", area="fecha", orden="ntp", resumen="Hora automática", uso="<sí|no>",
+       validar=lambda a: _si(a[0] if a else ""), leer=lambda: _timedate().get("NTP") == "yes",
+       aplicar=lambda v: _correr(["timedatectl", "set-ntp", "true" if v else "false"], "cambiar la hora automática", timeout=60),
+       verificar=lambda v: (_timedate().get("NTP") == "yes") == v, describir=lambda v: "sí" if v else "no")
+
+
+# ── Accesibilidad ────────────────────────────────────────────────────────────────────────
+
+def _acc(s, args):
+    if len(args) != 2 or args[0] not in ("zoom", "texto", "cursor", "contraste"):
+        raise ValueError("Uso: aunori acc ajustar <zoom 1–4 · texto 90|100|115|130 · cursor 24|32|48 · contraste sí|no>.")
+    k, x = args
+    if k == "zoom":
+        s["zoom"] = round(_numero(x, 1, 4, "El zoom"), 2)
+    elif k == "texto":
+        if x not in ("90", "100", "115", "130"):
+            raise ValueError("Tamaño del texto: 90, 100, 115 o 130 %.")
+        s["texto"] = int(x)
+    elif k == "cursor":
+        if x not in ("24", "32", "48"):
+            raise ValueError("Cursor: 24, 32 o 48 px.")
+        s["cursor"] = int(x)
+    else:
+        s["contraste"] = _si(x)
+    return s
+
+
+def _despues_acc(v: dict[str, Any]) -> None:
+    _hypr_generar()
+    if os.environ.get("AUNORI_SIN_SISTEMA"):
+        return
+    px = int(v.get("cursor", 24))
+    if shutil.which("gsettings"):
+        ejecutar(["gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(px)], timeout=5)
+    try:
+        cursor = (cache_dir() / "apps" / "cursor.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        cursor = ""
+    if cursor and shutil.which("hyprctl"):
+        ejecutar(["hyprctl", "setcursor", cursor, str(px)], timeout=3)
+
+
+_cambio_seccion("acc.ajustar", "acc", "ajustar", "Accesibilidad", "<zoom|texto|cursor|contraste> <valor>",
+                "accesibilidad", _acc, _despues_acc)
+
+
+# ── Inactividad (hypridle, módulo «reposo») ──────────────────────────────────────────────
+
+def ruta_inactividad() -> Path:
+    return cache_dir() / "hypridle.conf"
+
+
+def escribir_inactividad(e: dict[str, Any]) -> Path:
+    """La configuración de hypridle con los minutos de Ajustes › Energía; 0 = nunca."""
+    from .base import ruta_repo
+    susp = ruta_repo() / "modulos" / "reposo" / "suspender-con-bateria"
+    lock_cmd = 'pidof hyprlock || sh -c \'c="${XDG_CACHE_HOME:-$HOME/.cache}/aunori/hyprlock.conf"; [ -f "$c" ] && exec hyprlock -c "$c" || exec hyprlock\''
+    partes = ["# GENERADO por aunori (Ajustes › Energía): no editar.",
+              "general {", f"    lock_cmd = {lock_cmd}", "    before_sleep_cmd = loginctl lock-session",
+              "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'", "}"]
+    def oyente(minutos, al, vuelta=""):
+        if minutos:
+            partes.extend(["listener {", f"    timeout = {int(minutos * 60)}", f"    on-timeout = {al}"]
+                          + ([f"    on-resume = {vuelta}"] if vuelta else []) + ["}"])
+    oyente(e["atenuar"], "brightnessctl -s set 10%", "brightnessctl -r")
+    oyente(e["bloquear"], "loginctl lock-session")
+    oyente(e["pantalla"], "hyprctl dispatch 'hl.dsp.dpms({action = \"off\"})'", "hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'")
+    oyente(e["suspender"], str(susp) if susp.exists() else "systemctl suspend")
+    p = ruta_inactividad()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text("\n".join(partes) + "\n", encoding="utf-8")
+    return p
+
+
+def _reiniciar_inactividad(e: dict[str, Any]) -> None:
+    escribir_inactividad(e)
+    if ejecutar(["systemctl", "--user", "is-active", "--quiet", "aunori-inactividad"], timeout=5).returncode == 0:
+        ejecutar(["systemctl", "--user", "restart", "aunori-inactividad"], timeout=10)
+
+
+def _inactividad(s, args):
+    if len(args) != 2 or args[0] not in ("atenuar", "bloquear", "pantalla", "suspender"):
+        raise ValueError("Uso: aunori energia inactividad <atenuar|bloquear|pantalla|suspender> <minutos|nunca>.")
+    s[args[0]] = 0 if args[1] == "nunca" else int(_numero(args[1], 1, 240, "Los minutos"))
+    return s
+
+
+_cambio_seccion("energia.inactividad", "energia", "inactividad", "Inactividad", "<qué> <minutos|nunca>",
+                "energia", _inactividad, _reiniciar_inactividad)
+
+
+# ── Reposo del equipo por aunori-raiz (tapa, botón, hibernación) ─────────────────────────
+
+_LOGIND_CONF = Path("/etc/systemd/logind.conf.d/90-aunori.conf")
+_SLEEP_CONF = Path("/etc/systemd/sleep.conf.d/90-aunori.conf")
+_TAPA_REV = {"sleep": "suspender-hibernar", "suspend": "suspender", "hibernate": "hibernar", "ignore": "nada"}
+_BOTON_REV = {"hibernate": "hibernar", "suspend": "suspender", "poweroff": "apagar", "ignore": "nada"}
+_MINUTOS_HIB = ("5", "10", "15", "30", "60")
+_MODOS_HIB = ("shutdown", "platform")
+
+
+def _ini(ruta: Path) -> dict[str, str]:
+    vals: dict[str, str] = {}
+    try:
+        for linea in ruta.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "=" in linea and not linea.lstrip().startswith(("#", "[")):
+                k, v = linea.split("=", 1)
+                vals[k.strip()] = v.strip()
+    except OSError:
+        pass
+    return vals
+
+
+def _tiene_tapa() -> bool:
+    lid = Path("/proc/acpi/button/lid")
+    return lid.is_dir() and any(lid.iterdir())
+
+
+def _reposo_config() -> dict[str, Any]:
+    l = _ini(_LOGIND_CONF)
+    s = _ini(_SLEEP_CONF)
+    mins_raw = re.sub(r"\D", "", s.get("HibernateDelaySec", ""))
+    return {
+        "tapa": _TAPA_REV.get(l.get("HandleLidSwitch", ""), ""),
+        "boton": _BOTON_REV.get(l.get("HandlePowerKey", ""), ""),
+        "hibernar_modo": s.get("HibernateMode", "") if s.get("HibernateMode", "") in _MODOS_HIB else "",
+        "hibernar_min": int(mins_raw) if mins_raw.isdigit() else 0,
+        "configurado_logind": _LOGIND_CONF.exists(),
+        "configurado_sleep": _SLEEP_CONF.exists(),
+    }
+
+
+def _reposo_diario(n: int = 10) -> list[dict[str, Any]]:
+    p = Path("/var/log/aunori/reposo.jsonl")
+    try:
+        lineas = p.read_text(encoding="utf-8", errors="replace").splitlines()[-max(n * 2, 20):]
+    except OSError:
+        return []
+    out: list[dict[str, Any]] = []
+    for l in reversed(lineas):
+        l = l.strip()
+        if not l.startswith("{"):
+            continue
+        try:
+            out.append(json.loads(l))
+        except ValueError:
+            continue
+        if len(out) >= n:
+            break
+    return out
+
+
+def _val_tapa(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in _TAPA_REV.values():
+        raise ValueError("Uso: aunori energia tapa <suspender-hibernar|suspender|hibernar|nada>.")
+    return args[0]
+
+
+def _val_boton(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in _BOTON_REV.values():
+        raise ValueError("Uso: aunori energia boton <hibernar|suspender|apagar|nada>.")
+    return args[0]
+
+
+def _val_hibernar_tras(args: list[str]) -> dict[str, str]:
+    c = _reposo_config()
+    modo_actual = c["hibernar_modo"] or "platform"
+    min_actual = str(c["hibernar_min"]) if str(c["hibernar_min"]) in _MINUTOS_HIB else "10"
+    if len(args) == 1 and args[0] in _MINUTOS_HIB:
+        return {"modo": modo_actual, "minutos": args[0]}
+    if len(args) == 1 and args[0] in _MODOS_HIB:
+        return {"modo": args[0], "minutos": min_actual}
+    if len(args) == 2 and args[0] in _MODOS_HIB and args[1] in _MINUTOS_HIB:
+        return {"modo": args[0], "minutos": args[1]}
+    raise ValueError("Uso: aunori energia hibernar-tras <5|10|15|30|60> | <shutdown|platform> [minutos].")
+
+
+def _aplicar_raiz(accion_raiz: str, *args: str) -> None:
+    from .base import llamar_raiz
+    r = llamar_raiz(accion_raiz, *args)
+    if not r.ok:
+        raise RuntimeError(r.mensaje)
+
+
+accion(id="ene.tapa", area="energia", orden="tapa", resumen="Tapa cerrada",
+       uso="<suspender-hibernar|suspender|hibernar|nada>", validar=_val_tapa,
+       leer=lambda: _reposo_config()["tapa"] or None,
+       aplicar=lambda v: _aplicar_raiz("logind-tapa", v) if v else None,
+       verificar=lambda v: v is None or _reposo_config()["tapa"] == v, describir=str)
+accion(id="ene.boton", area="energia", orden="boton", resumen="Botón de encendido",
+       uso="<hibernar|suspender|apagar|nada>", validar=_val_boton,
+       leer=lambda: _reposo_config()["boton"] or None,
+       aplicar=lambda v: _aplicar_raiz("logind-boton", v) if v else None,
+       verificar=lambda v: v is None or _reposo_config()["boton"] == v, describir=str)
+accion(id="ene.hibernar_tras", area="energia", orden="hibernar-tras", resumen="Suspender a hibernar",
+       uso="<5|10|15|30|60|shutdown|platform>", validar=_val_hibernar_tras,
+       leer=lambda: (lambda c: {"modo": c["hibernar_modo"], "minutos": str(c["hibernar_min"])}
+                     if c["hibernar_modo"] and str(c["hibernar_min"]) in _MINUTOS_HIB else None)(_reposo_config()),
+       aplicar=lambda v: _aplicar_raiz("reposo-config", v["modo"], v["minutos"]) if v else None,
+       verificar=lambda v: v is None or (
+           _reposo_config()["hibernar_modo"] == v["modo"] and str(_reposo_config()["hibernar_min"]) == v["minutos"]),
+       describir=lambda v: f"{v['minutos']} min ({v['modo']})" if isinstance(v, dict) else str(v))
+
+
+# ── Apps ─────────────────────────────────────────────────────────────────────────────────
+
+def _app_dirs() -> tuple[Path, ...]:
+    return (
+        Path.home() / ".local/share/applications",
+        Path.home() / ".local/share/flatpak/exports/share/applications",
+        Path("/usr/share/applications"),
+        Path("/var/lib/flatpak/exports/share/applications"),
+    )
+
+
+def _escritorio(id_: str) -> Path | None:
+    nombre = id_ if id_.endswith(".desktop") else id_ + ".desktop"
+    for d in _app_dirs():
+        if (d / nombre).exists():
+            return d / nombre
+    return None
+
+
+def _leer_desktop(f: Path) -> dict[str, str]:
+    campos: dict[str, str] = {}
+    try:
+        seccion_ = ""
+        for linea in f.read_text(errors="replace").splitlines():
+            if linea.startswith("["):
+                seccion_ = linea.strip()
+            elif seccion_ == "[Desktop Entry]" and "=" in linea:
+                k, _, v = linea.partition("=")
+                campos.setdefault(k.strip(), v.strip())
+    except OSError:
+        pass
+    return campos
+
+
+def _vistas_desktop() -> tuple[dict[str, dict[str, str]], dict[str, str]]:
+    vistas: dict[str, dict[str, str]] = {}
+    for d in _app_dirs():
+        for f in sorted(d.glob("*.desktop")) if d.is_dir() else []:
+            if f.name not in vistas:
+                vistas[f.name] = _leer_desktop(f)
+    visibles_id: dict[str, str] = {}
+    for nombre, c in sorted(vistas.items()):
+        if c.get("NoDisplay") != "true" and c.get("Hidden") != "true":
+            visto = c.get("Name[es]") or c.get("Name") or nombre
+            if visto not in visibles_id or nombre.startswith("org.kde."):
+                visibles_id[visto] = nombre
+    return vistas, visibles_id
+
+
+def candidatas() -> dict[str, list[dict[str, str]]]:
+    """Por tipo, las apps que dicen abrirlo (MimeType de su .desktop), sin las ocultas.
+    Lo lee el motor: Quickshell no expone el MimeType de las apps."""
+    vistas, visibles_id = _vistas_desktop()
+    def visto_(c: dict[str, str], nombre: str) -> str:
+        return c.get("Name[es]") or c.get("Name") or nombre
+    # Algunas apps declaran sus tipos en lanzadores ocultos (Okular: okularApplication_pdf.desktop);
+    # cuentan si se llaman igual que una app visible y se mapean a su .desktop principal (org.kde.okular.desktop)
+    r: dict[str, list[dict[str, str]]] = {t: [] for t in CATEGORIAS}
+    for nombre, c in sorted(vistas.items(), key=lambda x: x[1].get("Name", x[0]).lower()):
+        if c.get("Hidden") == "true" or not c.get("MimeType"):
+            continue
+        visto = visto_(c, nombre)
+        if c.get("NoDisplay") == "true":
+            if visto not in visibles_id:
+                continue
+            app_id = visibles_id[visto]
+        else:
+            app_id = nombre
+        mimes = set(c["MimeType"].split(";"))
+        for t, lista in CATEGORIAS.items():
+            if t in ("navegador", "correo") and c.get("Terminal") == "true":
+                continue   # un editor de terminal que abre HTML no es un navegador
+            if mimes & set(lista) and all(x["nombre"] != visto for x in r[t]):
+                r[t].append({"id": app_id, "nombre": visto})
+    return r
+
+
+# Lo que se propone cuando nadie eligió: sin esto, xdg-mime cae en la primera app
+# que acepta el tipo y los PDF se abrían en GIMP y el texto en LibreOffice Writer.
+SENSATAS = {
+    "pdf": ["org.kde.okular.desktop", "org.gnome.Papers.desktop", "org.gnome.Evince.desktop", "org.pwmt.zathura.desktop"],
+    "imagenes": ["org.gnome.Loupe.desktop", "org.kde.gwenview.desktop", "org.gnome.eog.desktop", "imv.desktop"],
+    "video": ["org.gnome.Showtime.desktop", "vlc.desktop", "mpv.desktop", "org.kde.haruna.desktop"],
+    "musica": ["vlc.desktop", "mpv.desktop", "org.kde.elisa.desktop"],
+    "texto": ["org.kde.kate.desktop", "org.kde.kwrite.desktop", "org.gnome.TextEditor.desktop", "com.microsoft.VSCode.desktop"],
+}
+
+
+def _elegidas() -> dict[str, str]:
+    """Los tipos con app elegida a propósito ([Default Applications] de mimeapps.list)."""
+    r: dict[str, str] = {}
+    f = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "mimeapps.list"
+    seccion = ""
+    try:
+        for l in f.read_text(encoding="utf-8").splitlines():
+            l = l.strip()
+            if l.startswith("["):
+                seccion = l
+            elif seccion == "[Default Applications]" and "=" in l:
+                k, v = l.split("=", 1)
+                r[k.strip()] = v.strip().split(";")[0]
+    except OSError:
+        pass
+    return r
+
+
+def _instalada(desktop: str) -> bool:
+    dirs = [Path.home() / ".local/share"] + [Path(d) for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+    dirs += [Path("/var/lib/flatpak/exports/share"), Path.home() / ".local/share/flatpak/exports/share"]
+    return any((d / "applications" / desktop).exists() for d in dirs)
+
+
+def sensatas() -> list[str]:
+    """Pone una app adecuada en los tipos que nadie eligió; nunca cambia una elección. Devuelve lo hecho."""
+    elegidas, hecho = _elegidas(), []
+    for tipo, apps in SENSATAS.items():
+        faltan = [m for m in CATEGORIAS[tipo] if m not in elegidas]
+        app = next((a for a in apps if _instalada(a)), None)
+        if faltan and app:
+            if ejecutar(["xdg-mime", "default", app, *faltan], timeout=5).returncode == 0:
+                hecho.append(f"{tipo} → {app}")
+    return hecho
+
+
+def predeterminada(tipo: str) -> str:
+    try:
+        return ejecutar(["xdg-mime", "query", "default", CATEGORIAS[tipo][0]], timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def _resolver_app_info(app_id: str, vistas: dict[str, dict[str, str]], visibles_id: dict[str, str],
+                       extra_dir: Path | None = None) -> dict[str, str]:
+    if not app_id:
+        return {"id": "", "nombre": ""}
+    c = _leer_desktop(extra_dir / app_id) if extra_dir and (extra_dir / app_id).exists() else {}
+    if not c:
+        c = vistas.get(app_id) or {}
+    if not c:
+        p = _escritorio(app_id)
+        if p:
+            c = _leer_desktop(p)
+    nombre = c.get("Name[es]") or c.get("Name") or app_id.removesuffix(".desktop")
+    id_out = visibles_id[nombre] if extra_dir is None and c.get("NoDisplay") == "true" and nombre in visibles_id else app_id
+    return {"id": id_out, "nombre": nombre}
+
+
+_ULTIMO_PRED_TIPO: dict[str, str] = {}
+
+
+def _val_pred(args):
+    if len(args) != 2 or args[0] not in CATEGORIAS:
+        raise ValueError("Uso: aunori apps predeterminada <" + "|".join(CATEGORIAS) + "> <app.desktop>.")
+    p = _escritorio(args[1])
+    if not p:
+        raise ValueError(f"No encuentro la app «{args[1]}».")
+    _ULTIMO_PRED_TIPO["tipo"] = args[0]
+    return {"tipo": args[0], "app": p.name}
+
+
+def _leer_pred():
+    t = _ULTIMO_PRED_TIPO.get("tipo")
+    if not t:
+        return None
+    actual = predeterminada(t)
+    return {"tipo": t, "app": actual} if actual else None
+
+
+def _poner_pred(v):
+    _correr(["xdg-mime", "default", v["app"], *CATEGORIAS[v["tipo"]]], "elegir la app")
+
+
+accion(id="apps.predeterminada", area="apps", orden="predeterminada", resumen="App predeterminada",
+       uso="<tipo> <app.desktop>", validar=_val_pred,
+       leer=_leer_pred, aplicar=lambda v: _poner_pred(v) if v else None,
+       verificar=lambda v: v is None or predeterminada(v["tipo"]) == v["app"],
+       describir=lambda v: f"{v['tipo']}: {v['app']}" if isinstance(v, dict) else "como estaba")
+
+
+def _autostart() -> Path:
+    return config_dir().parent / "autostart"
+
+
+def _oculto(p: Path) -> bool:
+    return bool(re.search(r"(?m)^Hidden\s*=\s*true\s*$", p.read_text(encoding="utf-8", errors="replace")))
+
+
+def al_iniciar() -> list[str]:
+    d = _autostart()
+    return sorted(p.name for p in d.glob("*.desktop") if not _oculto(p)) if d.is_dir() else []
+
+
+def _val_inicio(args):
+    if len(args) != 2:
+        raise ValueError("Uso: aunori apps inicio <app.desktop> <sí|no>.")
+    si = _si(args[1])
+    nombre = args[0] if args[0].endswith(".desktop") else args[0] + ".desktop"
+    origen = _escritorio(nombre)
+    en_autostart = (_autostart() / nombre).exists()
+    if not origen and not (not si and en_autostart):
+        raise ValueError(f"No encuentro la app «{args[0]}».")
+    l = set(al_iniciar())
+    (l.add if si else l.discard)(origen.name if origen else nombre)
+    return sorted(l)
+
+
+def _poner_inicio(v):
+    """Las que copió Aunori (X-Aunori=true) se quitan; las que puso la persona solo se apagan con Hidden=true,
+    la manera de freedesktop, para no perder lo que ella escribió."""
+    d = _autostart()
+    d.mkdir(parents=True, exist_ok=True)
+    for n in set(al_iniciar()) - set(v):
+        f = d / n
+        t = f.read_text(encoding="utf-8", errors="replace")
+        if "X-Aunori=true" in t:
+            f.unlink(missing_ok=True)
+        else:
+            t = re.sub(r"(?m)^Hidden\s*=.*\n?", "", t)
+            f.write_text(re.sub(r"(?m)^(\[Desktop Entry\][^\n]*\n)", r"\1Hidden=true\n", t, count=1), encoding="utf-8")
+    for n in set(v) - set(al_iniciar()):
+        f = d / n
+        if f.exists():   # apagada antes con Hidden: se vuelve a encender
+            f.write_text(re.sub(r"(?m)^Hidden\s*=.*\n?", "", f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
+            continue
+        o = _escritorio(n)
+        if o:
+            t = o.read_text(encoding="utf-8", errors="replace")
+            f.write_text(re.sub(r"(?m)^(\[Desktop Entry\][^\n]*\n)", r"\1X-Aunori=true\n", t, count=1), encoding="utf-8")
+
+
+accion(id="apps.inicio", area="apps", orden="inicio", resumen="Abrir al iniciar sesión",
+       uso="<app.desktop> <sí|no>", validar=_val_inicio, leer=al_iniciar, aplicar=_poner_inicio,
+       verificar=lambda v: al_iniciar() == v, describir=lambda v: ", ".join(v) or "ninguna")
+
+
+def _silenciar(s, args):
+    if len(args) != 2:
+        raise ValueError("Uso: aunori apps avisos <app> <sí|no> (sí: muestra sus avisos).")
+    l = set(s["silenciadas"])
+    (l.discard if _si(args[1]) else l.add)(args[0])
+    s["silenciadas"] = sorted(l)
+    return s
+
+
+_cambio_seccion("apps.avisos", "apps", "avisos", "Avisos de la app", "<app> <sí|no>", "apps", _silenciar)
+
+
+# ── Almacenamiento ───────────────────────────────────────────────────────────────────────
+
+def discos() -> list[dict[str, Any]]:
+    try:
+        d = json.loads(ejecutar(["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,FSUSED,FSSIZE,MOUNTPOINTS,LABEL,RM,HOTPLUG,TYPE,TRAN"],
+                                timeout=5).stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+    salida = []
+    def recorrer(n, quitable):
+        q = quitable or n.get("rm") or n.get("hotplug") or n.get("tran") == "usb"
+        mps = [mp for mp in (n.get("mountpoints") or ([n["mountpoint"]] if n.get("mountpoint") else [])) if mp and mp != "[SWAP]"]
+        # sin el intercambio (zram, swap): no es un disco que la persona use
+        if mps and n.get("type") in ("part", "disk", "crypt", "lvm"):
+            montado = "/" if "/" in mps else mps[0]
+            salida.append({"ruta": n["path"], "montado": montado, "etiqueta": n.get("label") or "",
+                           "usado": n.get("fsused") or 0, "total": n.get("fssize") or n.get("size") or 0, "quitable": bool(q)})
+        for h in n.get("children") or []:
+            recorrer(h, q)
+    for n in d.get("blockdevices", []):
+        recorrer(n, False)
+    return salida
+
+
+def _val_expulsar(args):
+    if len(args) != 1 or not any(x["ruta"] == args[0] and x["quitable"] for x in discos()):
+        raise ValueError("Solo se expulsan memorias y discos externos montados.")
+    return args[0]
+
+
+def _expulsar(ruta):
+    _correr(["udisksctl", "unmount", "-b", ruta], "desmontar")
+    padre = ejecutar(["lsblk", "-no", "PKNAME", ruta], timeout=5).stdout.strip()
+    if padre:
+        ejecutar(["udisksctl", "power-off", "-b", "/dev/" + padre], timeout=20)
+
+
+accion(id="alm.expulsar", area="alm", orden="expulsar", resumen="Expulsado", uso="</dev/…>",
+       validar=_val_expulsar, leer=lambda: None, aplicar=lambda v: _expulsar(v) if v else None,
+       verificar=lambda v: v is None or not any(x["ruta"] == v for x in discos()), describir=lambda v: str(v or ""))
+
+
+def _tam(p: Path) -> int:
+    if not p.is_dir():
+        return 0
+    total = 0
+    for f in p.rglob("*"):
+        try:
+            if f.is_file() and not f.is_symlink():
+                total += f.stat().st_size
+        except OSError:
+            continue
+    return total
+
+
+LIMPIABLE = {"miniaturas": Path.home() / ".cache/thumbnails", "papelera": Path.home() / ".local/share/Trash"}
+
+
+def _limpiar(v):
+    for k in v:
+        p = LIMPIABLE[k]
+        if p.is_dir():
+            for h in p.iterdir():
+                (shutil.rmtree if h.is_dir() else Path.unlink)(h)
+
+
+accion(id="alm.limpiar", area="alm", orden="limpiar", resumen="Espacio liberado", uso="<miniaturas|papelera>…",
+       validar=lambda a: [x for x in a if x in LIMPIABLE] or (_ for _ in ()).throw(ValueError("Di miniaturas o papelera.")),
+       leer=lambda: None, aplicar=lambda v: _limpiar(v) if v else None, deshacible=False,
+       verificar=lambda v: v is None or all(not any(LIMPIABLE[k].iterdir()) for k in v if LIMPIABLE[k].is_dir()),
+       describir=lambda v: ", ".join(v) if isinstance(v, list) else "")
+
+
+# ── Privacidad ───────────────────────────────────────────────────────────────────────────
+
+def _borrar_recientes(v):
+    if not v:
+        return
+    p = Path.home() / ".local/share/recently-used.xbel"
+    if p.exists():
+        p.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<xbel version="1.0"/>\n', encoding="utf-8")
+    if shutil.which("cliphist"):
+        ejecutar(["cliphist", "wipe"], timeout=10)
+    if shutil.which("wl-copy"):
+        ejecutar(["wl-copy", "--clear"], timeout=5)
+
+
+accion(id="priv.recientes", area="priv", orden="recientes", resumen="Recientes y portapapeles borrados",
+       uso="", validar=lambda a: True, leer=lambda: None, aplicar=_borrar_recientes, deshacible=False,
+       verificar=lambda v: True, describir=lambda v: "borrados" if v else "")
+
+
+def _cortafuegos_activo() -> str:
+    if ejecutar(["systemctl", "is-active", "--quiet", "ufw"], timeout=5).returncode == 0:
+        try:
+            conf = Path("/etc/ufw/ufw.conf").read_text(encoding="utf-8", errors="replace")
+            if re.search(r"(?im)^ENABLED\s*=\s*yes\s*$", conf):
+                return "ufw"
+        except OSError:
+            pass
+    if ejecutar(["systemctl", "is-active", "--quiet", "firewalld"], timeout=5).returncode == 0:
+        return "firewalld"
+    return ""
+
+
+def _cortafuegos_instalado() -> str:
+    if shutil.which("ufw"):
+        return "ufw"
+    if shutil.which("firewalld"):
+        return "firewalld"
+    return ""
+
+
+def _activar_cortafuegos(v: bool) -> None:
+    if v:
+        _aplicar_raiz("cortafuegos-activar")
+
+
+accion(id="priv.cortafuegos_activar", area="priv", orden="cortafuegos-activar",
+       resumen="Cortafuegos activado", uso="", validar=lambda a: True,
+       leer=lambda: _cortafuegos_activo() == "ufw", aplicar=_activar_cortafuegos, deshacible=False,
+       verificar=lambda v: _cortafuegos_activo() != "", describir=lambda v: "ufw activo" if v else "")
+
+
+# ── Red, Bluetooth y sonido: lo fino ─────────────────────────────────────────────────────
+
+def _val_conectar(args):
+    if not args:
+        raise ValueError('Uso: aunori red conectar "<red>" ["<contraseña>"].')
+    return {"red": args[0], "clave": args[1] if len(args) > 1 else ""}
+
+
+def _conectar(v):
+    if not v:
+        return
+    # la clave por la entrada de nmcli (--ask), no en sus argumentos: ps los muestra a cualquiera
+    cmd = ["nmcli", "--ask", "--wait", "25", "device", "wifi", "connect", v["red"]]
+    r = subprocess.run(cmd, input=(v["clave"] or "") + "\n", capture_output=True, text=True, timeout=30)
+    if r.returncode != 0:
+        msg = (r.stderr or r.stdout).lower()
+        raise RuntimeError("La contraseña no es correcta: escríbela otra vez." if "secret" in msg or "password" in msg
+                           else f"No pude conectar a «{v['red']}»: {(r.stderr or r.stdout).strip()[:160]}")
+
+
+def _red_actual() -> str:
+    try:
+        for l in ejecutar(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi"], timeout=5).stdout.splitlines():
+            if l.startswith("yes:"):
+                return l[4:]
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return ""
+
+
+accion(id="red.conectar", area="red", orden="conectar", resumen="Wi-Fi", uso='"<red>" ["<contraseña>"]',
+       validar=_val_conectar, leer=lambda: None, aplicar=_conectar, deshacible=False,
+       verificar=lambda v: v is None or _red_actual() == v["red"], describir=lambda v: f"conectado a {v['red']}" if v else "")
+accion(id="red.olvidar", area="red", orden="olvidar", resumen="Red olvidada", uso='"<red>"',
+       validar=lambda a: a[0] if a else (_ for _ in ()).throw(ValueError('Uso: aunori red olvidar "<red>".')),
+       leer=lambda: None, aplicar=lambda v: _correr(["nmcli", "connection", "delete", "id", v], "olvidar la red") if v else None,
+       deshacible=False, verificar=lambda v: True, describir=str)
+
+
+def vpns() -> list[dict[str, Any]]:
+    """Todas las VPN configuradas (NetworkManager): [{nombre, tipo, activa}]."""
+    try:
+        activas = set(ejecutar(["nmcli", "-t", "-f", "NAME", "connection", "show", "--active"], timeout=5).stdout.splitlines())
+        out = []
+        for l in ejecutar(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"], timeout=5).stdout.splitlines():
+            if ":" not in l:
+                continue
+            nombre, tipo = l.rsplit(":", 1)
+            if tipo in ("vpn", "wireguard"):
+                out.append({"nombre": nombre, "tipo": tipo, "activa": nombre in activas})
+        return out
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+
+
+def vpn() -> tuple[str, bool]:
+    """La VPN activa (o primera configurada) en NetworkManager y si está activa."""
+    lista = vpns()
+    if not lista:
+        return "", False
+    elegida = next((x for x in lista if x["activa"]), lista[0])
+    return elegida["nombre"], elegida["activa"]
+
+
+def _val_vpn(args):
+    lista = vpns()
+    if not lista:
+        raise ValueError("No hay una VPN configurada: impórtala con el archivo de tu proveedor.")
+    if len(args) == 1:
+        elegida = next((x for x in lista if x["activa"]), lista[0])
+        return {"nombre": elegida["nombre"], "activa": _si(args[0])}
+    if len(args) == 2:
+        if not any(x["nombre"] == args[0] for x in lista):
+            raise ValueError(f"No hay una VPN llamada «{args[0]}».")
+        return {"nombre": args[0], "activa": _si(args[1])}
+    raise ValueError("Uso: aunori red vpn [nombre] <sí|no>.")
+
+
+def _leer_vpn():
+    nombre, activa = vpn()
+    return {"nombre": nombre, "activa": activa} if nombre else None
+
+
+accion(id="red.vpn", area="red", orden="vpn", resumen="VPN", uso="[nombre] <sí|no>", validar=_val_vpn,
+       leer=_leer_vpn,
+       aplicar=lambda v: _correr(["nmcli", "connection", "up" if v["activa"] else "down", "id", v["nombre"]], "cambiar la VPN", timeout=30) if v else None,
+       verificar=lambda v: v is None or any(x["nombre"] == v["nombre"] and x["activa"] == v["activa"] for x in vpns()),
+       describir=lambda v: (f"{v['nombre']} " + ("conectada" if v["activa"] else "desconectada")) if isinstance(v, dict) else str(v))
+
+
+def _val_vpn_quitar(args):
+    lista = vpns()
+    if not lista:
+        raise ValueError("No hay ninguna VPN configurada.")
+    if not args:
+        return lista[0]["nombre"]
+    if len(args) == 1 and any(x["nombre"] == args[0] for x in lista):
+        return args[0]
+    raise ValueError(f"No hay una VPN llamada «{args[0]}».")
+
+
+accion(id="red.vpn_quitar", area="red", orden="vpn-quitar", resumen="VPN quitada", uso="[nombre]",
+       validar=_val_vpn_quitar, leer=lambda: None,
+       aplicar=lambda v: _correr(["nmcli", "connection", "delete", "id", v], "quitar la VPN", timeout=20) if v else None,
+       deshacible=False, verificar=lambda v: v is None or not any(x["nombre"] == v for x in vpns()),
+       describir=str)
+
+
+def _val_vpn_importar(args):
+    """El archivo de tu proveedor: .ovpn (OpenVPN) o .conf (WireGuard)."""
+    if len(args) != 1 or not Path(args[0]).is_file():
+        raise ValueError("Uso: aunori red vpn-importar <archivo .ovpn o .conf>.")
+    f = Path(args[0]).expanduser().resolve()
+    tipo = {".ovpn": "openvpn", ".conf": "wireguard"}.get(f.suffix.lower())
+    if not tipo:
+        raise ValueError("Ese archivo no parece de VPN: usa el .ovpn (OpenVPN) o el .conf (WireGuard) de tu proveedor.")
+    return {"tipo": tipo, "archivo": str(f), "antes": [x["nombre"] for x in vpns()]}
+
+
+def _verificar_vpn_importar(v: Any) -> bool:
+    actuales = [x["nombre"] for x in vpns()]
+    if not actuales:
+        return False
+    antes = set(v.get("antes", [])) if isinstance(v, dict) else set()
+    stem = Path(v["archivo"]).stem if isinstance(v, dict) else ""
+    return any(n not in antes for n in actuales) or (bool(stem) and stem in actuales)
+
+
+accion(id="red.vpn_importar", area="red", orden="vpn-importar", resumen="Importar una VPN", uso="<archivo .ovpn|.conf>",
+       validar=_val_vpn_importar, leer=lambda: None,
+       aplicar=lambda v: _correr(["nmcli", "connection", "import", "type", v["tipo"], "file", v["archivo"]], "importar la VPN", timeout=20),
+       deshacible=False, verificar=_verificar_vpn_importar, describir=lambda v: Path(v["archivo"]).name if isinstance(v, dict) else str(v))
+
+
+RE_MAC = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
+
+
+def _val_mac(args):
+    if len(args) < 1 or not RE_MAC.match(args[0].upper()):
+        raise ValueError("Di el dispositivo por su dirección (AA:BB:CC:DD:EE:FF).")
+    return args[0].upper()
+
+
+def _bt_info(mac: str) -> str:
+    try:
+        return ejecutar(["bluetoothctl", "info", mac], timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def _bt(orden: str, cmd: str, resumen: str, prueba):
+    accion(id=f"bt.{orden}", area="bt", orden=orden, resumen=resumen, uso="<AA:BB:…>",
+           validar=_val_mac, leer=lambda: None, deshacible=False,
+           aplicar=lambda v: _correr(["bluetoothctl", "--timeout", "15", cmd, v], resumen.lower(), timeout=25) if v else None,
+           verificar=lambda v: v is None or prueba(_bt_info(v)), describir=str)
+
+
+_bt("conectar", "connect", "Conectado", lambda i: "Connected: yes" in i)
+_bt("desconectar", "disconnect", "Desconectado", lambda i: "Connected: yes" not in i)
+_bt("emparejar", "pair", "Emparejado", lambda i: "Paired: yes" in i)
+_bt("olvidar", "remove", "Olvidado", lambda i: "Paired: yes" not in i)
+
+
+def _por_defecto(tipo: str) -> str:
+    try:
+        r = ejecutar(["wpctl", "inspect", "@DEFAULT_AUDIO_SINK@" if tipo == "salida" else "@DEFAULT_AUDIO_SOURCE@"], timeout=5)
+        m = re.match(r"id (\d+)", r.stdout)
+        return m.group(1) if m else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+for _t in ("salida", "entrada"):
+    accion(id=f"son.{_t}", area="sonido", orden=_t, resumen=f"Sonido: {_t}", uso="<id de PipeWire>",
+           validar=lambda a: a[0] if a and a[0].isdigit() else (_ for _ in ()).throw(ValueError("Di el número del dispositivo."))
+           , leer=(lambda t: lambda: _por_defecto(t))(_t),
+           aplicar=lambda v: _correr(["wpctl", "set-default", v], "cambiar el dispositivo") if v else None,
+           verificar=(lambda t: lambda v: not v or _por_defecto(t) == v)(_t), describir=str)
+
+
+# ── Sistema ──────────────────────────────────────────────────────────────────────────────
+
+def _actualizar(v):
+    if v:
+        subprocess.Popen(["kitty", "--title", "Actualizar el sistema", "sh", "-c",
+                          "echo 'Aunori: actualizar el sistema (pide tu contraseña).'; sudo pacman -Syu; "
+                          "echo; read -r -p 'Listo. Intro para cerrar.' _"], start_new_session=True)
+
+
+accion(id="sis.actualizar", area="sis", orden="actualizar", resumen="Actualización abierta", uso="",
+       validar=lambda a: True, leer=lambda: None, aplicar=_actualizar, deshacible=False,
+       verificar=lambda v: True, describir=lambda v: "en una terminal" if v else "")
+
+
+def _instalar(paquete: str) -> None:
+    subprocess.Popen(["kitty", "--title", f"Instalar {paquete}", "sh", "-c",
+                      f"echo 'Aunori: instalar {paquete} (pide tu contraseña).'; "
+                      f"sudo pacman -S --needed -- '{paquete}'; echo; read -r -p 'Listo. Intro para cerrar.' _"], start_new_session=True)
+
+
+def _val_paquete(args: list[str]) -> str:
+    if len(args) != 1 or not re.fullmatch(r"[a-z0-9][a-z0-9+._-]{0,80}", args[0]):
+        raise ValueError("Di el nombre del paquete (letras, números, guiones).")
+    r = subprocess.run(["pacman", "-Si", args[0]], capture_output=True, text=True, timeout=20)
+    if r.returncode != 0:
+        raise ValueError(f"No encuentro «{args[0]}» en los repositorios.")
+    return args[0]
+
+
+accion(id="sis.instalar", area="sis", orden="instalar", resumen="Instalación abierta", uso="<paquete>",
+       validar=_val_paquete, leer=lambda: None, aplicar=_instalar, deshacible=False,
+       verificar=lambda v: True, describir=lambda v: f"{v} en una terminal" if v else "")
+
+
+# ── Primer uso (09 §6.1): la bienvenida se muestra mientras no esté «hecha» ───────────────
+
+def _v_bienvenida(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
+    if not args or args[0] not in ("hecha", "pendiente"):
+        raise ValueError('Uso: aunori ajustes bienvenida <hecha|pendiente> ["nombre"].')
+    antes["hecho"] = args[0] == "hecha"
+    if len(args) > 1:
+        antes["nombre"] = args[1].strip()[:40]
+    return antes
+
+
+_cambio_seccion("aj.bienvenida", "ajustes", "bienvenida", "Bienvenida", '<hecha|pendiente> ["nombre"]', "primer_uso", _v_bienvenida,
+                describir=lambda v: ("hecha" if v.get("hecho") else "pendiente") if isinstance(v, dict) else str(v))
+
+
+def _v_recorrido(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
+    """Si al entrar se pregunta por el recorrido («No volver a mostrar» lo pone en no)."""
+    if len(args) != 1:
+        raise ValueError("Uso: aunori ajustes recorrido <sí|no>.")
+    antes["recorrido"] = _si(args[0])
+    return antes
+
+
+_cambio_seccion("aj.recorrido", "ajustes", "recorrido", "Recorrido al entrar", "<sí|no>", "primer_uso", _v_recorrido,
+                describir=lambda v: ("se ofrece al entrar" if v.get("recorrido") else "no se ofrece") if isinstance(v, dict) else str(v))
+
+
+# ── Lectura para la ventana de Ajustes ───────────────────────────────────────────────────
+
+def _so() -> dict[str, str]:
+    try:
+        return dict(l.split("=", 1) for l in Path("/etc/os-release").read_text().splitlines() if "=" in l)
+    except OSError:
+        return {}
+
+
+def _radios_estado() -> tuple[bool, bool]:
+    try:
+        l = ejecutar(["rfkill", "-n", "-o", "SOFT"], timeout=5).stdout.split()
+    except (OSError, subprocess.TimeoutExpired):
+        return False, False
+    return bool(l), bool(l) and all(x == "blocked" for x in l)
+
+
+def _touchpad_vivo() -> bool:
+    from . import hardware
+    t = hardware._touchpad()
+    if t is not None:
+        return t
+    return bool(hardware.cargar_hardware().get("touchpad", False))
+
+
+_IDIOMAS = {
+    "es_MX": "Español (México)", "es_ES": "Español (España)", "es_AR": "Español (Argentina)",
+    "es_CO": "Español (Colombia)", "es_CL": "Español (Chile)", "en_US": "Inglés (EE. UU.)",
+    "en_GB": "Inglés (Reino Unido)", "pt_BR": "Portugués (Brasil)", "pt_PT": "Portugués",
+    "fr_FR": "Francés", "de_DE": "Alemán", "it_IT": "Italiano",
+}
+
+
+def _idioma_sistema() -> tuple[str, str]:
+    lang = _ini(Path("/etc/locale.conf")).get("LANG", "") or os.environ.get("LANG", "")
+    if not lang:
+        from . import hardware
+        lang = str(hardware.cargar_hardware().get("idioma", ""))
+    corto = lang.split(".")[0]
+    nombre = _IDIOMAS.get(corto, lang or "Español (México)")
+    return lang, nombre
+
+
+def _cups_activo() -> bool:
+    if not shutil.which("lpstat"):
+        return False
+    return any(ejecutar(["systemctl", "is-active", "--quiet", u], timeout=5).returncode == 0
+               for u in ("cups.service", "cups.socket"))
+
+
+def _equipo() -> dict[str, Any]:
+    from . import equipo
+    from concurrent.futures import ThreadPoolExecutor
+
+    def seguro(f):
+        try:
+            return f()
+        except Exception:  # noqa: BLE001 — lo que el equipo no tenga queda vacío
+            return None
+    pares = (("brillo", equipo._brillo), ("luz", equipo._luz_nocturna), ("perfil", equipo._perfil),
+             ("pantallas", equipo._monitores), ("modo_pantallas", equipo._modo),
+             ("no_dormir", equipo.despierto_estado), ("touchpad", _touchpad_vivo))
+    with ThreadPoolExecutor(max_workers=len(pares)) as ex:
+        d: dict[str, Any] = dict(zip([k for k, _ in pares], ex.map(seguro, [f for _, f in pares])))
+    bats = sorted(Path("/sys/class/power_supply").glob("BAT*"))
+    if bats:
+        try:
+            d["bateria"] = {"carga": int((bats[0] / "capacity").read_text()), "estado": (bats[0] / "status").read_text().strip()}
+        except OSError:
+            pass
+    return d
+
+
+def estado(args: list[str]) -> Resultado:
+    """Todo lo que muestra Ajustes, de una vez. Las consultas al sistema van en paralelo."""
+    from concurrent.futures import ThreadPoolExecutor
+    from .base import AUNORI_RAIZ
+    mem = 0
+    try:
+        mem = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1)) * 1024
+    except (OSError, AttributeError):
+        pass
+    cpu = ""
+    try:
+        cpu = re.search(r"model name\s*:\s*(.+)", Path("/proc/cpuinfo").read_text()).group(1).strip()
+    except (OSError, AttributeError):
+        pass
+
+    def version() -> str:
+        try:
+            return ejecutar(["git", "-C", str(Path(__file__).resolve().parents[2]), "describe", "--always", "--dirty"], timeout=5).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+
+    tareas = {"td": _timedate, "so": _so, "aunori_v": version, "vpns": vpns, "al_iniciar": al_iniciar, "discos": discos,
+              "equipo": _equipo, "radios": _radios_estado, "vistas": _vistas_desktop, "candidatas": candidatas,
+              "cortafuegos": _cortafuegos_activo, "cups": _cups_activo, "idioma": _idioma_sistema,
+              "reposo_config": _reposo_config, "reposo_diario": _reposo_diario,
+              "inactividad": lambda: ejecutar(["systemctl", "--user", "is-active", "--quiet", "aunori-inactividad"], timeout=5).returncode == 0}
+    with ThreadPoolExecutor(max_workers=len(tareas)) as ex:
+        fut = {k: ex.submit(f) for k, f in tareas.items()}
+        pred_raw = dict(zip(CATEGORIAS, ex.map(predeterminada, list(CATEGORIAS))))
+        r = {k: f.result() for k, f in fut.items()}
+    td, so = r["td"], r["so"]
+    vistas, visibles_id = r["vistas"]
+    pred = {t: _resolver_app_info(app_id, vistas, visibles_id) for t, app_id in pred_raw.items()}
+    inicio_info = [_resolver_app_info(n, vistas, visibles_id, _autostart()) for n in r["al_iniciar"]]
+    lista_vpns = r["vpns"]
+    activa_vpn = next((x for x in lista_vpns if x["activa"]), lista_vpns[0] if lista_vpns else None)
+    hay_radios, avion = r["radios"]
+    idioma, idioma_nombre = r["idioma"]
+    d = {s: seccion(s) for s in FABRICA}
+    d.update({
+        "zona": td.get("Timezone", ""), "ntp": td.get("NTP") == "yes", "ntp_sincronizado": td.get("NTPSynchronized") == "yes",
+        "idioma": idioma, "idioma_nombre": idioma_nombre,
+        "predeterminadas": pred, "candidatas": r["candidatas"], "al_iniciar": inicio_info,
+        "cortafuegos": r["cortafuegos"], "cortafuegos_instalado": _cortafuegos_instalado(),
+        "raiz_disponible": AUNORI_RAIZ.exists(), "tiene_tapa": _tiene_tapa(),
+        "reposo_config": r["reposo_config"], "reposo_diario": r["reposo_diario"],
+        "discos": r["discos"], "cups": r["cups"], "cups_instalado": bool(shutil.which("lpstat")),
+        "inactividad_activa": r["inactividad"],
+        "sistema": {"nombre": so.get("PRETTY_NAME", "").strip('"'), "nucleo": Path("/proc/sys/kernel/osrelease").read_text().strip(),
+                    "cpu": cpu, "memoria": mem, "equipo": Path("/proc/sys/kernel/hostname").read_text().strip(), "aunori": r["aunori_v"]},
+        "vpn": activa_vpn["nombre"] if activa_vpn else "", "vpn_activa": bool(activa_vpn and activa_vpn["activa"]), "vpns": lista_vpns,
+        "hay_radios": hay_radios, "avion": avion,
+        **r["equipo"],
+        "miniaturas": _tam(LIMPIABLE["miniaturas"]), "papelera": _tam(LIMPIABLE["papelera"]),
+    })
+    return Resultado(True, "Estado de Ajustes.", d)
+
+
+def impresoras(args: list[str]) -> Resultado:
+    """Las impresoras de CUPS (aparte del estado: lpstat espera 1 s a las de la red)."""
+    if not shutil.which("lpstat"):
+        return Resultado(False, "Falta CUPS.", {"impresoras": [], "predeterminada": ""})
+    if not _cups_activo():
+        return Resultado(False, "El servicio de impresión (CUPS) no está activo.", {"impresoras": [], "predeterminada": ""})
+    r = subprocess.run(["lpstat", "-p", "-d"], capture_output=True, text=True, timeout=5,
+                       env={**os.environ, "LC_ALL": "C"})
+    if r.returncode != 0 and "no destinations" not in (r.stderr + r.stdout).lower():
+        return Resultado(False, (r.stderr or r.stdout or "No se pudo consultar CUPS.").strip()[:200],
+                         {"impresoras": [], "predeterminada": ""})
+    pred = ""
+    l: list[dict[str, Any]] = []
+    for x in r.stdout.splitlines():
+        if x.startswith("system default destination:"):
+            pred = x.split(":", 1)[1].strip()
+        elif x.startswith("printer "):
+            partes = x.split()
+            nombre = partes[1]
+            baja = x.lower()
+            activa = "disabled" not in baja
+            estado_txt = "Deshabilitada" if not activa else ("Imprimiendo" if "now printing" in baja else "Lista")
+            l.append({"nombre": nombre, "estado": estado_txt, "activa": activa, "predeterminada": False})
+    for item in l:
+        item["predeterminada"] = item["nombre"] == pred
+    return Resultado(True, f"{len(l)} impresoras.", {"impresoras": l, "predeterminada": pred})
+
+
+def zonas(args: list[str]) -> Resultado:
+    return Resultado(True, "Zonas horarias.", {"zonas": _zonas()})
+
+
+def videos(args: list[str]) -> Resultado:
+    """Lo último que viste o escuchaste, para «Seguir viendo»: los videos y audios
+    de recently-used.xbel y la lista de recientes de VLC (que no escribe en el xbel). Los de VLC no traen
+    fecha: se ordenan por la del archivo de VLC, el primero el más nuevo."""
+    import datetime as dt
+    import xml.etree.ElementTree as ET
+    from urllib.parse import unquote, urlparse
+    vistos: dict[str, dict[str, Any]] = {}
+
+    def poner(ruta: Path, cuando: str, tipo: str = "") -> None:
+        tipo = tipo or ("audio" if ruta.suffix.lower() in _AUDIO else "video")
+        if ruta.exists() and cuando > vistos.get(str(ruta), {}).get("cuando", ""):
+            vistos[str(ruta)] = {"nombre": ruta.stem, "ruta": str(ruta), "cuando": cuando, "tipo": tipo}
+
+    try:
+        raiz = ET.parse(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "recently-used.xbel").getroot()
+    except (OSError, ET.ParseError):
+        raiz = None
+    ns = {"mime": "http://www.freedesktop.org/standards/shared-mime-info"}
+    for b in raiz.findall("bookmark") if raiz is not None else []:
+        m = b.find(".//mime:mime-type", ns)
+        u = urlparse(b.get("href", ""))
+        if m is None or u.scheme != "file" or not m.get("type", "").startswith(("video/", "audio/")):
+            continue
+        poner(Path(unquote(u.path)), b.get("visited") or b.get("modified") or "", m.get("type", "").split("/")[0])
+    vlc = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "vlc/vlc-qt-interface.conf"
+    try:
+        texto = vlc.read_text(errors="replace")
+        base = dt.datetime.fromtimestamp(vlc.stat().st_mtime, dt.timezone.utc)
+    except OSError:
+        texto = ""
+    m = re.search(r"^\[RecentsMRL\][^\[]*?^list=([^\n]*)$", texto, re.M | re.S)
+    for i, u in enumerate(x.strip().strip('"') for x in (m.group(1).split(",") if m else [])):
+        if u.startswith("file://"):
+            poner(Path(unquote(urlparse(u).path)), (base - dt.timedelta(seconds=i)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    lista = sorted(vistos.values(), key=lambda x: x["cuando"], reverse=True)
+    return Resultado(True, f"{len(lista)} recientes para seguir.", {"videos": lista[:5]})
+
+
+_AUDIO = {".mp3", ".flac", ".ogg", ".opus", ".m4a", ".wav", ".aac", ".wma"}
+
+
+LECTURAS = {"estado": estado, "zonas": zonas, "impresoras": impresoras, "videos": videos}

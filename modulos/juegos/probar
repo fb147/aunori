@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Prueba del módulo «juegos».
+set -uo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+fallos=0
+ok()  { printf '  OK    %s\n' "$1"; }
+mal() { printf '  FALLA %s\n' "$1"; fallos=$((fallos + 1)); }
+pacman-conf --repo-list 2>/dev/null | grep -qx multilib && ok "repositorio multilib activo" || mal "multilib apagado (Steam lo necesita)"
+command -v steam >/dev/null && ok "Steam instalado" || mal "falta Steam"
+command -v epic-games-launcher >/dev/null && ok "Epic Games Launcher instalado" || mal "falta Epic Games Launcher"
+if command -v aunori >/dev/null; then
+    aunori juegos listar --json 2>/dev/null | jq -e '[.datos.tiendas[] | select(.instalada)] | length >= 1' >/dev/null \
+        && ok "Aunori ve las tiendas instaladas" || mal "Aunori no ve ninguna tienda"
+fi
+[ $fallos -eq 0 ] && echo "  módulo juegos: todo bien" || echo "  módulo juegos: $fallos falla(s)"
+exit $((fallos > 0))

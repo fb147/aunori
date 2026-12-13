@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Quita lo que puso el módulo «guardian». Conserva /var/log/aunori (el diario).
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+decir "Se piden permisos de administrador para quitar:"
+sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+root systemctl disable --now aunori-guardian.service || true
+# shellcheck disable=SC2046
+root rm -f $(cat "$(dirname "$(readlink -f "$0")")/archivos")
+root systemctl daemon-reload
+[ "$SIMULAR" = 1 ] && decir "[simular] módulo guardian quedaría quitado." || decir "Módulo guardian quitado (el diario se conserva)."

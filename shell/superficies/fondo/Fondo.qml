@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// El fondo de una pantalla (05 §18): capa de fondo (namespace aunori-fondo: sin animar ni
+// desenfocar, 02 §4.2) con la escena. Cuando cambia el paso de la hora o el clima, la
+// escena vieja se queda encima como foto y se desvanece en 4 s. El paisaje respira despacio solo
+// mientras se ve (Inicio o un escritorio sin ventanas) y con «Fondo vivo» encendido. La
+// pantalla principal guarda la escena en ~/.cache/aunori/fondo-actual.png para el bloqueo y SDDM.
+// Al entrar a la sesión: escala 1.04 → 1 y velo 1 → 0 en 680 ms (04 §6.4).
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.comun
+
+PanelWindow {
+    id: w
+    required property var modelData
+    screen: modelData
+    WlrLayershell.layer: WlrLayer.Background
+    WlrLayershell.namespace: "aunori-fondo"
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; bottom: true; left: true; right: true }
+    color: Tema.fondo
+
+    property bool quieto: false             // «qs ipc call fondo quieto <s>» (pruebas de reposo)
+    readonly property var mapa: Estado.pantalla(modelData.name)
+    readonly property bool enInicio: (mapa.lugar || {}).tipo === "inicio"
+    readonly property bool principal: (mapa.indice || 0) === 0
+    readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData.name) || null
+    readonly property bool aLaVista: enInicio || (!!monitor && !!monitor.activeWorkspace && monitor.activeWorkspace.toplevels.values.length === 0)
+    // semilla del día: los detalles cambian cada día, no a cada rato
+    readonly property int semilla: { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate() }
+    // lo que se pinta va «congelado»: cambia junto con la foto para el fundido
+    property real sol: Tema.sol
+    property string clima: Tema.clima
+    readonly property string clave: Math.round(Tema.sol * 10) + "|" + Tema.clima + "|" + Tema.paisaje + "|" + Tema.temporada
+
+    Item {
+        id: lienzo
+        anchors.fill: parent
+        scale: 1
+        Escena {
+            id: escena
+            anchors.fill: parent
+            sol: w.sol; clima: w.clima; semilla: w.semilla
+            vivo: !w.quieto && w.aLaVista && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro, quieto
+        }
+        // la foto de la escena anterior, encima, que se desvanece
+        ShaderEffectSource {
+            id: foto
+            anchors.fill: parent
+            // la textura (una pantalla entera) solo existe durante el cambio y el fundido
+            sourceItem: opacity > 0 || cambio.running ? escena : null
+            live: false; hideSource: false
+            opacity: 0
+            visible: opacity > 0
+        }
+    }
+    NumberAnimation { id: fundido; target: foto; property: "opacity"; from: 1; to: 0; duration: Tema.reducido ? Tema.tiempo("reducido") : Tema.tiempo("fondo")
+                      easing.type: Easing.InOutQuad }
+    onClaveChanged: {
+        cambio.restart()            // primero: con él corriendo, la foto vuelve a tener fuente
+        foto.scheduleUpdate()       // la foto toma la escena tal como está ahora
+    }
+    Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; fundido.restart(); guardar.restart() } }
+
+    // fondo-actual.png para hyprlock y SDDM (una vez asentado el cambio)
+    Timer { id: guardar; interval: 4500; onTriggered: w.exportar() }
+    Component.onCompleted: guardar.start()
+    function exportar() {
+        if (!principal) return
+        const ruta = (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/aunori/fondo-actual.png"
+        escena.grabToImage(r => r.saveToFile(ruta))
+    }
+
+    // Entrada a la sesión (04 §6.4): velo fondo 1 → 0 y escala 1.04 → 1, en 680 ms
+    Rectangle {
+        id: velo
+        anchors.fill: parent
+        color: Tema.fondo
+        opacity: 1
+        visible: opacity > 0
+    }
+    ParallelAnimation {
+        running: true
+        NumberAnimation { target: velo; property: "opacity"; to: 0; duration: Tema.tiempo("inicio_sesion"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+        NumberAnimation { target: lienzo; property: "scale"; from: 1.04; to: 1; duration: Tema.tiempo("inicio_sesion"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+    }
+}

@@ -1,0 +1,300 @@
+# 04 — Movimiento
+
+Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transición y el ciclo de vida completo, desde el encendido hasta el apagado. El aspecto (color, vidrio, luz) está en `03`; el mapa de escritorios, en `06`; cada superficie, en `05`.
+
+---
+
+## 1. Siete principios
+
+1. **El movimiento enseña el mapa.** Cada lugar tiene una posición fija (`06` §3) y cada transición la respeta, así que siempre se puede predecir por dónde entra algo.
+2. **Misma intención, mismo movimiento.** Tecla, gesto, clic o vista de grupos: si el destino es el mismo, la animación es la misma.
+3. **Lo que aparece sale de su origen y vuelve a él.** El Centro de control nace de la cápsula de estado, el Calendario del reloj, la tarjeta de un elemento de su ficha, un menú del muelle del propio muelle.
+4. **Nunca se espera a una animación.**
+   - Toda animación se interrumpe desde su valor actual; la nueva dura en proporción a lo que falta, con un mínimo del 35 %.
+   - El teclado nunca queda bloqueado y las órdenes no se encolan.
+   - Una superficie que se está cerrando ya no recibe teclado ni clics.
+5. **Sin rebote ni sobrepaso.** Solo las tres curvas de §2. Nada de `OutBack`, `OutElastic` ni resortes.
+6. **Una sola fuente de tiempos:** `tema/tema.json` (`curvas`, `tiempos_ms` y `esperas_ms`). Hyprland, el shell, SDDM, Plymouth y `hyprlock` leen de ahí; ningún archivo escribe un tiempo a mano. Única excepción: los micromovimientos de los indicadores (§5.4).
+7. **Movimiento reducido** (Ajustes › Accesibilidad): todo pasa a fundidos de 150 ms con `aunori-calma`, sin deslizamientos, escalas, cascadas, partículas ni desenfoque de transición.
+
+---
+
+## 2. Curvas
+
+| Curva | Bézier | Para qué |
+|---|---|---|
+| `aunori-entra` | `(0.20, 0.00, 0.20, 1.00)` | Lo que llega: arranca de inmediato y frena con suavidad |
+| `aunori-sale` | `(0.40, 0.00, 1.00, 1.00)` | Lo que se va: sale limpio, sin estorbar |
+| `aunori-calma` | `(0.40, 0.00, 0.20, 1.00)` | Fundidos, cambios de estado, movimiento reducido |
+
+Las tres cumplen `y ∈ [0, 1]`. Una prueba revisa que ningún archivo use otra curva (salvo `Linear` en el seguimiento del puntero y `InOutQuad` en el fundido del fondo).
+
+---
+
+## 3. Tiempos
+
+### 3.1 Transiciones (`tiempos_ms`)
+
+| Clave | ms | Curva | Qué |
+|---|---|---|---|
+| `abrir_ventana` | 380 | entra | Ventana nueva: `popin 85%` |
+| `cerrar_ventana` | 200 | sale | Ventana que se cierra: `popin 90%`. También cierre de paneles |
+| `mover_ventana` | 320 | entra | Reacomodo del mosaico y ventana enviada a otro escritorio |
+| `escritorio` | 380 | entra | Deslizamiento entre escritorios y grupos |
+| `entorno` | 300 | calma | Fundido cruzado al cambiar de entorno; el deslizamiento vuelve a los 30 ms |
+| `especial` | 360 | entra / sale | Escritorio especial: baja desde arriba |
+| `capas` | 220 | entra / sale | Capas del shell que anima Hyprland |
+| `borde` | 300 | calma | Color del borde de las ventanas (sin giro) |
+| `paneles` | 300 | entra | Abrir un panel o menú |
+| `avisos` | 250 | entra / sale | Banners de avisos |
+| `banner_barra` | 210 | entra | Banner de una zona de la barra |
+| `lateral` | 300 | entra | Barra lateral entra o sale; su contenido cambia en 150 |
+| `hover` · `pulsar` | 120 · 80 | calma | Respuesta del puntero y escala táctil |
+| `cascada` | 480 | entra | Cada pieza de Inicio; separación de 60 ms entre piezas |
+| `tema` | 600 | calma | Cambio de paisaje, de variante o paso de la hora (`03` §3.2) |
+| `fondo` | 4000 | InOutQuad | Cambio de hora o clima del fondo |
+| `inicio_sesion` | 680 | entra | Entrada del escritorio (§6.4) |
+| `bloquear` · `desbloquear` | 500 · 300 | entra · calma | `hyprlock` |
+| `salir` | 400 | calma | Fundido final antes de apagar, reiniciar o cerrar sesión (§6.6) |
+| `reducido` | 150 | calma | Todo, con movimiento reducido |
+
+### 3.2 Esperas (`esperas_ms`)
+
+| Clave | ms | Qué |
+|---|---|---|
+| `aviso` | 5000 | Un banner normal se va solo |
+| `indicador` | 1500 | Volumen o brillo, tras el último cambio |
+| `vista_previa` | 400 | Vista previa al dejar el puntero sobre el muelle o la barra lateral |
+| `banner_barra` | 400 | Espera antes de abrir un banner de la barra; 150 ms de gracia al salir |
+| `pulsacion_larga` | 600 | Pulsación larga en una zona vacía de Inicio |
+| `revertir_pantallas` | 15 000 | Cuenta atrás de Confirmar pantallas |
+| `selector_muestra` | 1 200 | El selector de entornos se ve tras `Super + ↑/↓` (el cambio ya ocurrió) |
+| `hover_abrir` | 280 | Pausa antes de abrir el menú de entornos o el calendario al pasar el puntero por la barra |
+| `hover_cerrar` | 450 | Gracia para llegar de la barra al panel abierto así, antes de cerrarlo |
+
+### 3.3 Detalles (`detalles_ms`)
+
+Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que también salgan de `tema.json`.
+
+| Clave | ms | Qué |
+|---|---|---|
+| `interruptor` | 300 | La perilla se desliza y el segmentado mueve su indicador (`03` §8.3–8.4), con `aunori-entra` |
+| `entrada_pausa` · `entrada_piezas` | 200 · 480 | Barra, barra lateral y muelle esperan y luego entran al llegar al escritorio (§6.4) |
+| `editar` | 380 | Inicio se aparta y el editor sube en el modo editar (`09` §2) |
+| `isla_muestra` | 1400 | La isla sostiene un cambio antes de volver a la hora |
+| `latido` | 800 | Parpadeo lento de algo en curso: grabación, piezas en el modo editar; el punto de privacidad (micrófono, cámara), solo tres veces al encenderse |
+| `parpadeo` | 450 | Parpadeo rápido de una espera: mosaico pedido sin confirmar |
+| `crecer` | 180 | Un panel o un buscador crece cuando llega más contenido |
+| `contenido` · `desvanecer` | 150 · 200 | Un contenido cambia; algo se desvanece al cambiar de modo |
+| `apagado_escalon` | 35 | Retraso entre botones cuando el menú de apagado se recoge |
+| `cuenta_atras` | 1000 | La barra de una cuenta atrás avanza un segundo |
+| `fila_resalta` · `fila_queda` | 250 · 1100 | La fila de Ajustes a la que se llegó se ilumina y se queda así un momento |
+| `sacudida` | 50 | Contraseña rechazada en el diálogo de permiso: ±6 px, tres veces |
+| `recorrido` · `anillo` · `anillo_pausa` | 420 · 1200 · 1000 | El hueco del recorrido se mueve; su anillo late y descansa (`09` §6.2) |
+| `halo_seguir` | 150 | El halo sigue al puntero (`03` §6.1), suavizado lineal |
+| `halo_aparecer` | 450 | El filo y el halo se encienden o se apagan |
+| `halo_volver` | 220 | El halo vuelve de 1.8× tras pulsar |
+| `estela` | 220 | Cada punto de la estela se apaga |
+| `barrido` | 1200 | La franja que cruza una barra de datos (`03` §8.6) |
+| `deslizador_envio` | 70 | Un envío como mucho cada 70 ms al arrastrar (`03` §8.5) |
+| `inclinacion_seguir` · `inclinacion_volver` | 80 · 450 | Inclinación de los widgets (`03` §6.3) |
+| `brillo_ficha` | 700 | El brillo que cruza una ficha (`03` §9.4) |
+| `lupa` | 160 | La lupa del muelle sigue al puntero (`05` §8) |
+| `respirar` | 2000 | Media respiración de la luz detrás del emblema al apagar |
+
+---
+
+## 4. Dirección
+
+### 4.1 Regla
+
+Para cualquier cambio de un lugar A a un lugar B en una pantalla: **si B está a la derecha de A en el mapa, B entra por la derecha y A sale por la izquierda; si está a la izquierda, al revés.** No hay excepciones.
+
+| Cómo se llega | Cómo se ve |
+|---|---|
+| Escritorio siguiente o anterior (tecla, 3 dedos, número de la barra) | Deslizamiento según la posición |
+| Inicio (`Super + 0`) | Entra por la izquierda |
+| Abrir algo desde Inicio | Va a Libre: entra por la derecha |
+| Otro grupo (barra, ficha, vista de grupos) | Según la posición del grupo en la barra |
+| Ventana enviada a otro escritorio y seguida | La vista y la ventana viajan juntas |
+| Un grupo se queda vacío y se cierra solo | Vuelve a Inicio: entra por la izquierda |
+| **Cambiar de entorno** | **Fundido cruzado** de 300 ms: no es moverse por la franja, es cambiar de franja |
+| Conectar o desconectar una pantalla | Fundido, sin deslizar |
+| Escritorio especial | Baja desde arriba y sube al irse |
+
+### 4.2 Lo que acompaña al cambio
+
+En el mismo sentido y con el mismo tiempo:
+- la gota de la barra se desliza hacia el grupo o escritorio nuevo;
+- el número de escritorio de la barra cambia deslizándose;
+- la barra lateral entra desde el borde izquierdo al llegar a un grupo, sale hacia la izquierda al ir a Inicio o a Libre y, entre dos grupos, se queda y solo cambia su contenido con un fundido de 150 ms.
+
+---
+
+## 5. Superficies
+
+### 5.1 Familias de apertura
+
+Una pieza común (`Emergente.qml`) anima todos los paneles: crece de `escala_min` a 1 y se traslada de `desplazamiento` a 0 desde su **origen**, en `paneles` (300 ms) al abrir y `cerrar_ventana` (200 ms) al cerrar. La opacidad va por delante al abrir (`min(1, progreso × 1.8)`) y acompaña al recorrido al cerrar.
+
+| Familia | `escala_min` | Desplazamiento | Origen | Superficies |
+|---|---|---|---|---|
+| Desde la barra | 0.92 | −12 px (baja) | Borde superior, bajo su botón | Calendario, barra de captura, Centro de control, Notificaciones, Atajos, selector de entorno |
+| Banners de la barra | 0.94 | −8 px | Bajo la zona que se señala | Banner de medios, de estado, de reloj, de la cápsula viva |
+| Centradas | 0.94 | 0 | Centro | Ajustes, Todas las apps, Lanzador, Emoji, Portapapeles, Pantallas, formularios y confirmaciones |
+| Desde el muelle | 0.92 | +10 px (sube) | Borde inferior, sobre su ícono | Pila de carpetas, menú de una app |
+| Desde la barra lateral | 0.92 | 0 | Borde izquierdo, junto a la ficha | Menú de un elemento |
+| Desde una ficha | 0.14 | 0 | La ficha pulsada | Tarjeta del elemento |
+| Desde el puntero | 0.96 | 0 | El punto del clic | Menús de clic derecho |
+| Transformación del muelle | Del tamaño del muelle al del editor | — | El muelle | Editor de Inicio: 380 ms al entrar, 260 ms al volver |
+
+### 5.2 Cascadas
+
+| Dónde | Separación | Cada pieza |
+|---|---|---|
+| Inicio al llegar | 60 ms | 480 ms, desde 26 px abajo, escala 0.96 → 1, desenfoque 0.5 → 0 (se apaga al terminar) |
+| Menú de apagado | 35 ms | 320 ms, desde 16 px abajo, escala 0.88 → 1 |
+| Listas de un panel | 20 ms, solo las primeras 8 filas | 220 ms, desde 8 px abajo |
+
+### 5.3 Paneles que cambian de tamaño
+
+Cuando un panel abierto cambia de contenido (pestañas de Ajustes, detalle de un mosaico del Centro de control, vista Mes ↔ Semana del Calendario), su alto se anima en 300 ms con `aunori-entra` y el contenido nuevo hace un fundido de 150 ms. Nunca salta de golpe.
+
+### 5.4 Indicadores de volumen y brillo
+
+- **Forma**: una cápsula de vidrio de 64 × 264 px con el valor arriba; dentro, una pista hundida donde el relleno crece como cápsula, con el ícono abajo.
+- **Entrada** desde el borde derecho: 480 ms, `aunori-entra`, de +40 px a 0, escala 0.85 → 1, desenfoque 6 → 0 px.
+- **Salida** a los 1.5 s: 500 ms, `aunori-sale`, de 0 a +16 px, escala 1 → 0.92, desenfoque 0 → 8 px.
+- **Micromovimientos** (excepción a la regla de `tema.json`; `Indicador.qml` entero queda fuera de la prueba), en cada pulsación:
+  - golpe del ícono: 1 → 1.28 en 158 ms y vuelta en 292 ms;
+  - labio de luz en la punta del relleno (dentro de la cápsula, sin desenfoque que se recorte en cuadro), de 1300 ms;
+  - en 0 % y 100 %, estirón: alto 1.04 → 0.98 → 1.
+
+---
+
+## 6. Ciclo de vida: del encendido al apagado
+
+Toda la cadena comparte **el mismo color de fondo** (`fondo` del paisaje y la hora) y **la misma imagen del fondo**. Así nunca hay un destello negro ni un salto entre una pantalla y la siguiente.
+
+### 6.1 Arranque (Plymouth)
+
+- Pantalla `fondo` con el emblema de Aunori al centro (un sol sobre dos olas, en degradado `acento → acento2`, 96 px).
+- Bajo el emblema, una línea fina de progreso que se llena en degradado; nunca texto de systemd.
+- **Contraseña del disco:** el campo aparece bajo el emblema con un fundido de 300 ms. Cada carácter es un punto que aparece en 120 ms. Contraseña rechazada: el campo se desplaza ±6 px tres veces en 300 ms con `aunori-calma` (desplazamiento sin sobrepaso, nunca un rebote) y la línea dice «Contraseña incorrecta».
+- Al aceptar: el emblema se desvanece en 400 ms hacia el color `fondo`.
+
+### 6.2 Pantalla de entrada (SDDM)
+
+Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`). Es un tema QML propio, generado desde la paleta activa.
+
+- **Composición:** el fondo actual (`fondo-actual.png`) desenfocado; reloj grande arriba (Nunito 700, 92 px); al centro, una tarjeta de vidrio con la foto o inicial de la cuenta, el nombre, el campo de contraseña y el **selector de sesión**: una píldora «Hyprland ▾» bajo el campo. Abajo, a la derecha, apagar y reiniciar.
+- **Selector de sesión:** Hyprland viene elegido. Al abrir la píldora baja una lista corta: **Hyprland** (Aunori) y **Plasma** (respaldo). SDDM recuerda la última, pero si la última fue Plasma, la píldora se marca en `aviso` con la leyenda «Respaldo» para que no se quede ahí sin querer.
+- **Al aparecer:** el fondo entra de `fondo` a la imagen en 680 ms; reloj, tarjeta y botones entran en cascada (60 ms, 480 ms, desde 16 px abajo).
+- **Contraseña rechazada:** el mismo desplazamiento de §6.1, el borde del campo pasa a `error` y aparece la línea «Contraseña incorrecta». Bloq Mayús se avisa en la tarjeta.
+- **Al aceptar:** la tarjeta baja a escala 0.96 y se desvanece en 300 ms; el desenfoque del fondo baja a 0 en el mismo tiempo, y un velo `fondo` cubre todo en 200 ms. El escritorio arranca desde ese mismo velo (§6.4).
+
+### 6.3 Bloqueo (`hyprlock`)
+
+- Mismo fondo, apenas desenfocado (`blur_passes 2`, `blur_size 5`, ruido 0.012, brillo 0.80, vibración 0.22): el paisaje se reconoce.
+- Una sola columna al centro, con las letras del sistema (`tema.json` › `letra`): reloj `reloj_bloqueo` (Nunito Bold 92 px; ×0.8 en mínimo, ×1.3 en espacial), debajo la fecha y el clima en `titulo_panel`, sin caja.
+- Tarjeta de vidrio de 400 × 266, radio 28 (`vidrio` al 38 %): foto de 80 (`~/.face` o la inicial en un círculo del paisaje), saludo con el nombre (`titulo_vacio`), campo de 340 × 50 en degradado y el teclado activo («Alt + Shift lo cambia» si hay varios).
+- Debajo, a 18 px, una píldora de 400 × 66 con lo próximo de la agenda y la música. Batería y red, discretas, abajo a la derecha.
+- Los datos los da `motor/bin/aunori-bloqueo <dato>`; cada uno siempre dice algo («Nada más por hoy», «Sin música»), para que ninguna caja quede vacía.
+- Estilos de reloj del bloqueo, a elegir en Apariencia (`05`).
+- Entra en 500 ms (`bloquear`), sale en 300 ms (`desbloquear`). Todo generado desde `tema.json` y la paleta.
+
+### 6.4 Entrada al escritorio
+
+1. Velo `fondo` a opacidad 1 (continúa el de SDDM o el de Plymouth).
+2. **Fondo:** escala 1.04 → 1 y velo 1 → 0, en 680 ms con `aunori-entra`.
+3. **Barras y muelle**, a la vez que el fondo: entran desde su borde (la barra baja 12 px, el muelle sube 12 px, la lateral entra 12 px desde la izquierda), en 480 ms, empezando a los 200 ms.
+4. **Inicio:** cascada de §5.2, empezando a los 320 ms.
+5. Todo termina antes de 1.3 s. Al terminar, CPU en reposo.
+
+### 6.5 Volver de suspender o hibernar
+
+El bloqueo (o la contraseña del disco, tras hibernar) aparece primero. Al entrar, sin cascada: el escritorio se muestra tal como estaba, con un fundido de 300 ms desde el velo.
+
+### 6.6 Apagar, reiniciar y cerrar sesión
+
+1. En el menú de apagado, al elegir: los demás botones se recogen hacia el elegido (cascada inversa de 35 ms, 200 ms, escala 1 → 0.8 y fundido). El elegido crece a 1.12 con su aura.
+2. Velo `fondo` que cubre todo en 400 ms (`salir`), con el emblema de Aunori apareciendo al centro y una palabra debajo: «Apagando», «Reiniciando» o «Cerrando sesión».
+3. Se pide la orden al sistema. **El total nunca pasa de 600 ms** desde el clic.
+4. **Plymouth de apagado** muestra el mismo emblema sobre el mismo `fondo`: la pantalla no cambia hasta que el equipo se apaga.
+5. Si una app pide guardar algo, el velo se retira en 300 ms y aparece el aviso del sistema; no se apaga a la fuerza.
+
+---
+
+## 7. Interacción fina
+
+### 7.1 Partículas
+
+| Cuándo | Cuántas | Hacia dónde |
+|---|---|---|
+| Quitar un widget | 26 | Suben de 30 a 110 px y se abren ±40 px |
+| Quitar un elemento | 22 | Igual |
+| Borrar un atajo | 18 | Igual |
+| **Descartar un aviso con el gesto** | 16 | Siguen la dirección del gesto, ±30 px |
+| Agregar un widget o un elemento | 14 | Se dispersan ±60 px a los lados y ±45 px en vertical |
+| Fijar una app | 12 | Igual que agregar |
+
+- **Partícula:** círculo de 5 px con degradado radial (blanco 0.95 → `brillo_fin` 0.90 al 40 % → `acento` 0 al 72 %) y resplandor de 8 px.
+- **Vida:** escala inicial 0.6–1.9 y final 0; 520–900 ms, retraso 0–90 ms, `aunori-entra`.
+- **Lo quitado** se va con ellas: opacidad 1 → 0, desenfoque 0 → 8 px, escala 1 → 0.9, en 220 ms con `aunori-sale`.
+- Ráfaga finita: el sistema de partículas se detiene al vaciarse. Sin partículas con efectos `ninguno` o movimiento reducido.
+
+### 7.2 Arrastrar y atraer
+
+- Empieza al moverse 6 px con el botón izquierdo; nunca sobre un botón o un campo.
+- La pieza levantada: sombra 0 26 60 de `sombra` a 0.6, anillo de 1 px de `acento2` a 0.55, sigue al puntero sin retraso, cursor de mano cerrada, y la **estela de luz** de `03` §6.1.
+- Las demás se reacomodan en 220 ms con `aunori-entra`.
+- **Atracción:** a 36 px o menos del hueco, la pieza se enciende (anillo de 2 px de `acento2` a 0.85, resplandor de 34 px).
+- **Soltar:** se acomoda en 200 ms y el cambio queda con Deshacer. **Esc** la devuelve a su lugar sin registrar nada.
+- Ejes: widgets y muelle en horizontal; barra lateral en vertical.
+
+### 7.3 Voltear un widget
+
+`rotateY` 0° → 90° en 170 ms (`aunori-sale`), cambio de cara, −90° → 0° en 210 ms (`aunori-entra`). Perspectiva 900 px. Con movimiento reducido, fundido de 150 ms.
+
+### 7.4 Inclinación y fondo de luz
+
+Ver `03` §6.3 y §6.5.
+
+### 7.5 Gestos del touchpad
+
+- **3 dedos a los lados:** escritorio anterior o siguiente. **El contenido sigue al dedo** mientras se desliza y, al soltar, termina el recorrido con `aunori-entra` en el tiempo que falta (o vuelve si no pasó de un tercio).
+- **3 dedos arriba:** vista de grupos. **Abajo:** escritorio especial.
+- ** Avisos:** deslizar un banner hacia la derecha lo descarta (con partículas); hacia arriba lo guarda en el centro de avisos sin descartarlo.
+
+---
+
+## 8. Rendimiento del movimiento
+
+1. **En reposo, nada se mueve.** Ninguna animación en bucle, salvo el latido de una ficha cuyo elemento está en clase (un pulso cada 2 s que se detiene fuera de la hora de clase).
+2. **Ningún `MultiEffect` en una animación infinita.** Desenfoque y sombras animadas solo en transiciones finitas; al terminar, se apagan (`enabled: false`).
+3. **Las capas del shell no se animan dos veces:** Hyprland lleva `no_anim` en ellas y las anima QML, salvo avisos (`slide top`) y vista de grupos (`fade`).
+4. **60 cuadros por segundo** en todas las transiciones con efectos `fuerte`, en la pantalla interna y en la externa a la vez.
+
+---
+
+## 9. Comprobaciones
+
+- Cada transición de §4.1 entra por el lado correcto, de todas las formas de llegar (tecla, gesto, clic, vista de grupos).
+- Abrir y cerrar un panel cinco veces rápido no deja nada a medias ni bloquea el teclado.
+- Cambiar de entorno es un fundido de 300 ms y el siguiente cambio de escritorio vuelve a deslizar.
+- Ninguna curva fuera de las tres (más `Linear` y `InOutQuad` donde se dijo); ningún tiempo escrito a mano fuera de `tema.json`.
+- Encender → contraseña del disco → escritorio: sin un solo destello de otro color (grabado en video y revisado cuadro a cuadro).
+- Cerrar sesión → SDDM → Plasma → cerrar → SDDM → Hyprland: el selector funciona y marca el respaldo.
+- Apagar desde el menú: menos de 600 ms hasta la orden; el emblema se mantiene hasta que se apaga.
+- Con movimiento reducido: solo fundidos de 150 ms, en Hyprland, el shell, SDDM y `hyprlock`.
+- Con efectos `fuerte` y sin tocar nada 60 s: CPU del shell menor al 1 %.
+- Un gesto de 3 dedos a medias sigue al dedo y vuelve si no pasa de un tercio.
+
+---
+
+## 10. En resumen
+
+- **Al encender, entrada directa a Hyprland** tras la contraseña del disco (una sola contraseña). SDDM, con el selector de Plasma, aparece al cerrar sesión.
+- **Emblema de Aunori:** un sol sobre dos olas (`shell/iconos/emblema.svg`), en los colores del paisaje.
+- **Gestos en los avisos:** derecha descarta, arriba guarda.
+- **Cascada en las listas** de los paneles: solo las primeras 8 filas.

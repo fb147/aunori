@@ -1,0 +1,18 @@
+# Cambios
+
+## 0.1.0
+
+Primera versión pública de Aunori.
+
+- **Entornos** (Personal, Escuela, Trabajo, Medios, Juegos y Vacía) con su Inicio, su muelle, su barra lateral de elementos y grupos de escritorios propios; **Libre** común a todos y un entorno por pantalla.
+- **Shell de vidrio** en Quickshell: barra con isla dinámica y cápsula de rendimiento (perfil, CPU, RAM, temperatura y consumo, con su panel de detalle), muelle con lupa, Centro de control, avisos, calendario, portapapeles, atajos y menú de apagado.
+- **Cinco paisajes vivos** (Ámbar, Flor, Bosque, Mar y Cielo) dibujados en GPU según la hora y el clima; de su paleta salen los colores de GTK, Qt/KDE, kitty y el cursor.
+- **Ajustes** en 18 páginas con buscador, deshacer con cuenta atrás y errores en su fila.
+- **Los juegos, a pantalla completa**, con tus avisos y recordatorios encima (ni el perfil Juego ni las plantillas Juegos y Medios encienden No molestar).
+- **Se lee bien en cualquier escala**: pantallas en 2.0 y texto hasta 130 % sin textos cortados ni encimados, con íconos nítidos.
+- **Una sola transparencia** para todo, ajustable: de fábrica, 5 % la ventana activa, 32 % las inactivas, 8 % los menús y paneles, y 62 % las barras, las tarjetas y el muelle; video, juegos, diseño y pantalla completa siempre opacos.
+- **Cuentas de Google opcionales**: agenda, pendientes, correo importante y Drive.
+- **Recordatorios** de eventos, clases y entregas con el color de su materia o proyecto y la insignia de su entorno; respetan los recordatorios de Google Calendar.
+- **Juegos**: Steam y Epic, biblioteca en el muelle y modo de energía Juego.
+- **Sistema**: árbitro de energía, reposo e hibernación en portátiles, NVIDIA, pantalla de entrada SDDM y arranque Plymouth propios, respaldo con restic.
+- **Instalador** que detecta el equipo, pregunta por programas y módulos, respalda lo que reemplaza y se deshace con `./desinstalar`.

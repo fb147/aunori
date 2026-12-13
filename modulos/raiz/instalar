@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Módulo «raiz» (10 §6, 08 §2): aunori-raiz en /usr/lib/aunori/ y su regla de polkit,
+# sin contraseña solo para la sesión local activa de quien instala.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+
+usuario="$(id -un)"
+if ! [[ "$usuario" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
+    aviso "El nombre de la cuenta «$usuario» no se puede usar en la regla de polkit."
+    exit 1
+fi
+
+regla="$(mktemp)"
+trap 'rm -f "$regla"' EXIT
+sed "s/@USUARIO@/$usuario/g" "$AUNORI_DIR/sistema/polkit/90-aunori.rules.plantilla" > "$regla"
+
+if igual "$AUNORI_DIR/sistema/aunori-raiz" /usr/lib/aunori/aunori-raiz \
+    && igual "$regla" /usr/share/polkit-1/rules.d/90-aunori.rules \
+    && igual "$AUNORI_DIR/sistema/tmpfiles/aunori.conf" /usr/lib/tmpfiles.d/aunori.conf; then
+    decir "aunori-raiz y su regla ya están instalados y al día."
+    exit 0
+fi
+
+decir "Se piden permisos de administrador para crear:"
+sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+root install -D -m 0755 -o root -g root "$AUNORI_DIR/sistema/aunori-raiz" /usr/lib/aunori/aunori-raiz
+root install -D -m 0644 -o root -g root "$regla" /usr/share/polkit-1/rules.d/90-aunori.rules
+root install -D -m 0644 -o root -g root "$AUNORI_DIR/sistema/tmpfiles/aunori.conf" /usr/lib/tmpfiles.d/aunori.conf
+root systemd-tmpfiles --create /usr/lib/tmpfiles.d/aunori.conf
+[ "$SIMULAR" = 1 ] && decir "[simular] aunori-raiz quedaría instalado." || decir "aunori-raiz instalado."

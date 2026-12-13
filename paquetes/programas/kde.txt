@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# pregunta: Instalar las apps de KDE: Kate (texto), Okular (PDF), Gwenview (imágenes) y Ark (comprimidos)
+kate
+okular
+gwenview
+ark
