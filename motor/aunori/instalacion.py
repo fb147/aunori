@@ -1,7 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Rastro de la instalación (10 §7–§9): ~/.config/aunori/instalacion.json y antes-de-aunori/.
 
 Lo usan `instalar`, `actualizar` y `desinstalar` por medio de `motor_aunori instalacion …`
-(modulos/comun.sh) hasta que exista la orden `aunori`:
+(modulos/comun.sh), porque corren antes de que la orden `aunori` quede en ~/.local/bin:
 
   ver                          el registro tal como está
   modulos                      los módulos instalados

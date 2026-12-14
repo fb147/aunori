@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Las carpetas de los entornos en «Lugares» del administrador de archivos.
 
 Dolphin (y el diálogo de archivos de KDE) lee ~/.local/share/user-places.xbel. Aunori pone ahí un

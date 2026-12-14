@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Detección de hardware (10 §4): escribe ~/.config/aunori/hardware.json.
 
 La corre el instalador y la vuelve a correr `aunori-sesion` al arrancar. Solo lee
