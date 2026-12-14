@@ -347,6 +347,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
   4. lo que puede dejar la pantalla inservible se aplica con cuenta atrás de 15 s;
   5. el buscador encuentra cada fila (también por sinónimos);
   6. lo que el equipo no soporta dice «No disponible» con el motivo.
+- **Fecha e idioma:** selector en vivo de los cinco idiomas (`English`, `Español`, `Português`, `Italiano`, `Русский`) mediante `aunori ajustes idioma <código>`, con botón **Cerrar sesión ahora** para aplicar `LANG`/`LANGUAGE` a las apps en la siguiente sesión (nunca cierra la sesión sola).
 - El contenido de cada página se detalla en `07` (acciones), `08` (sistema), `09` (apariencia y atajos) y `12` (cuentas).
 
 **Criterios:** las seis condiciones, página por página (`11`).
@@ -363,7 +364,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
   3. **Mínimo:** solo la hora y la fecha, abajo a la izquierda, y el campo al escribir.
 
 **Criterios:**
-- Los colores de SDDM, `hyprlock` y Plymouth son los del paisaje del día.
+- Los colores de SDDM, `hyprlock` y Plymouth son los del paisaje del día, y sus textos siguen el idioma elegido (`theme.conf.user`, `aunori-bloqueo` y `aunori.script`, actualizados por el instalador y `aunori-raiz entrada-idioma`).
 - Bloq Mayús se avisa en las tres.
 
 ---

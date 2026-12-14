@@ -15,5 +15,6 @@ Primera versión pública de Aunori.
 - **Recordatorios** de eventos, clases y entregas con el color de su materia o proyecto y la insignia de su entorno; respetan los recordatorios de Google Calendar.
 - **Juegos**: Steam y Epic, biblioteca en el muelle y modo de energía Juego.
 - **Sistema**: árbitro de energía, reposo e hibernación en portátiles, NVIDIA, pantalla de entrada SDDM y arranque Plymouth propios, respaldo con restic.
-- **Instalador** que detecta el equipo, pregunta por programas y módulos, respalda lo que reemplaza y se deshace con `./desinstalar`.
+- **Cinco idiomas** (English, Español, Português do Brasil, Italiano y Русский) en todo Aunori: instalador, shell, motor, bloqueo, pantalla de entrada y arranque. Se elige al instalar, en la primera pantalla de la bienvenida (como en macOS) y en Ajustes › Fecha e idioma, donde cambia en vivo; las apps lo siguen al volver a entrar. Sin una elección, se respetan el idioma y la región del sistema.
+- **Instalador** que detecta el equipo, pregunta el idioma y genera los locales del sistema, pregunta por programas y módulos, respalda lo que reemplaza y se deshace con `./desinstalar`.
 - **Acerca de Aunori** en Ajustes › Sistema (versión, código, videos y Ko-fi) y un recordatorio discreto para apoyarlo: una vez por encendido, a los 30 minutos, nunca jugando ni a pantalla completa, con «No volver a mostrar».

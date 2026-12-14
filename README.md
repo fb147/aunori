@@ -1,166 +1,186 @@
 # Aunori
 
-> **English summary:** Aunori is a Spanish-first Linux desktop built on **Hyprland** (≥ 0.57 Lua) and **Quickshell**, inspired by HarmonyOS 7 glass, light, and fluid motion.
-> It organizes your workflow into dedicated **environments** (School, Work, Media, Games, Personal) with live time-of-day landscapes and an undoable Python motor.
-> It installs with a single command from a fresh CachyOS (or Plasma) system.
-> Tested on **CachyOS** (Arch Linux supported with `paru`); no accounts or cloud required. [YouTube](https://www.youtube.com/@FreddyBarrera-x3q) · [Ko-fi](https://ko-fi.com/fb147)
+*[Leer en español](README.es.md)* · [YouTube](https://www.youtube.com/@FreddyBarrera-x3q) · [Ko-fi](https://ko-fi.com/fb147)
 
-Aunori es un escritorio para Linux hecho sobre **Hyprland** y **Quickshell**. Organiza el trabajo por **entornos** (estudiar, trabajar, descansar, jugar), con superficies de vidrio traslúcido, luz viva, y cinco paisajes que siguen la hora y el clima.
+**Aunori** is a Linux desktop built on **Hyprland** (≥ 0.57, Lua config) and **Quickshell**. It organizes your work into dedicated **environments** (studying, working, relaxing, gaming), with translucent glass surfaces, living light, and five landscapes that follow the time of day and weather.
 
-Se reparte como *dotfile*: un repositorio con instalador que detecta el equipo (pantallas, GPU, portátil, teclado) y no lleva datos de nadie. Todo lo personal vive en `~/.config/aunori/`, fuera del repositorio.
+It ships as a *dotfile*: a single repository with an installer that detects your hardware (displays, GPU, laptop, keyboard) and contains zero personal data. Everything personal lives in `~/.config/aunori/`, outside the repository.
 
-Aunori funciona sin cuentas y sin red. Las dos suman, pero nunca hacen falta.
+Aunori works completely offline and without any accounts. Accounts and sync are optional add-ons, never requirements.
 
 ---
 
-## Qué trae
+## Languages
 
-- **Entornos.** `Personal` de fábrica, más los que agregues desde plantillas: **Escuela**, **Trabajo**, **Medios**, **Juegos** y **Vacía**. Cada uno tiene su Inicio con widgets, su muelle, su barra lateral con sus elementos (materias, proyectos, colecciones, tiendas de juegos) y sus reglas. Cada elemento abre su propio grupo de escritorios, y **Libre** es común a todos.
-- **Barra con isla dinámica.** Muestra la hora, los grupos con sus escritorios e íconos, el entorno, la música, las grabaciones y los temporizadores, y la cápsula de **rendimiento** (CPU, memoria y temperatura, con su panel: perfil de energía y lo que más consume). Desde la barra se abren el Centro de control, los avisos, el calendario, el portapapeles y los atajos.
-- **Cinco paisajes vivos.** **Ámbar**, **Flor**, **Bosque**, **Mar** y **Cielo**. El fondo de luz (orbes, cintas de seda y el sol, o la luna de noche) se dibuja en GPU según la hora (amanecer, día, atardecer y noche) y el clima, y de la paleta activa nacen todos los colores del escritorio, incluidas las apps GTK, Qt/KDE y kitty. Pueden rotar cada día o quedar fijos.
-- **Ajustes (18 páginas).** Una ventana normal, con buscador por sinónimos, deshacer con cuenta atrás de 15 s en cambios críticos de pantalla o teclado, y errores mostrados en la misma fila donde ocurrieron.
-- **Modo editar (`Super + E`).** Permite agregar, mover, redimensionar o quitar widgets, apps del muelle, barra lateral y cambiar de paisaje, siempre con Deshacer.
-- **Google opcional (con tu propio cliente).** Sincroniza agenda (Google Calendar + iCal de solo lectura) y pendientes (Google Tasks) en dos direcciones, avisa del correo importante sin leer el cuerpo (solo metadatos) y vincula una carpeta de Drive por elemento con `rclone`.
-- **Energía y reposo.** Árbitro de energía automático (`Ahorro`, `Equilibrado`, `Rendimiento` y `Juego`), avisos de batería, modo «No dormir» temporal e hibernación real en portátiles compatibles.
-- **Respaldo opcional** con `restic`: cifrado, con versiones, hacia un disco externo o Drive.
-- **Bienvenida y recorrido.** Bienvenida de 6 pasos y recorrido interactivo de 10 pasos para dejar todo listo en dos minutos.
+Aunori speaks **five languages** out of the box across the installer, desktop shell, `aunori` command, lock screen (`hyprlock`), login screen (SDDM), and boot screen (Plymouth):
+
+- **English** (`en`)
+- **Español** (`es`, base)
+- **Português (Brasil)** (`pt`)
+- **Italiano** (`it`)
+- **Русский** (`ru`)
+
+You can pick your language at the very start of the installer, on the macOS-style first-boot Welcome screen, or live anytime in **Settings › Date & language › Language** (the desktop updates instantly without restarting; apps follow on the next login).
+
+### Contributing a translation
+
+Every language lives in a single gettext-style JSON file in [`idiomas/`](idiomas/) (for example, [`idiomas/en.json`](idiomas/en.json)), where keys are the original Spanish strings and plural entries are arrays of that language's plural forms. To add a new language:
+
+1. Copy [`idiomas/en.json`](idiomas/en.json) to `idiomas/<code>.json` (e.g. `idiomas/fr.json`) and update `_meta` (`codigo`, `nombre`, `locale`, `language`, yes/no prompts, weekdays, months, and date format) plus every translation value, keeping `{variable}` placeholders intact.
+2. Register the new code in `motor/aunori/idioma.py`, `shell/comun/Idioma.qml`, `plantillas/esquemas/ajustes.json`, and `instalar` (plus the short static strings for SDDM and Plymouth).
+3. Run `bash pruebas/f17-idiomas/todo.sh` to verify 100% key coverage, matching `{variables}`, and plural counts.
 
 ---
 
-## Requisitos
+## What's included
 
-- **Distribución:** **CachyOS** (probado y recomendado). **Arch Linux** puro también es compatible (requiere `paru` para paquetes de AUR).
-- **Entorno gráfico:** **Hyprland ≥ 0.57** (configuración en Lua) y **Quickshell**. El instalador verifica las versiones e instala los paquetes base.
-- **Idioma:** la interfaz de Aunori está diseñada en **español**.
-- **Cuenta normal con `sudo`:** el instalador nunca se corre como `root`; pide `sudo` solo en los pasos de sistema y explica antes qué archivos tocará.
+- **Environments.** `Personal` by default, plus templates you can add anytime: **School**, **Work**, **Media**, **Games**, and **Blank**. Each has its own Home with widgets, Dock, Sidebar of items (subjects, projects, collections, game stores), and rules. Every item opens its own workspace group, while **Libre** is shared across all environments.
+- **Top bar with dynamic Island.** Shows the clock, workspace groups with icons, active environment, media playback, recordings, timers, and a **Performance** pill (CPU, memory, temperature, power profile, and top consumers). From the bar you open Control Center, Notification Center, Calendar, Clipboard, and Shortcuts.
+- **Five living landscapes.** **Amber**, **Blossom**, **Forest**, **Sea**, and **Sky**. The GPU light background (orbs, silk ribbons, and sun/moon) shifts smoothly with the time of day (dawn, day, sunset, night) and weather, and its active palette drives every desktop color — including GTK, Qt/KDE, kitty, and the cursor. Landscapes can rotate daily or stay fixed.
+- **Settings (18 pages).** A normal tiled or floating window with synonym search in all five languages, 15-second countdown undo on critical display/keyboard changes, and inline errors right on the affected row.
+- **Edit mode (`Super + E`).** Add, move, resize, or remove widgets, Dock apps, Sidebar items, and landscapes — always undoable.
+- **Optional Google integration (with your own OAuth client).** Two-way sync for Calendar (plus read-only iCal) and Tasks, important-mail notifications using metadata only (never reading message bodies), and per-item Drive folders via `rclone`.
+- **Power & sleep.** Automatic power arbiter (`Power Saver`, `Balanced`, `Performance`, and `Gaming`), battery alerts, temporary Keep Awake mode, and real hibernation on supported laptops.
+- **Optional encrypted backups** with `restic`, versioned, to an external drive or Google Drive.
+- **First boot & tour.** A 7-step Welcome assistant (starting with a macOS-style language picker) and a 10-step interactive Tour to get everything ready in two minutes.
 
 ---
 
-## Instalación recomendada
+## Requirements
 
-1. Instala **CachyOS con KDE Plasma** (la edición de escritorio KDE). Plasma queda intacto como sesión de respaldo.
-2. Entra a Plasma, abre una terminal (Konsole) y pega esta línea:
+- **Distribution:** **CachyOS** (tested and recommended). Vanilla **Arch Linux** is also supported (requires `paru` for AUR packages).
+- **Desktop stack:** **Hyprland ≥ 0.57** (Lua configuration) and **Quickshell**. The installer checks versions and installs the base packages.
+- **Regular user account with `sudo`:** never run the installer as `root`; it asks for `sudo` only during system steps and explains beforehand which files it will touch.
+
+---
+
+## Recommended installation
+
+1. Install **CachyOS with KDE Plasma** (the KDE Desktop edition). Plasma stays untouched as a fallback session.
+2. Log into Plasma, open a terminal (Konsole), and paste this line:
 
 ```bash
 git clone https://github.com/fb147/aunori.git ~/aunori && ~/aunori/instalar
 ```
 
-3. Escribe tu contraseña cuando la pida y responde las preguntas (Intro acepta la opción recomendada). Al terminar, reinicia y elige la sesión **Hyprland** en la pantalla de inicio de sesión: esa es Aunori.
+3. Choose your language (the detected language is pre-selected — press Enter to accept), enter your password when prompted, and answer the prompts (Enter accepts the recommended choice). When finished, reboot and choose the **Hyprland** session on the login screen: that is Aunori.
 
-Durante la instalación, el script detecta tu hardware y pregunta qué **módulos** y **programas opcionales** quieres instalar (todos aceptan «sí» con pulsar Intro):
+During installation, the script detects your hardware, generates the five system locales, and asks which **modules** and **optional programs** you want (all default to yes on Enter):
 
-- **Steam y Epic** se preguntan como módulo `juegos`.
-- **Programas (`--programas`):**
-  - **Zen** (`navegador`): navegador predeterminado opcional de Aunori (`zen-browser-bin`).
-  - **Apps de KDE** (`kde`): Kate, Okular, Gwenview y Ark.
-  - **Tesseract** (`ocr`): reconocimiento de texto en español para capturas de pantalla.
-  - **Impresoras y escáneres** (`impresion`): CUPS, SANE y `sane-airscan`.
-  - **Solaar** (`logitech`): ofrecido automáticamente si hay un receptor o dispositivo Logitech conectado.
-- **Flags útiles:**
-  - `./instalar --simular` muestra cada paso sin modificar el equipo.
-  - `./instalar --modulos raiz,arranque` agrega módulos de sistema después.
-  - `./instalar --programas navegador,kde` instala grupos opcionales sin volver a preguntar.
-- Todo lo reemplazado se respalda antes en `~/.local/state/aunori/antes-de-aunori/` y la bitácora completa queda en `~/.local/state/aunori/instalar.log`.
+- **Steam and Epic** are offered as the `juegos` module.
+- **Optional programs (`--programas`):**
+  - **Zen** (`navegador`): Aunori's optional default browser (`zen-browser-bin`).
+  - **KDE apps** (`kde`): Kate, Okular, Gwenview, and Ark.
+  - **Tesseract** (`ocr`): screen-capture OCR with language data for your chosen language.
+  - **Printers & scanners** (`impresion`): CUPS, SANE, and `sane-airscan`.
+  - **Solaar** (`logitech`): offered automatically if a Logitech receiver or device is connected.
+- **Useful flags:**
+  - `./instalar --simular` previews every step without changing anything.
+  - `./instalar --idioma en` skips the language prompt and installs directly in the chosen language (`es`, `en`, `pt`, `it`, `ru`).
+  - `./instalar --modulos raiz,arranque` adds system modules later.
+  - `./instalar --programas navegador,kde` installs optional program groups without prompting again.
+- Everything replaced is backed up first in `~/.local/state/aunori/antes-de-aunori/` and the full log stays in `~/.local/state/aunori/instalar.log`.
 
-La bienvenida aparece sola la primera vez. Aunori solo actúa dentro de Hyprland: KDE Plasma sigue sirviendo como respaldo sin heredar variables ni servicios.
+The Welcome screen opens automatically on first login. Aunori only acts inside Hyprland: KDE Plasma remains a clean fallback without inheriting Aunori's variables or services.
 
 ---
 
-## Atajos esenciales
+## Essential shortcuts
 
-Todos los atajos salen de [`hypr/lua/07-atajos.lua`](hypr/lua/07-atajos.lua) y se pueden ver o cambiar en `Super + F8`.
+All shortcuts come from [`hypr/lua/07-atajos.lua`](hypr/lua/07-atajos.lua) and can be viewed or customized anytime with `Super + F8`.
 
-| Atajo | Qué hace |
+| Shortcut | Action |
 |---|---|
-| `Super` (toque corto) | Todas las apps |
-| `Super + Ctrl + ↑/↓` | Cambiar de entorno |
-| `Super + Ctrl + ←/→` | Escritorio anterior o siguiente |
-| `Super + Alt + ←/→` | Recorrer Inicio, grupos abiertos y Libre |
-| `Super + Alt + ↑/↓` | Recorrer la barra lateral |
-| `Super + 0` | Ir a Inicio |
-| `Super + Tab` / `Alt + Tab` | Vista de grupos / Cambiador de ventanas |
-| `Super + T` | Centro de control |
-| `Super + N` | Centro de avisos |
-| `Super + I` | Ajustes |
-| `Super + E` | Editar Inicio |
-| `Super + L` | Bloquear pantalla |
-| `Super + Ctrl + Z` | Deshacer lo último que hizo Aunori |
-| `Super + F8` | Panel completo de atajos |
-| `Super + Esc` | Menú de apagado |
+| `Super` (short tap) | All apps |
+| `Super + Ctrl + ↑/↓` | Switch environment |
+| `Super + Ctrl + ←/→` | Previous or next desktop |
+| `Super + Alt + ←/→` | Cycle Home, open groups, and Libre |
+| `Super + Alt + ↑/↓` | Browse Sidebar |
+| `Super + 0` | Go to Home |
+| `Super + Tab` / `Alt + Tab` | Group overview / Window switcher |
+| `Super + T` | Control Center |
+| `Super + N` | Notification Center |
+| `Super + I` | Settings |
+| `Super + E` | Edit Home |
+| `Super + L` | Lock screen |
+| `Super + Ctrl + Z` | Undo last Aunori action |
+| `Super + F8` | Full Shortcuts panel |
+| `Super + Esc` | Power menu |
 
 ---
 
-## Paisajes
+## Landscapes
 
-Aunori incluye cinco paisajes dinámicos en oscuro, cada uno con dos variantes de acento:
+Aunori includes five dynamic dark landscapes, each with two accent variants:
 
-| Paisaje | Paleta y carácter |
+| Landscape | Palette and mood |
 |---|---|
-| **Ámbar** | Naranja y oro sobre grafito tibio |
-| **Flor** | Rosa y durazno sobre ciruela honda |
-| **Bosque** | Esmeralda y brote sobre verde profundo |
-| **Mar** | Turquesa y espuma sobre azul abismo |
-| **Cielo** | Azul y lavanda sobre pizarra nocturna |
+| **Amber** | Orange and gold over warm graphite |
+| **Blossom** | Rose and peach over deep plum |
+| **Forest** | Emerald and leaf sprout over deep green |
+| **Sea** | Turquoise and foam over abyssal blue |
+| **Sky** | Blue and lavender over night slate |
 
 ---
 
-## Módulos de sistema
+## System modules
 
-Lo propio de cada equipo vive en `modulos/`:
+Hardware- and system-level pieces live in `modulos/`:
 
-| Módulo | Se ofrece | Qué hace |
+| Module | Offered | What it does |
 |---|---|---|
-| `raiz` *(recomendado)* | Siempre | Instala `aunori-raiz` y su regla de `polkit` para energía, tapa e instantáneas en sesión local |
-| `arranque` | Siempre | Instala el tema de Plymouth y la pantalla de entrada SDDM de Aunori (con raíz cifrada LUKS, entrada directa a Hyprland) |
-| `juegos` | Siempre | Instala Steam (habilita `multilib` si hace falta) y Epic Games Launcher (`epic-games-launcher-bin`) |
-| `nvidia` | Si hay GPU NVIDIA | Aceleración de video, GLX en Hyprland y servicios de reposo del controlador |
-| `hibernacion` | En portátiles con swap real | Hibernar en modo `platform` y transición suspender → hibernar |
-| `reposo` | En portátiles | Gestión de tapa, botón de encendido, batería al 5 %, USB e inactividad |
-| `guardian` | En portátiles | Guardián de funda cerrada y diario de reposo en `/var/log/aunori/reposo.jsonl` |
+| `raiz` *(recommended)* | Always | Installs `aunori-raiz` and its `polkit` rule for passwordless power, lid, login theme, and snapshot actions in the local session |
+| `arranque` | Always | Installs Aunori's Plymouth boot theme and SDDM login screen (with LUKS-encrypted root, auto-login straight into Hyprland) |
+| `juegos` | Always | Installs Steam (enables `multilib` if needed) and Epic Games Launcher (`epic-games-launcher-bin`) |
+| `nvidia` | If NVIDIA GPU found | Hardware video acceleration, GLX in Hyprland, and NVIDIA suspend/resume services |
+| `hibernacion` | On laptops with real swap | `platform` hibernation mode and suspend → hibernate transition |
+| `reposo` | On laptops | Lid, power button, 5% battery protection, USB wake control, and idle timeouts |
+| `guardian` | On laptops | Closed-sleeve thermal guardian and sleep journal in `/var/log/aunori/reposo.jsonl` |
 
 ---
 
-## Actualizar y desinstalar
+## Updating and uninstalling
 
 ```bash
-./actualizar                      # git pull, copia de seguridad y ./instalar --actualizar
-./desinstalar                     # quita enlaces, servicios y módulos y restaura el respaldo previo
+./actualizar                      # git pull, data backup, and ./instalar --actualizar
+./desinstalar                     # removes links, services, and modules and restores the prior backup
 ```
 
-- `desinstalar` conserva tus datos personales en `~/.config/aunori/` salvo que pases `--borrar-datos`.
-- Nada se elimina de forma irreversible: lo retirado pasa a la papelera (`gio trash`).
-- Los paquetes instalados no se desinstalan automáticamente; las listas están en `paquetes/`.
+- `desinstalar` keeps your personal data in `~/.config/aunori/` unless you pass `--borrar-datos`.
+- Nothing is deleted irreversibly: removed files go to Trash (`gio trash`).
+- Installed packages are not auto-removed; their lists live in `paquetes/`.
 
 ---
 
-## Para modificar Aunori
+## Developing and modifying Aunori
 
-- **Regla de oro:** todo cambio de estado pasa por el motor (`motor/bin/aunori <área> <orden>`), con validación, registro y Deshacer.
-- **Pruebas:**
-  - `bash pruebas/todas.sh` corre la batería completa.
-  - `bash pruebas/portabilidad.sh` falla si queda algún dato personal en el repositorio.
-  - `bash pruebas/colores.sh` falla si aparece un color escrito a mano fuera de `Tema.qml`.
-- **Especificación completa:** en `docs/` (empieza por [`docs/00-LEEME.md`](docs/00-LEEME.md)).
-
----
-
-## Lo que viene
-
-Aunori va en la **0.1**: completo para el día a día, y con ideas en camino.
-
-- **Temas de fechas especiales.** Navidad, Año Nuevo, Día de Muertos, Halloween: el escritorio se viste solo ese día. Se quita con un clic y no vuelve hasta el año siguiente.
+- **Golden rule:** every state change goes through the Python engine (`motor/bin/aunori <area> <command>`), with validation, logging, and Undo.
+- **Tests:**
+  - `bash pruebas/todas.sh` runs the full test suite (inside a Hyprland session).
+  - `bash pruebas/f17-idiomas/todo.sh` validates all five languages (keys, variables, plurals, QML coverage, and engine behavior).
+  - `bash pruebas/portabilidad.sh` fails if any personal data leaks into the repository.
+  - `bash pruebas/colores.sh` fails if any hardcoded color appears outside `Tema.qml`.
+- **Full specification:** in `docs/` (written in Spanish; start with [`docs/00-LEEME.md`](docs/00-LEEME.md)).
 
 ---
 
-## Apoya el proyecto
+## What's next
 
-Si Aunori te resulta útil o te inspira para personalizar tu escritorio, puedes apoyar su desarrollo o seguir los videos del proyecto:
+Aunori is at **0.1**: ready for daily driving, with more ideas on the way.
+
+- **Seasonal themes.** Christmas, New Year, Día de Muertos, Halloween: the desktop dresses up automatically for the day, dismissible with one click until next year.
+
+---
+
+## Support the project
+
+If Aunori is useful to you or inspires your Linux desktop setup, you can support its development or follow the project videos:
 
 - **Ko-fi:** https://ko-fi.com/fb147
 - **YouTube:** https://www.youtube.com/@FreddyBarrera-x3q
 
 ---
 
-## Licencia
+## License
 
-Distribuido bajo la licencia **GPL-3.0-or-later**. Consulta el texto completo en [`LICENSE`](LICENSE).
+Distributed under **GPL-3.0-or-later**. See [`LICENSE`](LICENSE) for the full text.

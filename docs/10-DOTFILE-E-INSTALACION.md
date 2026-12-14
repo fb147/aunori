@@ -44,6 +44,7 @@ La de `02` §4.1. Además:
 | Órdenes | `~/.local/bin/aunori` y los servicios | Enlaces a `$AUNORI_DIR/motor/bin/` |
 | Servicios de usuario | `~/.config/systemd/user/aunori-*.service` | Generados con la ruta real |
 | Variables de Wayland | `hypr/environment.d/90-aunori.conf` (más las de módulos) | Solo dentro de Hyprland: las lee `hyprland.lua`, las pasa a systemd al arrancar y las quita al salir. Plasma no hereda nada |
+| Idioma de las apps | `LANG` y `LANGUAGE` en `hypr/datos.lua` | Como las variables de Wayland: solo dentro de Hyprland. Si el sistema está en otro de los cinco idiomas, el elegido en Aunori (es_MX y Aunori en ruso → `ru_RU.UTF-8`); si no, el `LANG` del sistema tal cual, para respetar la región (es_ES, pt_PT) o un idioma que Aunori no tiene |
 | Datos, estado, caché, sonidos | `02` §4.2 | — |
 | Piezas de sistema | `/usr/lib/aunori/`, polkit, `tmpfiles`, temas de SDDM y Plymouth | `sudo`, por módulo |
 
@@ -106,17 +107,18 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 ## 7. Instalar
 
 ```text
-./instalar [--simular] [--modulos a,b] [--programas a,b] [--personal] [--actualizar]
+./instalar [--simular] [--idioma es|en|pt|it|ru] [--modulos a,b] [--programas a,b] [--personal] [--actualizar]
 ```
 
 | Paso | Qué hace |
 |---|---|
+| 0. Idioma | Lo primero en terminal interactiva: pregunta en los cinco idiomas a la vez (`English`, `Español`, `Português`, `Italiano`, `Русский`) con el detectado desde `LANG` por defecto (Enter acepta). Todo lo demás del instalador sale en ese idioma, y se guarda en `ajustes.json` para la bienvenida y la sesión de Hyprland |
 | 1. Comprobaciones | CachyOS o Arch; no root; red y `sudo`; `paru`; Hyprland 0.57 o más nuevo; Quickshell compilado contra el Qt instalado |
 | 2. Módulos | Detecta el equipo y pregunta qué módulos instalar |
-| 3. Programas | Pregunta por cada grupo de `paquetes/programas/` (todos «sí» por defecto): Zen, el navegador de Aunori (queda como predeterminado), las apps de KDE (Kate, Okular, Gwenview, Ark), Tesseract, impresoras y escáneres, y Solaar si hay algo Logitech conectado. Lo elegido queda en `instalacion.json` («programas»); `actualizar` no vuelve a preguntar |
-| 4. Paquetes | `base.txt`, `aur.txt` y los de los módulos y programas elegidos (`--needed`) |
+| 3. Programas | Pregunta por cada grupo de `paquetes/programas/` (todos «sí» por defecto): Zen, el navegador de Aunori (queda como predeterminado), las apps de KDE (Kate, Okular, Gwenview, Ark), Tesseract (con el paquete de datos del idioma elegido), impresoras y escáneres, y Solaar si hay algo Logitech conectado. Lo elegido queda en `instalacion.json` («programas»); `actualizar` no vuelve a preguntar |
+| 4. Paquetes y locales | `base.txt`, `aur.txt` y los de los módulos y programas elegidos (`--needed`), además de habilitar y generar en `/etc/locale.gen` los locales de los cinco idiomas (`en_US`, `es_MX`, `pt_BR`, `it_IT`, `ru_RU` en UTF-8) para que las apps puedan cambiar de idioma |
 | 5. Respaldo | Lo que se va a reemplazar, a `~/.local/state/aunori/antes-de-aunori/<fecha>/` |
-| 6. Enlaces y archivos | §3, con `AUNORI_DIR` |
+| 6. Enlaces y archivos | §3, con `AUNORI_DIR`, y guarda `idioma.codigo` en `ajustes.json` antes de generar `hypr/datos.lua` |
 | 7. Detección | `hardware.json`, `pantallas.json` |
 | 8. Generadores | Paletas por hora, GTK, Qt/KDE, kitty, `hyprlock`, íconos coloreados, cursor, fondos para cada pantalla y paisaje, sonidos, datos de Hyprland (`hypr/datos.lua`, también antes del enlace del paso 6, para que Hyprland nunca cargue sin ellos) y con ellos `atajos.json` |
 | 9. Servicios | `aunori-shell`, `aunori-sesion`, `aunori-portapapeles`, ecualizador (`filter-chain`), y los de los módulos |

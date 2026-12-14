@@ -46,7 +46,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [
 | `fecha` | formato, ntp, zona |
 | `acc` | ajustar |
 | `sis` | actualizar, instalar |
-| `ajustes` | bienvenida, recorrido |
+| `ajustes` | apoyo, bienvenida, idioma, recorrido |
 | `clima` | olvidar, ubicar |
 | `respaldo` | activar, carpetas, cuando, destino |
 | `juegos` | instalar, jugar, modo, sincronizar |
