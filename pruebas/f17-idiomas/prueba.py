@@ -458,6 +458,14 @@ def main() -> int:
     finally:
         shutil.rmtree(T, ignore_errors=True)
 
+    # La regla de Hyprland de Ajustes reconoce su título en cada idioma (si no, la ventana sale atenuada)
+    reglas = (REPO / "hypr/lua/08-reglas.lua").read_text(encoding="utf-8")
+    m = re.search(r'name = "aunori-ajustes".*?title = "([^"]+)"', reglas, re.S)
+    patron = re.compile(m.group(1).replace("\\\\", "\\")) if m else None
+    titulos = ["Ajustes"] + [json.loads((REPO / "idiomas" / f"{c}.json").read_text(encoding="utf-8"))["Ajustes"] for c in OTROS]
+    faltan = [x for x in titulos if not (patron and patron.match(x))]
+    es("la regla de la ventana de Ajustes reconoce su título en los cinco idiomas", not faltan, ", ".join(faltan))
+
     print(f"F17: {bien} de {total} bien.")
     return 0 if bien == total else 1
 

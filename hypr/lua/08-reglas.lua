@@ -3,9 +3,12 @@
 local reglas = {
     { name = "aunori-dialogos", match = { class = "^(org\\.pulseaudio\\.pavucontrol|nm-connection-editor|blueman-manager|xdg-desktop-portal-.*|org\\.freedesktop\\.impl\\.portal\\.desktop\\..*|org\\.kde\\.polkit-kde-authentication-agent-1|zenity|kdialog|org\\.kde\\.kdialog)$" },
       float = true, center = true },
-    { name = "aunori-archivo", match = { title = "^(Abrir( archivo| archivos| carpeta)?|Guardar( como| archivo)?|Seleccionar( archivo| archivos| carpeta)?|Open( File| Files| Folder| Directory)?|Save( As| File)?|Select( File| Files| Folder)?|Choose( File| Files| Folder)?)$" },
+    { name = "aunori-archivo", match = { title = "^(Abrir( archivo| archivos| carpeta)?|Guardar( como| archivo)?|Seleccionar( archivo| archivos| carpeta)?|Open( File| Files| Folder| Directory)?|Save( As| File)?|Select( File| Files| Folder)?|Choose( File| Files| Folder)?"
+        .. "|Abrir( arquivo| arquivos| pasta)?|Salvar( como| arquivo)?|Selecionar( arquivo| arquivos| pasta)?"
+        .. "|Apri( file| cartella)?|Salva( come| file)?|Seleziona( file| cartella)?"
+        .. "|Открыть( файл| файлы| папку)?|Сохранить( как| файл)?|Выбрать( файл| файлы| папку)?)$" },
       float = true, center = true },
-    { name = "aunori-pip", match = { title = "^(Imagen en imagen|Picture-in-Picture)$" }, float = true, pin = true },
+    { name = "aunori-pip", match = { title = "^(Imagen en imagen|Picture-in-[Pp]icture|Картинка в картинке)$" }, float = true, pin = true },
     -- en mosaico, la petición de una app de abrir maximizada tapa a las demás: se ignora
     -- (Super + Shift + F maximiza a mano)
     { name = "aunori-sin-maximizar", match = { class = ".*" }, suppress_event = "maximize" },
@@ -15,8 +18,9 @@ local reglas = {
     { name = "aunori-pantalla-completa", match = { fullscreen = true }, opaque = true },
     -- Ajustes es una ventana de Quickshell que se acomoda en mosaico como cualquier app (05 §16;
     -- float = false explícito: una regla del mismo nombre se suma a la anterior, no la reemplaza);
-    -- opacidad 1.0 override para que su vidrio QML controle la transparencia sin atenuar el texto
-    { name = "aunori-ajustes", match = { class = "^org\\.quickshell$", title = "^Ajustes$" },
+    -- opacidad 1.0 override para que su vidrio QML controle la transparencia sin atenuar el texto.
+    -- Su título es «Ajustes» en el idioma de Aunori (idiomas/*.json): van los cinco
+    { name = "aunori-ajustes", match = { class = "^org\\.quickshell$", title = "^(Ajustes|Settings|Configurações|Impostazioni|Настройки)$" },
       float = false, opacity = "1.0 override 1.0 override" },
 }
 for _, r in ipairs(reglas) do
