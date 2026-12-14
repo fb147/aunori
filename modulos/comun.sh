@@ -12,7 +12,7 @@ aviso() { printf '  ⚠ %s\n' "$*" >&2; }
 # Orden de root: dice qué hace y lo corre con sudo (con --simular solo lo dice).
 root() {
     if [ "$SIMULAR" = 1 ]; then
-        printf '  [simular] sudo %s\n' "$*"
+        printf '  %s\n' "$(t "[simular] sudo {cmd}" cmd="$*")"
         return 0
     fi
     sudo "$@"
@@ -21,7 +21,7 @@ root() {
 # Orden de la cuenta (sin sudo): con --simular solo la dice.
 hacer() {
     if [ "$SIMULAR" = 1 ]; then
-        printf '  [simular] %s\n' "$*"
+        printf '  %s\n' "$(t "[simular] {cmd}" cmd="$*")"
         return 0
     fi
     "$@"
@@ -47,3 +47,57 @@ print(json.dumps(r.como_dict(), ensure_ascii=False) if como_json else r.mensaje)
 sys.exit(0 if r.ok else 1)
 ' "$AUNORI_DIR/motor" "$@"
 }
+
+# ── Idiomas para el instalador y los módulos (usa idiomas/<código>.json vía Python) ──────
+_idioma_py() {
+    if command -v python3 >/dev/null 2>&1; then
+        PYTHONPATH="$AUNORI_DIR/motor" python3 -B -m aunori.idioma "$@" 2>/dev/null && return 0
+    fi
+    return 1
+}
+
+# Traduce una cadena con variables con nombre: t "Hola, {n}" n=Ana
+t() {
+    local texto="$1"; shift
+    if [ "${AUNORI_IDIOMA:-}" = "es" ] && [ $# -eq 0 ]; then
+        printf '%s' "$texto"
+        return 0
+    fi
+    _idioma_py t "$texto" "$@" || printf '%s' "$texto"
+}
+
+# Plurales: tn <cantidad> "<singular>" "<plural>" [clave=valor…]
+tn() {
+    _idioma_py n "$@" || printf '%s' "$3"
+}
+
+# Metadato del idioma activo (sn, sN, si, no…)
+idioma_meta() {
+    _idioma_py meta "$1" || { [ "$1" = "sn" ] && printf '[S/n]' || printf '[s/N]'; }
+}
+
+# Pregunta sí/no con «sí» por defecto (Enter acepta). Devuelve 0 si sí, 1 si no.
+# Sin respuesta posible (sin terminal o fin de la entrada) es «no», como antes de los idiomas.
+preguntar_sn() {
+    local pregunta="$1" sn r
+    sn="$(idioma_meta sn)"
+    read -r -p "  ${pregunta} ${sn} " r || return 1
+    [ -z "$r" ] && return 0
+    if _idioma_py es-no "$r"; then return 1; fi
+    return 0
+}
+
+# Pregunta sí/no con «no» por defecto (Enter cancela). Devuelve 0 si sí, 1 si no.
+preguntar_sN() {
+    local pregunta="$1" sn r
+    sn="$(idioma_meta sN)"
+    read -r -p "  ${pregunta} ${sn} " r || return 1
+    [ -z "$r" ] && return 1
+    _idioma_py es-si "$r"
+}
+
+# Exporta el idioma activo si no viene ya del entorno (p. ej. heredado de «instalar»).
+if [ -z "${AUNORI_IDIOMA:-}" ]; then
+    AUNORI_IDIOMA="$(_idioma_py activo || echo en)"
+fi
+export AUNORI_IDIOMA

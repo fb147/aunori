@@ -168,6 +168,22 @@
    "type": "object",
    "description": "Ajustes › Fecha e idioma"
   },
+  "idioma": {
+   "type": "object",
+   "description": "Ajustes › Fecha e idioma · idioma de Aunori y las apps",
+   "properties": {
+    "codigo": {
+     "type": "string",
+     "enum": [
+      "es",
+      "en",
+      "pt",
+      "it",
+      "ru"
+     ]
+    }
+   }
+  },
   "accesibilidad": {
    "type": "object",
    "description": "Ajustes › Accesibilidad"
