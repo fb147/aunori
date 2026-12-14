@@ -39,8 +39,39 @@ pathlib.Path(dst).write_text(txt, encoding="utf-8")
 PY
 cp "$AUNORI_DIR/sistema/plymouth/aunori/aunori.plymouth" "$tmp/plymouth/"
 
+# El tema está pensado para 1920×1080: en pantallas más grandes (2560×1600, 4K) SDDM lo dibujaría
+# diminuto. Qt lo escala entero (texto, vidrio y sombras nítidos) con la proporción de la pantalla
+# principal: la interna si hay, si no la más grande.
+escala="$(python3 -I - <<'PY'
+import glob, pathlib, re
+mejor = None
+for st in sorted(glob.glob("/sys/class/drm/card*-*/status")):
+    d = pathlib.Path(st).parent
+    try:
+        if d.joinpath("status").read_text().strip() != "connected":
+            continue
+        m = re.match(r"(\d+)x(\d+)", d.joinpath("modes").read_text())
+    except OSError:
+        continue
+    if not m:
+        continue
+    w, h = int(m[1]), int(m[2])
+    clave = (any(k in d.name for k in ("eDP", "LVDS", "DSI")), w * h)
+    if mejor is None or clave > mejor[0]:
+        mejor = (clave, w, h)
+if mejor:
+    k = min(mejor[1] / 1920, mejor[2] / 1080, 3.0)
+    if k >= 1.1:
+        print(f"{k:.2f}")
+PY
+)" || escala=""
+
 {
     echo "# Aunori, módulo «arranque» (10 §6). Lo escribe modulos/arranque/instalar."
+    if [ -n "$escala" ]; then
+        echo "[General]"
+        echo "GreeterEnvironment=QT_SCALE_FACTOR=$escala"
+    fi
     echo "[Theme]"
     echo "Current=aunori"
     if [ $directa = 1 ]; then

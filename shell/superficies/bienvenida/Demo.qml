@@ -230,18 +230,24 @@ Item {
     // Editar Inicio: un widget se levanta y cambia de lugar
     Component { id: cEditar; Item {
         property bool cambio: false
+        property bool alzado: false
         Repeater { model: 3
-            Rectangle { required property int index; y: 22; width: 88; height: 64; radius: 12
+            // Pendientes se levanta, pasa por encima de Hoy y baja en su nuevo lugar
+            Rectangle { required property int index; width: 88; height: 64; radius: 12
+                z: index === 0 ? 2 : 1
+                y: index === 0 && alzado ? 0 : 22
+                Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 x: 20 + (index === 0 ? (cambio ? 1 : 0) : index === 1 ? (cambio ? 0 : 1) : 2) * 100   // Pendientes y Hoy cambian de lugar
                 Behavior on x { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
-                scale: index === 0 && cambio ? 1.06 : 1
-                Behavior on scale { NumberAnimation { duration: 200 } }
+                scale: index === 0 && alzado ? 1.06 : 1
+                Behavior on scale { NumberAnimation { duration: 180 } }
                 color: index === 0 ? Tema.alfa(Tema.acento, 0.35) : Tema.alfa(Tema.tinte, 0.10)
                 border.width: 1; border.color: Tema.alfa(Tema.tinte, 0.25)
                 Texto { anchors.centerIn: parent; text: ["Pendientes", "Hoy", "Clima"][index]; estilo: "meta"; color: Tema.textoFuerte } } }
         Row { x: 20; y: 96; spacing: 6; Tecla { texto: "Super" } Tecla { texto: "E" } Texto { text: "todo con Deshacer"; estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter } }
         SequentialAnimation { running: d.mueve; loops: Animation.Infinite
-            PauseAnimation { duration: 900 } ScriptAction { script: cambio = !cambio } }
+            PauseAnimation { duration: 900 } ScriptAction { script: alzado = true } PauseAnimation { duration: 200 }
+            ScriptAction { script: cambio = !cambio } PauseAnimation { duration: 500 } ScriptAction { script: alzado = false } }
     } }
 
     // Inicio: las tarjetas entran en cascada

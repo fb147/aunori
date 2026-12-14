@@ -42,14 +42,14 @@ Item {
 
     Component { id: mWifi; Mosaico {
         icono: "wifi"; titulo: "Wi-Fi"; conDetalle: true
-        disponible: !!c.wifi || Estado.hayWifi; motivo: "No hay tarjeta de Wi-Fi"
+        disponible: !!c.wifi || Estado.hayWifi; motivo: "Sin tarjeta"
         encendido: Networking.wifiEnabled; espera: !!c.esperando.wifi && Networking.wifiEnabled !== !!c.esperando.wifiQuiere
         estado: !Networking.wifiEnabled ? "Apagado" : (c.red ? c.red.name : "Sin conectar")
         onAlternar: { c.esperando = Object.assign({}, c.esperando, { wifiQuiere: !Networking.wifiEnabled }); c.pedir("wifi", ["red", "wifi", Networking.wifiEnabled ? "no" : "sí"]) }
         onDetalle: c.detalle = "red" } }
     Component { id: mBt; Mosaico {
         icono: "bluetooth"; titulo: "Bluetooth"; conDetalle: true
-        disponible: !!c.adaptador; motivo: "No hay Bluetooth"
+        disponible: !!c.adaptador; motivo: "Sin adaptador"
         encendido: !!c.adaptador && c.adaptador.enabled
         espera: !!c.esperando.bt
         estado: !encendido ? "Apagado" : (c.conectados.length ? (c.conectados.length === 1 ? c.conectados[0].name : c.conectados.length + " conectados") : "Ninguno")
@@ -70,28 +70,28 @@ Item {
         onAlternar: c.pedir("avion", ["red", "avion", encendido ? "no" : "sí"]) } }
     Component { id: mVpn; Mosaico {
         icono: "escudo"; titulo: "VPN"; encendido: Number(c.leido.vpnon || 0) > 0
-        disponible: (c.leido.vpn || "") !== ""; motivo: "No hay una VPN configurada"
+        disponible: (c.leido.vpn || "") !== ""; motivo: "Sin configurar"
         estado: encendido ? c.leido.vpn : "Desconectada"
         onAlternar: c.pedir("vpn", ["red", "vpn", encendido ? "no" : "sí"]) } }
     Component { id: mMic; Mosaico {
         icono: "microfono"; titulo: "Micrófono"
-        disponible: !!(c.entrada && c.entrada.audio); motivo: "No hay micrófono"
+        disponible: !!(c.entrada && c.entrada.audio); motivo: "Sin micrófono"
         encendido: !!(c.entrada && c.entrada.audio) && !c.entrada.audio.muted
         estado: encendido ? "Escucha" : "Silenciado"
         // por el motor: queda en el registro y se puede deshacer
         onAlternar: c.pedir("microfono", ["sonido", "microfono", encendido ? "sí" : "no"]) } }
-    Component { id: mPunto; Mosaico { icono: "wifi"; titulo: "Punto de acceso"; disponible: false; motivo: "Aún no está en Aunori: usa nm-connection-editor" } }
-    Component { id: mEcu; Mosaico { icono: "ecualizador"; titulo: "Ecualizador"; disponible: false; motivo: "Aún no está en Aunori" } }
+    Component { id: mPunto; Mosaico { icono: "wifi"; titulo: "Punto de acceso"; disponible: false; motivo: "Próximamente" } }
+    Component { id: mEcu; Mosaico { icono: "ecualizador"; titulo: "Ecualizador"; disponible: false; motivo: "Próximamente" } }
     Component { id: mPerfil; Mosaico {
         icono: "rayo"; titulo: "Energía"; encendido: c.perfilActual !== 1; espera: !!c.esperando.perfil
-        disponible: c.leido.perfil !== undefined && c.leido.perfil !== ""; motivo: "Falta power-profiles-daemon"
+        disponible: c.leido.perfil !== undefined && c.leido.perfil !== ""; motivo: "Falta un servicio"
         estado: ["Ahorro", "Equilibrado", "Rendimiento"][c.perfilActual]
         onAlternar: c.pedir("perfil", ["energia", "siguiente"]) } }
     Component { id: mDesp; Mosaico {
         icono: "sol"; titulo: "No dormir"; encendido: !!c.leido.despierto; espera: !!c.esperando.despierto
         estado: c.leido.despierto ? "Hasta las " + c.leido.despierto : "Apagado"
         onAlternar: c.pedir("despierto", ["energia", "no-dormir", "alternar"]) } }
-    Component { id: mDes; Mosaico { icono: "desechable"; titulo: "Desechable"; disponible: false; motivo: "Aún no está en Aunori" } }
+    Component { id: mDes; Mosaico { icono: "desechable"; titulo: "Desechable"; disponible: false; motivo: "Próximamente" } }
     Timer { id: relectura; interval: 1500; onTriggered: lector.running = true }
 
     property var leido: ({})                  // { luz, avion, perfil, brillo, vpn, vpnon }

@@ -269,7 +269,9 @@ PanelWindow {
                     model: [
                         "Ciudad: " + (b.sinUbicacion || !b.ciudad.trim() ? "sin ubicación" : b.ciudad.trim()),
                         "Paisaje: " + ({ tierra: "Ámbar", pradera: "Flor", bosque: "Bosque", mar: "Mar", montana: "Cielo" })[b.paisaje] + (b.diario ? ", cambia cada día" : "") + " · efectos " + b.efectos,
-                        "Entornos: " + (Estado.entornos || []).map(e => e.nombre).concat(b.entornosNuevos.map(x => b.plantillas.find(p => p.id === x).t)).join(", "),
+                        // al pulsar Empezar los nuevos ya están en Estado.entornos: sin repetirlos
+                        "Entornos: " + (Estado.entornos || []).map(e => e.nombre).concat(b.entornosNuevos.map(x => b.plantillas.find(p => p.id === x).t))
+                            .filter((n, i, l) => l.indexOf(n) === i).join(", "),
                         "Google: " + (Estado.googleConectada ? "conectado" : b.google.length ? b.google.join(", ") + " (al terminar, a conectar)" : "después")]
                     Row { required property string modelData; spacing: 10
                         Icono { nombre: "hecho"; lado: 16; anchors.verticalCenter: parent.verticalCenter }

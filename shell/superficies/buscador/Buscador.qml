@@ -216,13 +216,18 @@ PanelWindow {
                 }
             }
 
-            // Apps: cuadrícula de íconos
+            // Apps: cuadrícula de íconos. Los nombres van en dos líneas; si alguno de los que se ven
+            // necesita tres («Instalador de paquetes de CachyOS»), todas las celdas crecen una línea.
+            Texto { id: reglaNombre; visible: false; estilo: "meta"; text: "Ag" }
+            FontMetrics { id: medidaNombre; font: reglaNombre.font }
             GridView {
                 id: rejilla
                 width: parent.width
                 height: Math.min(Math.max(contentHeight, cellHeight), cellHeight * 4)
                 Behavior on height { Mov { clave: "crecer"; curvaNombre: "entra" } }
-                cellWidth: width / b.columnas; cellHeight: 112
+                readonly property real anchoNombre: cellWidth - 14
+                readonly property bool tresLineas: b.resultados.some(r => medidaNombre.advanceWidth(String(r.titulo || "")) > anchoNombre * 1.6)
+                cellWidth: width / b.columnas; cellHeight: 112 + (tresLineas ? Math.ceil(reglaNombre.contentHeight) : 0)
                 clip: true
                 model: b.resultados
                 currentIndex: b.elegido
@@ -259,7 +264,7 @@ PanelWindow {
                     Texto {
                         anchors.horizontalCenter: parent.horizontalCenter; y: 72
                         width: parent.width - 14; horizontalAlignment: Text.AlignHCenter
-                        text: celda.modelData.titulo; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        text: celda.modelData.titulo; wrapMode: Text.Wrap; maximumLineCount: rejilla.tresLineas ? 3 : 2; elide: Text.ElideRight
                         estilo: "meta"; font.weight: celda.marcada ? 700 : 500; color: Tema.textoFuerte
                     }
                     MouseArea {
