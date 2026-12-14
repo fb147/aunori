@@ -21,7 +21,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from . import registro
+from . import idioma, registro
 from .base import ORIGENES, Resultado
 
 # Módulos de área con acciones (07 §1.1).
@@ -52,7 +52,7 @@ class Accion:
 
     def ficha(self) -> dict[str, Any]:
         return {"id": self.id, "orden": f"aunori {self.area} {self.orden} {self.uso}".strip(),
-                "resumen": self.resumen, "deshacible": self.deshacible}
+                "resumen": idioma.t(self.resumen), "deshacible": self.deshacible}
 
 
 CATALOGO: dict[str, Accion] = {}
@@ -102,7 +102,8 @@ def ejecutar(a: Accion, args: list[str], origen: str = "cli", simular: bool = Fa
     """Corre la acción con su contrato. «valor» ya validado se usa al deshacer."""
     t0 = time.monotonic()
     if origen not in ORIGENES:
-        return Resultado(False, f"Origen «{origen}» desconocido. Usa uno de: {', '.join(ORIGENES)}.")
+        return Resultado(False, idioma.t("Origen «{origen}» desconocido. Usa uno de: {lista}.",
+                                         origen=origen, lista=", ".join(ORIGENES)))
 
 
     # 1 · validar
@@ -112,21 +113,28 @@ def ejecutar(a: Accion, args: list[str], origen: str = "cli", simular: bool = Fa
         except (ValueError, RuntimeError) as e:
             return Resultado(False, str(e), {"accion": a.id, "uso": f"aunori {a.area} {a.orden} {a.uso}"})
         except FileNotFoundError as e:   # falta una herramienta del sistema
-            return Resultado(False, f"Falta {Path(e.filename or '').name or 'una herramienta'} en el equipo.", {"accion": a.id})
+            return Resultado(False, idioma.t("Falta {herramienta} en el equipo.",
+                                             herramienta=Path(e.filename or "").name or idioma.t("una herramienta")),
+                             {"accion": a.id})
         except Exception as e:  # noqa: BLE001 — nunca una traza a la persona
-            return Resultado(False, f"No pude entender eso ({type(e).__name__}).", {"accion": a.id})
+            return Resultado(False, idioma.t("No pude entender eso ({error}).", error=type(e).__name__), {"accion": a.id})
 
     # 2 · guardar el estado anterior
     try:
         anterior = a.leer()
     except Exception as e:  # noqa: BLE001 — un dispositivo que no responde se explica
-        return Resultado(False, f"No pude leer el estado actual ({e}).", {"accion": a.id})
+        return Resultado(False, idioma.t("No pude leer el estado actual ({error}).", error=e), {"accion": a.id})
+
+    res = idioma.t(a.resumen)
+    res_min = res.lower()
 
     if simular:
-        sin_valor = not a.describir(valor)   # acciones sin valor (sesión): «Haría: apagando.»
-        return Resultado(True, f"Haría: {a.resumen.lower()}." if sin_valor else
-                         (f"Cambiaría {a.resumen.lower()}: {a.describir(anterior)} → {a.describir(valor)}." if anterior is not None
-                          else f"Haría: {a.resumen.lower()} ({a.describir(valor)})."),
+        desc_v = a.describir(valor)
+        sin_valor = not desc_v   # acciones sin valor (sesión): «Haría: apagando.»
+        return Resultado(True, idioma.t("Haría: {resumen}.", resumen=res_min) if sin_valor else
+                         (idioma.t("Cambiaría {resumen}: {anterior} → {valor}.",
+                                   resumen=res_min, anterior=a.describir(anterior), valor=desc_v) if anterior is not None
+                          else idioma.t("Haría: {resumen} ({valor}).", resumen=res_min, valor=desc_v)),
                          {"accion": a.id, "valor": _tapar(valor), "anterior": _tapar(anterior), "simulado": True,
                           })
 
@@ -137,14 +145,17 @@ def ejecutar(a: Accion, args: list[str], origen: str = "cli", simular: bool = Fa
     except (ValueError, RuntimeError) as e:   # mensajes escritos para la persona («la contraseña no es correcta»)
         return _anotar(a, valor, anterior, origen, False, str(e)[:300], deshace)
     except FileNotFoundError as e:
-        return _anotar(a, valor, anterior, origen, False, f"Falta {Path(e.filename or '').name or 'una herramienta'} en el equipo.",
+        return _anotar(a, valor, anterior, origen, False,
+                       idioma.t("Falta {herramienta} en el equipo.",
+                                herramienta=Path(e.filename or "").name or idioma.t("una herramienta")),
                        deshace)
     except Exception:  # noqa: BLE001 — error inesperado: completo al registro, corto a la persona
         return _anotar(a, valor, anterior, origen, False,
-                       f"Algo falló al cambiar {a.resumen.lower()}. Detalle en Ajustes › Sistema › Registro.",
+                       idioma.t("Algo falló al cambiar {resumen}. Detalle en Ajustes › Sistema › Registro.", resumen=res_min),
                        deshace, {"traza": traceback.format_exc(limit=6)})
-    mensaje = ((f"{a.resumen}: {a.describir(valor)}." if a.describir(valor) else f"{a.resumen}.") if ok else
-               f"Pedí {a.resumen.lower()} {a.describir(valor)}, pero no quedó aplicado. Inténtalo de nuevo.")
+    desc_v = a.describir(valor)
+    mensaje = ((idioma.t("{resumen}: {valor}.", resumen=res, valor=desc_v) if desc_v else idioma.t("{resumen}.", resumen=res)) if ok else
+               idioma.t("Pedí {resumen} {valor}, pero no quedó aplicado. Inténtalo de nuevo.", resumen=res_min, valor=desc_v))
     ms = round((time.monotonic() - t0) * 1000)
 
     # 5 · registrar (el arrastre continuo no se registra: solo su valor final, 07 §5)
@@ -171,6 +182,10 @@ NAVEGAR = {"entorno.entrar", "entorno.inicio", "grupo.ir", "grupo.nuevo", "grupo
 
 def _grupo_datos(id_: str) -> str:
     """Qué archivo de datos toca una acción, para saber si una línea posterior lo cambió."""
+    if id_ == "aj.idioma":
+        return "idioma"
+    if id_.startswith("aj."):
+        return "primer_uso"
     pre = id_.split(".")[0]
     return {
         "elemento": "entorno",
@@ -188,21 +203,21 @@ def deshacer(id_: str = "", origen: str = "cli") -> Resultado:
     if id_:
         linea = next((l for l in reversed(todas) if l.get("id") == id_), None)
         if not linea:
-            return Resultado(False, f"No encontré «{id_}» en el registro.")
+            return Resultado(False, idioma.t("No encontré «{id}» en el registro.", id=id_))
     else:
         # sin id: lo último que hizo la persona, nunca lo que el sistema hizo solo (árbitro, paisaje diario)
         linea = next((l for l in reversed(todas)
                       if l.get("deshacible") and not l.get("deshace") and l.get("origen") != "sesion"
                       and l.get("id") not in deshechas), None)
         if not linea:
-            return Resultado(False, "No hay nada que deshacer.")
+            return Resultado(False, idioma.t("No hay nada que deshacer."))
     if not linea.get("deshacible"):
-        return Resultado(False, "Esa acción no se puede deshacer.")
+        return Resultado(False, idioma.t("Esa acción no se puede deshacer."))
     if linea["id"] in deshechas:
-        return Resultado(False, "Esa acción ya se deshizo.")
+        return Resultado(False, idioma.t("Esa acción ya se deshizo."))
     a = cargar_todo().get(linea["accion"])
     if not a:
-        return Resultado(False, f"La acción «{linea['accion']}» ya no existe.")
+        return Resultado(False, idioma.t("La acción «{accion}» ya no existe.", accion=linea["accion"]))
     # Los datos que se guardan enteros (entornos, tareas, agenda, atajos, secciones de ajustes): si después
     # de esa línea hubo otro cambio de los mismos datos, volver a su foto lo borraría. Primero lo más reciente.
     if isinstance(linea.get("anterior"), dict):
@@ -213,8 +228,8 @@ def deshacer(id_: str = "", origen: str = "cli") -> Resultado:
             if (l.get("ok") and l.get("deshacible") and not l.get("deshace") and l.get("accion") not in NAVEGAR
                     and _grupo_datos(l.get("accion", "")) == grupo
                     and l.get("id") not in deshechas):
-                return Resultado(False, "Eso ya cambió después. Deshaz primero lo más reciente (Ajustes › Sistema › Registro).")
+                return Resultado(False, idioma.t("Eso ya cambió después. Deshaz primero lo más reciente (Ajustes › Sistema › Registro)."))
     r = ejecutar(a, [], origen=origen, deshace=linea["id"], valor=linea["anterior"])
     if r.ok:
-        r.mensaje = "Deshecho. " + r.mensaje
+        r.mensaje = idioma.t("Deshecho. {mensaje}", mensaje=r.mensaje)
     return r

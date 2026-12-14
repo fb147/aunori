@@ -16,6 +16,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from . import idioma
 from .base import Resultado, ahora_iso, ejecutar, hay_nvidia, xdg_dir
 
 VERSION = 1
@@ -170,16 +171,17 @@ def despachar(args: list[str], origen: str) -> Resultado:
     sub = args[0] if args else "ver"
     if sub == "detectar":
         d = detectar()
-        gpu = ", ".join(g["fabricante"] for g in d["gpus"]) or "sin GPU detectada"
+        gpu = ", ".join(idioma.t("otra") if g["fabricante"] == "otra" else g["fabricante"] for g in d["gpus"]) or idioma.t("sin GPU detectada")
+        tipo = idioma.t("portátil") if d["portatil"]["es_portatil"] else idioma.t("equipo de escritorio")
         return Resultado(
             True,
-            f"Hardware detectado: GPU {gpu}; {'portátil' if d['portatil']['es_portatil'] else 'equipo de escritorio'}; "
-            f"teclado {d['teclado'].get('layout') or 'sin dato'}.",
+            idioma.t("Hardware detectado: GPU {gpu}; {tipo}; teclado {teclado}.",
+                     gpu=gpu, tipo=tipo, teclado=d["teclado"].get("layout") or idioma.t("sin dato")),
             d,
         )
     if sub == "ver":
         d = cargar_hardware()
         if not d:
-            return Resultado(False, "Aún no hay hardware.json: corre «aunori hardware detectar».")
-        return Resultado(True, f"hardware.json del {d.get('detectado', '?')}.", d)
-    return Resultado(False, "Uso: aunori hardware <detectar|ver>")
+            return Resultado(False, idioma.t("Aún no hay hardware.json: corre «aunori hardware detectar»."))
+        return Resultado(True, idioma.t("hardware.json del {fecha}.", fecha=d.get("detectado", "?")), d)
+    return Resultado(False, idioma.t("Uso: aunori hardware <detectar|ver>"))

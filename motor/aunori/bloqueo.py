@@ -12,13 +12,14 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import idioma
 from .base import runtime_dir
 
 CLIMA = {"despejado": ("☀", "Despejado"), "nublado": ("☁", "Nublado"), "lluvia": ("☂", "Lluvia"), "tormenta": ("⚡", "Tormenta")}
 TECLADOS = {"Spanish (Latin American)": "Español (Latinoamérica)", "Spanish": "Español (España)",
             "English (US)": "Inglés (EE. UU.)", "English (US, intl., with dead keys)": "Inglés internacional",
             "English (UK)": "Inglés (Reino Unido)", "Portuguese (Brazil)": "Portugués (Brasil)", "French": "Francés",
-            "German": "Alemán", "Italian": "Italiano"}
+            "German": "Alemán", "Italian": "Italiano", "Russian": "Ruso"}
 
 
 def _corto(t: str, n: int) -> str:
@@ -41,8 +42,9 @@ def clima() -> str:
     except (OSError, ValueError):
         return ""
     ic, nombre = CLIMA.get(s.get("clima") or "despejado", CLIMA["despejado"])
-    t = s.get("temperatura")
-    return f"{ic}  {round(t)}° · {nombre}" if isinstance(t, (int, float)) else f"{ic}  {nombre}"
+    nombre = idioma.t(nombre)
+    t_val = s.get("temperatura")
+    return f"{ic}  {round(t_val)}° · {nombre}" if isinstance(t_val, (int, float)) else f"{ic}  {nombre}"
 
 
 def proximo(ahora: dt.datetime | None = None) -> str:
@@ -51,11 +53,11 @@ def proximo(ahora: dt.datetime | None = None) -> str:
         from . import agenda
         d = agenda.dia([]).datos
     except Exception:   # la agenda nunca debe tumbar el bloqueo
-        return "Nada más por hoy"
+        return idioma.t("Nada más por hoy")
     hm = ahora.strftime("%H:%M")
     todo = sorted(d.get("eventos", []) + d.get("clases", []), key=lambda e: e.get("hora") or "")
     sig = next((e for e in todo if (e.get("hora") or "") >= hm), None)
-    return f"{sig['hora']} · {_corto(sig['titulo'], 24)}" if sig else "Nada más por hoy"
+    return f"{sig['hora']} · {_corto(sig['titulo'], 24)}" if sig else idioma.t("Nada más por hoy")
 
 
 def musica() -> str:
@@ -63,15 +65,15 @@ def musica() -> str:
         partes = linea.split("\t")
         if len(partes) == 3 and partes[0] == "Playing" and partes[1]:
             return "♪  " + _corto(partes[1] + (" — " + partes[2] if partes[2] else ""), 32)
-    return "♪  Sin música"
+    return "♪  " + idioma.t("Sin música")
 
 
 def red() -> str:
     for linea in _correr("nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device").splitlines():
         tipo, estado, con = (linea.split(":") + ["", "", ""])[:3]
         if estado == "connected" and tipo in ("wifi", "ethernet"):
-            return ("Wi-Fi · " + _corto(con, 22)) if tipo == "wifi" else "Cable"
-    return "Sin red"
+            return ("Wi-Fi · " + _corto(con, 22)) if tipo == "wifi" else idioma.t("Cable")
+    return idioma.t("Sin red")
 
 
 def bateria() -> str:
@@ -81,7 +83,7 @@ def bateria() -> str:
             st = (b / "status").read_text().strip()
         except (OSError, ValueError):
             continue
-        return f"{c} %" + (" · cargando" if st in ("Charging", "Full") else "")
+        return idioma.t("{c} % · cargando", c=c) if st in ("Charging", "Full") else f"{c} %"
     return ""
 
 
@@ -93,7 +95,10 @@ def teclado() -> str:
         varias = "," in (k.get("layout") or "")
     except (ValueError, IndexError):
         return ""
-    return ("Teclado: " + TECLADOS.get(nombre, nombre) + (" · Alt + Shift lo cambia" if varias else "")) if nombre else ""
+    if not nombre:
+        return ""
+    etq = idioma.t(TECLADOS.get(nombre, nombre))
+    return idioma.t("Teclado: {nombre} · Alt + Shift lo cambia", nombre=etq) if varias else idioma.t("Teclado: {nombre}", nombre=etq)
 
 
 def usuario() -> str:
@@ -102,26 +107,30 @@ def usuario() -> str:
     return n[:1].upper() + n[1:].lower() if n else ""
 
 
+def saludo(ahora: dt.datetime | None = None) -> str:
+    ahora = ahora or dt.datetime.now()
+    h = ahora.hour
+    base = "Buenas noches" if (h < 5 or h >= 19) else ("Buenos días" if h < 12 else "Buenas tardes")
+    n = usuario()
+    return idioma.t(base + ", {nombre}", nombre=n) if n else idioma.t(base)
+
+
 # distribuciones XKB por su código (Ajustes, el arranque y el bloqueo las nombran igual)
 XKB = {"latam": "Español (Latinoamérica)", "es": "Español (España)", "us": "Inglés (EE. UU.)", "gb": "Inglés (Reino Unido)",
-       "br": "Portugués (Brasil)", "pt": "Portugués", "fr": "Francés", "de": "Alemán", "it": "Italiano"}
+       "br": "Portugués (Brasil)", "pt": "Portugués", "fr": "Francés", "de": "Alemán", "it": "Italiano", "ru": "Ruso"}
 
 
 def nombre_xkb(layout: str) -> str:
     primero = (layout or "us").split(",")[0]
-    return XKB.get(primero, primero)
-
-
-DIAS = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
-MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+    return idioma.t(XKB.get(primero, primero))
 
 
 def fecha(ahora: dt.datetime | None = None) -> str:
     """«Lunes 7 de diciembre  ·  ☀  16°»: la fecha y, si se sabe, el clima corto, en una línea."""
     ahora = ahora or dt.datetime.now()
-    f = f"{DIAS[ahora.weekday()]} {ahora.day} de {MESES[ahora.month - 1]}"
+    f = idioma.fecha_larga(ahora)
     c = clima().split(" · ")[0].strip()
-    return f + ("   ·   " + c if c and c != "Sin clima" else "")
+    return f + ("   ·   " + c if c and c != idioma.t("Sin clima") else "")
 
 
 # ── Un fondo que respira ────────────────────────────────────────────────────
@@ -175,7 +184,7 @@ def respira() -> str:
     return str(f)
 
 
-DATOS = {"respira": respira, "fecha": fecha, "clima": clima, "proximo": proximo, "musica": musica, "red": red, "bateria": bateria, "teclado": teclado, "usuario": usuario}
+DATOS = {"respira": respira, "fecha": fecha, "clima": clima, "proximo": proximo, "musica": musica, "red": red, "bateria": bateria, "teclado": teclado, "usuario": usuario, "saludo": saludo}
 
 
 def main(argv: list[str]) -> int:

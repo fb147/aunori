@@ -20,7 +20,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from . import datos
+from . import datos, idioma
 from .base import state_dir, Resultado, cache_dir, config_dir, ejecutar, escribir_atomico, ruta_repo
 
 RE_INTERNA = re.compile(r"^(eDP|LVDS|DSI)(-|$)")
@@ -87,6 +87,13 @@ def variables(cursor: str, tamano: int = 24) -> list[list[str]]:
             par[1] = cursor
         elif par[0] in ("XCURSOR_SIZE", "HYPRCURSOR_SIZE"):
             par[1] = str(tamano)
+    # Idioma de la sesión de Hyprland (solo aquí, nunca en ~/.config/environment.d: 10 §3). Van
+    # siempre, aunque sea el del sistema, para que 09-arranque.lua las ponga y las quite al salir.
+    from . import idioma
+    lang, language = idioma.locale_de_sesion()
+    pares = [par for par in pares if par[0] not in ("LANG", "LANGUAGE")]
+    pares.append(["LANG", lang])
+    pares.append(["LANGUAGE", language])
     return pares
 
 
@@ -118,7 +125,7 @@ def pantallas_detectar() -> Resultado:
             lista.append({"nombre": nombre, "modo": "highrr" if RE_INTERNA.match(nombre) else "preferred", "escala": "auto", "posicion": "auto",
                           "interna": bool(RE_INTERNA.match(nombre))})
     if not lista:
-        return Resultado(False, "No encontré pantallas conectadas.")
+        return Resultado(False, idioma.t("No encontré pantallas conectadas."))
     lista.sort(key=lambda p: (not p["interna"], p["posicion"]))
     for i, p in enumerate(lista):
         p["principal"] = i == 0
@@ -129,7 +136,7 @@ def pantallas_detectar() -> Resultado:
                                           if p["nombre"] in conocidas and k in conocidas[p["nombre"]]}}
     v["pantallas"] = list(conocidas.values())
     datos.guardar("pantallas", v)
-    return Resultado(True, "Pantallas: " + ", ".join(f"{p['nombre']} {p['modo']}" for p in lista) + ".",
+    return Resultado(True, idioma.t("Pantallas: {lista}.", lista=", ".join(f"{p['nombre']} {p['modo']}" for p in lista)),
                      {"pantallas": lista})
 
 
@@ -205,7 +212,7 @@ def mapa(pal: dict[str, str], fuente: dict[str, Any]) -> dict[str, Any]:
     try:
         f = entornos.foto()
     except Exception:  # noqa: BLE001 — sin datos todavía: el mapa mínimo
-        return {"entornos": [{"numero": 1, "nombre": "Personal", "activo": True}], "grupos": [], "ultimo": 1}
+        return {"entornos": [{"numero": 1, "nombre": idioma.t("Personal"), "activo": True}], "grupos": [], "ultimo": 1}
     colores = fuente.get("elementos", {})
     es = f["entornos"]["entornos"]
     por_id = {e["id"]: e for e in es}
@@ -231,12 +238,12 @@ def generar(aplicar: bool = True, momento: dt.datetime | None = None) -> Resulta
     d = armar(momento)
     escribir_atomico(ruta_datos(), "-- GENERADO por aunori — no editar: lo escribe motor/aunori/hypr.py.\n"
                                    "return " + a_lua(d) + "\n")
-    hecho = "Datos de Hyprland escritos."
+    hecho = idioma.t("Datos de Hyprland escritos.")
     if aplicar and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl") \
             and os.environ.get("AUNORI_SIN_SISTEMA") != "1":
         r = ejecutar(["hyprctl", "eval", "if AUNORI and AUNORI.recargar then AUNORI.recargar() end"], timeout=3)
         if r.returncode == 0:
-            hecho += " Aplicados en caliente."
+            hecho = idioma.t("Datos de Hyprland escritos. Aplicados en caliente.")
     return Resultado(True, hecho, {"ruta": str(ruta_datos())})
 
 
@@ -246,4 +253,4 @@ def despachar(args: list[str], origen: str) -> Resultado:
         return generar(aplicar="--sin-aplicar" not in args)
     if sub == "pantallas":
         return pantallas_detectar()
-    return Resultado(False, "Uso: aunori hypr generar [--sin-aplicar] | pantallas")
+    return Resultado(False, idioma.t("Uso: aunori hypr generar [--sin-aplicar] | pantallas"))

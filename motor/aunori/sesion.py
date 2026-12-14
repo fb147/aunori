@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import acciones, apariencia, datos
+from . import acciones, apariencia, datos, idioma
 from .base import ejecutar, escribir_json, runtime_dir, state_dir
 
 PASO_MIN = 15
@@ -120,7 +120,7 @@ def paso(momento: dt.datetime) -> dict[str, Any]:
         apariencia.aplicar_colores(ap, solo_kitty=True, momento=momento)
     e = estado_sesion(momento)
     if nuevo:
-        e["aviso"] = f"Hoy: {apariencia.NOMBRES[nuevo]}"
+        e["aviso"] = idioma.t("Hoy: {paisaje}", paisaje=idioma.t(apariencia.NOMBRES[nuevo]))
     escribir_json(runtime_dir() / "sesion.json", e)
     return e
 

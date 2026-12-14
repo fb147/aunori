@@ -22,6 +22,7 @@ import shutil
 from pathlib import Path
 from typing import Any, Callable
 
+from . import idioma
 from .base import config_dir, escribir_json, ruta_repo, state_dir
 
 # nombre → {versión de origen: función que la lleva a la siguiente}
@@ -94,31 +95,31 @@ def validar(v: Any, e: dict[str, Any], donde: str = "") -> list[str]:
     if t:
         tipos = t if isinstance(t, list) else [t]
         if not any(_tipo_ok(v, x) for x in tipos):
-            return [f"{donde or 'raíz'}: se esperaba {' o '.join(tipos)}"]
+            return [idioma.t("{donde}: se esperaba {tipos}", donde=donde or idioma.t("raíz"), tipos=" o ".join(tipos))]
     if "const" in e and v != e["const"]:
-        errores.append(f"{donde}: debe ser {e['const']}")
+        errores.append(idioma.t("{donde}: debe ser {valor}", donde=donde, valor=e["const"]))
     if "enum" in e and v not in e["enum"]:
-        errores.append(f"{donde}: «{v}» no es uno de {e['enum']}")
+        errores.append(idioma.t("{donde}: «{valor}» no es uno de {lista}", donde=donde, valor=v, lista=e["enum"]))
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         if "minimum" in e and v < e["minimum"]:
-            errores.append(f"{donde}: menor que {e['minimum']}")
+            errores.append(idioma.t("{donde}: menor que {minimo}", donde=donde, minimo=e["minimum"]))
         if "maximum" in e and v > e["maximum"]:
-            errores.append(f"{donde}: mayor que {e['maximum']}")
+            errores.append(idioma.t("{donde}: mayor que {maximo}", donde=donde, maximo=e["maximum"]))
     if isinstance(v, str):
         if len(v) < e.get("minLength", 0) or len(v) > e.get("maxLength", 1 << 30):
-            errores.append(f"{donde}: largo fuera de lo permitido")
+            errores.append(idioma.t("{donde}: largo fuera de lo permitido", donde=donde))
         if "pattern" in e and not re.search(e["pattern"], v):
-            errores.append(f"{donde}: formato no válido")
+            errores.append(idioma.t("{donde}: formato no válido", donde=donde))
     if isinstance(v, dict):
         props = e.get("properties", {})
         for k in e.get("required", []):
             if k not in v:
-                errores.append(f"{donde}.{k}: falta")
+                errores.append(idioma.t("{donde}.{clave}: falta", donde=donde, clave=k))
         for k, x in v.items():
             if k in props:
                 errores += validar(x, props[k], f"{donde}.{k}")
             elif e.get("additionalProperties") is False:
-                errores.append(f"{donde}.{k}: no se conoce")
+                errores.append(idioma.t("{donde}.{clave}: no se conoce", donde=donde, clave=k))
             elif isinstance(e.get("additionalProperties"), dict):
                 errores += validar(x, e["additionalProperties"], f"{donde}.{k}")
     if isinstance(v, list) and "items" in e:
@@ -162,11 +163,13 @@ def _migrar(nombre: str, v: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     if ver == actual:
         return v, False
     if ver > actual:
-        raise VersionNueva(f"{nombre}.json es de una versión más nueva ({ver}) que este Aunori ({actual}).")
+        raise VersionNueva(idioma.t("{nombre}.json es de una versión más nueva ({ver}) que este Aunori ({actual}).",
+                                    nombre=nombre, ver=ver, actual=actual))
     pasos = MIGRACIONES.get(nombre, {})
     while ver < actual:
         if ver not in pasos:
-            raise DatosInvalidos(f"No hay migración de {nombre}.json desde la versión {ver}.")
+            raise DatosInvalidos(idioma.t("No hay migración de {nombre}.json desde la versión {ver}.",
+                                          nombre=nombre, ver=ver))
         v = pasos[ver](copy.deepcopy(v))
         ver += 1
         v["version"] = ver
@@ -178,11 +181,16 @@ def cargar(nombre: str) -> tuple[dict[str, Any], str]:
     p = ruta(nombre)
     base = fabrica(nombre)
     if not p.exists():
-        return _completar({}, base), "nuevo"
+        nuevo = _completar({}, base)
+        if nombre == "entornos":
+            for e in nuevo.get("entornos", []):
+                if isinstance(e, dict) and isinstance(e.get("nombre"), str):
+                    e["nombre"] = idioma.t(e["nombre"])
+        return nuevo, "nuevo"
     try:
         v = json.loads(p.read_text(encoding="utf-8"))
         if not isinstance(v, dict):
-            raise DatosInvalidos("no es un objeto")
+            raise DatosInvalidos(idioma.t("no es un objeto"))
         v, migrado = _migrar(nombre, v)
         v = _completar(v, base)
         errores = validar(v, esquema(nombre))
@@ -228,8 +236,8 @@ def _apartar_danado(nombre: str, por: str) -> None:
     import shutil as _sh
     import subprocess
     if _sh.which("notify-send") and not os.environ.get("AUNORI_SIN_SISTEMA"):
-        subprocess.Popen(["notify-send", "-a", "Aunori", f"{nombre}.json estaba dañado",
-                          f"Usé la última copia buena. El dañado quedó en {d} ({por[:120]})."],
+        subprocess.Popen(["notify-send", "-a", "Aunori", idioma.t("{nombre}.json estaba dañado", nombre=nombre),
+                          idioma.t("Usé la última copia buena. El dañado quedó en {dir} ({detalle}).", dir=d, detalle=por[:120])],
                          start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 

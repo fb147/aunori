@@ -29,7 +29,20 @@ import subprocess
 import time
 from pathlib import Path
 
+from . import idioma
 from .base import Resultado, ejecutar, state_dir
+
+_TESS_LANG = {"es": "spa", "en": "eng", "pt": "por", "it": "ita", "ru": "rus"}
+
+
+def _lang_tesseract() -> str:
+    deseado = _TESS_LANG.get(idioma.activo(), "eng")
+    r = ejecutar(["tesseract", "--list-langs"], timeout=3)
+    disp = {l.strip() for l in (r.stdout or "").splitlines() if l.strip()}
+    for cand in (deseado, "eng", "spa"):
+        if cand in disp:
+            return cand
+    return deseado
 
 
 def _carpeta(tipo: str, sub: str) -> Path:
@@ -68,7 +81,7 @@ def _opcion_esperar(args: list[str]) -> int:
 
 def _esperar(n: int) -> None:
     if n > 0:
-        _shell("isla", "pildora", f"Captura en {n} s")
+        _shell("isla", "pildora", idioma.t("Captura en {n} s", n=n))
         time.sleep(n)
 
 
@@ -83,10 +96,10 @@ def _sin_vista() -> None:
 def _zona() -> str:
     # pulsar otra vez el atajo mientras se elige la zona la cancela, en vez de abrir otro selector
     if ejecutar(["pkill", "-x", "slurp"], timeout=2).returncode == 0:
-        raise RuntimeError("cancelada")
+        raise RuntimeError(idioma.t("cancelada"))
     r = ejecutar(["slurp", "-d"] + _colores_slurp(), timeout=120)
     if r.returncode != 0 or not r.stdout.strip():
-        raise RuntimeError("cancelada")
+        raise RuntimeError(idioma.t("cancelada"))
     return r.stdout.strip()
 
 
@@ -107,27 +120,27 @@ def _terminar(f: Path, que: str, args: list[str]) -> Resultado:
         editar([str(f)])
     else:
         _shell("captura", "lista", str(f))
-    return Resultado(True, f"Captura de {que} copiada y guardada en {f}.", {"archivo": str(f)})
+    return Resultado(True, idioma.t("Captura de {que} copiada y guardada en {archivo}.", que=que, archivo=f), {"archivo": str(f)})
 
 
 def _imagen(geometria: str | None, que: str, args: list[str] | None = None) -> Resultado:
-    f = _carpeta("PICTURES", "Capturas") / _nombre(".png")
+    f = _carpeta("PICTURES", idioma.t("Capturas")) / _nombre(".png")
     r = ejecutar(["grim"] + (["-g", geometria] if geometria else []) + [str(f)], timeout=10)
     if r.returncode != 0:
-        return Resultado(False, f"No pude capturar {que}: {(r.stderr or '').strip()}")
+        return Resultado(False, idioma.t("No pude capturar {que}: {error}", que=que, error=(r.stderr or "").strip()))
     return _terminar(f, que, args or [])
 
 
 def editar(args: list[str]) -> Resultado:
     """Abre una captura en Satty para marcarla; al guardar, la reemplaza y la deja copiada."""
     if not args or not Path(args[0]).is_file():
-        return Resultado(False, "Uso: aunori captura editar <archivo>.")
+        return Resultado(False, idioma.t("Uso: aunori captura editar <archivo>."))
     if not shutil.which("satty"):
-        return Resultado(False, "Falta Satty para editar capturas.")
+        return Resultado(False, idioma.t("Falta Satty para editar capturas."))
     subprocess.Popen(["satty", "--filename", args[0], "--output-filename", args[0], "--copy-command", "wl-copy",
                       "--early-exit", "--init-tool", "arrow"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
-    return Resultado(True, "Editando la captura.")
+    return Resultado(True, idioma.t("Editando la captura."))
 
 
 def zona(args: list[str]) -> Resultado:
@@ -135,9 +148,9 @@ def zona(args: list[str]) -> Resultado:
     try:
         g = _zona()
     except RuntimeError:
-        return Resultado(True, "Captura cancelada.")
+        return Resultado(True, idioma.t("Captura cancelada."))
     _esperar(_opcion_esperar(args))
-    return _imagen(g, "la zona", args)
+    return _imagen(g, idioma.t("la zona"), args)
 
 
 def ventana(args: list[str]) -> Resultado:
@@ -148,8 +161,8 @@ def ventana(args: list[str]) -> Resultado:
         w = json.loads(r.stdout or "{}")
         g = f"{w['at'][0]},{w['at'][1]} {w['size'][0]}x{w['size'][1]}"
     except (ValueError, KeyError, IndexError):
-        return Resultado(False, "No hay una ventana activa.")
-    return _imagen(g, "la ventana", args)
+        return Resultado(False, idioma.t("No hay una ventana activa."))
+    return _imagen(g, idioma.t("la ventana"), args)
 
 
 def pantalla(args: list[str]) -> Resultado:
@@ -158,16 +171,16 @@ def pantalla(args: list[str]) -> Resultado:
     r = ejecutar(["hyprctl", "monitors", "-j"], timeout=3)
     m = next((x for x in json.loads(r.stdout or "[]") if x.get("focused")), None)
     if not m:
-        return _imagen(None, "las pantallas", args)
+        return _imagen(None, idioma.t("las pantallas"), args)
     return _salida(m["name"], args)
 
 
 def _salida(nombre: str, args: list[str]) -> Resultado:
-    f = _carpeta("PICTURES", "Capturas") / _nombre(".png")
+    f = _carpeta("PICTURES", idioma.t("Capturas")) / _nombre(".png")
     r = ejecutar(["grim", "-o", nombre, str(f)], timeout=10)
     if r.returncode != 0:
-        return Resultado(False, "No pude capturar la pantalla.")
-    return _terminar(f, "la pantalla", args)
+        return Resultado(False, idioma.t("No pude capturar la pantalla."))
+    return _terminar(f, idioma.t("la pantalla"), args)
 
 
 def _pid_grabacion() -> int:
@@ -229,12 +242,12 @@ def grabar(args: list[str]) -> Resultado:
         else:                            # una que empezó el respaldo del atajo, sin el motor
             ejecutar(["pkill", "-INT", "-x", "wf-recorder"], timeout=2)
         _shell("captura", "grabando", "no")
-        return Resultado(True, "Grabación detenida; está en Videos/Grabaciones.")
+        return Resultado(True, idioma.t("Grabación detenida; está en Videos/Grabaciones."))
     try:
         g = _zona() if "pantalla" not in args else ""
     except RuntimeError:
-        return Resultado(True, "Grabación cancelada.")
-    f = _carpeta("VIDEOS", "Grabaciones") / _nombre(".mp4")
+        return Resultado(True, idioma.t("Grabación cancelada."))
+    f = _carpeta("VIDEOS", idioma.t("Grabaciones")) / _nombre(".mp4")
     orden = orden_grabar(f, g, "micro" in args)
     bitacora = state_dir() / "grabacion.log"
     bitacora.parent.mkdir(parents=True, exist_ok=True)
@@ -243,13 +256,15 @@ def grabar(args: list[str]) -> Resultado:
     try:
         p.wait(timeout=1.0)              # si muere al empezar, se dice por qué
         detalle = bitacora.read_text(encoding="utf-8", errors="replace").strip().splitlines()
-        return Resultado(False, "No pude empezar a grabar" + (f": {detalle[-1][:160]}" if detalle else "."))
+        return Resultado(False, idioma.t("No pude empezar a grabar: {detalle}", detalle=detalle[-1][:160])
+                         if detalle else idioma.t("No pude empezar a grabar."))
     except subprocess.TimeoutExpired:
         pass
     (state_dir() / "grabacion.pid").write_text(str(p.pid), encoding="utf-8")
     _shell("captura", "grabando", "sí")
-    con = "con el micrófono" if "micro" in args else "con el sonido del sistema"
-    return Resultado(True, f"Grabando {con} en {f}. Detén con Super + Alt + X o desde la isla.",
+    con = idioma.t("con el micrófono") if "micro" in args else idioma.t("con el sonido del sistema")
+    return Resultado(True, idioma.t("Grabando {con} en {archivo}. Detén con Super + Alt + X o desde la isla.",
+                                    con=con, archivo=f),
                      {"archivo": str(f), "grabador": orden[0]})
 
 
@@ -257,47 +272,47 @@ def texto(args: list[str]) -> Resultado:
     try:
         g = _zona()
     except RuntimeError:
-        return Resultado(True, "Cancelado.")
+        return Resultado(True, idioma.t("Cancelado."))
     img = subprocess.run(["grim", "-g", g, "-"], capture_output=True, timeout=10).stdout
     q = subprocess.run(["zbarimg", "-q", "--raw", "-"], input=img, capture_output=True, timeout=10).stdout.decode(errors="replace").strip()
     if q:   # si la zona tiene un QR, eso es lo que se quería
         _copiar(q)
-        _shell("isla", "pildora", "QR copiado")
-        return Resultado(True, "QR copiado: " + q, {"texto": q})
+        _shell("isla", "pildora", idioma.t("QR copiado"))
+        return Resultado(True, idioma.t("QR copiado: {texto}", texto=q), {"texto": q})
     if not shutil.which("tesseract"):   # es un programa opcional del instalador
-        return Resultado(False, "Para copiar el texto de una imagen falta Tesseract: «instalar --programas ocr».")
-    r = subprocess.run(["tesseract", "-", "-", "-l", "spa"], input=img, capture_output=True, timeout=30)
+        return Resultado(False, idioma.t("Para copiar el texto de una imagen falta Tesseract: «instalar --programas ocr»."))
+    r = subprocess.run(["tesseract", "-", "-", "-l", _lang_tesseract()], input=img, capture_output=True, timeout=30)
     t = r.stdout.decode(errors="replace").strip()
     if not t:
-        return Resultado(False, "No encontré texto en esa zona.")
+        return Resultado(False, idioma.t("No encontré texto en esa zona."))
     _copiar(t)
-    _shell("isla", "pildora", "Texto copiado")
-    return Resultado(True, "Texto copiado: " + (t[:80] + "…" if len(t) > 80 else t), {"texto": t})
+    _shell("isla", "pildora", idioma.t("Texto copiado"))
+    return Resultado(True, idioma.t("Texto copiado: {texto}", texto=(t[:80] + "…" if len(t) > 80 else t)), {"texto": t})
 
 
 def qr(args: list[str]) -> Resultado:
     try:
         g = _zona()
     except RuntimeError:
-        return Resultado(True, "Cancelado.")
+        return Resultado(True, idioma.t("Cancelado."))
     img = subprocess.run(["grim", "-g", g, "-"], capture_output=True, timeout=10).stdout
     r = subprocess.run(["zbarimg", "-q", "--raw", "-"], input=img, capture_output=True, timeout=10)
     t = r.stdout.decode(errors="replace").strip()
     if not t:
-        return Resultado(False, "No encontré un código QR en esa zona.")
+        return Resultado(False, idioma.t("No encontré un código QR en esa zona."))
     _copiar(t)
-    _shell("isla", "pildora", "QR copiado")
-    return Resultado(True, "QR copiado: " + t, {"texto": t})
+    _shell("isla", "pildora", idioma.t("QR copiado"))
+    return Resultado(True, idioma.t("QR copiado: {texto}", texto=t), {"texto": t})
 
 
 def color(args: list[str]) -> Resultado:
     r = ejecutar(["hyprpicker", "-f", "hex", "-n"], timeout=120)
     c = (r.stdout or "").strip()
     if not c:
-        return Resultado(True, "Cancelado.")
+        return Resultado(True, idioma.t("Cancelado."))
     _copiar(c)
-    _shell("isla", "pildora", c + " copiado")
-    return Resultado(True, f"Color {c} copiado.", {"color": c})
+    _shell("isla", "pildora", idioma.t("{color} copiado", color=c))
+    return Resultado(True, idioma.t("Color {color} copiado.", color=c), {"color": c})
 
 
 LECTURAS = {"editar": editar, "zona": zona, "ventana": ventana, "pantalla": pantalla, "grabar": grabar, "texto": texto, "qr": qr, "color": color}

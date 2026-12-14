@@ -24,6 +24,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from . import idioma
 from .base import Resultado, ahora_iso, ruta_repo, xdg_dir
 
 VERSION = 1
@@ -104,11 +105,12 @@ def _existe(p: Path) -> bool:
 
 def _a_la_papelera(p: Path, simular: bool) -> str:
     if simular:
-        return f"[simular] gio trash ~/{_relativa(p)}"
+        return idioma.t("[simular] gio trash ~/{ruta}", ruta=_relativa(p))
     r = subprocess.run(["gio", "trash", "--", str(p)], capture_output=True, text=True)
     if r.returncode != 0:
-        raise RuntimeError(f"No se pudo mandar a la papelera ~/{_relativa(p)}: {r.stderr.strip()}")
-    return f"a la papelera: ~/{_relativa(p)}"
+        raise RuntimeError(idioma.t("No se pudo mandar a la papelera ~/{ruta}: {error}",
+                                    ruta=_relativa(p), error=r.stderr.strip()))
+    return idioma.t("a la papelera: ~/{ruta}", ruta=_relativa(p))
 
 
 def _copiar(origen: Path, destino: Path) -> None:
@@ -145,7 +147,9 @@ def respaldar(fecha: str, mover: list[str], copiar: list[str], simular: bool) ->
                 continue  # ya se respaldó o lo creó Aunori en una instalación anterior
             dest = destino_base / rel
             if simular:
-                lineas.append(f"[simular] {'apartar' if modo == 'mover' else 'copiar'} ~/{rel} → antes-de-aunori/{fecha}/")
+                lineas.append(idioma.t("[simular] apartar ~/{ruta} → antes-de-aunori/{fecha}/", ruta=rel, fecha=fecha)
+                              if modo == "mover"
+                              else idioma.t("[simular] copiar ~/{ruta} → antes-de-aunori/{fecha}/", ruta=rel, fecha=fecha))
                 continue
             if modo == "mover":
                 dest.parent.mkdir(parents=True, exist_ok=True)
@@ -154,32 +158,34 @@ def respaldar(fecha: str, mover: list[str], copiar: list[str], simular: bool) ->
                 _copiar(p, dest)
             respaldados.setdefault(rel, str(dest))
             creados.discard(rel)
-            lineas.append(f"respaldado: ~/{rel}")
+            lineas.append(idioma.t("respaldado: ~/{ruta}", ruta=rel))
     if not simular:
         d["respaldados"] = respaldados
         d["creados"] = sorted(creados)
         guardar(d)
     if not lineas:
-        lineas.append("Nada que respaldar: no había archivos propios en esos lugares.")
+        lineas.append(idioma.t("Nada que respaldar: no había archivos propios en esos lugares."))
     return Resultado(True, "\n".join(lineas), {"respaldados": respaldados, "creados": sorted(creados)})
 
 
 def gsettings_antes(simular: bool) -> Resultado:
     d = cargar()
     if d.get("gsettings_antes") is not None:
-        return Resultado(True, "Los valores de GNOME de antes ya estaban anotados.", {"gsettings_antes": d["gsettings_antes"]})
+        return Resultado(True, idioma.t("Los valores de GNOME de antes ya estaban anotados."), {"gsettings_antes": d["gsettings_antes"]})
     if not shutil.which("gsettings"):
-        return Resultado(True, "Sin gsettings: nada que anotar.", {})
+        return Resultado(True, idioma.t("Sin gsettings: nada que anotar."), {})
     valores: dict[str, str] = {}
     for esquema, clave in GSETTINGS:
         r = subprocess.run(["gsettings", "get", esquema, clave], capture_output=True, text=True)
         if r.returncode == 0:
             valores[f"{esquema} {clave}"] = r.stdout.strip()
     if simular:
-        return Resultado(True, f"[simular] anotar {len(valores)} valores de GNOME para devolverlos al desinstalar.", {})
+        return Resultado(True, idioma.n(len(valores), "[simular] anotar 1 valor de GNOME para devolverlo al desinstalar.",
+                                        "[simular] anotar {n} valores de GNOME para devolverlos al desinstalar."), {})
     d["gsettings_antes"] = valores
     guardar(d)
-    return Resultado(True, f"Anotados {len(valores)} valores de GNOME para devolverlos al desinstalar.", {"gsettings_antes": valores})
+    return Resultado(True, idioma.n(len(valores), "Anotado 1 valor de GNOME para devolverlo al desinstalar.",
+                                    "Anotados {n} valores de GNOME para devolverlos al desinstalar."), {"gsettings_antes": valores})
 
 
 # ── Registro ───────────────────────────────────────────────────────────────────────────
@@ -206,9 +212,11 @@ def registrar(version: str, modulos: list[str], sistema: list[str], filter_chain
     if filter_chain_antes and "filter_chain_antes" not in d:
         d["filter_chain_antes"] = filter_chain_antes
     if simular:
-        return Resultado(True, f"[simular] registrar módulos {', '.join(nuevos) or 'ninguno'}.", d)
+        return Resultado(True, idioma.t("[simular] registrar módulos {lista}.",
+                                        lista=", ".join(nuevos) or idioma.t("ninguno")), d)
     guardar(d)
-    return Resultado(True, f"Registro al día ({_relativa(ruta_registro())}): módulos {', '.join(nuevos) or 'ninguno'}.", d)
+    return Resultado(True, idioma.t("Registro al día ({ruta}): módulos {lista}.",
+                                    ruta=_relativa(ruta_registro()), lista=", ".join(nuevos) or idioma.t("ninguno")), d)
 
 
 # ── Desinstalar ────────────────────────────────────────────────────────────────────────
@@ -217,7 +225,7 @@ def deshacer(simular: bool) -> Resultado:
     """10 §9: lo creado por Aunori va a la papelera y lo respaldado vuelve a su lugar."""
     d = cargar()
     if not d:
-        return Resultado(False, "No hay instalacion.json: no se sabe qué instaló Aunori aquí.")
+        return Resultado(False, idioma.t("No hay instalacion.json: no se sabe qué instaló Aunori aquí."))
     lineas: list[str] = []
     respaldados: dict[str, str] = d.get("respaldados") or {}
     # Primero lo más profundo, para que un enlace de carpeta no se lleve lo de adentro.
@@ -228,10 +236,10 @@ def deshacer(simular: bool) -> Resultado:
         resp = respaldados.get(rel)
         if resp and _existe(Path(resp)):
             if simular:
-                lineas.append(f"[simular] devolver ~/{rel} desde antes-de-aunori")
+                lineas.append(idioma.t("[simular] devolver ~/{ruta} desde antes-de-aunori", ruta=rel))
             else:
                 _copiar(Path(resp), p)
-                lineas.append(f"devuelto: ~/{rel}")
+                lineas.append(idioma.t("devuelto: ~/{ruta}", ruta=rel))
     # Lo que el motor crea después (el respaldo programado): no está en «creados», pero es de Aunori
     for extra in ("aunori-respaldo.timer", "aunori-respaldo.service"):
         p = _absoluta(f".config/systemd/user/{extra}")
@@ -242,12 +250,13 @@ def deshacer(simular: bool) -> Resultado:
         for clave_compuesta, valor in antes.items():
             esquema, clave = clave_compuesta.split(" ", 1)
             if simular:
-                lineas.append(f"[simular] gsettings set {esquema} {clave} {valor}")
+                lineas.append(idioma.t("[simular] gsettings set {esquema} {clave} {valor}",
+                                       esquema=esquema, clave=clave, valor=valor))
                 continue
             # gsettings get devuelve el valor en formato GVariant; set lo acepta igual.
             subprocess.run(["gsettings", "set", esquema, clave, valor], capture_output=True, text=True)
         if not simular:
-            lineas.append(f"Valores de GNOME devueltos ({len(antes)}).")
+            lineas.append(idioma.t("Valores de GNOME devueltos ({n}).", n=len(antes)))
     lineas.append(_a_la_papelera(ruta_registro(), simular))
     return Resultado(True, "\n".join(lineas), {"filter_chain_antes": d.get("filter_chain_antes", "")})
 
@@ -273,14 +282,14 @@ def despachar(args: list[str], origen: str) -> Resultado:
     simular = "--simular" in args
     if sub == "ver":
         d = cargar()
-        return Resultado(bool(d), "Registro de la instalación." if d else "Aunori no está instalado aquí (no hay instalacion.json).", d)
+        return Resultado(bool(d), idioma.t("Registro de la instalación.") if d else idioma.t("Aunori no está instalado aquí (no hay instalacion.json)."), d)
     if sub == "modulos":
         mods = [m for m in cargar().get("modulos") or [] if isinstance(m, str)]
-        return Resultado(True, ", ".join(mods) or "Sin módulos.", {"modulos": mods})
+        return Resultado(True, ", ".join(mods) or idioma.t("Sin módulos."), {"modulos": mods})
     if sub == "programas":
         g = cargar().get("programas")
         g = [x for x in g if isinstance(x, str)] if isinstance(g, list) else None
-        return Resultado(True, ", ".join(g) if g else ("Ninguno." if g == [] else "Sin registro (todos)."), {"programas": g})
+        return Resultado(True, ", ".join(g) if g else (idioma.t("Ninguno.") if g == [] else idioma.t("Sin registro (todos).")), {"programas": g})
     if sub == "respaldar" and len(args) >= 2:
         return respaldar(args[1], _tomar_lista(args, "--mover"), _tomar_lista(args, "--copiar"), simular)
     if sub == "gsettings-antes":
@@ -293,5 +302,5 @@ def despachar(args: list[str], origen: str) -> Resultado:
                          _tomar_valor(args, "--filter-chain-antes"), simular, progs)
     if sub == "deshacer":
         return deshacer(simular)
-    return Resultado(False, "Uso: aunori instalacion ver | modulos | respaldar <fecha> --mover … --copiar … | "
-                            "gsettings-antes | programas | registrar --version V --modulos a,b --sistema r1,r2 [--programas a,b] | deshacer [--simular]")
+    return Resultado(False, idioma.t("Uso: aunori instalacion ver | modulos | respaldar <fecha> --mover … --copiar … | "
+                                     "gsettings-antes | programas | registrar --version V --modulos a,b --sistema r1,r2 [--programas a,b] | deshacer [--simular]"))

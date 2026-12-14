@@ -15,6 +15,9 @@ import sys
 import wave
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from textos import t  # noqa: E402
+
 R = 48000
 
 
@@ -84,7 +87,7 @@ def main() -> int:
     (base / "index.theme").write_text("[Sound Theme]\nName=Aunori\nComment=Sonidos de Aunori\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n")
     for nombre, hacer in SONIDOS.items():
         guardar(base / "stereo" / f"{nombre}.wav", hacer())
-    print(f"Sonidos: {len(SONIDOS)} en {base}.")
+    print(t("Sonidos: {n} en {destino}.", n=len(SONIDOS), destino=base))
     return 0
 
 

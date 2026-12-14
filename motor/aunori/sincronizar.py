@@ -24,7 +24,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Protocol
 
-from . import datos
+from . import datos, idioma
 from .base import Resultado, config_dir, escribir_json, state_dir
 
 API_T = "https://tasks.googleapis.com/tasks/v1"
@@ -114,7 +114,7 @@ def _a_google_t(x: dict[str, Any]) -> dict[str, Any]:
 
 
 def _de_google_t(g: dict[str, Any], elemento: str) -> dict[str, Any]:
-    x = {"texto": (g.get("title") or "(sin título)")[:200], "hecha": g.get("status") == "completed",
+    x = {"texto": (g.get("title") or idioma.t("(sin título)"))[:200], "hecha": g.get("status") == "completed",
          "fecha": (g.get("due") or "")[:10]}
     if elemento:
         x["elemento"] = elemento
@@ -309,7 +309,7 @@ def _limpio(x: dict[str, Any]) -> dict[str, Any]:
 
 def _de_google_e(g: dict[str, Any]) -> dict[str, Any]:
     s, e = g.get("start", {}), g.get("end", {})
-    x = {"titulo": (g.get("summary") or "(sin título)")[:120]}
+    x = {"titulo": (g.get("summary") or idioma.t("(sin título)"))[:120]}
     if "dateTime" in s:
         ini = dt.datetime.fromisoformat(s["dateTime"].replace("Z", "+00:00")).astimezone()
         fin = dt.datetime.fromisoformat(e.get("dateTime", s["dateTime"]).replace("Z", "+00:00")).astimezone()
@@ -471,15 +471,16 @@ def correo(vistos: list[str]) -> tuple[int, list[dict[str, str]], list[str]]:
             continue
         m = cuentas.api("GET", f"{API_G}/messages/{i}", params={"format": "metadata", "metadataHeaders": ["From", "Subject"]})
         h = {x["name"]: x["value"] for x in m.get("payload", {}).get("headers", [])}
-        nuevos.append({"id": i, "de": re.sub(r"\s*<.*>", "", h.get("From", "")).strip('" ') or "Alguien", "asunto": h.get("Subject", "(sin asunto)")})
+        nuevos.append({"id": i, "de": re.sub(r"\s*<.*>", "", h.get("From", "")).strip('" ') or idioma.t("Alguien"),
+                       "asunto": h.get("Subject", idioma.t("(sin asunto)"))})
     return r.get("resultSizeEstimate", len(ids)), nuevos, ids
 
 
 def _avisar(titulo: str, cuerpo: str, abrir: str = "", urgencia: str = "normal") -> None:
     cmd = ["notify-send", "-a", "Aunori", "-u", urgencia, "-i", "mail-unread" if abrir else "dialog-warning", titulo, cuerpo]
     if abrir:
-        sh = 'r=$(notify-send -a Aunori -i mail-unread -A abrir=Abrir "$1" "$2"); [ "$r" = abrir ] && xdg-open "$3"'
-        cmd = ["sh", "-c", sh, "sh", titulo, cuerpo, abrir]
+        sh = 'r=$(notify-send -a Aunori -i mail-unread -A "abrir=$4" "$1" "$2"); [ "$r" = abrir ] && xdg-open "$3"'
+        cmd = ["sh", "-c", sh, "sh", titulo, cuerpo, abrir, idioma.t("Abrir")]
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
@@ -529,7 +530,7 @@ def preparar_rclone() -> None:
                        text=True, env=env, capture_output=True, timeout=30)
     if r.returncode != 0 or "RCLONE_ENCRYPT_V0" not in p.read_text(errors="replace")[:40]:
         p.unlink(missing_ok=True)
-        raise RuntimeError("no pude cifrar la configuración de Drive; no la dejé guardada")
+        raise RuntimeError(idioma.t("no pude cifrar la configuración de Drive; no la dejé guardada"))
     os.chmod(p, 0o600)
 
 
@@ -565,7 +566,7 @@ def drive(vinculadas: dict[str, str], hechas: list[str]) -> tuple[list[str], lis
         if r.returncode == 0:
             hechas = sorted(set(hechas) | {loc})
         else:
-            errores.append(f"{Path(loc).name}: {r.stderr.strip().splitlines()[-1][:120] if r.stderr.strip() else 'rclone falló'}")
+            errores.append(f"{Path(loc).name}: {r.stderr.strip().splitlines()[-1][:120] if r.stderr.strip() else idioma.t('rclone falló')}")
     return errores, hechas
 
 
@@ -603,7 +604,7 @@ def vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultado
         fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         candado.close()
-        return Resultado(False, "Ya se está sincronizando; termina en unos segundos.")
+        return Resultado(False, idioma.t("Ya se está sincronizando; termina en unos segundos."))
     try:
         return _vuelta(subir_primera, solo)
     finally:
@@ -630,8 +631,10 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
         except Exception as e:  # noqa: BLE001 — un servicio no tumba a los demás
             g["errores"][nombre] = str(e)[:200]
             g["fallos"][nombre] = g["fallos"].get(nombre, 0) + 1
-            if g["fallos"][nombre] == 3 or "caducó" in str(e):
-                _avisar(f"No se pudo sincronizar {nombre.capitalize()}", str(e)[:160] + " · Ajustes › Cuentas", urgencia="critical")
+            caducado = str(e) == idioma.t("El permiso de Google caducó o se quitó: vuelve a conectar.") or "caducó" in str(e)
+            if g["fallos"][nombre] == 3 or caducado:
+                _avisar(idioma.t("No se pudo sincronizar {servicio}", servicio=nombre.capitalize()),
+                        idioma.t("{error} · Ajustes › Cuentas", error=str(e)[:160]), urgencia="critical")
 
     def f_tasks():
         local, _ = datos.cargar("tareas")
@@ -642,7 +645,8 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
         st["tasks"] = base
         resumen["tasks"] = inf
         if inf["conflictos"]:
-            _avisar("Cambió en los dos lados", "Quedó la versión del teléfono; la tuya está en Ajustes › Cuentas › Conflictos.")
+            _avisar(idioma.t("Cambió en los dos lados"),
+                    idioma.t("Quedó la versión del teléfono; la tuya está en Ajustes › Cuentas › Conflictos."))
 
     def f_calendar():
         local, _ = datos.cargar("agenda")
@@ -663,7 +667,8 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
         st.update(calendar=base, cal_token=tok)
         resumen["calendar"] = inf
         if inf["conflictos"]:
-            _avisar("Cambió en los dos lados", "Quedó el evento del teléfono; el tuyo está en Ajustes › Cuentas › Conflictos.")
+            _avisar(idioma.t("Cambió en los dos lados"),
+                    idioma.t("Quedó el evento del teléfono; el tuyo está en Ajustes › Cuentas › Conflictos."))
 
     def f_ical():
         local, _ = datos.cargar("agenda")
@@ -682,7 +687,8 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
             if len(nuevos) == 1:
                 _avisar(nuevos[0]["de"], nuevos[0]["asunto"], f"https://mail.google.com/mail/u/0/#inbox/{nuevos[0]['id']}")
             elif nuevos:
-                _avisar(f"{len(nuevos)} correos importantes", " · ".join(n["de"] for n in nuevos[:4]), "https://mail.google.com/mail/u/0/#inbox")
+                _avisar(idioma.n(len(nuevos), "1 correo importante", "{n} correos importantes"),
+                        " · ".join(n["de"] for n in nuevos[:4]), "https://mail.google.com/mail/u/0/#inbox")
         st.update(gmail_vistos=ids, gmail_hora=time.time())
         resumen["correo"] = cuenta
 
@@ -717,10 +723,13 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
     escribir_json(_ruta_estado(), st)
     cuentas.guardar_cuentas(c)
     errores = g["errores"]
-    return Resultado(not errores, ("Sincronizado: " + ", ".join(hechos) if hechos else "Nada que sincronizar")
-                     + (". Con errores: " + "; ".join(f"{k}: {v}" for k, v in errores.items()) if errores else "")
-                     + (f". Hay {pend} cosas solo en Aunori: «Subir» en Ajustes › Cuentas." if pend else "."),
-                     {"resumen": resumen, "errores": errores})
+    partes = [idioma.t("Sincronizado: {lista}", lista=", ".join(hechos)) if hechos else idioma.t("Nada que sincronizar")]
+    if errores:
+        partes.append(idioma.t("Con errores: {errores}", errores="; ".join(f"{k}: {v}" for k, v in errores.items())))
+    if pend:
+        partes.append(idioma.n(pend, "Hay 1 cosa solo en Aunori: «Subir» en Ajustes › Cuentas",
+                               "Hay {n} cosas solo en Aunori: «Subir» en Ajustes › Cuentas"))
+    return Resultado(not errores, ". ".join(partes) + ".", {"resumen": resumen, "errores": errores})
 
 
 def quitar_de_google() -> None:

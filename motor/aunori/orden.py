@@ -14,7 +14,7 @@ import json
 import os
 import sys
 
-from . import acciones, registro
+from . import acciones, idioma, registro
 from .base import ORIGENES, Resultado
 
 SISTEMA = {"instalacion": "instalacion", "hardware": "hardware", "hypr": "hypr"}   # órdenes del instalador
@@ -42,14 +42,15 @@ def _opciones(argv: list[str]) -> tuple[list[str], dict]:
             o[a[2:]] = True
         elif a == "--origen":
             if i + 1 >= len(argv):
-                raise MalEscrita(f"Falta el valor de {a}.")
+                raise MalEscrita(idioma.t("Falta el valor de {opcion}.", opcion=a))
             o[a[2:]] = argv[i + 1]
             i += 1
         else:
             resto.append(a)
         i += 1
     if o["origen"] not in ORIGENES:
-        raise MalEscrita(f"Origen «{o['origen']}» desconocido: {', '.join(ORIGENES)}.")
+        raise MalEscrita(idioma.t("Origen «{origen}» desconocido: {lista}.",
+                                  origen=o["origen"], lista=", ".join(ORIGENES)))
     return resto, o
 
 
@@ -61,7 +62,7 @@ def _area_accion(orden: str, args: list[str], o: dict) -> Resultado:
         lineas = [{**l, "ya_deshecha": l.get("id") in deshechas, "deshace": l.get("deshace", "")}
                   for l in (todas[-n:] if n else todas)]
         texto = "\n".join(f"{l['id']}  {l['hora'][11:16]}  {l['accion']:<14} {'✓' if l['ok'] else '✗'}  {l['mensaje']}"
-                          for l in lineas) or "El registro está vacío."
+                          for l in lineas) or idioma.t("El registro está vacío.")
         return Resultado(True, texto, {"lineas": lineas})
     if orden == "deshacer":
         return acciones.deshacer(args[0] if args else "", o["origen"])
@@ -69,7 +70,7 @@ def _area_accion(orden: str, args: list[str], o: dict) -> Resultado:
         fichas = [a.ficha() for a in sorted(acciones.cargar_todo().values(), key=lambda a: a.id)]
         texto = "\n".join(f"{f['id']:<14} {f['orden']}" for f in fichas)
         return Resultado(True, texto, {"acciones": fichas})
-    raise MalEscrita("Órdenes de «accion»: listar [n], deshacer [id], catalogo.")
+    raise MalEscrita(idioma.t("Órdenes de «accion»: listar [n], deshacer [id], catalogo."))
 
 
 def _correr_lectura(area: str, orden: str, f, args: list[str], o: dict) -> Resultado:
@@ -85,12 +86,12 @@ def _correr_lectura(area: str, orden: str, f, args: list[str], o: dict) -> Resul
 
     # la clave del respaldo no se muestra en una terminal sin --confirmado (en Ajustes, sí)
     if (area, orden) == ("respaldo", "clave") and o["origen"] != "shell" and not o["confirmado"]:
-        return Resultado(True, "Clave del respaldo: pasa --confirmado para mostrarla (o mírala en Ajustes › Sistema › Respaldo).",
+        return Resultado(True, idioma.t("Clave del respaldo: pasa --confirmado para mostrarla (o mírala en Ajustes › Sistema › Respaldo)."),
                          {"accion": id_, "simulado": True, "necesita_confirmar": True})
     if o["simular"]:
-        return Resultado(True, f"Haría: {area} {orden}.", {"accion": id_, "simulado": True})
+        return Resultado(True, idioma.t("Haría: {area} {orden}.", area=area, orden=orden), {"accion": id_, "simulado": True})
     r = f(args)
-    msg_log = "Clave del respaldo consultada." if (area, orden) == ("respaldo", "clave") else r.mensaje
+    msg_log = idioma.t("Clave del respaldo consultada.") if (area, orden) == ("respaldo", "clave") else r.mensaje
     anotar_lectura(r.ok, msg_log)
     return r
 
@@ -100,7 +101,7 @@ def _correr(argv: list[str]) -> tuple[Resultado, int, dict]:
     try:
         resto, o = _opciones(argv)
         if len(resto) < 2:
-            raise MalEscrita("Escribe un área y una orden, por ejemplo: aunori sonido vol 40.")
+            raise MalEscrita(idioma.t("Escribe un área y una orden, por ejemplo: aunori sonido vol 40."))
         area, orden, args = resto[0], resto[1], resto[2:]
         if area == "accion":
             r = _area_accion(orden, args, o)
@@ -116,9 +117,11 @@ def _correr(argv: list[str]) -> tuple[Resultado, int, dict]:
                 if orden in lect:
                     r = _correr_lectura(area, orden, lect[orden], args, o)
                 elif area not in acciones.AREAS:
-                    raise MalEscrita(f"No conozco el área «{area}». Áreas: {', '.join(sorted(acciones.AREAS))}, accion.")
+                    raise MalEscrita(idioma.t("No conozco el área «{area}». Áreas: {lista}, accion.",
+                                              area=area, lista=", ".join(sorted(acciones.AREAS))))
                 else:
-                    raise MalEscrita(f"No conozco «{area} {orden}». Mira «aunori accion catalogo».")
+                    raise MalEscrita(idioma.t("No conozco «{area} {orden}». Mira «aunori accion catalogo».",
+                                              area=area, orden=orden))
             else:
                 r = acciones.ejecutar(a, args, o["origen"], o["simular"], o["arrastre"])
         return r, (0 if r.ok else 3 if r.datos.get("sin_reintento") else 1), o   # 3: falta algo de quien pide; reintentar no sirve
@@ -129,7 +132,7 @@ def _correr(argv: list[str]) -> tuple[Resultado, int, dict]:
     except Exception as e:  # noqa: BLE001 — nunca una traza a la persona; el detalle, con AUNORI_DEPURAR=1
         if os.environ.get("AUNORI_DEPURAR"):
             raise
-        return Resultado(False, f"Algo falló ({type(e).__name__}: {str(e)[:160]})."), 1, o
+        return Resultado(False, idioma.t("Algo falló ({tipo}: {detalle}).", tipo=type(e).__name__, detalle=str(e)[:160])), 1, o
 
 
 def correr(argv: list[str]) -> tuple[Resultado, int]:
@@ -140,7 +143,7 @@ def correr(argv: list[str]) -> tuple[Resultado, int]:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv or argv[0] in ("-h", "--ayuda", "--help", "ayuda"):
-        print(AYUDA)
+        print(idioma.t(AYUDA))
         return 0
     r, codigo, o = _correr(argv)
     if o.get("json"):

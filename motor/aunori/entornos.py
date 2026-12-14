@@ -24,7 +24,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from . import datos
+from . import datos, idioma
 from .acciones import accion
 from .base import Resultado, ejecutar, ruta_repo, runtime_dir
 
@@ -49,7 +49,8 @@ def entorno(f: dict[str, Any], quien: str) -> dict[str, Any]:
     for e in f["entornos"]["entornos"]:
         if q in (e["id"], str(e["numero"]), _plano(e["nombre"])):
             return e
-    raise ValueError(f"No hay un entorno «{quien}». Hay: {', '.join(e['nombre'] for e in f['entornos']['entornos'])}.")
+    raise ValueError(idioma.t("No hay un entorno «{quien}». Hay: {lista}.",
+                              quien=quien, lista=", ".join(e["nombre"] for e in f["entornos"]["entornos"])))
 
 
 def elemento(f: dict[str, Any], quien: str) -> dict[str, Any]:
@@ -57,7 +58,7 @@ def elemento(f: dict[str, Any], quien: str) -> dict[str, Any]:
     for x in f["elementos"]["elementos"]:
         if q in (x["id"], _plano(x["nombre"]), _plano(x["sigla"])):
             return x
-    raise ValueError(f"No hay un elemento «{quien}».")
+    raise ValueError(idioma.t("No hay un elemento «{quien}».", quien=quien))
 
 
 def de_entorno(f: dict[str, Any], e: dict[str, Any]) -> list[dict[str, Any]]:
@@ -88,8 +89,17 @@ def activo(f: dict[str, Any] | None = None) -> dict[str, Any] | None:
 
 # ── Utilidades ───────────────────────────────────────────────────────────────────────────
 
+_CIRILICO = str.maketrans({
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "zh", "з": "z",
+    "и": "i", "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r",
+    "с": "s", "т": "t", "у": "u", "ф": "f", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "shch",
+    "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya",
+})
+
+
 def _plano(s: str) -> str:
-    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower().strip()
+    s = str(s).lower().translate(_CIRILICO)
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().strip()
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
 
 
@@ -103,14 +113,14 @@ def _id_libre(nombre: str, usados: set[str]) -> str:
 
 
 def _sigla(nombre: str, usadas: set[str]) -> str:
-    llano = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode().upper()
+    llano = unicodedata.normalize("NFKD", nombre.lower().translate(_CIRILICO)).encode("ascii", "ignore").decode().upper()
     letras = re.sub(r"[^A-Z0-9]", "", llano)
     palabras = [p for p in re.split(r"\s+", llano) if p]
     cand = [letras[:3]]
     if len(palabras) > 1:
         cand.append("".join(p[0] for p in palabras)[:3])
     cand += [letras[:2] + str(i) for i in range(2, 10)]
-    return next((c for c in cand if c and c not in usadas), letras[:1] + str(len(usadas) + 1))
+    return next((c for c in cand if c and c not in usadas), (letras[:1] or "E") + str(len(usadas) + 1))
 
 
 def _color_libre(usados: list[str]) -> str:
@@ -164,7 +174,7 @@ def _guardar_borrado(tipo: str, nombre: str, contenido: Any) -> None:
     ok = _a_papelera(p) or _papelera_propia(p)
     shutil.rmtree(d, ignore_errors=True)
     if not ok:
-        raise RuntimeError("no pude guardar lo borrado en la papelera; no borré nada")
+        raise RuntimeError(idioma.t("no pude guardar lo borrado en la papelera; no borré nada"))
 
 
 def purgar_papelera(dias: int = 30) -> int:
@@ -256,7 +266,7 @@ def _igual(v: dict[str, Any]) -> bool:
 
 
 def _que(v: Any) -> str:
-    return (v.get("_que") or "como estaba") if isinstance(v, dict) else str(v)
+    return (v.get("_que") or idioma.t("como estaba")) if isinstance(v, dict) else str(v)
 
 
 def _cambio(id_: str, area: str, orden: str, resumen: str, uso: str, hacer) -> None:
@@ -267,7 +277,7 @@ def _cambio(id_: str, area: str, orden: str, resumen: str, uso: str, hacer) -> N
         problemas = datos.validar(nueva["entornos"], datos.esquema("entornos")) + \
             datos.validar(nueva["elementos"], datos.esquema("elementos"))
         if problemas:
-            raise ValueError("No quedaría bien guardado: " + "; ".join(problemas[:3]) + ".")
+            raise ValueError(idioma.t("No quedaría bien guardado: {problemas}.", problemas="; ".join(problemas[:3])))
         return nueva
     accion(id=id_, area=area, orden=orden, resumen=resumen, uso=uso,
            validar=validar, leer=foto, aplicar=_poner, verificar=_igual, describir=_que)
@@ -284,16 +294,16 @@ def _opcion(args: list[str], nombre: str) -> bool:
 
 def _crear(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError("Di la plantilla y el nombre: aunori entorno crear escuela \"Escuela\" [ícono] [color].")
+        raise ValueError(idioma.t('Di la plantilla y el nombre: aunori entorno crear escuela "Escuela" [ícono] [color].'))
     ms = modelos()
     plantilla = _plano(args[0]).replace("-", "")
     if plantilla not in ms["plantillas"]:
-        raise ValueError(f"Plantillas: {', '.join(ms['plantillas'])}.")
+        raise ValueError(idioma.t("Plantillas: {lista}.", lista=", ".join(ms["plantillas"])))
     m = ms["plantillas"][plantilla]
-    nombre = (args[1] if len(args) > 1 else m["nombre"]).strip()
+    nombre = (args[1] if len(args) > 1 else idioma.t(m["nombre"])).strip()
     es = f["entornos"]["entornos"]
     if any(_plano(e["nombre"]) == _plano(nombre) for e in es):
-        raise ValueError(f"Ya hay un entorno «{nombre}». Elige otro nombre.")
+        raise ValueError(idioma.t("Ya hay un entorno «{nombre}». Elige otro nombre.", nombre=nombre))
     numeros = {e["numero"] for e in es}
     n = next(i for i in range(1, 200) if i not in numeros)
     es.append({"id": _id_libre(nombre, {e["id"] for e in es}), "numero": n, "nombre": nombre,
@@ -302,7 +312,7 @@ def _crear(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
                "plantilla": plantilla, "epoca": "", "reglas": dict(m["reglas"]),
                "inicio": list(m["inicio"]), "muelle": datos.con_muelle_base(m["muelle"]), "descartadas": [], "estado": "activo"})
     _sembrar_en(f, es[-1])
-    f["_que"] = f"«{nombre}» creado"
+    f["_que"] = idioma.t("«{nombre}» creado", nombre=nombre)
     return f
 
 
@@ -312,16 +322,19 @@ def _sembrar_en(f: dict[str, Any], e: dict[str, Any]) -> int:
         return 0
     ini = modelos()["plantillas"].get(e.get("plantilla", ""), {}).get("iniciales", [])
     for x in ini:
-        _nuevo_elemento(f, e, x["nombre"], x.get("sigla", ""), x.get("color", ""))
+        nombre_es = x["nombre"]
+        nombre = idioma.t(nombre_es)
+        sigla = "" if nombre != nombre_es else x.get("sigla", "")
+        _nuevo_elemento(f, e, nombre, sigla, x.get("color", ""))
     return len(ini)
 
 
 def _sembrar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError("Uso: aunori entorno sembrar <entorno|todos> (agrega sus elementos iniciales si no tiene).")
+        raise ValueError(idioma.t("Uso: aunori entorno sembrar <entorno|todos> (agrega sus elementos iniciales si no tiene)."))
     es = f["entornos"]["entornos"] if args[0] == "todos" else [entorno(f, args[0])]
     n = sum(_sembrar_en(f, e) for e in es if e.get("estado", "activo") == "activo")
-    f["_que"] = f"{n} elementos iniciales" if n else "ya tenían elementos"
+    f["_que"] = idioma.n(n, "1 elemento inicial", "{n} elementos iniciales") if n else idioma.t("ya tenían elementos")
     return f
 
 
@@ -330,7 +343,7 @@ CAMPOS_ENT = ("nombre", "icono", "color", "epoca", "muelle", "inicio", "no_moles
 
 def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if len(args) < 3 or args[1] not in CAMPOS_ENT:
-        raise ValueError(f"Uso: aunori entorno editar <entorno> <{'|'.join(CAMPOS_ENT)}> <valor>.")
+        raise ValueError(idioma.t("Uso: aunori entorno editar <entorno> <{campos}> <valor>.", campos="|".join(CAMPOS_ENT)))
     e = entorno(f, args[0])
     campo, valor = args[1], " ".join(args[2:]).strip()
     if campo in ("muelle", "inicio"):
@@ -342,7 +355,7 @@ def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
             lista = [x.strip() for x in valor.split(",") if x.strip()]
         e[campo] = lista
     elif campo == "no_molestar":
-        e["reglas"]["no_molestar"] = valor in ("si", "sí", "on", "true")
+        e["reglas"]["no_molestar"] = valor.lower() in ("si", "sí", "on", "true", "yes", "y", "sim", "sì", "да", "д")
     elif campo == "perfil":
         e["reglas"]["perfil"] = "" if valor == "ninguno" else valor
     elif campo == "descartar":
@@ -350,12 +363,12 @@ def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
             e["descartadas"].append(valor)
     elif campo == "nombre":
         if any(_plano(o["nombre"]) == _plano(valor) and o is not e for o in f["entornos"]["entornos"]):
-            raise ValueError(f"Ya hay un entorno «{valor}».")
+            raise ValueError(idioma.t("Ya hay un entorno «{nombre}».", nombre=valor))
         viejo = str(carpeta_entorno(e))
         destino = carpeta_base() / _nombre_carpeta(valor)
         if destino.exists() and str(destino) != viejo and Path(viejo).exists():
             # nunca mezclar con una carpeta que ya existe
-            raise ValueError(f"Ya hay una carpeta {destino}: muévela o elige otro nombre.")
+            raise ValueError(idioma.t("Ya hay una carpeta {destino}: muévela o elige otro nombre.", destino=destino))
         e["nombre"] = valor
         nuevo = str(carpeta_entorno(e))
         for x in de_entorno(f, e):   # sus carpetas viajan con la del entorno
@@ -364,24 +377,24 @@ def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
                 x["carpeta"] = nuevo + c[len(viejo):]
     else:
         e[campo] = valor
-    f["_que"] = f"«{e['nombre']}»: {campo.replace('_', ' ')}"
+    f["_que"] = idioma.t("«{nombre}»: {campo}", nombre=e["nombre"], campo=idioma.t(campo.replace("_", " ")))
     return f
 
 
 def _quedan_activos(f: dict[str, Any], sin: dict[str, Any]) -> None:
     if not any(e["estado"] == "activo" and e is not sin for e in f["entornos"]["entornos"]):
-        raise ValueError("Es el único entorno activo: crea o reactiva otro antes.")
+        raise ValueError(idioma.t("Es el único entorno activo: crea o reactiva otro antes."))
 
 
 def _estado(nuevo: str, texto: str):
     def hacer(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
         if not args:
-            raise ValueError("Di qué entorno.")
+            raise ValueError(idioma.t("Di qué entorno."))
         e = entorno(f, args[0])
         if nuevo != "activo":
             _quedan_activos(f, e)
         e["estado"] = nuevo
-        f["_que"] = f"«{e['nombre']}» {texto}"
+        f["_que"] = idioma.t("«{nombre}» {estado}", nombre=e["nombre"], estado=idioma.t(texto))
         return f
     return hacer
 
@@ -389,7 +402,7 @@ def _estado(nuevo: str, texto: str):
 def _borrar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     carpetas = _opcion(args, "carpetas")
     if not args:
-        raise ValueError("Di qué entorno borrar.")
+        raise ValueError(idioma.t("Di qué entorno borrar."))
     e = entorno(f, args[0])
     _quedan_activos(f, e)
     suyos = de_entorno(f, e)
@@ -397,7 +410,8 @@ def _borrar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     f["elementos"]["elementos"] = [x for x in f["elementos"]["elementos"] if x["entorno"] != e["id"]]
     if f["entornos"].get("ultimo") == e["id"]:
         f["entornos"]["ultimo"] = next(x["id"] for x in f["entornos"]["entornos"] if x["estado"] == "activo")
-    f["_que"] = f"«{e['nombre']}» a la papelera" + (" con sus carpetas" if carpetas else "")
+    f["_que"] = (idioma.t("«{nombre}» a la papelera con sus carpetas", nombre=e["nombre"]) if carpetas
+                 else idioma.t("«{nombre}» a la papelera", nombre=e["nombre"]))
     f["_borrar"] = {"tipo": "entorno", "nombre": e["nombre"], "contenido": {"entorno": e, "elementos": suyos},
                     "carpetas": [x["carpeta"] for x in suyos if x.get("carpeta")] if carpetas else []}
     return f
@@ -407,12 +421,12 @@ def _borrar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 def _agregar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if len(args) < 2:
-        raise ValueError("Uso: aunori elemento agregar <entorno> \"<nombre>\" [sigla] [color] [carpeta].")
+        raise ValueError(idioma.t('Uso: aunori elemento agregar <entorno> "<nombre>" [sigla] [color] [carpeta].'))
     e = entorno(f, args[0])
     nombre = args[1].strip()
     _nuevo_elemento(f, e, nombre, args[2] if len(args) > 2 else "", args[3] if len(args) > 3 else "",
                     args[4] if len(args) > 4 else "")
-    f["_que"] = f"«{nombre}» en {e['nombre']}"
+    f["_que"] = idioma.t("«{nombre}» en {entorno}", nombre=nombre, entorno=e["nombre"])
     return f
 
 
@@ -420,7 +434,7 @@ def _nuevo_elemento(f: dict[str, Any], e: dict[str, Any], nombre: str, sigla: st
                     carpeta: str = "") -> dict[str, Any]:
     suyos = de_entorno(f, e)
     if any(_plano(x["nombre"]) == _plano(nombre) for x in suyos):
-        raise ValueError(f"«{e['nombre']}» ya tiene «{nombre}».")
+        raise ValueError(idioma.t("«{entorno}» ya tiene «{nombre}».", entorno=e["nombre"], nombre=nombre))
     pos = next(i for i in range(1, 98) if i not in {x["posicion"] for x in suyos})
     siglas = {x["sigla"] for x in suyos}
     sigla = sigla.upper() if sigla and sigla.upper() not in siglas else _sigla(nombre, siglas)
@@ -439,7 +453,7 @@ CAMPOS_ELE = ("nombre", "sigla", "color", "carpeta", "apps")
 
 def _editar_ele(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if len(args) < 3 or args[1] not in CAMPOS_ELE:
-        raise ValueError(f"Uso: aunori elemento editar <elemento> <{'|'.join(CAMPOS_ELE)}> <valor>.")
+        raise ValueError(idioma.t("Uso: aunori elemento editar <elemento> <{campos}> <valor>.", campos="|".join(CAMPOS_ELE)))
     x = elemento(f, args[0])
     campo, valor = args[1], " ".join(args[2:]).strip()
     if campo == "apps":
@@ -452,36 +466,37 @@ def _editar_ele(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
         if e and str(Path(x.get("carpeta") or "").expanduser()) == str(carpeta_entorno(e) / _nombre_carpeta(x["nombre"])):
             destino = carpeta_entorno(e) / _nombre_carpeta(valor)
             if destino.exists() and Path(x["carpeta"]).expanduser().exists():
-                raise ValueError(f"Ya hay una carpeta {destino}: muévela o elige otro nombre.")
+                raise ValueError(idioma.t("Ya hay una carpeta {destino}: muévela o elige otro nombre.", destino=destino))
             x["carpeta"] = str(destino)
         x["nombre"] = valor
     else:
         x[campo] = valor
-    f["_que"] = f"«{x['nombre']}»: {campo}"
+    f["_que"] = idioma.t("«{nombre}»: {campo}", nombre=x["nombre"], campo=idioma.t(campo))
     return f
 
 
 def _arranque(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError("Uso: aunori elemento arranque <elemento> \"orden 1; orden 2\" (vacío: sin arranque).")
+        raise ValueError(idioma.t('Uso: aunori elemento arranque <elemento> "orden 1; orden 2" (vacío: sin arranque).'))
     x = elemento(f, args[0])
     x["arranque"] = [c.strip() for c in " ".join(args[1:]).split(";") if c.strip()]
-    f["_que"] = f"«{x['nombre']}» abre {len(x['arranque'])} apps al entrar"
+    f["_que"] = idioma.n(len(x["arranque"]), "«{nombre}» abre 1 app al entrar",
+                         "«{nombre}» abre {n} apps al entrar", nombre=x["nombre"])
     return f
 
 
 def _calificar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     """Una calificación de un elemento (examen, tarea, parcial): el Inicio del elemento saca el promedio."""
     if len(args) < 3:
-        raise ValueError('Uso: aunori elemento calificar <elemento> "<nombre>" <valor 0–10> [AAAA-MM-DD].')
+        raise ValueError(idioma.t('Uso: aunori elemento calificar <elemento> "<nombre>" <valor 0–10> [AAAA-MM-DD].'))
     x = elemento(f, args[0])
     try:
         valor = float(args[2].replace(",", "."))
     except ValueError:
-        raise ValueError(f"«{args[2]}» no es una calificación. Escribe un número, por ejemplo 8.5.") from None
+        raise ValueError(idioma.t("«{valor}» no es una calificación. Escribe un número, por ejemplo 8.5.", valor=args[2])) from None
     if not 0 <= valor <= 100:
-        raise ValueError("La calificación va de 0 a 10 (o de 0 a 100).")
-    nombre = args[1].strip()[:60] or "Calificación"
+        raise ValueError(idioma.t("La calificación va de 0 a 10 (o de 0 a 100)."))
+    nombre = args[1].strip()[:60] or idioma.t("Calificación")
     cal = x.setdefault("calificaciones", [])
     cal.append({"id": f"c{len(cal) + 1}-{int(time.time()) % 100000}", "nombre": nombre, "valor": valor,
                 "fecha": args[3] if len(args) > 3 and args[3] else time.strftime("%Y-%m-%d")})
@@ -491,47 +506,57 @@ def _calificar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 def _descalificar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if len(args) < 2:
-        raise ValueError("Uso: aunori elemento descalificar <elemento> <id>.")
+        raise ValueError(idioma.t("Uso: aunori elemento descalificar <elemento> <id>."))
     x = elemento(f, args[0])
     antes = len(x.get("calificaciones") or [])
     x["calificaciones"] = [c for c in x.get("calificaciones") or [] if c["id"] != args[1]]
     if len(x["calificaciones"]) == antes:
-        raise ValueError(f"«{x['nombre']}» no tiene esa calificación.")
-    f["_que"] = f"«{x['nombre']}»: calificación quitada"
+        raise ValueError(idioma.t("«{nombre}» no tiene esa calificación.", nombre=x["nombre"]))
+    f["_que"] = idioma.t("«{nombre}»: calificación quitada", nombre=x["nombre"])
     return f
 
 
-DIAS = {"lun": 1, "mar": 2, "mie": 3, "jue": 4, "vie": 5, "sab": 6, "dom": 7}
+DIAS = {
+    "lun": 1, "mar": 2, "mie": 3, "jue": 4, "vie": 5, "sab": 6, "dom": 7,
+    "mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6, "sun": 7,
+    "seg": 1, "ter": 2, "qua": 3, "qui": 4, "sex": 5,
+    "mer": 3, "gio": 4, "ven": 5,
+    "пн": 1, "пон": 1, "вт": 2, "вто": 2, "ср": 3, "сре": 3,
+    "чт": 4, "чет": 4, "пт": 5, "пят": 5, "сб": 6, "суб": 6, "вс": 7, "вос": 7,
+}
 
 
 def _horario(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError("Uso: aunori elemento horario <elemento> \"lun 08:00-09:30, mie 08:00-09:30\".")
+        raise ValueError(idioma.t('Uso: aunori elemento horario <elemento> "lun 08:00-09:30, mie 08:00-09:30".'))
     x = elemento(f, args[0])
     h = []
     for parte in " ".join(args[1:]).split(","):
         m = re.fullmatch(r"\s*(\w+)\s+(\d\d:\d\d)-(\d\d:\d\d)\s*", _plano_dia(parte))
         if not parte.strip():
             continue
-        if not m or m.group(1)[:3] not in DIAS:
-            raise ValueError(f"No entendí «{parte.strip()}». Escribe como «lun 08:00-09:30».")
-        h.append({"dia": DIAS[m.group(1)[:3]], "inicio": m.group(2), "fin": m.group(3)})
+        dia_num = (DIAS.get(m.group(1)) or DIAS.get(m.group(1)[:3])) if m else None
+        if not m or not dia_num:
+            raise ValueError(idioma.t("No entendí «{parte}». Escribe como «lun 08:00-09:30».", parte=parte.strip()))
+        h.append({"dia": dia_num, "inicio": m.group(2), "fin": m.group(3)})
     x["horario"] = h
-    f["_que"] = f"«{x['nombre']}» con {len(h)} clases por semana"
+    f["_que"] = idioma.n(len(h), "«{nombre}» con 1 clase por semana",
+                         "«{nombre}» con {n} clases por semana", nombre=x["nombre"])
     return f
 
 
 def _plano_dia(s: str) -> str:
-    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if unicodedata.category(c) != "Mn").lower()
 
 
 def _quitar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     carpeta = _opcion(args, "carpeta")
     if not args:
-        raise ValueError("Di qué elemento quitar.")
+        raise ValueError(idioma.t("Di qué elemento quitar."))
     x = elemento(f, args[0])
     f["elementos"]["elementos"] = [y for y in f["elementos"]["elementos"] if y is not x]
-    f["_que"] = f"«{x['nombre']}» a la papelera" + (" con su carpeta" if carpeta else "")
+    f["_que"] = (idioma.t("«{nombre}» a la papelera con su carpeta", nombre=x["nombre"]) if carpeta
+                 else idioma.t("«{nombre}» a la papelera", nombre=x["nombre"]))
     f["_borrar"] = {"tipo": "elemento", "nombre": x["nombre"], "contenido": x,
                     "carpetas": [x["carpeta"]] if carpeta and x.get("carpeta") else []}
     return f
@@ -545,11 +570,12 @@ def _preparar_carpeta(x: dict[str, Any], f: dict[str, Any]) -> None:
     e = next((e for e in f["entornos"]["entornos"] if e["id"] == x["entorno"]), {})
     subs = modelos()["plantillas"].get(e.get("plantilla", ""), {}).get("carpetas", [])
     for s in subs:
-        (c / s).mkdir(parents=True, exist_ok=True)
+        (c / idioma.t(s)).mkdir(parents=True, exist_ok=True)
     c.mkdir(parents=True, exist_ok=True)
     ctx = c / "CONTEXTO.md"
     if not ctx.exists():
-        ctx.write_text(f"# {x['nombre']}\n\nNotas de {x['nombre']} ({e.get('nombre', '')}).\n",
+        ctx.write_text(f"# {x['nombre']}\n\n"
+                       + idioma.t("Notas de {nombre} ({entorno}).", nombre=x["nombre"], entorno=e.get("nombre", "")) + "\n",
                        encoding="utf-8")
 
 
@@ -569,15 +595,17 @@ _cambio("elemento.horario", "elemento", "horario", "Horario del elemento", "<ele
 def _ordenar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     """El orden de la barra lateral (09 §3.2): «orden» aparte de «posicion», que fija los escritorios."""
     if len(args) != 2:
-        raise ValueError("Uso: aunori elemento ordenar <entorno> id,id,….")
+        raise ValueError(idioma.t("Uso: aunori elemento ordenar <entorno> id,id,…."))
     e = entorno(f, args[0])
     ids = [x.strip() for x in args[1].split(",") if x.strip()]
     suyos = {x["id"]: x for x in f["elementos"]["elementos"] if x["entorno"] == e["id"]}
     if sorted(ids) != sorted(suyos):
-        raise ValueError(f"La lista debe tener los {len(suyos)} elementos de {e['nombre']}, cada uno una vez.")
+        raise ValueError(idioma.n(len(suyos), "La lista debe tener el elemento de {entorno}, una vez.",
+                                  "La lista debe tener los {n} elementos de {entorno}, cada uno una vez.",
+                                  entorno=e["nombre"]))
     for i, k in enumerate(ids):
         suyos[k]["orden"] = i + 1
-    f["_que"] = f"orden de {e['nombre']}"
+    f["_que"] = idioma.t("orden de {entorno}", entorno=e["nombre"])
     return f
 
 
@@ -587,7 +615,7 @@ WIDGETS = ("sugerencias", "proxima-clase", "hoy", "pendientes", "proyectos", "ag
 
 def _widget(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     """Widgets de Inicio (09 §2.4): agregar · quitar · tamaño · mover, por entorno."""
-    uso = "Uso: aunori entorno widget <entorno> <agregar|quitar|tamaño|mover> <widget> [p|m|g|auto · antes|despues]."
+    uso = idioma.t("Uso: aunori entorno widget <entorno> <agregar|quitar|tamaño|mover> <widget> [p|m|g|auto · antes|despues].")
     if len(args) < 3:
         raise ValueError(uso)
     e = entorno(f, args[0])
@@ -596,14 +624,14 @@ def _widget(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     tipos = [x.split(":")[0] for x in lista]
     if orden == "agregar":
         if w not in WIDGETS:
-            raise ValueError("Widgets: " + ", ".join(WIDGETS) + ".")
+            raise ValueError(idioma.t("Widgets: {lista}.", lista=", ".join(WIDGETS)))
         if w in tipos:
-            raise ValueError(f"«{w}» ya está en Inicio.")
+            raise ValueError(idioma.t("«{widget}» ya está en Inicio.", widget=w))
         if len(lista) >= 12:
-            raise ValueError("Inicio ya tiene 12 widgets: quita uno para agregar otro.")
+            raise ValueError(idioma.t("Inicio ya tiene 12 widgets: quita uno para agregar otro."))
         lista.append(w)
     elif w not in tipos:
-        raise ValueError(f"«{w}» no está en Inicio de {e['nombre']}.")
+        raise ValueError(idioma.t("«{widget}» no está en Inicio de {entorno}.", widget=w, entorno=e["nombre"]))
     else:
         i = tipos.index(w)
         if orden == "quitar":
@@ -611,19 +639,19 @@ def _widget(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
         elif orden in ("tamaño", "tamano"):
             t = args[3] if len(args) > 3 else "auto"
             if t not in ("p", "m", "g", "auto"):
-                raise ValueError("Tamaños: p, m, g o auto.")
+                raise ValueError(idioma.t("Tamaños: p, m, g o auto."))
             lista[i] = w if t == "auto" else f"{w}:{t}"
         elif orden == "mover":
             d = -1 if (args[3] if len(args) > 3 else "") == "antes" else 1
             j = i + d
             if not 0 <= j < len(lista):
-                raise ValueError("Ya está en la orilla.")
+                raise ValueError(idioma.t("Ya está en la orilla."))
             lista[i], lista[j] = lista[j], lista[i]
         else:
             raise ValueError(uso)
     e["inicio"] = lista
     nombres = {"agregar": "agregado", "quitar": "quitado", "tamaño": "con otro tamaño", "tamano": "con otro tamaño", "mover": "movido"}
-    f["_que"] = f"widget {w} {nombres.get(orden, '')}"
+    f["_que"] = idioma.t("widget {widget} {accion}", widget=w, accion=idioma.t(nombres.get(orden, "")))
     return f
 
 
@@ -637,7 +665,7 @@ _cambio("elemento.quitar", "elemento", "quitar", "Elemento quitado", "<elemento>
 def _hypr(lua: str) -> None:
     r = ejecutar(["hyprctl", "eval", lua], timeout=3)
     if r.returncode != 0 or "error" in (r.stdout or "").lower():
-        raise ValueError("Hyprland no respondió. ¿Está abierta la sesión de Aunori?")
+        raise ValueError(idioma.t("Hyprland no respondió. ¿Está abierta la sesión de Aunori?"))
 
 
 def _esperar(cond, segundos: float = 1.5) -> bool:
@@ -655,10 +683,11 @@ def _entorno_actual() -> Any:
 
 def _validar_entrar(args: list[str]) -> int:
     if not args:
-        raise ValueError("Di a qué entorno entrar.")
+        raise ValueError(idioma.t("Di a qué entorno entrar."))
     e = entorno(foto(), " ".join(args))
     if e["estado"] != "activo":
-        raise ValueError(f"«{e['nombre']}» está {e['estado']}. Reactívalo antes en Ajustes › Entornos.")
+        raise ValueError(idioma.t("«{nombre}» está {estado}. Reactívalo antes en Ajustes › Entornos.",
+                                  nombre=e["nombre"], estado=idioma.t(e["estado"])))
     return e["numero"]
 
 
@@ -683,7 +712,7 @@ accion(id="entorno.entrar", area="entorno", orden="entrar", resumen="Entorno", u
 
 def _validar_ir(args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError("Di a qué elemento ir.")
+        raise ValueError(idioma.t("Di a qué elemento ir."))
     f = foto()
     x = elemento(f, " ".join(args))
     e = next(e for e in f["entornos"]["entornos"] if e["id"] == x["entorno"])
@@ -693,7 +722,8 @@ def _validar_ir(args: list[str]) -> dict[str, Any]:
         from .juegos import de_elemento
         t = de_elemento(x)
         if t and not t["instalada"]:
-            raise ValueError(f"{t['nombre']} no está instalada: instálala desde su tarjeta o el widget Biblioteca.")
+            raise ValueError(idioma.t("{tienda} no está instalada: instálala desde su tarjeta o el widget Biblioteca.",
+                                      tienda=t["nombre"]))
         if t:
             v["tienda"] = {"lanzar": t["lanzar"], "clase": t["clase"]}
     return v
@@ -748,14 +778,14 @@ def _llegue(v: dict[str, Any]) -> bool:
 
 accion(id="grupo.ir", area="grupo", orden="ir", resumen="Grupo", uso="<elemento>",
        validar=_validar_ir, leer=_lugar_corto, aplicar=_ir, verificar=_llegue,
-       describir=lambda v: v.get("nombre") or ("Inicio" if v.get("tipo") == "inicio" else "el lugar anterior"))
+       describir=lambda v: v.get("nombre") or (idioma.t("Inicio") if v.get("tipo") == "inicio" else idioma.t("el lugar anterior")))
 
 
 def _validar_cerrar(args: list[str]) -> dict[str, Any]:
     f = foto()
     x = elemento(f, " ".join(args)) if args else activo(f)
     if not x:
-        raise ValueError("Di qué grupo cerrar, o hazlo desde dentro de él.")
+        raise ValueError(idioma.t("Di qué grupo cerrar, o hazlo desde dentro de él."))
     e = next(e for e in f["entornos"]["entornos"] if e["id"] == x["entorno"])
     return {"e": e["numero"], "p": x["posicion"], "nombre": x["nombre"]}
 
@@ -777,28 +807,28 @@ accion(id="grupo.cerrar", area="grupo", orden="cerrar", resumen="Grupo cerrado",
 
 def _sin_args(args: list[str]) -> bool:
     if args:
-        raise ValueError("Esta orden no lleva argumentos.")
+        raise ValueError(idioma.t("Esta orden no lleva argumentos."))
     return True
 
 
 accion(id="entorno.inicio", area="entorno", orden="inicio", resumen="Inicio", uso="",
        validar=_sin_args, leer=_lugar_corto, aplicar=lambda v: _hypr("AUNORI.escritorios.inicio()") if v is True else _ir(v),
        verificar=lambda v: _esperar(lambda: _lugar_corto()["tipo"] == "inicio") if v is True else _llegue(v),
-       describir=lambda v: "Inicio" if v is True else "el lugar anterior")
+       describir=lambda v: idioma.t("Inicio") if v is True else idioma.t("el lugar anterior"))
 
 
 def _validar_n(args: list[str]) -> int:
     if len(args) != 1 or not args[0].isdigit() or not 1 <= int(args[0]) <= 9:
-        raise ValueError("Di un escritorio del 1 al 9.")
+        raise ValueError(idioma.t("Di un escritorio del 1 al 9."))
     return int(args[0])
 
 
 accion(id="grupo.nuevo", area="grupo", orden="nuevo", resumen="Escritorio nuevo", uso="",
        validar=_sin_args, leer=lambda: None, aplicar=lambda v: _hypr("AUNORI.escritorios.nuevo()"),
-       verificar=lambda v: True, deshacible=False, describir=lambda v: "al final del grupo")
+       verificar=lambda v: True, deshacible=False, describir=lambda v: idioma.t("al final del grupo"))
 accion(id="grupo.mover", area="grupo", orden="mover", resumen="Ventana llevada", uso="<1–9>",
        validar=_validar_n, leer=lambda: None, aplicar=lambda n: _hypr(f"AUNORI.escritorios.mover({n}, true)"),
-       verificar=lambda n: True, deshacible=False, describir=lambda n: f"al escritorio {n}")
+       verificar=lambda n: True, deshacible=False, describir=lambda n: idioma.t("al escritorio {n}", n=n))
 
 
 # ── Lecturas (no cambian nada que haya que deshacer) ─────────────────────────────────────
@@ -812,14 +842,14 @@ def _nombre_carpeta(nombre: str) -> str:
 def _abrir_con(cosa: str) -> Resultado:
     # sin shell: un nombre con $(…) o comillas es solo un nombre
     subprocess.Popen(["xdg-open", cosa], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    return Resultado(True, f"Abierto: {cosa}.")
+    return Resultado(True, idioma.t("Abierto: {cosa}.", cosa=cosa))
 
 
 def carpeta(args: list[str]) -> Resultado:
     f = foto()
     x = elemento(f, " ".join(args)) if args else activo(f)
     if not x or not x.get("carpeta"):
-        return Resultado(False, "Entra a un elemento para abrir su carpeta.", {"sin_reintento": True})
+        return Resultado(False, idioma.t("Entra a un elemento para abrir su carpeta."), {"sin_reintento": True})
     c = Path(x["carpeta"]).expanduser()
     _preparar_carpeta(x, f)
     return _abrir_con(str(c))
@@ -850,7 +880,7 @@ def archivos(args: list[str]) -> Resultado:
         subprocess.Popen(orden, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError:
         return _abrir_con(str(c))
-    return Resultado(True, f"Archivos en {c}.")
+    return Resultado(True, idioma.t("Archivos en {carpeta}.", carpeta=c))
 
 
 def tarjeta(args: list[str]) -> Resultado:
@@ -858,16 +888,16 @@ def tarjeta(args: list[str]) -> Resultado:
     f = foto()
     x = elemento(f, " ".join(args)) if args else activo(f)
     if not x:
-        return Resultado(False, "Entra a un elemento para ver su tarjeta.", {"sin_reintento": True})
+        return Resultado(False, idioma.t("Entra a un elemento para ver su tarjeta."), {"sin_reintento": True})
     r = ejecutar(["qs", "-c", "aunori", "ipc", "call", "tarjeta", "abrir", x["id"]], timeout=3)
-    return Resultado(r.returncode == 0, f"Tarjeta de «{x['nombre']}».", {"id": x["id"]})
+    return Resultado(r.returncode == 0, idioma.t("Tarjeta de «{nombre}».", nombre=x["nombre"]), {"id": x["id"]})
 
 
 def contexto(args: list[str]) -> Resultado:
     f = foto()
     x = elemento(f, " ".join(args)) if args else activo(f)
     if not x or not x.get("carpeta"):
-        return Resultado(False, "Entra a un elemento para abrir su CONTEXTO.md.", {"sin_reintento": True})
+        return Resultado(False, idioma.t("Entra a un elemento para abrir su CONTEXTO.md."), {"sin_reintento": True})
     _preparar_carpeta(x, f)
     return _abrir_con(str(Path(x["carpeta"]).expanduser() / "CONTEXTO.md"))
 
@@ -875,17 +905,21 @@ def contexto(args: list[str]) -> Resultado:
 def app(args: list[str]) -> Resultado:
     x = activo()
     if not args or not args[0].isdigit() or not 1 <= int(args[0]) <= 3:
-        return Resultado(False, "Uso: aunori elemento app <1–3>.")
+        return Resultado(False, idioma.t("Uso: aunori elemento app <1–3>."))
     if not x:
-        return Resultado(False, "Entra a un elemento para abrir sus apps.", {"sin_reintento": True})
+        return Resultado(False, idioma.t("Entra a un elemento para abrir sus apps."), {"sin_reintento": True})
     apps = x.get("apps") or []
     i = int(args[0]) - 1
     if i >= len(apps):
         n = len(apps)
-        cuantas = "todavía no tiene apps propias" if not n else f"solo tiene {n} app{'s' if n > 1 else ''} propia{'s' if n > 1 else ''}"
-        return Resultado(False, f"«{x['nombre']}» {cuantas}: agrégalas al editar el elemento.", {"sin_reintento": True})
+        if not n:
+            return Resultado(False, idioma.t("«{nombre}» todavía no tiene apps propias: agrégalas al editar el elemento.",
+                                             nombre=x["nombre"]), {"sin_reintento": True})
+        return Resultado(False, idioma.n(n, "«{nombre}» solo tiene 1 app propia: agrégalas al editar el elemento.",
+                                         "«{nombre}» solo tiene {n} apps propias: agrégalas al editar el elemento.",
+                                         nombre=x["nombre"]), {"sin_reintento": True})
     _hypr(f"AUNORI.atajos.abrir({json.dumps(apps[i])})")
-    return Resultado(True, f"Abriendo {apps[i]}.")
+    return Resultado(True, idioma.t("Abriendo {app}.", app=apps[i]))
 
 
 def listar(args: list[str]) -> Resultado:
@@ -894,7 +928,7 @@ def listar(args: list[str]) -> Resultado:
     for e in f["entornos"]["entornos"]:
         xs = de_entorno(f, e)
         lineas.append(f"{e['numero']:>3}  {e['nombre']} ({e['plantilla']}, {e['estado']}): "
-                      + (", ".join(f"{x['sigla']} {x['nombre']}" for x in xs) or "sin elementos"))
+                      + (", ".join(f"{x['sigla']} {x['nombre']}" for x in xs) or idioma.t("sin elementos")))
     return Resultado(True, "\n".join(lineas), f)
 
 

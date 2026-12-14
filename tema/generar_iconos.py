@@ -19,6 +19,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import generar_paletas as g  # noqa: E402
+from textos import n  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 ORIGEN = RAIZ / "shell" / "iconos"
@@ -53,4 +54,4 @@ if __name__ == "__main__":
         sys.exit(0 if sys.argv[1] in ("-h", "--help", "--ayuda") else 2)
     destino = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
         os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "aunori" / "iconos"
-    print(f"{generar(destino)} íconos en {destino}")
+    print(n(generar(destino), "1 ícono en {destino}", "{n} íconos en {destino}", destino=destino))

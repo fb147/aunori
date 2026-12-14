@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from . import datos
+from . import datos, idioma
 from .acciones import accion
 from .base import Resultado, cache_dir, config_dir, ejecutar
 
@@ -80,9 +80,9 @@ def _validar_tecla(t: str) -> str:
     n = normal(t)
     partes = n.split(" + ")
     if len(partes) < 2 or not all(p in MODS for p in partes[:-1]) or partes[-1].upper() in MODS:
-        raise ValueError("La combinación lleva al menos un modificador (Super, Shift, Ctrl o Alt) y una tecla.")
+        raise ValueError(idioma.t("La combinación lleva al menos un modificador (Super, Shift, Ctrl o Alt) y una tecla."))
     if _canon_combo(n) in _RESERVADAS_CANON:
-        raise ValueError(f"«{n}» está reservada por el sistema.")
+        raise ValueError(idioma.t("«{tecla}» está reservada por el sistema.", tecla=n))
     return n
 
 
@@ -150,42 +150,44 @@ def _quitar_tecla(a: dict[str, Any], f: dict[str, Any]) -> None:
     elif f.get("origen") == "propuesto":
         a["propuestos"].setdefault(i, {})["activo"] = False
     else:
-        raise ValueError(f"«{normal(f.get('teclas', ''))}» es de «{f.get('nombre')}», del sistema: elige otra.")
+        raise ValueError(idioma.t("«{tecla}» es de «{nombre}», del sistema: elige otra.",
+                                  tecla=normal(f.get("teclas", "")), nombre=f.get("nombre")))
 
 
 def _choque(a: dict[str, Any], tecla: str, reemplazar: bool, salvo: str = "") -> None:
     f = quien_usa(tecla, salvo)
     if f:
         if not reemplazar:
-            raise ValueError(f"«{tecla}» ya la usa «{f.get('nombre')}». Elige otra o pide reemplazar.")
+            raise ValueError(idioma.t("«{tecla}» ya la usa «{nombre}». Elige otra o pide reemplazar.",
+                                      tecla=tecla, nombre=f.get("nombre")))
         _quitar_tecla(a, f)
 
 
 def _agregar(args: list[str]) -> dict[str, Any]:
     if len(args) < 4:
-        raise ValueError('Uso: aunori atajos agregar <app|carpeta|web|accion> "valor" "tecla" "nombre" [reemplazar].')
+        raise ValueError(idioma.t('Uso: aunori atajos agregar <app|carpeta|web|accion> "valor" "tecla" "nombre" [reemplazar].'))
     tipo, valor, tecla, nombre = args[0], args[1].strip(), _validar_tecla(args[2]), args[3].strip()[:48]
     if tipo not in ("app", "carpeta", "web", "accion"):
-        raise ValueError("El tipo es app, carpeta, web o accion.")
+        raise ValueError(idioma.t("El tipo es app, carpeta, web o accion."))
     if tipo == "carpeta" and not Path(valor).expanduser().is_dir():
-        raise ValueError("Esa carpeta no existe.")
+        raise ValueError(idioma.t("Esa carpeta no existe."))
     if tipo == "web" and not valor.startswith("https://"):
-        raise ValueError("La página debe empezar con https://.")
+        raise ValueError(idioma.t("La página debe empezar con https://."))
     if tipo == "accion" and valor not in ACCIONES:
-        raise ValueError("Acciones: " + ", ".join(ACCIONES) + ".")
+        raise ValueError(idioma.t("Acciones: {lista}.", lista=", ".join(ACCIONES)))
     if not valor or not nombre:
-        raise ValueError("Falta el valor o el nombre.")
+        raise ValueError(idioma.t("Falta el valor o el nombre."))
     a = _copia()
     _choque(a, tecla, len(args) > 4 and args[4] == "reemplazar")
     a["propios"].insert(0, {"tipo": tipo, "valor": str(Path(valor).expanduser()) if tipo == "carpeta" else valor,
                             "tecla": tecla, "nombre": nombre})
-    a["_que"] = f"«{nombre}» con {tecla}"
+    a["_que"] = idioma.t("«{nombre}» con {tecla}", nombre=nombre, tecla=tecla)
     return a
 
 
 def _tecla(args: list[str]) -> dict[str, Any]:
     if len(args) < 2:
-        raise ValueError('Uso: aunori atajos tecla <id> "tecla" [reemplazar].')
+        raise ValueError(idioma.t('Uso: aunori atajos tecla <id> "tecla" [reemplazar].'))
     i, t = args[0], _validar_tecla(args[1])
     a = _copia()
     _choque(a, t, len(args) > 2 and args[2] == "reemplazar", salvo=i)
@@ -194,44 +196,44 @@ def _tecla(args: list[str]) -> dict[str, Any]:
     elif i.startswith("propio-"):
         k = int(i[7:]) - 1
         if not 0 <= k < len(a["propios"]):
-            raise ValueError(f"No hay un atajo «{i}».")
+            raise ValueError(idioma.t("No hay un atajo «{id}».", id=i))
         a["propios"][k]["tecla"] = t
     else:
         if not any(f.get("id") == i and f.get("origen") == "propuesto" for f in exportados()):
-            raise ValueError(f"«{i}» no es un atajo que se pueda cambiar (los del sistema no se cambian).")
+            raise ValueError(idioma.t("«{id}» no es un atajo que se pueda cambiar (los del sistema no se cambian).", id=i))
         a["propuestos"].setdefault(i, {})["tecla"] = t
-    a["_que"] = f"{i} con {t}"
+    a["_que"] = idioma.t("{id} con {tecla}", id=i, tecla=t)
     return a
 
 
 def _activar(args: list[str]) -> dict[str, Any]:
-    if len(args) != 2 or args[1] not in ("sí", "si", "no"):
-        raise ValueError("Uso: aunori atajos activar <id> <sí|no>.")
-    i, si = args[0], args[1] != "no"
+    if len(args) != 2 or args[1].lower() not in ("sí", "si", "no", "yes", "y", "sim", "sì", "да", "д", "não", "nao", "нет", "н"):
+        raise ValueError(idioma.t("Uso: aunori atajos activar <id> <sí|no>."))
+    i, si = args[0], args[1].lower() in ("sí", "si", "yes", "y", "sim", "sì", "да", "д")
     a = _copia()
     if i.startswith("rol-"):
         a["roles"].setdefault(i[4:], {})["activo"] = si
     else:
         a["propuestos"].setdefault(i, {})["activo"] = si
-    a["_que"] = f"{i} {'activo' if si else 'desactivado'}"
+    a["_que"] = idioma.t("{id} activo", id=i) if si else idioma.t("{id} desactivado", id=i)
     return a
 
 
 def _quitar(args: list[str]) -> dict[str, Any]:
     if len(args) != 1 or not args[0].startswith("propio-"):
-        raise ValueError("Di qué atajo propio quitar: propio-N.")
+        raise ValueError(idioma.t("Di qué atajo propio quitar: propio-N."))
     a = _copia()
     k = int(args[0][7:]) - 1
     if not 0 <= k < len(a["propios"]):
-        raise ValueError(f"No hay un atajo «{args[0]}».")
+        raise ValueError(idioma.t("No hay un atajo «{id}».", id=args[0]))
     x = a["propios"].pop(k)
-    a["_que"] = f"«{x['nombre']}» quitado"
+    a["_que"] = idioma.t("«{nombre}» quitado", nombre=x["nombre"])
     return a
 
 
 def _restaurar(args: list[str]) -> dict[str, Any]:
     a = datos.fabrica(NOMBRE)
-    a["_que"] = "los de fábrica"
+    a["_que"] = idioma.t("los de fábrica")
     return a
 
 
@@ -257,7 +259,7 @@ def _igual(v: dict[str, Any]) -> bool:
 
 
 def _que(v: Any) -> str:
-    return (v.get("_que") or "como estaba") if isinstance(v, dict) else str(v)
+    return (v.get("_que") or idioma.t("como estaba")) if isinstance(v, dict) else str(v)
 
 
 for _o, _f, _u in (("agregar", _agregar, '<tipo> "valor" "tecla" "nombre" [reemplazar]'),
@@ -274,7 +276,7 @@ def choca(args: list[str]) -> Resultado:
     except ValueError as e:
         return Resultado(False, str(e), {"valida": False})
     f = quien_usa(t)
-    return Resultado(True, f"«{t}» la usa «{f['nombre']}»." if f else f"«{t}» está libre.",
+    return Resultado(True, idioma.t("«{tecla}» la usa «{nombre}».", tecla=t, nombre=f["nombre"]) if f else idioma.t("«{tecla}» está libre.", tecla=t),
                      {"valida": True, "tecla": t, "libre": f is None, "de": f, "sistema": bool(f) and f.get("origen") == "sistema"})
 
 

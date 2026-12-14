@@ -28,7 +28,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import datos
+from . import datos, idioma
 from .acciones import accion
 from .base import Resultado, escribir_json, state_dir
 
@@ -66,13 +66,13 @@ def _minutos_google(ev: dict[str, Any], avisos_cal: dict[str, list[int]]) -> lis
 
 def _texto_falta(minutos: int) -> str:
     if minutos <= 0:
-        return "Ahora"
+        return idioma.t("Ahora")
     if minutos < 60:
-        return f"En {minutos} min"
+        return idioma.t("En {n} min", n=minutos)
     h, m = divmod(minutos, 60)
     if h >= 24 and m == 0 and h % 24 == 0:
-        return "Mañana" if h == 24 else f"En {h // 24} días"
-    return f"En {h} h" + (f" {m} min" if m else "")
+        return idioma.t("Mañana") if h == 24 else idioma.n(h // 24, "En 1 día", "En {n} días")
+    return idioma.t("En {h} h {m} min", h=h, m=m) if m else idioma.t("En {h} h", h=h)
 
 
 def calcular(ahora: dt.datetime, agenda: dict[str, Any], tareas: dict[str, Any], elementos: dict[str, dict[str, Any]],
@@ -114,11 +114,13 @@ def calcular(ahora: dt.datetime, agenda: dict[str, Any], tareas: dict[str, Any],
         elif isinstance(ev.get("recordar"), list):   # de todo el día con los suyos (de Google): minutos antes de las 0:00
             for m in sorted(set(int(x) for x in ev["recordar"] if 0 <= int(x) <= 40320)):
                 cuando = dt.datetime.combine(dia, dt.time()) - dt.timedelta(minutes=m)
-                cuando_txt = "Hoy" if cuando.date() == dia else ("Mañana" if (dia - cuando.date()).days == 1 else f"El {dia:%d/%m}")
+                cuando_txt = (idioma.t("Hoy") if cuando.date() == dia
+                              else (idioma.t("Mañana") if (dia - cuando.date()).days == 1
+                                    else idioma.t("El {fecha}", fecha=f"{dia:%d/%m}")))
                 poner(f"dia:{ev.get('id')}:{dia}:{m}", cuando, None, ev.get("titulo", ""), cuando_txt + (f" · {de}" if de else ""), eid)
         elif not ev.get("google", "").startswith(("ro:", "ical:")):   # de todo el día, propio: esa mañana
             cuando = dt.datetime.combine(dia, dt.time(hh, mm))     # (los de calendarios ajenos, como festivos, no)
-            poner(f"dia:{ev.get('id')}:{dia}", cuando, None, ev.get("titulo", ""), "Hoy" + (f" · {de}" if de else ""), eid)
+            poner(f"dia:{ev.get('id')}:{dia}", cuando, None, ev.get("titulo", ""), idioma.t("Hoy") + (f" · {de}" if de else ""), eid)
 
     for t in tareas.get("tareas", []):
         if t.get("hecha") or not t.get("fecha"):
@@ -130,7 +132,7 @@ def calcular(ahora: dt.datetime, agenda: dict[str, Any], tareas: dict[str, Any],
         eid = t.get("elemento", "")
         de = nombre_de(eid)
         cuando = dt.datetime.combine(dia, dt.time(hh, mm))
-        poner(f"ent:{t.get('id')}:{dia}", cuando, None, t.get("texto", ""), "Se entrega hoy" + (f" · {de}" if de else ""), eid)
+        poner(f"ent:{t.get('id')}:{dia}", cuando, None, t.get("texto", ""), idioma.t("Se entrega hoy") + (f" · {de}" if de else ""), eid)
 
     m_clase = int(cfg["clases"])
     for d in range(-1, int(horas // 24) + 2):
@@ -143,7 +145,7 @@ def calcular(ahora: dt.datetime, agenda: dict[str, Any], tareas: dict[str, Any],
                 cuando = inicio - dt.timedelta(minutes=m_clase)
                 rango = h["inicio"] + (f"–{h['fin']}" if h.get("fin") else "")
                 poner(f"cl:{x['id']}:{dia}:{h['inicio']}", cuando, inicio, x.get("nombre", ""),
-                      f"Clase {_texto_falta(m_clase).lower()} · {rango}", x["id"])
+                      idioma.t("Clase {falta} · {rango}", falta=_texto_falta(m_clase).lower(), rango=rango), x["id"])
     return sorted(out, key=lambda r: r["cuando"])
 
 
@@ -198,7 +200,7 @@ def avisar(r: dict[str, Any]) -> None:
         return
     aunori = shutil.which("aunori") or str(Path(__file__).resolve().parents[1] / "bin" / "aunori")
     sh = 'r=$("$@"); [ "$r" = abrir ] && exec "$AUNORI" grupo ir "$ELEMENTO"'
-    subprocess.Popen(["sh", "-c", sh, "sh", *base, "-A", "abrir=Abrir", r["titulo"], r["texto"]],
+    subprocess.Popen(["sh", "-c", sh, "sh", *base, "-A", f"abrir={idioma.t('Abrir')}", r["titulo"], r["texto"]],
                      env={**os.environ, "AUNORI": aunori, "ELEMENTO": r["elemento"]},
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
@@ -231,9 +233,9 @@ def proximos(args: list[str]) -> Resultado:
     enviados = _enviados()
     rs = [r for r in _todos(ahora) if r["cuando"] >= ahora.replace(second=0, microsecond=0) or toca(r, ahora, enviados)]
     rs = [r for r in rs if r["clave"] not in enviados]
-    texto = "\n".join(f"{r['cuando']:%d/%m %H:%M}  {r['titulo']} — {r['texto']}" for r in rs) or "Nada en las próximas 24 h."
+    texto = "\n".join(f"{r['cuando']:%d/%m %H:%M}  {r['titulo']} — {r['texto']}" for r in rs) or idioma.t("Nada en las próximas 24 h.")
     if not config().get("activos", True):
-        texto = "Los recordatorios están apagados.\n" + texto
+        texto = idioma.t("Los recordatorios están apagados.") + "\n" + texto
     return Resultado(True, texto, {"recordatorios": [{**r, "cuando": r["cuando"].isoformat(timespec="minutes"),
                                                        "inicio": r["inicio"].isoformat(timespec="minutes") if r["inicio"] else ""}
                                                       for r in rs]})
@@ -248,11 +250,11 @@ def _validar_activos(args: list[str]) -> dict[str, Any]:
     a = (args[0] if args else "alternar").lower()
     if a in ("alternar", "cambiar"):
         return {"activos": not config()["activos"]}
-    if a in ("sí", "si", "on", "encender"):
+    if a in ("sí", "si", "on", "encender", "yes", "y", "sim", "sì", "да", "д"):
         return {"activos": True}
-    if a in ("no", "off", "apagar"):
+    if a in ("no", "off", "apagar", "não", "nao", "нет", "н"):
         return {"activos": False}
-    raise ValueError("Di «sí» o «no».")
+    raise ValueError(idioma.t("Di «sí» o «no»."))
 
 
 def _validar_minutos(clave: str, tope: int):
@@ -260,9 +262,9 @@ def _validar_minutos(clave: str, tope: int):
         try:
             m = int(args[0])
         except (IndexError, ValueError):
-            raise ValueError(f"Di cuántos minutos antes, por ejemplo: aunori recordatorios {clave} 15.") from None
+            raise ValueError(idioma.t("Di cuántos minutos antes, por ejemplo: aunori recordatorios {clave} 15.", clave=clave)) from None
         if not 0 <= m <= tope:
-            raise ValueError(f"Entre 0 y {tope} minutos.")
+            raise ValueError(idioma.t("Entre 0 y {tope} minutos.", tope=tope))
         return {clave: m}
     return v
 
@@ -271,7 +273,7 @@ def _validar_hora(args: list[str]) -> dict[str, Any]:
     from .agenda import _hora
     h = _hora(args[0] if args else "")
     if not h:
-        raise ValueError("Di la hora, por ejemplo: aunori recordatorios entregas 08:00.")
+        raise ValueError(idioma.t("Di la hora, por ejemplo: aunori recordatorios entregas 08:00."))
     return {"entregas": h}
 
 
@@ -286,13 +288,13 @@ def _leer() -> dict[str, Any]:
 
 accion(id="rec.activos", area="recordatorios", orden="activos", resumen="Recordatorios", uso="<sí|no>",
        validar=_validar_activos, leer=_leer, aplicar=_poner, verificar=_igual,
-       describir=lambda v: ("encendidos" if v.get("activos") else "apagados") if "activos" in v else "como estaban")
+       describir=lambda v: (idioma.t("encendidos") if v.get("activos") else idioma.t("apagados")) if "activos" in v else idioma.t("como estaban"))
 accion(id="rec.eventos", area="recordatorios", orden="eventos", resumen="Recordatorio de eventos", uso="<minutos>",
        validar=_validar_minutos("eventos", 1440), leer=_leer, aplicar=_poner, verificar=_igual,
-       describir=lambda v: f"{v.get('eventos')} min antes" if "eventos" in v else "como estaba")
+       describir=lambda v: idioma.t("{n} min antes", n=v.get("eventos")) if "eventos" in v else idioma.t("como estaba"))
 accion(id="rec.clases", area="recordatorios", orden="clases", resumen="Recordatorio de clases", uso="<minutos>",
        validar=_validar_minutos("clases", 120), leer=_leer, aplicar=_poner, verificar=_igual,
-       describir=lambda v: f"{v.get('clases')} min antes" if "clases" in v else "como estaba")
+       describir=lambda v: idioma.t("{n} min antes", n=v.get("clases")) if "clases" in v else idioma.t("como estaba"))
 accion(id="rec.entregas", area="recordatorios", orden="entregas", resumen="Recordatorio de entregas", uso="<HH:MM>",
        validar=_validar_hora, leer=_leer, aplicar=_poner, verificar=_igual,
-       describir=lambda v: f"a las {v.get('entregas')}" if "entregas" in v else "como estaba")
+       describir=lambda v: idioma.t("a las {hora}", hora=v.get("entregas")) if "entregas" in v else idioma.t("como estaba"))

@@ -27,6 +27,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from . import idioma
 from .base import ejecutar, escribir_json, runtime_dir, state_dir
 
 LIMITE_CPU = 95.0
@@ -226,20 +227,21 @@ def decidir(m: dict[str, Any], *, cpu: float | None, gpu: float | None, bat: dic
     # 2. manual o juego: el más reciente
     pedido, motivo = None, ""
     if juego_abierto and jg and (not manual or jg["hora"] >= manual["hora"]):
-        pedido, motivo = "juego", f"lo pidió {juego_abierto}"
+        pedido, motivo = "juego", idioma.t("lo pidió {juego}", juego=juego_abierto)
     elif manual:
-        pedido, motivo = manual["perfil"], "lo elegiste tú"
+        pedido, motivo = manual["perfil"], idioma.t("lo elegiste tú")
     elif techo:   # 3. entorno
-        pedido, motivo = techo, f"entorno {entorno}"
+        pedido, motivo = techo, idioma.t("entorno {entorno}", entorno=entorno)
     else:         # 4. fuente
         if bat and bat["con_bateria"]:
-            pedido, motivo = "ahorro", f"con batería al {bat['carga']} %"
+            pedido, motivo = "ahorro", idioma.t("con batería al {carga} %", carga=bat["carga"])
         else:
-            pedido, motivo = "equilibrado", "enchufado" if bat else "automático"
+            pedido, motivo = "equilibrado", idioma.t("enchufado") if bat else idioma.t("automático")
     # 1. seguridad térmica, por encima de todo
     caliente = (cpu is not None and cpu >= LIMITE_CPU) or (gpu is not None and gpu >= LIMITE_GPU)
     if caliente:
-        cual = f"la CPU llegó a {cpu:.0f} °C" if cpu is not None and cpu >= LIMITE_CPU else f"la GPU llegó a {gpu:.0f} °C"
+        cual = (idioma.t("la CPU llegó a {t} °C", t=f"{cpu:.0f}") if cpu is not None and cpu >= LIMITE_CPU
+                else idioma.t("la GPU llegó a {t} °C", t=f"{gpu:.0f}"))
         if pedido in ("rendimiento", "juego"):
             return "equilibrado", cual
         if pedido == "equilibrado":
@@ -299,14 +301,18 @@ def paso() -> dict[str, Any]:
             m["avisado"] = 0
         elif nivel and m.get("avisado", 0) != nivel and bat["con_bateria"]:
             if nivel == 20:
-                _aviso("Batería al " + str(bat["carga"]) + " %", "Conecta el cargador. Los efectos se apagan para durar más.")
+                _aviso(idioma.t("Batería al {carga} %", carga=bat["carga"]),
+                       idioma.t("Conecta el cargador. Los efectos se apagan para durar más."))
             else:
-                _aviso("Batería muy baja: " + str(bat["carga"]) + " %", "Al 5 % el equipo hiberna para no perder nada.", "critical")
+                _aviso(idioma.t("Batería muy baja: {carga} %", carga=bat["carga"]),
+                       idioma.t("Al 5 % el equipo hiberna para no perder nada."), "critical")
             m["avisado"] = nivel
     _guardar(m)
-    salida = {"perfil": perfil, "nombre": NOMBRES[perfil], "motivo": motivo, "texto": f"{NOMBRES[perfil]}: {motivo}",
+    nombre_p = idioma.t(NOMBRES[perfil])
+    salida = {"perfil": perfil, "nombre": nombre_p, "motivo": motivo, "texto": f"{nombre_p}: {motivo}",
               "juego": j, "efectos_bajos": efectos_bajos, "manual": bool(m.get("manual")), "hora": _ahora()}
     escribir_json(runtime_dir() / "energia.json", salida)
     if j and not antes_juego:
-        _aviso("Perfil Juego", f"{j}: toda la potencia hasta que lo cierres. Tus avisos siguen llegando.")
+        _aviso(idioma.t("Perfil Juego"),
+               idioma.t("{juego}: toda la potencia hasta que lo cierres. Tus avisos siguen llegando.", juego=j))
     return salida

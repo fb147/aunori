@@ -12,7 +12,7 @@ import importlib.util
 import sys
 from typing import Any
 
-from . import datos
+from . import datos, idioma
 from .acciones import accion
 from .base import Resultado, ruta_repo
 
@@ -72,20 +72,20 @@ def aplicar_colores(ap: dict[str, Any], solo_kitty: bool = False, momento: dt.da
 def _uno_de(opciones: tuple[str, ...], que: str):
     def v(args: list[str]) -> str:
         if len(args) != 1 or args[0] not in opciones:
-            raise ValueError(f"Elige {que}: {', '.join(opciones)}.")
+            raise ValueError(idioma.t("Elige {que}: {opciones}.", que=idioma.t(que), opciones=", ".join(opciones)))
         return args[0]
     return v
 
 
 def _si_no(args: list[str]) -> bool:
-    if len(args) != 1 or args[0] not in ("si", "sí", "no", "on", "off"):
-        raise ValueError("Di «sí» o «no».")
-    return args[0] in ("si", "sí", "on")
+    if len(args) != 1 or args[0].lower() not in ("si", "sí", "no", "on", "off", "yes", "y", "sim", "sì", "да", "д", "não", "nao", "нет", "н"):
+        raise ValueError(idioma.t("Di «sí» o «no»."))
+    return args[0].lower() in ("si", "sí", "on", "yes", "y", "sim", "sì", "да", "д")
 
 
 def _variante(args: list[str]) -> int:
     if len(args) != 1 or args[0] not in ("0", "1", "2"):
-        raise ValueError("La variante es 0 (base), 1 o 2.")
+        raise ValueError(idioma.t("La variante es 0 (base), 1 o 2."))
     return int(args[0])
 
 
@@ -101,27 +101,28 @@ def _paisaje(args: list[str]) -> str:
 accion(id="apa.paisaje", area="apariencia", orden="paisaje", resumen="Paisaje",
        uso="<" + "|".join(PAISAJES) + "|siguiente>", validar=_paisaje,
        leer=_leer("paisaje"), aplicar=_poner("paisaje", True),
-       verificar=lambda v: _leer("paisaje")() == v and _kitty_al_dia(), describir=lambda v: NOMBRES.get(v, v))
+       verificar=lambda v: _leer("paisaje")() == v and _kitty_al_dia(), describir=lambda v: idioma.t(NOMBRES.get(v, v)))
 accion(id="apa.variante", area="apariencia", orden="variante", resumen="Variante de acento",
        uso="<0|1|2>", validar=_variante, leer=_leer("variante"), aplicar=_poner("variante", True),
        verificar=lambda v: _leer("variante")() == v and _kitty_al_dia(), describir=str)
 accion(id="apa.hora", area="apariencia", orden="hora", resumen="Los colores siguen la hora",
        uso="<sí|no>", validar=_si_no, leer=_leer("sigue_hora"), aplicar=_poner("sigue_hora", True),
-       verificar=lambda v: _leer("sigue_hora")() == v, describir=lambda v: "sí" if v else "no")
+       verificar=lambda v: _leer("sigue_hora")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
 accion(id="apa.diario", area="apariencia", orden="diario", resumen="Paisaje distinto cada día",
        uso="<sí|no>", validar=_si_no, leer=_leer("diario"), aplicar=_poner("diario", False),
-       verificar=lambda v: _leer("diario")() == v, describir=lambda v: "sí" if v else "no")
+       verificar=lambda v: _leer("diario")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
 accion(id="apa.luz", area="apariencia", orden="luz", resumen="Luz y movimiento",
        uso="<" + "|".join(EFECTOS) + ">", validar=_uno_de(EFECTOS, "un nivel"),
        leer=_leer("efectos"), aplicar=_poner("efectos", False),
-       verificar=lambda v: _leer("efectos")() == v, describir=str)
+       verificar=lambda v: _leer("efectos")() == v, describir=lambda v: idioma.t(str(v)))
 accion(id="apa.bloqueo", area="apariencia", orden="bloqueo", resumen="Estilo del bloqueo",
        uso="<clasico|espacial|minimo>", validar=_uno_de(("clasico", "espacial", "minimo"), "un estilo"),
        leer=_leer("bloqueo"), aplicar=_poner("bloqueo", True),
-       verificar=lambda v: _leer("bloqueo")() == v, describir=lambda v: {"clasico": "Clásico", "espacial": "Espacial", "minimo": "Mínimo"}.get(v, str(v)))
+       verificar=lambda v: _leer("bloqueo")() == v,
+       describir=lambda v: idioma.t({"clasico": "Clásico", "espacial": "Espacial", "minimo": "Mínimo"}.get(v, str(v))))
 accion(id="apa.mov", area="apariencia", orden="reducido", resumen="Movimiento reducido",
        uso="<sí|no>", validar=_si_no, leer=_leer("movimiento_reducido"), aplicar=_poner("movimiento_reducido", False),
-       verificar=lambda v: _leer("movimiento_reducido")() == v, describir=lambda v: "sí" if v else "no")
+       verificar=lambda v: _leer("movimiento_reducido")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
 
 
 def _kitty_al_dia() -> bool:
@@ -142,7 +143,9 @@ def _kitty_al_dia() -> bool:
 
 def estado(args: list[str]) -> Resultado:
     ap = ajustes()["apariencia"]
-    return Resultado(True, f"Paisaje {NOMBRES[ap['paisaje']]}, variante {ap['variante']}, efectos {ap['efectos']}.", ap)
+    return Resultado(True, idioma.t("Paisaje {paisaje}, variante {variante}, efectos {efectos}.",
+                                    paisaje=idioma.t(NOMBRES[ap["paisaje"]]), variante=ap["variante"],
+                                    efectos=idioma.t(ap["efectos"])), ap)
 
 
 LECTURAS = {"estado": estado}
@@ -152,12 +155,12 @@ for _c, _o, _r in (("profundidad", "profundidad", "Fondo vivo"),
                    ("sonidos", "sonidos", "Sonidos del sistema")):
     accion(id=f"apa.{_o}", area="apariencia", orden=_o, resumen=_r, uso="<sí|no>", validar=_si_no,
            leer=_leer(_c), aplicar=_poner(_c, False), verificar=(lambda c: lambda v: _leer(c)() == v)(_c),
-           describir=lambda v: "sí" if v else "no")
+           describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
 
 
 def _transparencia(args: list[str]) -> int:
     if len(args) != 1 or not args[0].lstrip("-").isdigit() or not 0 <= int(args[0]) <= 40:
-        raise ValueError("Di la transparencia: 0 a 40 (%).")
+        raise ValueError(idioma.t("Di la transparencia: 0 a 40 (%)."))
     return int(args[0])
 
 
@@ -171,7 +174,7 @@ accion(id="apa.transparencia", area="apariencia", orden="transparencia", resumen
 def _boton(args: list[str]) -> dict[str, bool]:
     """Botones opcionales de la barra (09 §3.3): Rendimiento, Atajos, Portapapeles y Apagado."""
     if len(args) != 2 or args[0] not in ("rendimiento", "atajos", "apagado", "portapapeles"):
-        raise ValueError("Uso: aunori apariencia boton <rendimiento|atajos|apagado|portapapeles> <sí|no>.")
+        raise ValueError(idioma.t("Uso: aunori apariencia boton <rendimiento|atajos|apagado|portapapeles> <sí|no>."))
     b = dict(_leer("botones")())
     b[args[0]] = _si_no(args[1:])
     return b
@@ -180,7 +183,7 @@ def _boton(args: list[str]) -> dict[str, bool]:
 accion(id="apa.boton", area="apariencia", orden="boton", resumen="Botones de la barra",
        uso="<rendimiento|atajos|apagado|portapapeles> <sí|no>", validar=_boton, leer=_leer("botones"), aplicar=_poner("botones", False),
        verificar=lambda v: _leer("botones")() == v,
-       describir=lambda v: ", ".join(k for k, x in v.items() if x) or "ninguno" if isinstance(v, dict) else str(v))
+       describir=lambda v: ", ".join(k for k, x in v.items() if x) or idioma.t("ninguno") if isinstance(v, dict) else str(v))
 
 
 MOSAICOS = ("wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "punto", "ecualizador", "perfil", "desechable", "despierto")
@@ -192,11 +195,11 @@ def _mosaicos(args: list[str]) -> list[str]:
     if args == ["fabrica"]:
         return list(MOSAICOS_FABRICA)
     if len(args) != 1:
-        raise ValueError("Uso: aunori apariencia mosaicos <id,id,…|fabrica>.")
+        raise ValueError(idioma.t("Uso: aunori apariencia mosaicos <id,id,…|fabrica>."))
     l = [x.strip() for x in args[0].split(",") if x.strip()]
     malos = [x for x in l if x not in MOSAICOS]
     if malos or not l or len(set(l)) != len(l):
-        raise ValueError("Mosaicos: " + ", ".join(MOSAICOS) + " (al menos uno, sin repetir).")
+        raise ValueError(idioma.t("Mosaicos: {lista} (al menos uno, sin repetir).", lista=", ".join(MOSAICOS)))
     return l
 
 

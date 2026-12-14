@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 
+from . import idioma
 from .acciones import accion
 from .base import Resultado, ejecutar
 
@@ -15,13 +16,13 @@ def _leer_vol() -> int:
     r = ejecutar(["wpctl", "get-volume", SALIDA], timeout=2)
     m = re.search(r"Volume:\s*([\d.]+)", r.stdout or "")
     if r.returncode != 0 or not m:
-        raise RuntimeError("PipeWire no respondió")
+        raise RuntimeError(idioma.t("PipeWire no respondió"))
     return round(float(m.group(1)) * 100)
 
 
 def _validar_vol(args: list[str]) -> int:
     if len(args) != 1 or not re.fullmatch(r"[+-]?\d{1,3}", args[0]):
-        raise ValueError("Di el volumen de 0 a 100, o un cambio como +5 o −5.")
+        raise ValueError(idioma.t("Di el volumen de 0 a 100, o un cambio como +5 o −5."))
     v = int(args[0])
     if args[0][0] in "+-":
         v = _leer_vol() + v
@@ -31,7 +32,7 @@ def _validar_vol(args: list[str]) -> int:
 def _aplicar_vol(v: int) -> None:
     r = ejecutar(["wpctl", "set-volume", "-l", "1.0", SALIDA, f"{v / 100:.2f}"], timeout=2)
     if r.returncode != 0:
-        raise ValueError("No hay una salida de sonido activa. Conecta audífonos o elige una salida.")
+        raise ValueError(idioma.t("No hay una salida de sonido activa. Conecta audífonos o elige una salida."))
 
 
 ENTRADA = "@DEFAULT_AUDIO_SOURCE@"
@@ -42,13 +43,13 @@ def _leer_vol_entrada() -> int:
     r = ejecutar(["wpctl", "get-volume", _resolver(ENTRADA)], timeout=2)
     m = re.search(r"Volume:\s*([\d.]+)", r.stdout or "")
     if r.returncode != 0 or not m:
-        raise RuntimeError("no hay micrófono")
+        raise RuntimeError(idioma.t("no hay micrófono"))
     return round(float(m.group(1)) * 100)
 
 
 def _validar_vol_entrada(args: list[str]) -> int:
     if len(args) != 1 or not re.fullmatch(r"\d{1,3}", args[0]):
-        raise ValueError("Di el volumen del micrófono de 0 a 150.")
+        raise ValueError(idioma.t("Di el volumen del micrófono de 0 a 150."))
     return max(0, min(150, int(args[0])))
 
 
@@ -56,7 +57,7 @@ def _aplicar_vol_entrada(v: int) -> None:
     from .equipo import _resolver
     r = ejecutar(["wpctl", "set-volume", "-l", "1.5", _resolver(ENTRADA), f"{v / 100:.2f}"], timeout=2)
     if r.returncode != 0:
-        raise ValueError("No hay un micrófono activo.")
+        raise ValueError(idioma.t("No hay un micrófono activo."))
 
 
 accion(id="son.vol_entrada", area="sonido", orden="vol-entrada", resumen="Volumen del micrófono", uso="<0–150>",
@@ -69,9 +70,10 @@ accion(id="son.vol", area="sonido", orden="vol", resumen="Volumen", uso="<0–10
 
 def estado(args: list[str]) -> Resultado:
     try:
-        return Resultado(True, f"Volumen: {_leer_vol()} %.", {"volumen": _leer_vol()})
+        v = _leer_vol()
+        return Resultado(True, idioma.t("Volumen: {v} %.", v=v), {"volumen": v})
     except RuntimeError as e:
-        return Resultado(False, f"No pude leer el sonido: {e}.")
+        return Resultado(False, idioma.t("No pude leer el sonido: {error}.", error=e))
 
 
 # Silenciar, micrófono y medios viven en equipo.py; se cargan con el área

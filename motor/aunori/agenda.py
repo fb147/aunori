@@ -17,7 +17,7 @@ import re
 import secrets
 from typing import Any
 
-from . import datos
+from . import datos, idioma
 from .acciones import accion
 from .base import Resultado
 
@@ -29,14 +29,14 @@ def _leer() -> dict[str, Any]:
 def _fecha(t: str) -> str:
     hoy = dt.date.today()
     t = t.lower()
-    if t == "hoy":
+    if t in ("hoy", "today", "hoje", "oggi", "сегодня"):
         return hoy.isoformat()
-    if t in ("mañana", "manana"):
+    if t in ("mañana", "manana", "tomorrow", "amanhã", "amanha", "domani", "завтра"):
         return (hoy + dt.timedelta(days=1)).isoformat()
     try:
         return dt.date.fromisoformat(t).isoformat()
     except ValueError:
-        raise ValueError(f"No entendí la fecha «{t}». Escribe AAAA-MM-DD, «hoy» o «mañana».") from None
+        raise ValueError(idioma.t("No entendí la fecha «{fecha}». Escribe AAAA-MM-DD, «hoy» o «mañana».", fecha=t)) from None
 
 
 def _hora(t: str) -> str:
@@ -44,34 +44,35 @@ def _hora(t: str) -> str:
         return ""
     m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", t.strip())
     if not m:
-        raise ValueError(f"No entendí la hora «{t}». Escribe HH:MM, por ejemplo 08:30.")
+        raise ValueError(idioma.t("No entendí la hora «{hora}». Escribe HH:MM, por ejemplo 08:30.", hora=t))
     return f"{int(m.group(1)):02d}:{m.group(2)}"
 
 
 def _agregar(args: list[str]) -> dict[str, Any]:
     if len(args) < 2 or not args[0].strip():
-        raise ValueError('Uso: aunori agenda agregar "título" <fecha|hoy|mañana> [HH:MM] [HH:MM] [elemento].')
+        raise ValueError(idioma.t('Uso: aunori agenda agregar "título" <fecha|hoy|mañana> [HH:MM] [HH:MM] [elemento].'))
     a = json.loads(json.dumps(_leer()))
     ev = {"id": secrets.token_hex(4), "titulo": args[0].strip()[:120], "fecha": _fecha(args[1]),
           "hora": _hora(args[2]) if len(args) > 2 else "", "fin": _hora(args[3]) if len(args) > 3 else ""}
     if len(args) > 4 and args[4]:
         ev["elemento"] = args[4]
     if ev["fin"] and ev["hora"] and ev["fin"] <= ev["hora"]:
-        raise ValueError("La hora de fin va después de la de inicio.")
+        raise ValueError(idioma.t("La hora de fin va después de la de inicio."))
     a["eventos"].append(ev)
-    a["_que"] = f"«{ev['titulo']}» el {ev['fecha']}" + (f" a las {ev['hora']}" if ev["hora"] else "")
+    a["_que"] = (idioma.t("«{titulo}» el {fecha} a las {hora}", titulo=ev["titulo"], fecha=ev["fecha"], hora=ev["hora"])
+                 if ev["hora"] else idioma.t("«{titulo}» el {fecha}", titulo=ev["titulo"], fecha=ev["fecha"]))
     return a
 
 
 def _borrar(args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError("Di qué evento borrar (su id).")
+        raise ValueError(idioma.t("Di qué evento borrar (su id)."))
     a = json.loads(json.dumps(_leer()))
     ev = next((e for e in a["eventos"] if e["id"] == args[0]), None)
     if not ev:
-        raise ValueError(f"No hay un evento «{args[0]}».")
+        raise ValueError(idioma.t("No hay un evento «{id}».", id=args[0]))
     a["eventos"].remove(ev)
-    a["_que"] = f"«{ev['titulo']}» borrado"
+    a["_que"] = idioma.t("«{titulo}» borrado", titulo=ev["titulo"])
     return a
 
 
@@ -84,7 +85,7 @@ def _igual(v: dict[str, Any]) -> bool:
 
 
 def _que(v: Any) -> str:
-    return (v.get("_que") or "como estaba") if isinstance(v, dict) else str(v)
+    return (v.get("_que") or idioma.t("como estaba")) if isinstance(v, dict) else str(v)
 
 
 accion(id="age.agregar", area="agenda", orden="agregar", resumen="Evento nuevo",
@@ -102,7 +103,7 @@ def dia(args: list[str]) -> Resultado:
     clases = [{"titulo": x["nombre"], "hora": h["inicio"], "fin": h["fin"], "elemento": x["id"]}
               for x in entornos.foto()["elementos"]["elementos"] for h in x.get("horario", []) if h["dia"] == d]
     todo = sorted(evs + clases, key=lambda e: e.get("hora") or "")
-    texto = "\n".join(f"{e.get('hora') or '—':>5}  {e['titulo']}" for e in todo) or "Nada ese día."
+    texto = "\n".join(f"{e.get('hora') or '—':>5}  {e['titulo']}" for e in todo) or idioma.t("Nada ese día.")
     return Resultado(True, texto, {"fecha": f, "eventos": evs, "clases": clases})
 
 

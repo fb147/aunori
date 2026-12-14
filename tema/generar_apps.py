@@ -30,6 +30,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import color as c  # noqa: E402
 import generar_paletas as g  # noqa: E402
+from textos import t as _t  # noqa: E402
 
 HOME = Path.home()
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "aunori" / "apps"
@@ -258,9 +259,7 @@ def hyprlock(p: dict, estilo: str) -> str:
     letra = json.loads((Path(__file__).resolve().parent / "tema.json").read_text(encoding="utf-8"))["letra"]
     pesos = {400: "", 600: "SemiBold", 700: "Bold", 800: "ExtraBold"}
     reloj = round(letra["reloj_bloqueo"]["px"] * {"minimo": 0.8, "espacial": 1.3}.get(estilo, 1.0))
-    saludo = ("cmd[update:60000] sh -c 'h=$(date +%H); if [ $h -lt 5 ] || [ $h -ge 19 ]; then s=\"Buenas noches\"; "
-              "elif [ $h -lt 12 ]; then s=\"Buenos días\"; else s=\"Buenas tardes\"; fi; n=$(" + dato + " usuario); "
-              "echo \"$s${n:+, $n}\"'")
+    saludo = f"cmd[update:60000] {dato} saludo"
     out = [f"# {MARCA}", "# Bloqueo de Aunori (04 §6.3): lo genera tema/generar_apps.py con el paisaje del día.", "",
            "general {", "    hide_cursor = true", "    ignore_empty_input = true", "    fail_timeout = 1500", "}", "",
            "animations {", "    enabled = true", "    bezier = entra, 0.20, 0.00, 0.20, 1.00", "    bezier = sale, 0.40, 0.00, 1.00, 1.00",
@@ -302,8 +301,8 @@ def hyprlock(p: dict, estilo: str) -> str:
             f"    font_color = {_rgba(p['texto_fuerte'])}", f"    check_color = {_rgba(p['acento2'])} {_rgba(p['acento'])} 120deg",
             f"    fail_color = {_rgba(p['error'])}", f"    capslock_color = {_rgba(p['aviso'])}", "    fade_on_empty = false",
             "    dots_size = 0.24", "    dots_spacing = 0.32", "    dots_center = true",
-            '    placeholder_text = <span foreground="##' + p["texto_secundario"].lstrip("#") + '">Escribe tu contraseña</span>',
-            "    fail_text = <b>Contraseña incorrecta</b> · intento $ATTEMPTS", "    font_family = Nunito",
+            '    placeholder_text = <span foreground="##' + p["texto_secundario"].lstrip("#") + '">' + _t("Escribe tu contraseña") + '</span>',
+            f'    fail_text = <b>{_t("Contraseña incorrecta")}</b> · {_t("intento")} $ATTEMPTS', "    font_family = Nunito",
             "    position = 0, -12", "    halign = center", "    valign = center", "}", ""]
     out += etiqueta(f"cmd[update:2000] {dato} teclado", "meta", texto, -66)
     # debajo: lo próximo y la música (siempre dicen algo)
@@ -325,7 +324,7 @@ def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) ->
                 "kde/Aunori.colors": kde(dia), "cursor.txt": cursor + "\n"}
     for nombre, texto in archivos.items():
         _escribir(CACHE / nombre, texto)
-    hecho = [f"en caché: {CACHE}"]
+    hecho = [_t("en caché: {ruta}", ruta=CACHE)]
     if not aplicar:
         return hecho
     _escribir(CONFIG / "kitty" / "aunori-colores.conf", archivos["kitty/aunori-colores.conf"])
@@ -342,10 +341,10 @@ def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) ->
         _escribir(CONFIG / v / "gtk.css", archivos["gtk/gtk.css"])
     _correr("gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "adw-gtk3-dark")
     _correr("gsettings", "set", "org.gnome.desktop.interface", "color-scheme", "prefer-dark")
-    hecho.append("GTK: gtk.css escrito (las apps lo toman al volver a abrirse)")
+    hecho.append(_t("GTK: gtk.css escrito (las apps lo toman al volver a abrirse)"))
     datos_kde = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "color-schemes" / "Aunori.colors"
     _escribir(datos_kde, archivos["kde/Aunori.colors"])
-    hecho.append("Qt/KDE: esquema escrito" + (" y aplicado" if _correr("plasma-apply-colorscheme", "Aunori") else ""))
+    hecho.append(_t("Qt/KDE: esquema escrito y aplicado") if _correr("plasma-apply-colorscheme", "Aunori") else _t("Qt/KDE: esquema escrito"))
     px = _cursor_px()
     _correr("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", cursor)
     _correr("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(px))

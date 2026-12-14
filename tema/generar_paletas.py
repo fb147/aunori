@@ -37,6 +37,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import color as c  # noqa: E402
+from textos import n  # noqa: E402
 
 FUENTE = Path(__file__).resolve().parent / "paletas" / "fuente.json"
 
@@ -294,7 +295,7 @@ def main(argv: list[str]) -> int:
         destino = Path(argv[1]) if len(argv) > 1 else Path(
             os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "aunori" / "paletas"
         hechas = tablas(destino)
-        print(f"{len(hechas)} archivos en {destino}")
+        print(n(len(hechas), "1 archivo en {destino}", "{n} archivos en {destino}", destino=destino))
         return 0
     i = 0
     while i < len(argv):

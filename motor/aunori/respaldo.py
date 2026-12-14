@@ -24,7 +24,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import preferencias
+from . import idioma, preferencias
 from .base import Resultado, config_dir, escribir_json, state_dir
 
 preferencias.FABRICA["respaldo"] = {"activo": False, "carpetas": [], "destino": "", "cuando": "manual"}
@@ -52,7 +52,7 @@ def _env(c: dict[str, Any]) -> dict[str, str]:
 
 def _restic(c: dict[str, Any], *args: str, timeout: int = 7200) -> subprocess.CompletedProcess:
     if not shutil.which("restic"):
-        raise RuntimeError("Falta restic: sudo pacman -S restic.")
+        raise RuntimeError(idioma.t("Falta restic: sudo pacman -S restic."))
     return subprocess.run(["restic", *args], env=_env(c), capture_output=True, text=True, timeout=timeout)
 
 
@@ -91,35 +91,35 @@ def _drive_listo() -> bool:
 
 def _v_carpetas(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if len(args) != 1:
-        raise ValueError("Uso: aunori respaldo carpetas <ruta,ruta,…> (y «aunori» para los datos de Aunori).")
+        raise ValueError(idioma.t("Uso: aunori respaldo carpetas <ruta,ruta,…> (y «aunori» para los datos de Aunori)."))
     l = [x.strip() for x in args[0].split(",") if x.strip()]
     if antes.get("activo") and not l:
-        raise ValueError("El respaldo está activo: deja al menos una carpeta o apágalo primero.")
+        raise ValueError(idioma.t("El respaldo está activo: deja al menos una carpeta o apágalo primero."))
     malas = [x for x in l if x != "aunori" and not Path(x).expanduser().is_dir()]
     if malas:
-        raise ValueError(f"No existe la carpeta «{malas[0]}».")
+        raise ValueError(idioma.t("No existe la carpeta «{carpeta}».", carpeta=malas[0]))
     antes["carpetas"] = l
     return antes
 
 
 def _v_destino(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if len(args) != 1:
-        raise ValueError("Uso: aunori respaldo destino <carpeta|drive>.")
+        raise ValueError(idioma.t("Uso: aunori respaldo destino <carpeta|drive>."))
     d = args[0]
     if d == "drive":
         if not _drive_listo():
-            raise ValueError("Para Drive, primero conecta Google con Drive en Ajustes › Cuentas.")
+            raise ValueError(idioma.t("Para Drive, primero conecta Google con Drive en Ajustes › Cuentas."))
     else:
         p = Path(d).expanduser()
         if not p.is_dir():
-            raise ValueError(f"No existe «{d}». Conecta el disco y elige una carpeta en él.")
+            raise ValueError(idioma.t("No existe «{ruta}». Conecta el disco y elige una carpeta en él.", ruta=d))
         if not os.access(p, os.W_OK):
-            raise ValueError(f"No se puede escribir en «{d}».")
+            raise ValueError(idioma.t("No se puede escribir en «{ruta}».", ruta=d))
         casa = Path.home().resolve()
         if any(Path(x).expanduser().resolve() in (p.resolve(), *p.resolve().parents) for x in antes["carpetas"] if x != "aunori"):
-            raise ValueError("El destino no puede estar dentro de lo que se respalda.")
+            raise ValueError(idioma.t("El destino no puede estar dentro de lo que se respalda."))
         if p.resolve() == casa:
-            raise ValueError("Elige un disco o una carpeta aparte, no tu carpeta personal.")
+            raise ValueError(idioma.t("Elige un disco o una carpeta aparte, no tu carpeta personal."))
         d = str(p)
     antes["destino"] = d
     return antes
@@ -127,7 +127,7 @@ def _v_destino(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 def _v_cuando(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if len(args) != 1 or args[0] not in ("manual", "diario", "semanal"):
-        raise ValueError("Elige: manual, diario o semanal.")
+        raise ValueError(idioma.t("Elige: manual, diario o semanal."))
     antes["cuando"] = args[0]
     return antes
 
@@ -136,11 +136,11 @@ def _v_activar(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     si = preferencias._si(args[0]) if args else True
     if si:
         if not shutil.which("restic"):
-            raise ValueError("Falta restic: sudo pacman -S restic.")
+            raise ValueError(idioma.t("Falta restic: sudo pacman -S restic."))
         if not antes["carpetas"]:
-            raise ValueError("Primero elige qué carpetas respaldar.")
+            raise ValueError(idioma.t("Primero elige qué carpetas respaldar."))
         if not antes["destino"]:
-            raise ValueError("Primero elige dónde guardar el respaldo.")
+            raise ValueError(idioma.t("Primero elige dónde guardar el respaldo."))
     antes["activo"] = si
     return antes
 
@@ -187,7 +187,8 @@ def _despues(c: dict[str, Any]) -> None:
         if r.returncode != 0:
             r = _restic(c, "init", timeout=300)
             if r.returncode != 0:
-                raise RuntimeError("No pude crear el respaldo en ese destino: " + (r.stderr.strip().splitlines() or ["?"])[-1][:160])
+                raise RuntimeError(idioma.t("No pude crear el respaldo en ese destino: {error}",
+                                            error=(r.stderr.strip().splitlines() or ["?"])[-1][:160]))
     _temporizador(c)
 
 
@@ -195,9 +196,11 @@ def _desc(v: Any) -> str:
     if not isinstance(v, dict):
         return str(v)
     if not v["activo"]:
-        return "apagado" + (f" · {len(v['carpetas'])} carpetas elegidas" if v["carpetas"] else "")
+        return (idioma.n(len(v["carpetas"]), "apagado · 1 carpeta elegida", "apagado · {n} carpetas elegidas")
+                if v["carpetas"] else idioma.t("apagado"))
     donde = "Google Drive" if v["destino"] == "drive" else v["destino"]
-    return f"{len(v['carpetas'])} carpetas → {donde}, {v['cuando']}"
+    return idioma.n(len(v["carpetas"]), "1 carpeta → {donde}, {cuando}", "{n} carpetas → {donde}, {cuando}",
+                    donde=donde, cuando=idioma.t(v["cuando"]))
 
 
 for _o, _f, _u in (("carpetas", _v_carpetas, "<ruta,ruta,…>"), ("cuando", _v_cuando, "<manual|diario|semanal>")):
@@ -219,31 +222,33 @@ def _avisar(titulo: str, cuerpo: str, urgente: bool = False) -> None:
 def ahora(args: list[str]) -> Resultado:
     c = conf()
     if not c["activo"]:
-        return Resultado(False, "El respaldo está apagado: actívalo en Ajustes › Sistema › Respaldo.")
+        return Resultado(False, idioma.t("El respaldo está apagado: actívalo en Ajustes › Sistema › Respaldo."))
     rutas = _rutas(c)
     if not rutas:
-        return Resultado(False, "Ninguna de las carpetas elegidas existe.")
+        return Resultado(False, idioma.t("Ninguna de las carpetas elegidas existe."))
     if c["destino"] != "drive" and not Path(c["destino"]).is_dir():
         e = _leer_estado()
-        e["ultimo_error"] = "El destino no está conectado."
+        e["ultimo_error"] = idioma.t("El destino no está conectado.")
         escribir_json(_estado_ruta(), e)
-        return Resultado(False, "El disco del respaldo no está conectado.")
+        return Resultado(False, idioma.t("El disco del respaldo no está conectado."))
     excluir = ["--exclude", "**/.cache", "--exclude", "**/node_modules", "--exclude", "**/__pycache__", "--exclude", "**/*.tmp"]
     r = _restic(c, "backup", "--json", "--tag", "aunori", *excluir, *rutas)
     e = _leer_estado()
     hora = dt.datetime.now().astimezone().isoformat(timespec="seconds")
     resumen = next((json.loads(l) for l in reversed(r.stdout.splitlines()) if '"message_type":"summary"' in l), {})
     if r.returncode in (0, 3):   # 3: algunos archivos no se pudieron leer, pero el respaldo existe
-        e.update(ultimo_ok=hora, ultimo_error="" if r.returncode == 0 else "Algunos archivos no se pudieron leer.",
+        e.update(ultimo_ok=hora, ultimo_error="" if r.returncode == 0 else idioma.t("Algunos archivos no se pudieron leer."),
                  archivos=resumen.get("total_files_processed"), bytes=resumen.get("total_bytes_processed"))
         escribir_json(_estado_ruta(), e)
         _restic(c, "forget", "--tag", "aunori", "--keep-daily", "7", "--keep-weekly", "5", "--keep-monthly", "12", "--prune", timeout=3600)
-        return Resultado(True, f"Respaldo hecho: {resumen.get('files_new', 0)} archivos nuevos, {resumen.get('files_changed', 0)} cambiados.", e)
-    e["ultimo_error"] = (r.stderr.strip().splitlines() or ["restic falló"])[-1][:200]
+        return Resultado(True, idioma.t("Respaldo hecho: {nuevos} archivos nuevos, {cambiados} cambiados.",
+                                        nuevos=resumen.get("files_new", 0), cambiados=resumen.get("files_changed", 0)), e)
+    e["ultimo_error"] = (r.stderr.strip().splitlines() or [idioma.t("restic falló")])[-1][:200]
     escribir_json(_estado_ruta(), e)
     if "--programado" in args:
-        _avisar("El respaldo no se pudo hacer", e["ultimo_error"] + " · Ajustes › Sistema › Respaldo", True)
-    return Resultado(False, "El respaldo falló: " + e["ultimo_error"], e)
+        _avisar(idioma.t("El respaldo no se pudo hacer"),
+                idioma.t("{error} · Ajustes › Sistema › Respaldo", error=e["ultimo_error"]), True)
+    return Resultado(False, idioma.t("El respaldo falló: {error}", error=e["ultimo_error"]), e)
 
 
 def revisar_atraso() -> None:
@@ -259,7 +264,7 @@ def revisar_atraso() -> None:
     if not ultimo or dt.datetime.fromisoformat(ultimo).date() < dt.date.today() - dt.timedelta(days=7):
         e["avisado"] = hoy
         escribir_json(_estado_ruta(), e)
-        _avisar("Más de 7 días sin respaldo", "Conecta el disco o revisa Ajustes › Sistema › Respaldo.")
+        _avisar(idioma.t("Más de 7 días sin respaldo"), idioma.t("Conecta el disco o revisa Ajustes › Sistema › Respaldo."))
 
 
 def _sugeridas() -> list[str]:
@@ -291,19 +296,20 @@ def versiones(args: list[str]) -> Resultado:
     c = conf()
     r = _restic(c, "snapshots", "--json", "--tag", "aunori", timeout=300)
     if r.returncode != 0:
-        return Resultado(False, "No pude leer el respaldo: " + (r.stderr.strip().splitlines() or ["?"])[-1][:160])
+        return Resultado(False, idioma.t("No pude leer el respaldo: {error}",
+                                         error=(r.stderr.strip().splitlines() or ["?"])[-1][:160]))
     l = [{"id": s["short_id"], "hora": s["time"][:16].replace("T", " "), "rutas": s.get("paths", [])} for s in json.loads(r.stdout or "[]")]
-    return Resultado(True, f"{len(l)} versiones.", {"versiones": list(reversed(l))})
+    return Resultado(True, idioma.n(len(l), "1 versión.", "{n} versiones."), {"versiones": list(reversed(l))})
 
 
 def archivos(args: list[str]) -> Resultado:
     if not args:
-        return Resultado(False, "Uso: aunori respaldo archivos <versión> [carpeta].")
+        return Resultado(False, idioma.t("Uso: aunori respaldo archivos <versión> [carpeta]."))
     c = conf()
     ruta = args[1] if len(args) > 1 else ""
     r = _restic(c, "ls", "--json", args[0], *([ruta] if ruta else []), timeout=300)
     if r.returncode != 0:
-        return Resultado(False, "No pude abrir esa versión.")
+        return Resultado(False, idioma.t("No pude abrir esa versión."))
     base = ruta.rstrip("/") if ruta else ""
     raices: set[str] = set()
     nodos: list[dict[str, Any]] = []
@@ -329,26 +335,28 @@ def archivos(args: list[str]) -> Resultado:
                 hijos.append({"ruta": n["path"], "nombre": n.get("name"), "tipo": n.get("type"), "tam": n.get("size", 0)})
         elif (raices and p in raices) or (not raices and padre not in rutas_nodos):
             hijos.append({"ruta": n["path"], "nombre": n.get("name") or p, "tipo": n.get("type"), "tam": n.get("size", 0)})
-    return Resultado(True, f"{len(hijos)} entradas.", {"entradas": hijos[:400]})
+    return Resultado(True, idioma.n(len(hijos), "1 entrada.", "{n} entradas."), {"entradas": hijos[:400]})
 
 
 def recuperar(args: list[str]) -> Resultado:
     """Recupera a ~/Recuperado/<fecha>/…: nunca sobrescribe lo que hay."""
     if len(args) < 2:
-        return Resultado(False, "Uso: aunori respaldo recuperar <versión> <ruta>.")
+        return Resultado(False, idioma.t("Uso: aunori respaldo recuperar <versión> <ruta>."))
     c = conf()
     destino = Path.home() / "Recuperado" / dt.datetime.now().strftime("%Y-%m-%d %H.%M")
     destino.mkdir(parents=True, exist_ok=True)
     r = _restic(c, "restore", args[0], "--target", str(destino), "--include", args[1], timeout=7200)
     if r.returncode != 0:
-        return Resultado(False, "No se pudo recuperar: " + (r.stderr.strip().splitlines() or ["?"])[-1][:160])
-    return Resultado(True, f"Recuperado en {destino}.", {"carpeta": str(destino)})
+        return Resultado(False, idioma.t("No se pudo recuperar: {error}",
+                                         error=(r.stderr.strip().splitlines() or ["?"])[-1][:160]))
+    return Resultado(True, idioma.t("Recuperado en {destino}.", destino=destino), {"carpeta": str(destino)})
 
 
 def clave(args: list[str]) -> Resultado:
     from . import cuentas
     k = cuentas._llave_leer("respaldo")
-    return Resultado(bool(k), ("Guárdala en un lugar seguro: sin ella no se recupera nada. " + k) if k else "Aún no hay clave.", {"clave": k})
+    return Resultado(bool(k), idioma.t("Guárdala en un lugar seguro: sin ella no se recupera nada. {clave}", clave=k)
+                     if k else idioma.t("Aún no hay clave."), {"clave": k})
 
 
 LECTURAS = {"ahora": ahora, "estado": estado, "versiones": versiones, "archivos": archivos, "recuperar": recuperar, "clave": clave}

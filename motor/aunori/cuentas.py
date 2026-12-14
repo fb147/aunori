@@ -30,6 +30,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from . import idioma
 from .acciones import accion
 from .base import Resultado, config_dir, ejecutar, escribir_atomico, state_dir
 
@@ -56,11 +57,12 @@ def _llave_leer(clave: str) -> str:
 
 def _llave_poner(clave: str, valor: str) -> None:
     if not shutil.which("secret-tool"):
-        raise RuntimeError("Falta secret-tool (libsecret): sin llavero no se guardan claves.")
+        raise RuntimeError(idioma.t("Falta secret-tool (libsecret): sin llavero no se guardan claves."))
     r = subprocess.run(["secret-tool", "store", "--label", f"Aunori: {clave}", "servicio", "aunori", "clave", clave],
                        input=valor, text=True, capture_output=True, timeout=20)
     if r.returncode != 0:
-        raise RuntimeError("El llavero no aceptó la clave: ¿está desbloqueado? " + r.stderr.strip()[:120])
+        raise RuntimeError(idioma.t("El llavero no aceptó la clave: ¿está desbloqueado? {error}",
+                                    error=r.stderr.strip()[:120]))
 
 
 def _llave_borrar(clave: str) -> None:
@@ -107,7 +109,7 @@ def _post(url: str, campos: dict[str, str]) -> dict[str, Any]:
             return json.loads(r.read() or b"{}")
     except urllib.error.HTTPError as e:
         cuerpo = e.read().decode(errors="replace")
-        raise RuntimeError(f"Google respondió {e.code}: {cuerpo[:200]}") from None
+        raise RuntimeError(idioma.t("Google respondió {codigo}: {cuerpo}", codigo=e.code, cuerpo=cuerpo[:200])) from None
 
 
 def token_acceso() -> str:
@@ -117,7 +119,7 @@ def token_acceso() -> str:
     except ValueError:
         t = {}
     if not t.get("refresh_token"):
-        raise RuntimeError("Google no está conectado: Ajustes › Cuentas › Conectar.")
+        raise RuntimeError(idioma.t("Google no está conectado: Ajustes › Cuentas › Conectar."))
     if t.get("access_token") and t.get("vence", 0) > time.time() + 60:
         return t["access_token"]
     cid, sec = cliente()
@@ -125,7 +127,7 @@ def token_acceso() -> str:
         n = _post(TOKEN, {"client_id": cid, "client_secret": sec, "refresh_token": t["refresh_token"], "grant_type": "refresh_token"})
     except RuntimeError as e:
         if "invalid_grant" in str(e):
-            raise RuntimeError("El permiso de Google caducó o se quitó: vuelve a conectar.") from None
+            raise RuntimeError(idioma.t("El permiso de Google caducó o se quitó: vuelve a conectar.")) from None
         raise
     t.update({"access_token": n["access_token"], "vence": time.time() + int(n.get("expires_in", 3600))})
     _llave_poner("google-token", json.dumps(t))
@@ -145,13 +147,13 @@ def api(metodo: str, url: str, cuerpo: Any = None, params: dict[str, Any] | None
         cuerpo_e = e.read().decode(errors="replace")
         if e.code == 410:
             raise LookupError("desfasado") from None
-        raise RuntimeError(f"Google {e.code}: {cuerpo_e[:160]}") from None
+        raise RuntimeError(idioma.t("Google {codigo}: {cuerpo}", codigo=e.code, cuerpo=cuerpo_e[:160])) from None
 
 
 def _conectar(_v: Any) -> None:
     cid, sec = cliente()
     if not cid:
-        raise RuntimeError("Primero pega el ID y el secreto del cliente (paso 5 del asistente).")
+        raise RuntimeError(idioma.t("Primero pega el ID y el secreto del cliente (paso 5 del asistente)."))
     d = estado_cuentas()
     servicios = [s for s, x in d["google"]["servicios"].items() if x] or list(SERVICIOS)
     alcance = " ".join(a for s in servicios for a in ALCANCES[s])
@@ -170,8 +172,8 @@ def _conectar(_v: Any) -> None:
             self.end_headers()
             ok = "code" in q and q.get("state") == estado
             self.wfile.write(("<html><body style='font-family:sans-serif;background:#18130f;color:#f7efe3;text-align:center;padding-top:20vh'>"
-                              + ("<h2>Listo: Aunori ya tiene el permiso.</h2><p>Puedes cerrar esta pestaña.</p>" if ok
-                                 else "<h2>No se dio el permiso.</h2><p>Vuelve a Aunori e inténtalo otra vez.</p>")
+                              + (f"<h2>{idioma.t('Listo: Aunori ya tiene el permiso.')}</h2><p>{idioma.t('Puedes cerrar esta pestaña.')}</p>" if ok
+                                 else f"<h2>{idioma.t('No se dio el permiso.')}</h2><p>{idioma.t('Vuelve a Aunori e inténtalo otra vez.')}</p>")
                               + "</body></html>").encode())
 
         def log_message(self, *a):
@@ -189,14 +191,22 @@ def _conectar(_v: Any) -> None:
     srv.server_close()
     if "code" not in llegado:
         # «Acceso bloqueado… Error 403: access_denied» no vuelve aquí: Google lo corta antes de pedir el permiso
-        raise RuntimeError("No llegó el permiso" + (f" ({llegado['error']})" if "error" in llegado else "") + ". Si Google dijo "
-                           "«Acceso bloqueado» (Error 403: access_denied), tu app sigue «En pruebas»: en la consola, "
-                           "Google Auth Platform › Público, pulsa «Publicar app» (o agrega tu correo en «Usuarios de prueba») "
-                           "y vuelve a conectar.")
+        if "error" in llegado:
+            raise RuntimeError(idioma.t(
+                "No llegó el permiso ({error}). Si Google dijo «Acceso bloqueado» (Error 403: access_denied), "
+                "tu app sigue «En pruebas»: en la consola, Google Auth Platform › Público, pulsa «Publicar app» "
+                "(o agrega tu correo en «Usuarios de prueba») y vuelve a conectar.",
+                error=llegado["error"],
+            ))
+        raise RuntimeError(idioma.t(
+            "No llegó el permiso. Si Google dijo «Acceso bloqueado» (Error 403: access_denied), "
+            "tu app sigue «En pruebas»: en la consola, Google Auth Platform › Público, pulsa «Publicar app» "
+            "(o agrega tu correo en «Usuarios de prueba») y vuelve a conectar."
+        ))
     t = _post(TOKEN, {"client_id": cid, "client_secret": sec, "code": llegado["code"], "code_verifier": verificador,
                       "redirect_uri": redir, "grant_type": "authorization_code"})
     if not t.get("refresh_token"):
-        raise RuntimeError("Google no dio la llave de refresco: quita el acceso de Aunori en tu cuenta y vuelve a conectar.")
+        raise RuntimeError(idioma.t("Google no dio la llave de refresco: quita el acceso de Aunori en tu cuenta y vuelve a conectar."))
     _llave_poner("google-token", json.dumps({"refresh_token": t["refresh_token"], "access_token": t.get("access_token", ""),
                                              "vence": time.time() + int(t.get("expires_in", 3600)), "alcance": alcance}))
     d["google"]["conectada"] = True
@@ -215,30 +225,31 @@ def _sincronizar_servicio(activar: bool) -> None:
 
 accion(id="cuentas.conectar", area="cuentas", orden="conectar", resumen="Google conectado", uso="",
        validar=lambda a: True, leer=lambda: estado_cuentas()["google"]["conectada"], aplicar=_conectar, deshacible=False,
-       verificar=lambda v: estado_cuentas()["google"]["conectada"], describir=lambda v: "listo" if v else "")
+       verificar=lambda v: estado_cuentas()["google"]["conectada"], describir=lambda v: idioma.t("listo") if v else "")
 
 
 def _val_cliente(args: list[str]) -> dict[str, str]:
     cid = args[0].strip() if len(args) >= 1 else ""
     sec = args[1].strip() if len(args) >= 2 else ""
     if len(args) != 2 or not cid.endswith(".apps.googleusercontent.com") or len(sec) < 10:
-        raise ValueError("Pega el ID (termina en .apps.googleusercontent.com) y el secreto del cliente.")
+        raise ValueError(idioma.t("Pega el ID (termina en .apps.googleusercontent.com) y el secreto del cliente."))
     return {"id": cid, "secreto": sec}
 
 
 accion(id="cuentas.cliente", area="cuentas", orden="cliente", resumen="Cliente de Google guardado", uso='"<id>" "<secreto>"',
        validar=_val_cliente, leer=lambda: None, deshacible=False,
        aplicar=lambda v: _llave_poner("google-cliente", json.dumps(v)) if v else None,
-       verificar=lambda v: v is None or cliente()[0] == v["id"], describir=lambda v: "en el llavero" if v else "")
+       verificar=lambda v: v is None or cliente()[0] == v["id"], describir=lambda v: idioma.t("en el llavero") if v else "")
 
 
 def _val_servicio(args: list[str]) -> dict[str, Any]:
-    if len(args) != 2 or args[0] not in SERVICIOS or args[1] not in ("sí", "si", "no"):
-        raise ValueError("Uso: aunori cuentas servicio <calendar|tasks|drive|gmail> <sí|no>.")
-    if args[0] == "drive" and args[1] != "no" and not shutil.which("rclone"):
-        raise ValueError("Drive necesita rclone: sudo pacman -S rclone.")
+    if len(args) != 2 or args[0] not in SERVICIOS or args[1].lower() not in ("sí", "si", "no", "yes", "y", "sim", "sì", "да", "д", "não", "nao", "нет", "н"):
+        raise ValueError(idioma.t("Uso: aunori cuentas servicio <calendar|tasks|drive|gmail> <sí|no>."))
+    si = args[1].lower() in ("sí", "si", "yes", "y", "sim", "sì", "да", "д")
+    if args[0] == "drive" and si and not shutil.which("rclone"):
+        raise ValueError(idioma.t("Drive necesita rclone: sudo pacman -S rclone."))
     s = dict(estado_cuentas()["google"]["servicios"])
-    s[args[0]] = args[1] != "no"
+    s[args[0]] = si
     return s
 
 
@@ -251,18 +262,18 @@ def _poner_servicios(s: dict[str, bool]) -> None:
 accion(id="cuentas.servicio", area="cuentas", orden="servicio", resumen="Servicio de Google", uso="<servicio> <sí|no>",
        validar=_val_servicio, leer=lambda: estado_cuentas()["google"]["servicios"], aplicar=_poner_servicios,
        verificar=lambda v: estado_cuentas()["google"]["servicios"] == v,
-       describir=lambda v: ", ".join(k for k, x in v.items() if x) or "ninguno" if isinstance(v, dict) else str(v))
+       describir=lambda v: ", ".join(k for k, x in v.items() if x) or idioma.t("ninguno") if isinstance(v, dict) else str(v))
 
 
 def _val_ical(args: list[str]) -> list[str]:
     l = estado_cuentas()["ical"]
     if len(args) == 2 and args[0] == "quitar":   # la dirección es secreta: no va al registro, así que se quita por número
         if not args[1].isdigit() or not 1 <= int(args[1]) <= len(l):
-            raise ValueError(f"Di cuál quitar, del 1 al {len(l)}." if l else "No hay calendarios iCal.")
+            raise ValueError(idioma.t("Di cuál quitar, del 1 al {n}.", n=len(l)) if l else idioma.t("No hay calendarios iCal."))
         return l[:int(args[1]) - 1] + l[int(args[1]):]
     url = args[0].strip() if len(args) == 1 else ""
     if len(args) != 1 or not url.startswith("https://") or ".ics" not in url:
-        raise ValueError("Pega la «dirección secreta en formato iCal» (https://…/basic.ics).")
+        raise ValueError(idioma.t("Pega la «dirección secreta en formato iCal» (https://…/basic.ics)."))
     return l + [url] if url not in l else l
 
 
@@ -275,7 +286,8 @@ def _poner_ical(l: list[str]) -> None:
 
 accion(id="cuentas.ical", area="cuentas", orden="ical", resumen="Calendario iCal", uso='"<dirección secreta>" | quitar <n>',
        validar=_val_ical, leer=lambda: estado_cuentas()["ical"], aplicar=_poner_ical, deshacible=False,
-       verificar=lambda v: estado_cuentas()["ical"] == v, describir=lambda v: f"{len(v)} calendarios de solo lectura" if isinstance(v, list) else "")
+       verificar=lambda v: estado_cuentas()["ical"] == v,
+       describir=lambda v: idioma.n(len(v), "1 calendario de solo lectura", "{n} calendarios de solo lectura") if isinstance(v, list) else "")
 
 
 def _desconectar(v: dict[str, Any]) -> None:
@@ -302,7 +314,7 @@ def _desconectar(v: dict[str, Any]) -> None:
 
 accion(id="cuentas.desconectar", area="cuentas", orden="desconectar", resumen="Google desconectado", uso="[--locales]",
        validar=lambda a: {"locales": "--locales" in a}, leer=lambda: None, aplicar=_desconectar, deshacible=False,
-       verificar=lambda v: not estado_cuentas()["google"]["conectada"], describir=lambda v: "lo local se queda" if v else "")
+       verificar=lambda v: not estado_cuentas()["google"]["conectada"], describir=lambda v: idioma.t("lo local se queda") if v else "")
 
 
 def _conflictos() -> list[dict[str, Any]]:
@@ -325,14 +337,14 @@ def _conflictos() -> list[dict[str, Any]]:
 
 def _val_conflicto(args: list[str]) -> str:
     if len(args) != 1 or not args[0]:
-        raise ValueError("Uso: aunori cuentas conflicto-descartar <archivo|todos>.")
+        raise ValueError(idioma.t("Uso: aunori cuentas conflicto-descartar <archivo|todos>."))
     nombre = args[0]
     if nombre == "todos":
         return "todos"
     if Path(nombre).name != nombre or "/" in nombre or ".." in nombre or not nombre.endswith(".json"):
-        raise ValueError("Nombre de conflicto no válido.")
+        raise ValueError(idioma.t("Nombre de conflicto no válido."))
     if not (state_dir() / "conflictos" / nombre).is_file():
-        raise ValueError(f"No existe el conflicto «{nombre}».")
+        raise ValueError(idioma.t("No existe el conflicto «{nombre}».", nombre=nombre))
     return nombre
 
 
@@ -375,15 +387,16 @@ def estado(args: list[str]) -> Resultado:
         d["sincronizacion"] = json.loads((state_dir() / "sincronizar.json").read_text()).get("resumen", {})
     except (OSError, ValueError):
         d["sincronizacion"] = {}
-    return Resultado(True, ("Google conectado" if g["conectada"] else "Google sin conectar") +
-                     (f" · última sincronización {g['ultima'][11:16]}" if g.get("ultima") else ""), d)
+    est = idioma.t("Google conectado") if g["conectada"] else idioma.t("Google sin conectar")
+    msg = idioma.t("{estado} · última sincronización {hora}", estado=est, hora=g["ultima"][11:16]) if g.get("ultima") else est
+    return Resultado(True, msg, d)
 
 
 def sincronizar_ya(args: list[str]) -> Resultado:
     from . import sincronizar
     d = estado_cuentas()
     if not d["google"]["conectada"] and not d["ical"]:
-        return Resultado(False, "No hay cuentas conectadas: Ajustes › Cuentas.", {})
+        return Resultado(False, idioma.t("No hay cuentas conectadas: Ajustes › Cuentas."), {})
     return sincronizar.vuelta(subir_primera="--subir" in args)
 
 
@@ -393,9 +406,9 @@ def _val_vincular(args: list[str]) -> dict[str, str]:
     f = entornos.foto()
     el = next((e for e in f["elementos"]["elementos"] if e["id"] == (args[0] if args else "")), None)
     if not el or not el.get("carpeta"):
-        raise ValueError("Di el elemento (su id) con carpeta: aunori cuentas vincular <elemento> [carpeta en Drive|quitar].")
+        raise ValueError(idioma.t("Di el elemento (su id) con carpeta: aunori cuentas vincular <elemento> [carpeta en Drive|quitar]."))
     if not shutil.which("rclone"):
-        raise ValueError("Drive necesita rclone: sudo pacman -S rclone.")
+        raise ValueError(idioma.t("Drive necesita rclone: sudo pacman -S rclone."))
     v = dict(estado_cuentas()["google"].get("drive") or {})
     if len(args) > 1 and args[1] == "quitar":
         v.pop(el["carpeta"], None)
@@ -414,7 +427,7 @@ def _poner_drive(v: dict[str, str]) -> None:
 accion(id="cuentas.vincular", area="cuentas", orden="vincular", resumen="Carpetas en Drive", uso="<elemento> [carpeta en Drive|quitar]",
        validar=_val_vincular, leer=lambda: estado_cuentas()["google"].get("drive") or {}, aplicar=_poner_drive,
        verificar=lambda v: (estado_cuentas()["google"].get("drive") or {}) == v,
-       describir=lambda v: f"{len(v)} vinculadas" if isinstance(v, dict) else str(v))
+       describir=lambda v: idioma.n(len(v), "1 vinculada", "{n} vinculadas") if isinstance(v, dict) else str(v))
 
 
 LECTURAS = {"estado": estado, "sincronizar": sincronizar_ya}

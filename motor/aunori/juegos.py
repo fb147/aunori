@@ -23,6 +23,7 @@ import shlex
 from pathlib import Path
 from typing import Any
 
+from . import idioma
 from .base import Resultado
 
 HOME = Path.home()
@@ -120,6 +121,15 @@ def _epic() -> list[dict[str, Any]]:
     return juegos
 
 
+def _nombre_desktop(e: Any, respaldo: str) -> str:
+    cod = idioma.activo()
+    claves = ("Name[pt_BR]", "Name[pt]", "Name") if cod == "pt" else (("Name",) if cod == "en" else (f"Name[{cod}]", "Name"))
+    for k in claves:
+        if e.get(k):
+            return e[k]
+    return respaldo
+
+
 def _escritorio() -> list[dict[str, Any]]:
     juegos = []
     dirs = [HOME / ".local/share/applications", Path("/usr/share/applications"), Path("/var/lib/flatpak/exports/share/applications"),
@@ -146,7 +156,7 @@ def _escritorio() -> list[dict[str, Any]]:
             exe = e.get("Exec", "")
             m = re.search(r"steam://rungameid/(\d+)", exe)
             vistos.add(f.stem)
-            juegos.append({"id": ("steam-" + m.group(1)) if m else "app-" + f.stem, "nombre": e.get("Name[es]") or e.get("Name", f.stem),
+            juegos.append({"id": ("steam-" + m.group(1)) if m else "app-" + f.stem, "nombre": _nombre_desktop(e, f.stem),
                            "icono": e.get("Icon", ""), "lanzar": re.sub(r"\s%[UuFfikc]", "", exe).strip(),
                            "origen": "Steam" if m else ("Heroic" if "heroic" in exe.lower() else "Sistema")})
     return juegos
@@ -198,7 +208,7 @@ def tiendas(juegos: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     for t in TIENDAS:
         nativa = bool(shutil.which(t["bin"]))
         flat = not nativa and _flatpak(t["flatpak"])
-        out.append({**t, "instalada": nativa or flat,
+        out.append({**t, "texto": idioma.t(t["texto"]), "instalada": nativa or flat,
                     "lanzar": t["bin"] if nativa else f"flatpak run {t['flatpak']}" if flat else "",
                     "app": t["app"] if nativa else t["flatpak"] if flat else t["app"],
                     "juegos": sum(1 for j in js if j.get("origen") in _ORIGEN[t["id"]])})
@@ -255,7 +265,7 @@ def _datos(js: list[dict[str, Any]]) -> dict[str, Any]:
 
 def l_listar(args: list[str]) -> Resultado:
     j = listar()
-    return Resultado(True, f"{len(j)} juegos." if j else "No hay juegos instalados todavía.", _datos(j))
+    return Resultado(True, idioma.n(len(j), "1 juego.", "{n} juegos.") if j else idioma.t("No hay juegos instalados todavía."), _datos(j))
 
 
 def l_actualizar(args: list[str]) -> Resultado:
@@ -273,10 +283,13 @@ def l_actualizar(args: list[str]) -> Resultado:
     d.update({"nuevos": nuevos, "idos": idos})
     partes = []
     if nuevos:
-        partes.append(("Nuevo en el muelle: " if len(nuevos) == 1 else f"{len(nuevos)} juegos nuevos en el muelle: ") + ", ".join(nuevos))
+        partes.append(idioma.n(len(nuevos), "Nuevo en el muelle: {lista}", "{n} juegos nuevos en el muelle: {lista}",
+                               lista=", ".join(nuevos)))
     if idos:
-        partes.append("Ya no está: " + ", ".join(idos))
-    msg = ". ".join(partes) + "." if partes else (f"Todo al día: {len(js)} juego{'s' if len(js) != 1 else ''}." if js else "Todo al día: aún no hay juegos instalados.")
+        partes.append(idioma.t("Ya no está: {lista}", lista=", ".join(idos)))
+    msg = (". ".join(partes) + "." if partes
+           else (idioma.n(len(js), "Todo al día: 1 juego.", "Todo al día: {n} juegos.") if js
+                 else idioma.t("Todo al día: aún no hay juegos instalados.")))
     return Resultado(True, msg, d)
 
 
@@ -297,12 +310,12 @@ def _sincronizar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
         if e["id"] not in puestos:
             if "biblioteca" not in [w.split(":")[0] for w in e.get("inicio", [])]:
                 e["inicio"] = (["biblioteca"] + e.get("inicio", []))[:12]
-                hechos.append("Biblioteca")
+                hechos.append(idioma.t("Biblioteca"))
             puestos.append(e["id"])
     if puestos != est.get("biblioteca"):
         est["biblioteca"] = puestos
         _guardar_estado(est)
-    f["_que"] = ("Juegos: " + ", ".join(hechos)) if hechos else "Juegos al día"
+    f["_que"] = idioma.t("Juegos: {lista}", lista=", ".join(hechos)) if hechos else idioma.t("Juegos al día")
     return f
 
 
@@ -320,25 +333,28 @@ def _validar_instalar(args: list[str]) -> dict[str, Any]:
     import shutil, subprocess
     t = next((t for t in tiendas([]) if args and t["id"] == _plano(args[0])), None)
     if not t:
-        raise ValueError("Uso: aunori juegos instalar <steam|epic|heroic|lutris>.")
+        raise ValueError(idioma.t("Uso: aunori juegos instalar <steam|epic|heroic|lutris>."))
     if t["instalada"]:
-        raise ValueError(f"{t['nombre']} ya está instalada.")
+        raise ValueError(idioma.t("{tienda} ya está instalada.", tienda=t["nombre"]))
     if t["id"] == "steam" and not _multilib():
-        raise ValueError("Steam está en el repositorio multilib, que no está activo. Corre «./instalar --modulos juegos» "
-                         "en la carpeta de Aunori: lo activa (pide tu contraseña) e instala Steam.")
+        raise ValueError(idioma.t("Steam está en el repositorio multilib, que no está activo. Corre «./instalar --modulos juegos» "
+                                  "en la carpeta de Aunori: lo activa (pide tu contraseña) e instala Steam."))
     if subprocess.run(["pacman", "-Si", t["paquete"]], capture_output=True, timeout=20).returncode == 0:
         return {"id": t["id"], "nombre": t["nombre"], "paquete": t["paquete"], "via": "pacman"}
     if shutil.which("paru"):
         return {"id": t["id"], "nombre": t["nombre"], "paquete": t["paquete"], "via": "paru"}
-    raise ValueError(f"No encuentro «{t['paquete']}» en tus repositorios ni tienes paru para el AUR.")
+    raise ValueError(idioma.t("No encuentro «{paquete}» en tus repositorios ni tienes paru para el AUR.", paquete=t["paquete"]))
 
 
 def _instalar(v: dict[str, Any]) -> None:
     import subprocess
     orden = f"sudo pacman -S --needed -- '{v['paquete']}'" if v["via"] == "pacman" else f"paru -S --needed -- '{v['paquete']}'"
-    subprocess.Popen(["kitty", "--title", f"Instalar {v['nombre']}", "sh", "-c",
-                      f"echo 'Aunori: instalar {v['nombre']} (pide tu contraseña).'; {orden}; echo; "
-                      "echo 'Al terminar aparece sola en Juegos.'; read -r -p 'Intro para cerrar.' _"], start_new_session=True)
+    titulo = idioma.t("Instalar {nombre}", nombre=v["nombre"])
+    m1 = shlex.quote(idioma.t("Aunori: instalar {nombre} (pide tu contraseña).", nombre=v["nombre"]))
+    m2 = shlex.quote(idioma.t("Al terminar aparece sola en Juegos."))
+    m3 = shlex.quote(idioma.t("Intro para cerrar."))
+    subprocess.Popen(["kitty", "--title", titulo, "sh", "-c",
+                      f"echo {m1}; {orden}; echo; echo {m2}; read -r -p {m3} _"], start_new_session=True)
 
 
 # ── Modo juegos ───────────────────────────────────────────────────────────
@@ -373,17 +389,17 @@ def modo() -> dict[str, Any]:
 
 def l_modo(args: list[str]) -> Resultado:
     m = modo()
-    texto = ("No hay núcleo de Easy Anti-Cheat (se instala con eac-setup)." if not m["disponible"]
-             else "Modo juegos: activo." if m["activo"] else "Modo trabajo.")
+    texto = (idioma.t("No hay núcleo de Easy Anti-Cheat (se instala con eac-setup).") if not m["disponible"]
+             else idioma.t("Modo juegos: activo.") if m["activo"] else idioma.t("Modo trabajo."))
     return Resultado(True, texto, m)
 
 
 def _validar_modo(args: list[str]) -> dict[str, Any]:
-    if len(args) < 1 or args[0] not in ("sí", "si", "no"):
-        raise ValueError("Uso: aunori juegos modo <sí|no> [sin-reiniciar].")
+    if len(args) < 1 or args[0].lower() not in ("sí", "si", "no", "yes", "y", "sim", "sì", "да", "д", "não", "nao", "нет", "н"):
+        raise ValueError(idioma.t("Uso: aunori juegos modo <sí|no> [sin-reiniciar]."))
     if not modo()["disponible"]:
-        raise ValueError("Este equipo no tiene el núcleo de Easy Anti-Cheat: instálalo con eac-setup.")
-    return {"juegos": args[0] != "no", "reiniciar": "sin-reiniciar" not in args[1:]}
+        raise ValueError(idioma.t("Este equipo no tiene el núcleo de Easy Anti-Cheat: instálalo con eac-setup."))
+    return {"juegos": args[0].lower() in ("sí", "si", "yes", "y", "sim", "sì", "да", "д"), "reiniciar": "sin-reiniciar" not in args[1:]}
 
 
 def _poner_modo(v: dict[str, Any]) -> None:
@@ -396,7 +412,7 @@ def _poner_modo(v: dict[str, Any]) -> None:
         try:   # cierra las apps con cuidado, como el menú de apagado; si una pide guardar, no reinicia
             _sesion("reiniciar", SESION["reiniciar"][0])
         except RuntimeError as e:
-            raise RuntimeError(f"el modo queda listo para el próximo arranque, pero {e}") from None
+            raise RuntimeError(idioma.t("el modo queda listo para el próximo arranque, pero {error}", error=e)) from None
 
 
 from .acciones import accion  # noqa: E402
@@ -418,10 +434,10 @@ def _tienda(origen: str) -> dict[str, Any] | None:
 
 def _validar_jugar(args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError("Uso: aunori juegos jugar <id>.")
+        raise ValueError(idioma.t("Uso: aunori juegos jugar <id>."))
     j = next((j for j in listar() if j["id"] == args[0] or j["nombre"].lower() == " ".join(args).lower()), None)
     if not j:
-        raise ValueError(f"No encuentro el juego «{' '.join(args)}».")
+        raise ValueError(idioma.t("No encuentro el juego «{juego}».", juego=" ".join(args)))
     return {"id": j["id"], "nombre": j["nombre"], "lanzar": j["lanzar"], "tienda": _tienda(j.get("origen", ""))}
 
 
@@ -443,15 +459,21 @@ accion(id="juegos.jugar", area="juegos", orden="jugar", resumen="Jugar", uso="<i
        validar=_validar_jugar, leer=lambda: None, aplicar=_jugar, deshacible=False, verificar=lambda v: True,
        describir=lambda v: v.get("nombre", "") if isinstance(v, dict) else "")
 
+def _desc_modo(v: Any) -> str:
+    if isinstance(v, dict):
+        if v["juegos"]:
+            return idioma.t("modo juegos, reiniciando") if v["reiniciar"] else idioma.t("modo juegos, al próximo arranque")
+        return idioma.t("modo trabajo, reiniciando") if v["reiniciar"] else idioma.t("modo trabajo, al próximo arranque")
+    return idioma.t("modo juegos") if v else idioma.t("modo trabajo")
+
+
 accion(id="juegos.modo", area="juegos", orden="modo", resumen="Modo juegos", uso="<sí|no> [sin-reiniciar]",
        validar=_validar_modo, leer=lambda: modo()["fijo"], aplicar=_poner_modo, deshacible=False,
-       verificar=lambda v: modo()["fijo"] == v["juegos"],
-       describir=lambda v: ("modo juegos" if v["juegos"] else "modo trabajo") + (", reiniciando" if v["reiniciar"] else ", al próximo arranque")
-       if isinstance(v, dict) else ("modo juegos" if v else "modo trabajo"))
+       verificar=lambda v: modo()["fijo"] == v["juegos"], describir=_desc_modo)
 
 accion(id="juegos.instalar", area="juegos", orden="instalar", resumen="Instalar tienda", uso="<steam|epic|heroic|lutris>",
        validar=_validar_instalar, leer=lambda: None, aplicar=_instalar, deshacible=False, verificar=lambda v: True,
-       describir=lambda v: f"{v['nombre']} en una terminal" if isinstance(v, dict) else "")
+       describir=lambda v: idioma.t("{nombre} en una terminal", nombre=v["nombre"]) if isinstance(v, dict) else "")
 
 from .entornos import _cambio  # noqa: E402
 _cambio("juegos.sincronizar", "juegos", "sincronizar", "Tiendas de Juegos", "", _sincronizar)

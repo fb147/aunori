@@ -17,7 +17,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import __version__, datos
+from . import __version__, datos, idioma
 from .acciones import accion
 from .base import Resultado, cache_dir, config_dir, ejecutar
 
@@ -30,6 +30,7 @@ FABRICA: dict[str, dict[str, Any]] = {
     "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15},
     "apps": {"silenciadas": []},
     "primer_uso": {"hecho": False, "nombre": "", "recorrido": True, "apoyo": True},
+    "idioma": {"codigo": ""},
 }
 CATEGORIAS = {   # apps predeterminadas: tipo → tipos MIME (10, 07 «apps.predeterminada»)
     "navegador": ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"],
@@ -50,7 +51,10 @@ def _aj() -> dict[str, Any]:
 
 
 def seccion(nombre: str) -> dict[str, Any]:
-    return {**FABRICA[nombre], **(_aj().get(nombre) or {})}
+    s = {**FABRICA[nombre], **(_aj().get(nombre) or {})}
+    if nombre == "idioma" and not s.get("codigo"):
+        s["codigo"] = idioma.detectar()
+    return s
 
 
 def _guardar(nombre: str, v: dict[str, Any]) -> None:
@@ -60,29 +64,31 @@ def _guardar(nombre: str, v: dict[str, Any]) -> None:
 
 
 def _si(x: str) -> bool:
-    if x in ("sí", "si", "on", "true", "1"):
+    v = x.strip().lower()
+    if v in ("sí", "si", "on", "true", "1", "yes", "y", "sim", "sì", "да", "д"):
         return True
-    if x in ("no", "off", "false", "0"):
+    if v in ("no", "off", "false", "0", "não", "nao", "нет", "н"):
         return False
-    raise ValueError("Di sí o no.")
+    raise ValueError(idioma.t("Di sí o no."))
 
 
 def _numero(x: str, lo: float, hi: float, que: str) -> float:
     try:
         n = float(x)
     except ValueError:
-        raise ValueError(f"{que}: un número.") from None
+        raise ValueError(idioma.t("{que}: un número.", que=idioma.t(que))) from None
     if not lo <= n <= hi:
-        raise ValueError(f"{que}: entre {lo:g} y {hi:g}.")
+        raise ValueError(idioma.t("{que}: entre {lo} y {hi}.", que=idioma.t(que), lo=f"{lo:g}", hi=f"{hi:g}"))
     return n
 
 
 def _correr(cmd: list[str], que: str, timeout: float = 20) -> str:
     if not shutil.which(cmd[0]):
-        raise RuntimeError(f"No está instalado {cmd[0]}: no se puede {que}.")
+        raise RuntimeError(idioma.t("No está instalado {cmd}: no se puede {que}.", cmd=cmd[0], que=idioma.t(que)))
     r = ejecutar(cmd, timeout=timeout)
     if r.returncode != 0:
-        raise RuntimeError(f"No se pudo {que}: {(r.stderr or r.stdout).strip()[:200]}")
+        raise RuntimeError(idioma.t("No se pudo {que}: {error}",
+                                    que=idioma.t(que), error=(r.stderr or r.stdout).strip()[:200]))
     return r.stdout
 
 
@@ -120,9 +126,10 @@ def _cambio_seccion(id_: str, area: str, orden: str, resumen: str, uso: str, nom
             return str(v)
         claves = _ULTIMO.get(nombre) or []
         if not claves:
-            return "como estaba"
-        f = lambda x: "sí" if x is True else "no" if x is False else ("nunca" if x == 0 and nombre == "energia" else
-                                                                      (", ".join(x) or "ninguna") if isinstance(x, list) else str(x))
+            return idioma.t("como estaba")
+        f = lambda x: (idioma.t("sí") if x is True else idioma.t("no") if x is False
+                       else (idioma.t("nunca") if x == 0 and nombre == "energia"
+                             else (", ".join(x) or idioma.t("ninguna")) if isinstance(x, list) else str(x)))
         return ", ".join(f"{k} {f(v[k])}" for k in claves if k in v)
     accion(id=id_, area=area, orden=orden, resumen=resumen, uso=uso,
            validar=validar, leer=lambda: seccion(nombre),
@@ -133,7 +140,7 @@ def _cambio_seccion(id_: str, area: str, orden: str, resumen: str, uso: str, nom
 
 def _repeticion(s, args):
     if len(args) != 2:
-        raise ValueError("Uso: aunori entrada repeticion <tasa 10–60> <retardo 150–1000>.")
+        raise ValueError(idioma.t("Uso: aunori entrada repeticion <tasa 10–60> <retardo 150–1000>."))
     s["tasa"] = int(_numero(args[0], 10, 60, "La tasa"))
     s["retardo"] = int(_numero(args[1], 150, 1000, "El retardo"))
     return s
@@ -141,7 +148,7 @@ def _repeticion(s, args):
 
 def _touchpad(s, args):
     if len(args) != 2 or args[0] not in ("natural", "toque", "escribiendo"):
-        raise ValueError("Uso: aunori entrada touchpad <natural|toque|escribiendo> <sí|no>.")
+        raise ValueError(idioma.t("Uso: aunori entrada touchpad <natural|toque|escribiendo> <sí|no>."))
     s[args[0]] = _si(args[1])
     return s
 
@@ -156,7 +163,7 @@ def _raton(s, args):
         s[_RATON[args[0]]] = _si(args[1])
         return s
     if len(args) != 1:
-        raise ValueError("Uso: aunori entrada raton <sensibilidad −1 a 1>, o raton <zurdo|natural|plana> <sí|no>.")
+        raise ValueError(idioma.t("Uso: aunori entrada raton <sensibilidad −1 a 1>, o raton <zurdo|natural|plana> <sí|no>."))
     s["sensibilidad"] = round(_numero(args[0], -1, 1, "La sensibilidad"), 2)
     return s
 
@@ -168,7 +175,7 @@ def _numlock(s, args):
 
 def _teclado(s, args):
     if not args or not re.fullmatch(r"[a-z]{2,10}(,[a-z]{2,10})*", args[0]):
-        raise ValueError("Uso: aunori entrada teclado <distribución, p. ej. latam o us,es> [variante].")
+        raise ValueError(idioma.t("Uso: aunori entrada teclado <distribución, p. ej. latam o us,es> [variante]."))
     s["teclado"] = {"layout": args[0], "variante": args[1] if len(args) > 1 else ""}
     return s
 
@@ -221,20 +228,20 @@ def _arranque_aplicar(_v: Any) -> None:
 accion(id="entrada.arranque", area="entrada", orden="arranque", resumen="Teclado al desbloquear el disco",
        uso="", validar=lambda a: True, leer=teclado_disco, aplicar=_arranque_aplicar, deshacible=False,
        verificar=lambda v: teclado_disco().split(",")[0] == teclado_actual()[0].split(",")[0],
-       describir=lambda v: "la misma distribución que la sesión")
+       describir=lambda v: idioma.t("la misma distribución que la sesión"))
 
 
 # ── Fecha e idioma ───────────────────────────────────────────────────────────────────────
 
 def _fecha_pref(s, args):
     if len(args) != 2 or args[0] not in ("24h", "semana"):
-        raise ValueError("Uso: aunori fecha formato <24h sí|no · semana lunes|domingo>.")
+        raise ValueError(idioma.t("Uso: aunori fecha formato <24h sí|no · semana lunes|domingo>."))
     if args[0] == "24h":
         s["24h"] = _si(args[1])
     elif args[1] in ("lunes", "domingo"):
         s["semana"] = args[1]
     else:
-        raise ValueError("La semana empieza en lunes o domingo.")
+        raise ValueError(idioma.t("La semana empieza en lunes o domingo."))
     return s
 
 
@@ -273,7 +280,7 @@ def _zonas() -> list[str]:
 
 def _val_zona(args):
     if len(args) != 1 or args[0] not in _zonas():
-        raise ValueError("Zona horaria desconocida: escribe una como America/Mexico_City.")
+        raise ValueError(idioma.t("Zona horaria desconocida: escribe una como America/Mexico_City."))
     return args[0]
 
 
@@ -284,24 +291,24 @@ accion(id="fecha.zona", area="fecha", orden="zona", resumen="Zona horaria", uso=
 accion(id="fecha.ntp", area="fecha", orden="ntp", resumen="Hora automática", uso="<sí|no>",
        validar=lambda a: _si(a[0] if a else ""), leer=lambda: _timedate().get("NTP") == "yes",
        aplicar=lambda v: _correr(["timedatectl", "set-ntp", "true" if v else "false"], "cambiar la hora automática", timeout=60),
-       verificar=lambda v: (_timedate().get("NTP") == "yes") == v, describir=lambda v: "sí" if v else "no")
+       verificar=lambda v: (_timedate().get("NTP") == "yes") == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
 
 
 # ── Accesibilidad ────────────────────────────────────────────────────────────────────────
 
 def _acc(s, args):
     if len(args) != 2 or args[0] not in ("zoom", "texto", "cursor", "contraste"):
-        raise ValueError("Uso: aunori acc ajustar <zoom 1–4 · texto 90|100|115|130 · cursor 24|32|48 · contraste sí|no>.")
+        raise ValueError(idioma.t("Uso: aunori acc ajustar <zoom 1–4 · texto 90|100|115|130 · cursor 24|32|48 · contraste sí|no>."))
     k, x = args
     if k == "zoom":
         s["zoom"] = round(_numero(x, 1, 4, "El zoom"), 2)
     elif k == "texto":
         if x not in ("90", "100", "115", "130"):
-            raise ValueError("Tamaño del texto: 90, 100, 115 o 130 %.")
+            raise ValueError(idioma.t("Tamaño del texto: 90, 100, 115 o 130 %."))
         s["texto"] = int(x)
     elif k == "cursor":
         if x not in ("24", "32", "48"):
-            raise ValueError("Cursor: 24, 32 o 48 px.")
+            raise ValueError(idioma.t("Cursor: 24, 32 o 48 px."))
         s["cursor"] = int(x)
     else:
         s["contraste"] = _si(x)
@@ -363,7 +370,7 @@ def _reiniciar_inactividad(e: dict[str, Any]) -> None:
 
 def _inactividad(s, args):
     if len(args) != 2 or args[0] not in ("atenuar", "bloquear", "pantalla", "suspender"):
-        raise ValueError("Uso: aunori energia inactividad <atenuar|bloquear|pantalla|suspender> <minutos|nunca>.")
+        raise ValueError(idioma.t("Uso: aunori energia inactividad <atenuar|bloquear|pantalla|suspender> <minutos|nunca>."))
     s[args[0]] = 0 if args[1] == "nunca" else int(_numero(args[1], 1, 240, "Los minutos"))
     return s
 
@@ -435,13 +442,13 @@ def _reposo_diario(n: int = 10) -> list[dict[str, Any]]:
 
 def _val_tapa(args: list[str]) -> str:
     if len(args) != 1 or args[0] not in _TAPA_REV.values():
-        raise ValueError("Uso: aunori energia tapa <suspender-hibernar|suspender|hibernar|nada>.")
+        raise ValueError(idioma.t("Uso: aunori energia tapa <suspender-hibernar|suspender|hibernar|nada>."))
     return args[0]
 
 
 def _val_boton(args: list[str]) -> str:
     if len(args) != 1 or args[0] not in _BOTON_REV.values():
-        raise ValueError("Uso: aunori energia boton <hibernar|suspender|apagar|nada>.")
+        raise ValueError(idioma.t("Uso: aunori energia boton <hibernar|suspender|apagar|nada>."))
     return args[0]
 
 
@@ -455,7 +462,7 @@ def _val_hibernar_tras(args: list[str]) -> dict[str, str]:
         return {"modo": args[0], "minutos": min_actual}
     if len(args) == 2 and args[0] in _MODOS_HIB and args[1] in _MINUTOS_HIB:
         return {"modo": args[0], "minutos": args[1]}
-    raise ValueError("Uso: aunori energia hibernar-tras <5|10|15|30|60> | <shutdown|platform> [minutos].")
+    raise ValueError(idioma.t("Uso: aunori energia hibernar-tras <5|10|15|30|60> | <shutdown|platform> [minutos]."))
 
 
 def _aplicar_raiz(accion_raiz: str, *args: str) -> None:
@@ -482,7 +489,7 @@ accion(id="ene.hibernar_tras", area="energia", orden="hibernar-tras", resumen="S
        aplicar=lambda v: _aplicar_raiz("reposo-config", v["modo"], v["minutos"]) if v else None,
        verificar=lambda v: v is None or (
            _reposo_config()["hibernar_modo"] == v["modo"] and str(_reposo_config()["hibernar_min"]) == v["minutos"]),
-       describir=lambda v: f"{v['minutos']} min ({v['modo']})" if isinstance(v, dict) else str(v))
+       describir=lambda v: idioma.t("{minutos} min ({modo})", minutos=v["minutos"], modo=v["modo"]) if isinstance(v, dict) else str(v))
 
 
 # ── Apps ─────────────────────────────────────────────────────────────────────────────────
@@ -519,6 +526,15 @@ def _leer_desktop(f: Path) -> dict[str, str]:
     return campos
 
 
+def _nombre_desktop(c: dict[str, str], respaldo: str) -> str:
+    cod = idioma.activo()
+    claves = ("Name[pt_BR]", "Name[pt]", "Name") if cod == "pt" else (("Name",) if cod == "en" else (f"Name[{cod}]", "Name"))
+    for k in claves:
+        if c.get(k):
+            return c[k]
+    return respaldo
+
+
 def _vistas_desktop() -> tuple[dict[str, dict[str, str]], dict[str, str]]:
     vistas: dict[str, dict[str, str]] = {}
     for d in _app_dirs():
@@ -528,7 +544,7 @@ def _vistas_desktop() -> tuple[dict[str, dict[str, str]], dict[str, str]]:
     visibles_id: dict[str, str] = {}
     for nombre, c in sorted(vistas.items()):
         if c.get("NoDisplay") != "true" and c.get("Hidden") != "true":
-            visto = c.get("Name[es]") or c.get("Name") or nombre
+            visto = _nombre_desktop(c, nombre)
             if visto not in visibles_id or nombre.startswith("org.kde."):
                 visibles_id[visto] = nombre
     return vistas, visibles_id
@@ -538,15 +554,13 @@ def candidatas() -> dict[str, list[dict[str, str]]]:
     """Por tipo, las apps que dicen abrirlo (MimeType de su .desktop), sin las ocultas.
     Lo lee el motor: Quickshell no expone el MimeType de las apps."""
     vistas, visibles_id = _vistas_desktop()
-    def visto_(c: dict[str, str], nombre: str) -> str:
-        return c.get("Name[es]") or c.get("Name") or nombre
     # Algunas apps declaran sus tipos en lanzadores ocultos (Okular: okularApplication_pdf.desktop);
     # cuentan si se llaman igual que una app visible y se mapean a su .desktop principal (org.kde.okular.desktop)
     r: dict[str, list[dict[str, str]]] = {t: [] for t in CATEGORIAS}
     for nombre, c in sorted(vistas.items(), key=lambda x: x[1].get("Name", x[0]).lower()):
         if c.get("Hidden") == "true" or not c.get("MimeType"):
             continue
-        visto = visto_(c, nombre)
+        visto = _nombre_desktop(c, nombre)
         if c.get("NoDisplay") == "true":
             if visto not in visibles_id:
                 continue
@@ -627,7 +641,7 @@ def _resolver_app_info(app_id: str, vistas: dict[str, dict[str, str]], visibles_
         p = _escritorio(app_id)
         if p:
             c = _leer_desktop(p)
-    nombre = c.get("Name[es]") or c.get("Name") or app_id.removesuffix(".desktop")
+    nombre = _nombre_desktop(c, app_id.removesuffix(".desktop"))
     id_out = visibles_id[nombre] if extra_dir is None and c.get("NoDisplay") == "true" and nombre in visibles_id else app_id
     return {"id": id_out, "nombre": nombre}
 
@@ -637,10 +651,10 @@ _ULTIMO_PRED_TIPO: dict[str, str] = {}
 
 def _val_pred(args):
     if len(args) != 2 or args[0] not in CATEGORIAS:
-        raise ValueError("Uso: aunori apps predeterminada <" + "|".join(CATEGORIAS) + "> <app.desktop>.")
+        raise ValueError(idioma.t("Uso: aunori apps predeterminada <{tipos}> <app.desktop>.", tipos="|".join(CATEGORIAS)))
     p = _escritorio(args[1])
     if not p:
-        raise ValueError(f"No encuentro la app «{args[1]}».")
+        raise ValueError(idioma.t("No encuentro la app «{app}».", app=args[1]))
     _ULTIMO_PRED_TIPO["tipo"] = args[0]
     return {"tipo": args[0], "app": p.name}
 
@@ -661,7 +675,7 @@ accion(id="apps.predeterminada", area="apps", orden="predeterminada", resumen="A
        uso="<tipo> <app.desktop>", validar=_val_pred,
        leer=_leer_pred, aplicar=lambda v: _poner_pred(v) if v else None,
        verificar=lambda v: v is None or predeterminada(v["tipo"]) == v["app"],
-       describir=lambda v: f"{v['tipo']}: {v['app']}" if isinstance(v, dict) else "como estaba")
+       describir=lambda v: f"{v['tipo']}: {v['app']}" if isinstance(v, dict) else idioma.t("como estaba"))
 
 
 def _autostart() -> Path:
@@ -679,13 +693,13 @@ def al_iniciar() -> list[str]:
 
 def _val_inicio(args):
     if len(args) != 2:
-        raise ValueError("Uso: aunori apps inicio <app.desktop> <sí|no>.")
+        raise ValueError(idioma.t("Uso: aunori apps inicio <app.desktop> <sí|no>."))
     si = _si(args[1])
     nombre = args[0] if args[0].endswith(".desktop") else args[0] + ".desktop"
     origen = _escritorio(nombre)
     en_autostart = (_autostart() / nombre).exists()
     if not origen and not (not si and en_autostart):
-        raise ValueError(f"No encuentro la app «{args[0]}».")
+        raise ValueError(idioma.t("No encuentro la app «{app}».", app=args[0]))
     l = set(al_iniciar())
     (l.add if si else l.discard)(origen.name if origen else nombre)
     return sorted(l)
@@ -717,12 +731,12 @@ def _poner_inicio(v):
 
 accion(id="apps.inicio", area="apps", orden="inicio", resumen="Abrir al iniciar sesión",
        uso="<app.desktop> <sí|no>", validar=_val_inicio, leer=al_iniciar, aplicar=_poner_inicio,
-       verificar=lambda v: al_iniciar() == v, describir=lambda v: ", ".join(v) or "ninguna")
+       verificar=lambda v: al_iniciar() == v, describir=lambda v: ", ".join(v) or idioma.t("ninguna"))
 
 
 def _silenciar(s, args):
     if len(args) != 2:
-        raise ValueError("Uso: aunori apps avisos <app> <sí|no> (sí: muestra sus avisos).")
+        raise ValueError(idioma.t("Uso: aunori apps avisos <app> <sí|no> (sí: muestra sus avisos)."))
     l = set(s["silenciadas"])
     (l.discard if _si(args[1]) else l.add)(args[0])
     s["silenciadas"] = sorted(l)
@@ -758,7 +772,7 @@ def discos() -> list[dict[str, Any]]:
 
 def _val_expulsar(args):
     if len(args) != 1 or not any(x["ruta"] == args[0] and x["quitable"] for x in discos()):
-        raise ValueError("Solo se expulsan memorias y discos externos montados.")
+        raise ValueError(idioma.t("Solo se expulsan memorias y discos externos montados."))
     return args[0]
 
 
@@ -799,10 +813,10 @@ def _limpiar(v):
 
 
 accion(id="alm.limpiar", area="alm", orden="limpiar", resumen="Espacio liberado", uso="<miniaturas|papelera>…",
-       validar=lambda a: [x for x in a if x in LIMPIABLE] or (_ for _ in ()).throw(ValueError("Di miniaturas o papelera.")),
+       validar=lambda a: [x for x in a if x in LIMPIABLE] or (_ for _ in ()).throw(ValueError(idioma.t("Di miniaturas o papelera."))),
        leer=lambda: None, aplicar=lambda v: _limpiar(v) if v else None, deshacible=False,
        verificar=lambda v: v is None or all(not any(LIMPIABLE[k].iterdir()) for k in v if LIMPIABLE[k].is_dir()),
-       describir=lambda v: ", ".join(v) if isinstance(v, list) else "")
+       describir=lambda v: ", ".join(idioma.t(x) for x in v) if isinstance(v, list) else "")
 
 
 # ── Privacidad ───────────────────────────────────────────────────────────────────────────
@@ -821,7 +835,7 @@ def _borrar_recientes(v):
 
 accion(id="priv.recientes", area="priv", orden="recientes", resumen="Recientes y portapapeles borrados",
        uso="", validar=lambda a: True, leer=lambda: None, aplicar=_borrar_recientes, deshacible=False,
-       verificar=lambda v: True, describir=lambda v: "borrados" if v else "")
+       verificar=lambda v: True, describir=lambda v: idioma.t("borrados") if v else "")
 
 
 def _cortafuegos_activo() -> str:
@@ -853,14 +867,14 @@ def _activar_cortafuegos(v: bool) -> None:
 accion(id="priv.cortafuegos_activar", area="priv", orden="cortafuegos-activar",
        resumen="Cortafuegos activado", uso="", validar=lambda a: True,
        leer=lambda: _cortafuegos_activo() == "ufw", aplicar=_activar_cortafuegos, deshacible=False,
-       verificar=lambda v: _cortafuegos_activo() != "", describir=lambda v: "ufw activo" if v else "")
+       verificar=lambda v: _cortafuegos_activo() != "", describir=lambda v: idioma.t("ufw activo") if v else "")
 
 
 # ── Red, Bluetooth y sonido: lo fino ─────────────────────────────────────────────────────
 
 def _val_conectar(args):
     if not args:
-        raise ValueError('Uso: aunori red conectar "<red>" ["<contraseña>"].')
+        raise ValueError(idioma.t('Uso: aunori red conectar "<red>" ["<contraseña>"].'))
     return {"red": args[0], "clave": args[1] if len(args) > 1 else ""}
 
 
@@ -872,8 +886,9 @@ def _conectar(v):
     r = subprocess.run(cmd, input=(v["clave"] or "") + "\n", capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
         msg = (r.stderr or r.stdout).lower()
-        raise RuntimeError("La contraseña no es correcta: escríbela otra vez." if "secret" in msg or "password" in msg
-                           else f"No pude conectar a «{v['red']}»: {(r.stderr or r.stdout).strip()[:160]}")
+        raise RuntimeError(idioma.t("La contraseña no es correcta: escríbela otra vez.") if "secret" in msg or "password" in msg
+                           else idioma.t("No pude conectar a «{red}»: {error}",
+                                         red=v["red"], error=(r.stderr or r.stdout).strip()[:160]))
 
 
 def _red_actual() -> str:
@@ -888,9 +903,10 @@ def _red_actual() -> str:
 
 accion(id="red.conectar", area="red", orden="conectar", resumen="Wi-Fi", uso='"<red>" ["<contraseña>"]',
        validar=_val_conectar, leer=lambda: None, aplicar=_conectar, deshacible=False,
-       verificar=lambda v: v is None or _red_actual() == v["red"], describir=lambda v: f"conectado a {v['red']}" if v else "")
+       verificar=lambda v: v is None or _red_actual() == v["red"],
+       describir=lambda v: idioma.t("conectado a {red}", red=v["red"]) if v else "")
 accion(id="red.olvidar", area="red", orden="olvidar", resumen="Red olvidada", uso='"<red>"',
-       validar=lambda a: a[0] if a else (_ for _ in ()).throw(ValueError('Uso: aunori red olvidar "<red>".')),
+       validar=lambda a: a[0] if a else (_ for _ in ()).throw(ValueError(idioma.t('Uso: aunori red olvidar "<red>".'))),
        leer=lambda: None, aplicar=lambda v: _correr(["nmcli", "connection", "delete", "id", v], "olvidar la red") if v else None,
        deshacible=False, verificar=lambda v: True, describir=str)
 
@@ -923,15 +939,15 @@ def vpn() -> tuple[str, bool]:
 def _val_vpn(args):
     lista = vpns()
     if not lista:
-        raise ValueError("No hay una VPN configurada: impórtala con el archivo de tu proveedor.")
+        raise ValueError(idioma.t("No hay una VPN configurada: impórtala con el archivo de tu proveedor."))
     if len(args) == 1:
         elegida = next((x for x in lista if x["activa"]), lista[0])
         return {"nombre": elegida["nombre"], "activa": _si(args[0])}
     if len(args) == 2:
         if not any(x["nombre"] == args[0] for x in lista):
-            raise ValueError(f"No hay una VPN llamada «{args[0]}».")
+            raise ValueError(idioma.t("No hay una VPN llamada «{nombre}».", nombre=args[0]))
         return {"nombre": args[0], "activa": _si(args[1])}
-    raise ValueError("Uso: aunori red vpn [nombre] <sí|no>.")
+    raise ValueError(idioma.t("Uso: aunori red vpn [nombre] <sí|no>."))
 
 
 def _leer_vpn():
@@ -943,18 +959,19 @@ accion(id="red.vpn", area="red", orden="vpn", resumen="VPN", uso="[nombre] <sí|
        leer=_leer_vpn,
        aplicar=lambda v: _correr(["nmcli", "connection", "up" if v["activa"] else "down", "id", v["nombre"]], "cambiar la VPN", timeout=30) if v else None,
        verificar=lambda v: v is None or any(x["nombre"] == v["nombre"] and x["activa"] == v["activa"] for x in vpns()),
-       describir=lambda v: (f"{v['nombre']} " + ("conectada" if v["activa"] else "desconectada")) if isinstance(v, dict) else str(v))
+       describir=lambda v: (idioma.t("{nombre} conectada", nombre=v["nombre"]) if v["activa"]
+                            else idioma.t("{nombre} desconectada", nombre=v["nombre"])) if isinstance(v, dict) else str(v))
 
 
 def _val_vpn_quitar(args):
     lista = vpns()
     if not lista:
-        raise ValueError("No hay ninguna VPN configurada.")
+        raise ValueError(idioma.t("No hay ninguna VPN configurada."))
     if not args:
         return lista[0]["nombre"]
     if len(args) == 1 and any(x["nombre"] == args[0] for x in lista):
         return args[0]
-    raise ValueError(f"No hay una VPN llamada «{args[0]}».")
+    raise ValueError(idioma.t("No hay una VPN llamada «{nombre}».", nombre=args[0]))
 
 
 accion(id="red.vpn_quitar", area="red", orden="vpn-quitar", resumen="VPN quitada", uso="[nombre]",
@@ -967,11 +984,11 @@ accion(id="red.vpn_quitar", area="red", orden="vpn-quitar", resumen="VPN quitada
 def _val_vpn_importar(args):
     """El archivo de tu proveedor: .ovpn (OpenVPN) o .conf (WireGuard)."""
     if len(args) != 1 or not Path(args[0]).is_file():
-        raise ValueError("Uso: aunori red vpn-importar <archivo .ovpn o .conf>.")
+        raise ValueError(idioma.t("Uso: aunori red vpn-importar <archivo .ovpn o .conf>."))
     f = Path(args[0]).expanduser().resolve()
     tipo = {".ovpn": "openvpn", ".conf": "wireguard"}.get(f.suffix.lower())
     if not tipo:
-        raise ValueError("Ese archivo no parece de VPN: usa el .ovpn (OpenVPN) o el .conf (WireGuard) de tu proveedor.")
+        raise ValueError(idioma.t("Ese archivo no parece de VPN: usa el .ovpn (OpenVPN) o el .conf (WireGuard) de tu proveedor."))
     return {"tipo": tipo, "archivo": str(f), "antes": [x["nombre"] for x in vpns()]}
 
 
@@ -995,7 +1012,7 @@ RE_MAC = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
 
 def _val_mac(args):
     if len(args) < 1 or not RE_MAC.match(args[0].upper()):
-        raise ValueError("Di el dispositivo por su dirección (AA:BB:CC:DD:EE:FF).")
+        raise ValueError(idioma.t("Di el dispositivo por su dirección (AA:BB:CC:DD:EE:FF)."))
     return args[0].upper()
 
 
@@ -1030,7 +1047,7 @@ def _por_defecto(tipo: str) -> str:
 
 for _t in ("salida", "entrada"):
     accion(id=f"son.{_t}", area="sonido", orden=_t, resumen=f"Sonido: {_t}", uso="<id de PipeWire>",
-           validar=lambda a: a[0] if a and a[0].isdigit() else (_ for _ in ()).throw(ValueError("Di el número del dispositivo."))
+           validar=lambda a: a[0] if a and a[0].isdigit() else (_ for _ in ()).throw(ValueError(idioma.t("Di el número del dispositivo.")))
            , leer=(lambda t: lambda: _por_defecto(t))(_t),
            aplicar=lambda v: _correr(["wpctl", "set-default", v], "cambiar el dispositivo") if v else None,
            verificar=(lambda t: lambda v: not v or _por_defecto(t) == v)(_t), describir=str)
@@ -1040,41 +1057,47 @@ for _t in ("salida", "entrada"):
 
 def _actualizar(v):
     if v:
-        subprocess.Popen(["kitty", "--title", "Actualizar el sistema", "sh", "-c",
-                          "echo 'Aunori: actualizar el sistema (pide tu contraseña).'; sudo pacman -Syu; "
-                          "echo; read -r -p 'Listo. Intro para cerrar.' _"], start_new_session=True)
+        import shlex
+        titulo = idioma.t("Actualizar el sistema")
+        m1 = shlex.quote(idioma.t("Aunori: actualizar el sistema (pide tu contraseña)."))
+        m2 = shlex.quote(idioma.t("Listo. Intro para cerrar."))
+        subprocess.Popen(["kitty", "--title", titulo, "sh", "-c",
+                          f"echo {m1}; sudo pacman -Syu; echo; read -r -p {m2} _"], start_new_session=True)
 
 
 accion(id="sis.actualizar", area="sis", orden="actualizar", resumen="Actualización abierta", uso="",
        validar=lambda a: True, leer=lambda: None, aplicar=_actualizar, deshacible=False,
-       verificar=lambda v: True, describir=lambda v: "en una terminal" if v else "")
+       verificar=lambda v: True, describir=lambda v: idioma.t("en una terminal") if v else "")
 
 
 def _instalar(paquete: str) -> None:
-    subprocess.Popen(["kitty", "--title", f"Instalar {paquete}", "sh", "-c",
-                      f"echo 'Aunori: instalar {paquete} (pide tu contraseña).'; "
-                      f"sudo pacman -S --needed -- '{paquete}'; echo; read -r -p 'Listo. Intro para cerrar.' _"], start_new_session=True)
+    import shlex
+    titulo = idioma.t("Instalar {paquete}", paquete=paquete)
+    m1 = shlex.quote(idioma.t("Aunori: instalar {paquete} (pide tu contraseña).", paquete=paquete))
+    m2 = shlex.quote(idioma.t("Listo. Intro para cerrar."))
+    subprocess.Popen(["kitty", "--title", titulo, "sh", "-c",
+                      f"echo {m1}; sudo pacman -S --needed -- '{paquete}'; echo; read -r -p {m2} _"], start_new_session=True)
 
 
 def _val_paquete(args: list[str]) -> str:
     if len(args) != 1 or not re.fullmatch(r"[a-z0-9][a-z0-9+._-]{0,80}", args[0]):
-        raise ValueError("Di el nombre del paquete (letras, números, guiones).")
+        raise ValueError(idioma.t("Di el nombre del paquete (letras, números, guiones)."))
     r = subprocess.run(["pacman", "-Si", args[0]], capture_output=True, text=True, timeout=20)
     if r.returncode != 0:
-        raise ValueError(f"No encuentro «{args[0]}» en los repositorios.")
+        raise ValueError(idioma.t("No encuentro «{paquete}» en los repositorios.", paquete=args[0]))
     return args[0]
 
 
 accion(id="sis.instalar", area="sis", orden="instalar", resumen="Instalación abierta", uso="<paquete>",
        validar=_val_paquete, leer=lambda: None, aplicar=_instalar, deshacible=False,
-       verificar=lambda v: True, describir=lambda v: f"{v} en una terminal" if v else "")
+       verificar=lambda v: True, describir=lambda v: idioma.t("{paquete} en una terminal", paquete=v) if v else "")
 
 
 # ── Primer uso (09 §6.1): la bienvenida se muestra mientras no esté «hecha» ───────────────
 
 def _v_bienvenida(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if not args or args[0] not in ("hecha", "pendiente"):
-        raise ValueError('Uso: aunori ajustes bienvenida <hecha|pendiente> ["nombre"].')
+        raise ValueError(idioma.t('Uso: aunori ajustes bienvenida <hecha|pendiente> ["nombre"].'))
     antes["hecho"] = args[0] == "hecha"
     if len(args) > 1:
         antes["nombre"] = args[1].strip()[:40]
@@ -1082,31 +1105,80 @@ def _v_bienvenida(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 
 _cambio_seccion("aj.bienvenida", "ajustes", "bienvenida", "Bienvenida", '<hecha|pendiente> ["nombre"]', "primer_uso", _v_bienvenida,
-                describir=lambda v: ("hecha" if v.get("hecho") else "pendiente") if isinstance(v, dict) else str(v))
+                describir=lambda v: (idioma.t("hecha") if v.get("hecho") else idioma.t("pendiente")) if isinstance(v, dict) else str(v))
 
 
 def _v_recorrido(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     """Si al entrar se pregunta por el recorrido («No volver a mostrar» lo pone en no)."""
     if len(args) != 1:
-        raise ValueError("Uso: aunori ajustes recorrido <sí|no>.")
+        raise ValueError(idioma.t("Uso: aunori ajustes recorrido <sí|no>."))
     antes["recorrido"] = _si(args[0])
     return antes
 
 
 _cambio_seccion("aj.recorrido", "ajustes", "recorrido", "Recorrido al entrar", "<sí|no>", "primer_uso", _v_recorrido,
-                describir=lambda v: ("se ofrece al entrar" if v.get("recorrido") else "no se ofrece") if isinstance(v, dict) else str(v))
+                describir=lambda v: (idioma.t("se ofrece al entrar") if v.get("recorrido") else idioma.t("no se ofrece")) if isinstance(v, dict) else str(v))
 
 
 def _v_apoyo(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     """Si se recuerda apoyar a Aunori en Ko-fi (09 §6.4): una vez por encendido, a los 30 min."""
     if len(args) != 1:
-        raise ValueError("Uso: aunori ajustes apoyo <sí|no>.")
+        raise ValueError(idioma.t("Uso: aunori ajustes apoyo <sí|no>."))
     antes["apoyo"] = _si(args[0])
     return antes
 
 
 _cambio_seccion("aj.apoyo", "ajustes", "apoyo", "Recordar el apoyo", "<sí|no>", "primer_uso", _v_apoyo,
-                describir=lambda v: ("se recuerda una vez por encendido" if v.get("apoyo") else "no se recuerda") if isinstance(v, dict) else str(v))
+                describir=lambda v: (idioma.t("se recuerda una vez por encendido") if v.get("apoyo") else idioma.t("no se recuerda")) if isinstance(v, dict) else str(v))
+
+
+def _v_idioma(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
+    """Idioma de Aunori y de las apps de la sesión (05 §16, 09 §6.1)."""
+    from . import idioma as _idi
+    if len(args) != 1 or args[0].lower() not in _idi.IDIOMAS:
+        raise ValueError(_idi.t("Uso: aunori ajustes idioma <{lista}>.", lista="|".join(_idi.IDIOMAS)))
+    antes["codigo"] = args[0].lower()
+    return antes
+
+
+def _nombres_de_fabrica() -> None:
+    """Mientras no termina la bienvenida, el entorno de fábrica («Personal») sigue al idioma elegido
+    si conserva su nombre de fábrica en alguno de los idiomas; un nombre puesto por la persona no se toca."""
+    from . import acciones, entornos, idioma as _idi
+    if seccion("primer_uso")["hecho"] or not datos.ruta("entornos").exists():
+        return
+    fab = {e["id"]: e["nombre"] for e in datos.fabrica("entornos").get("entornos", [])}
+    for e in entornos.foto()["entornos"]["entornos"]:
+        base = fab.get(e["id"])
+        if not base:
+            continue
+        de_fabrica = {base} | {v for c in _idi.IDIOMAS if isinstance(v := _idi.catalogo(c).get(base), str)}
+        nuevo = _idi.t(base)
+        if e["nombre"] in de_fabrica and e["nombre"] != nuevo:
+            acciones.ejecutar(acciones.CATALOGO["entorno.editar"], [e["id"], "nombre", nuevo], origen="sesion")
+
+
+def _despues_idioma(v: dict[str, Any]) -> None:
+    from . import idioma as _idi
+    from .base import AUNORI_RAIZ, llamar_raiz
+    _idi.limpiar_cache()
+    _nombres_de_fabrica()
+    _hypr_generar()
+    _actualizar_hyprlock()
+    if not os.environ.get("AUNORI_SIN_SISTEMA") and AUNORI_RAIZ.exists():
+        # Pantalla de entrada (SDDM) y arranque (Plymouth): mejor esfuerzo, no bloquea el cambio
+        llamar_raiz("entrada-idioma", v["codigo"])
+
+
+def _describir_idioma(v: Any) -> str:
+    from . import idioma as _idi
+    if isinstance(v, dict):
+        return _idi.NOMBRES_PROPIOS.get(v.get("codigo", ""), str(v.get("codigo", "")))
+    return str(v)
+
+
+_cambio_seccion("aj.idioma", "ajustes", "idioma", "Idioma", "<es|en|pt|it|ru>", "idioma", _v_idioma,
+                _despues_idioma, describir=_describir_idioma)
 
 
 # ── Lectura para la ventana de Ajustes ───────────────────────────────────────────────────
@@ -1138,7 +1210,7 @@ _IDIOMAS = {
     "es_MX": "Español (México)", "es_ES": "Español (España)", "es_AR": "Español (Argentina)",
     "es_CO": "Español (Colombia)", "es_CL": "Español (Chile)", "en_US": "Inglés (EE. UU.)",
     "en_GB": "Inglés (Reino Unido)", "pt_BR": "Portugués (Brasil)", "pt_PT": "Portugués",
-    "fr_FR": "Francés", "de_DE": "Alemán", "it_IT": "Italiano",
+    "fr_FR": "Francés", "de_DE": "Alemán", "it_IT": "Italiano", "ru_RU": "Ruso",
 }
 
 
@@ -1148,7 +1220,7 @@ def _idioma_sistema() -> tuple[str, str]:
         from . import hardware
         lang = str(hardware.cargar_hardware().get("idioma", ""))
     corto = lang.split(".")[0]
-    nombre = _IDIOMAS.get(corto, lang or "Español (México)")
+    nombre = idioma.t(_IDIOMAS.get(corto, lang or "Español (México)"))
     return lang, nombre
 
 
@@ -1220,11 +1292,12 @@ def estado(args: list[str]) -> Resultado:
     lista_vpns = r["vpns"]
     activa_vpn = next((x for x in lista_vpns if x["activa"]), lista_vpns[0] if lista_vpns else None)
     hay_radios, avion = r["radios"]
-    idioma, idioma_nombre = r["idioma"]
+    idioma_sis, idioma_nombre = r["idioma"]
     d = {s: seccion(s) for s in FABRICA}
+    idioma_cod = d["idioma"]["codigo"]
     d.update({
         "zona": td.get("Timezone", ""), "ntp": td.get("NTP") == "yes", "ntp_sincronizado": td.get("NTPSynchronized") == "yes",
-        "idioma": idioma, "idioma_nombre": idioma_nombre,
+        "idioma": idioma_sis, "idioma_nombre": idioma_nombre, "idioma_codigo": idioma_cod,
         "predeterminadas": pred, "candidatas": r["candidatas"], "al_iniciar": inicio_info,
         "cortafuegos": r["cortafuegos"], "cortafuegos_instalado": _cortafuegos_instalado(),
         "raiz_disponible": AUNORI_RAIZ.exists(), "tiene_tapa": _tiene_tapa(),
@@ -1238,19 +1311,19 @@ def estado(args: list[str]) -> Resultado:
         **r["equipo"],
         "miniaturas": _tam(LIMPIABLE["miniaturas"]), "papelera": _tam(LIMPIABLE["papelera"]),
     })
-    return Resultado(True, "Estado de Ajustes.", d)
+    return Resultado(True, idioma.t("Estado de Ajustes."), d)
 
 
 def impresoras(args: list[str]) -> Resultado:
     """Las impresoras de CUPS (aparte del estado: lpstat espera 1 s a las de la red)."""
     if not shutil.which("lpstat"):
-        return Resultado(False, "Falta CUPS.", {"impresoras": [], "predeterminada": ""})
+        return Resultado(False, idioma.t("Falta CUPS."), {"impresoras": [], "predeterminada": ""})
     if not _cups_activo():
-        return Resultado(False, "El servicio de impresión (CUPS) no está activo.", {"impresoras": [], "predeterminada": ""})
+        return Resultado(False, idioma.t("El servicio de impresión (CUPS) no está activo."), {"impresoras": [], "predeterminada": ""})
     r = subprocess.run(["lpstat", "-p", "-d"], capture_output=True, text=True, timeout=5,
                        env={**os.environ, "LC_ALL": "C"})
     if r.returncode != 0 and "no destinations" not in (r.stderr + r.stdout).lower():
-        return Resultado(False, (r.stderr or r.stdout or "No se pudo consultar CUPS.").strip()[:200],
+        return Resultado(False, (r.stderr or r.stdout or idioma.t("No se pudo consultar CUPS.")).strip()[:200],
                          {"impresoras": [], "predeterminada": ""})
     pred = ""
     l: list[dict[str, Any]] = []
@@ -1262,15 +1335,16 @@ def impresoras(args: list[str]) -> Resultado:
             nombre = partes[1]
             baja = x.lower()
             activa = "disabled" not in baja
-            estado_txt = "Deshabilitada" if not activa else ("Imprimiendo" if "now printing" in baja else "Lista")
+            estado_txt = (idioma.t("Deshabilitada") if not activa
+                          else (idioma.t("Imprimiendo") if "now printing" in baja else idioma.t("Lista")))
             l.append({"nombre": nombre, "estado": estado_txt, "activa": activa, "predeterminada": False})
     for item in l:
         item["predeterminada"] = item["nombre"] == pred
-    return Resultado(True, f"{len(l)} impresoras.", {"impresoras": l, "predeterminada": pred})
+    return Resultado(True, idioma.n(len(l), "1 impresora.", "{n} impresoras."), {"impresoras": l, "predeterminada": pred})
 
 
 def zonas(args: list[str]) -> Resultado:
-    return Resultado(True, "Zonas horarias.", {"zonas": _zonas()})
+    return Resultado(True, idioma.t("Zonas horarias."), {"zonas": _zonas()})
 
 
 def videos(args: list[str]) -> Resultado:
@@ -1309,7 +1383,7 @@ def videos(args: list[str]) -> Resultado:
         if u.startswith("file://"):
             poner(Path(unquote(urlparse(u).path)), (base - dt.timedelta(seconds=i)).strftime("%Y-%m-%dT%H:%M:%SZ"))
     lista = sorted(vistos.values(), key=lambda x: x["cuando"], reverse=True)
-    return Resultado(True, f"{len(lista)} recientes para seguir.", {"videos": lista[:5]})
+    return Resultado(True, idioma.n(len(lista), "1 reciente para seguir.", "{n} recientes para seguir."), {"videos": lista[:5]})
 
 
 _AUDIO = {".mp3", ".flac", ".ogg", ".opus", ".m4a", ".wav", ".aac", ".wma"}

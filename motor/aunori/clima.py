@@ -19,7 +19,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from . import datos
+from . import datos, idioma
 from .acciones import accion
 from .base import Resultado, escribir_json, state_dir
 
@@ -52,14 +52,14 @@ def _leer() -> dict[str, Any] | None:
 def _buscar(args: list[str]) -> dict[str, Any] | None:
     q = " ".join(args).strip()
     if not q:
-        raise ValueError('Di la ciudad: aunori clima ubicar "Guadalajara".')
+        raise ValueError(idioma.t('Di la ciudad: aunori clima ubicar "Guadalajara".'))
     try:
-        r = _pedir("https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name=" + urllib.parse.quote(q))
+        r = _pedir(f"https://geocoding-api.open-meteo.com/v1/search?count=1&language={idioma.activo()}&name=" + urllib.parse.quote(q))
     except OSError as e:
-        raise RuntimeError(f"no pude buscar «{q}» (¿hay red?): {e}") from None
+        raise RuntimeError(idioma.t("no pude buscar «{ciudad}» (¿hay red?): {error}", ciudad=q, error=e)) from None
     x = (r.get("results") or [None])[0]
     if not x:
-        raise ValueError(f"No encontré «{q}».")
+        raise ValueError(idioma.t("No encontré «{ciudad}».", ciudad=q))
     nombre = ", ".join(v for v in (x.get("name"), x.get("admin1"), x.get("country")) if v)
     return {"nombre": nombre, "lat": round(x["latitude"], 3), "lon": round(x["longitude"], 3)}
 
@@ -81,10 +81,10 @@ def _poner(v: dict[str, Any] | None) -> None:
 
 accion(id="cli.ubicar", area="clima", orden="ubicar", resumen="Ubicación", uso='"<ciudad>"',
        validar=_buscar, leer=_leer, aplicar=_poner, verificar=lambda v: ubicacion() == v,
-       describir=lambda v: v["nombre"] if v else "sin ubicación")
+       describir=lambda v: v["nombre"] if v else idioma.t("sin ubicación"))
 accion(id="cli.olvidar", area="clima", orden="olvidar", resumen="Ubicación", uso="",
        validar=lambda a: None, leer=_leer, aplicar=_poner, verificar=lambda v: ubicacion() == v,
-       describir=lambda v: v["nombre"] if v else "sin ubicación")
+       describir=lambda v: v["nombre"] if v else idioma.t("sin ubicación"))
 
 
 def ultimo() -> dict[str, Any]:
@@ -97,14 +97,15 @@ def ultimo() -> dict[str, Any]:
 def actualizar(args: list[str] | None = None) -> Resultado:
     u = ubicacion()
     if not u:
-        return Resultado(True, "Sin ubicación: el fondo solo sigue la hora.", {"clima": ""})
+        return Resultado(True, idioma.t("Sin ubicación: el fondo solo sigue la hora."), {"clima": ""})
     try:
         r = _pedir(f"https://api.open-meteo.com/v1/forecast?latitude={u['lat']}&longitude={u['lon']}"
                    "&current=weather_code,temperature_2m,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto")
     except OSError as e:
         u = ultimo()
-        return Resultado(bool(u), f"Sin red: se queda el último clima ({u.get('clima', 'ninguno')}).", u) if u else \
-            Resultado(False, f"No pude pedir el clima: {e}")
+        return Resultado(bool(u), idioma.t("Sin red: se queda el último clima ({clima}).",
+                                           clima=idioma.t(u.get("clima") or "ninguno")), u) if u else \
+            Resultado(False, idioma.t("No pude pedir el clima: {error}", error=e))
     c = r.get("current") or {}
     d = r.get("daily") or {}
     v = {"version": 1, "clima": _clima_de(int(c.get("weather_code", 0))), "codigo": c.get("weather_code"),
@@ -112,12 +113,15 @@ def actualizar(args: list[str] | None = None) -> Resultado:
          "maxima": (d.get("temperature_2m_max") or [None])[0], "minima": (d.get("temperature_2m_min") or [None])[0],
          "lugar": u["nombre"]}
     escribir_json(state_dir() / "clima.json", v)
-    return Resultado(True, f"{v['clima'].capitalize()}, {v['temperatura']} °C en {u['nombre']}.", v)
+    return Resultado(True, idioma.t("{clima}, {temp} °C en {lugar}.",
+                                    clima=idioma.t(v["clima"].capitalize()), temp=v["temperatura"], lugar=u["nombre"]), v)
 
 
 def estado(args: list[str]) -> Resultado:
     u = ultimo()
-    return Resultado(True, (f"{u['clima'].capitalize()}, {u.get('temperatura')} °C ({u['hora'][11:16]})" if u else "Sin dato de clima."), u)
+    return Resultado(True, (idioma.t("{clima}, {temp} °C ({hora})",
+                                     clima=idioma.t(u["clima"].capitalize()), temp=u.get("temperatura"), hora=u["hora"][11:16])
+                            if u else idioma.t("Sin dato de clima.")), u)
 
 
 def temporada(momento: dt.datetime, lat: float | None) -> str:

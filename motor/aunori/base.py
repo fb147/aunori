@@ -122,6 +122,7 @@ ACCIONES_RAIZ_PERMITIDAS: dict[str, Any] = {
     "logind-boton": lambda a: len(a) == 1 and a[0] in ("hibernar", "suspender", "apagar", "nada"),
     "reposo-config": lambda a: len(a) == 2 and a[0] in ("shutdown", "platform") and a[1] in ("5", "10", "15", "30", "60"),
     "entrada-fondo": lambda a: len(a) == 1 and bool(re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){7}", a[0])),
+    "entrada-idioma": lambda a: len(a) == 1 and a[0] in ("es", "en", "pt", "it", "ru"),
     "teclado-arranque": lambda a: 1 <= len(a) <= 2 and bool(re.fullmatch(r"[a-z]{2,10}(,[a-z]{2,10}){0,3}", a[0]))
                                   and (len(a) == 1 or bool(re.fullmatch(r"[a-z0-9_-]{0,20}", a[1]))),
     "cortafuegos-activar": lambda a: a == [],
@@ -129,22 +130,25 @@ ACCIONES_RAIZ_PERMITIDAS: dict[str, Any] = {
 
 
 def validar_accion_raiz(accion: str, args: list[str]) -> tuple[bool, str]:
+    from . import idioma
     v = ACCIONES_RAIZ_PERMITIDAS.get(accion)
     if v is None:
-        return False, f"«{accion}» no está en la lista de aunori-raiz."
+        return False, idioma.t("«{accion}» no está en la lista de aunori-raiz.", accion=accion)
     if any(x.startswith("-") for x in args) or not v(args):
-        return False, f"Valores no válidos para «{accion}»: {' '.join(args) or '(ninguno)'}."
+        return False, idioma.t("Valores no válidos para «{accion}»: {args}.",
+                               accion=accion, args=" ".join(args) or idioma.t("(ninguno)"))
     return True, ""
 
 
 def llamar_raiz(accion: str, *args: str, entrada: bytes | None = None) -> Resultado:
     """Pide una acción a aunori-raiz con pkexec. Sin aunori-raiz instalado, falla (nunca simula)."""
+    from . import idioma
     lista = list(args)
     valido, err = validar_accion_raiz(accion, lista)
     if not valido:
         return Resultado(False, err, {"accion": accion, "rechazada": True})
     if not AUNORI_RAIZ.exists():
-        return Resultado(False, "Falta aunori-raiz. Instálalo con «./instalar --modulos raiz».", {"accion": accion})
+        return Resultado(False, idioma.t("Falta aunori-raiz. Instálalo con «./instalar --modulos raiz»."), {"accion": accion})
     try:
         if entrada is None:
             r = ejecutar(["pkexec", "--disable-internal-agent", str(AUNORI_RAIZ), accion, *lista], timeout=60)
@@ -153,8 +157,8 @@ def llamar_raiz(accion: str, *args: str, entrada: bytes | None = None) -> Result
                                input=entrada, capture_output=True, timeout=60)
             r = subprocess.CompletedProcess(b.args, b.returncode, b.stdout.decode(errors="replace"), b.stderr.decode(errors="replace"))
     except (OSError, subprocess.TimeoutExpired) as e:
-        return Resultado(False, f"aunori-raiz no respondió ({e}).", {"accion": accion})
+        return Resultado(False, idioma.t("aunori-raiz no respondió ({error}).", error=e), {"accion": accion})
     salida = (r.stdout or "").strip()
     if r.returncode != 0:
-        return Resultado(False, (r.stderr or salida or "aunori-raiz falló.").strip(), {"accion": accion})
-    return Resultado(True, salida or "Hecho.", {"accion": accion, "salida": salida})
+        return Resultado(False, (r.stderr or salida or idioma.t("aunori-raiz falló.")).strip(), {"accion": accion})
+    return Resultado(True, salida or idioma.t("Hecho."), {"accion": accion, "salida": salida})
