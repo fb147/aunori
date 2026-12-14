@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 
 Singleton {
     id: e
@@ -169,11 +170,35 @@ Singleton {
             Quickshell.execDetached(["sh", "-c", "mkdir -p \"$XDG_RUNTIME_DIR/aunori\" && touch \"$XDG_RUNTIME_DIR/aunori/bienvenida-vista\""])
         }
     }
+    // Apoyo en Ko-fi (09 §6.4): una vez por encendido, a los 30 min de sesión, y solo cuando nada
+    // está pasando (bienvenida, recorrido, edición, No molestar, un juego o una ventana a pantalla
+    // completa: espera y vuelve a mirar cada minuto). La marca va en XDG_RUNTIME_DIR, que se borra al
+    // apagar, así que reiniciar el shell no lo repite.
+    readonly property string urlKofi: "https://ko-fi.com/fb147"
+    readonly property string urlRepo: "https://github.com/fb147/aunori"
+    readonly property string urlVideos: "https://www.youtube.com/@FreddyBarrera-x3q"
+    property bool ofrecerApoyo: false
+    property bool _apoyoListo: false
+    property bool _apoyoHecho: false
+    FileView { id: fApoyo; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/apoyo-visto"; printErrors: false }
+    Timer { interval: 30 * 60 * 1000; running: true; onTriggered: e._apoyoListo = true }
+    Timer {
+        interval: 60 * 1000; repeat: true; triggeredOnStart: true
+        running: e._apoyoListo && !e._apoyoHecho && !fApoyo.loaded && (e.ajustes.primer_uso || {}).apoyo !== false
+        onTriggered: {
+            const w = ToplevelManager.activeToplevel
+            if (e.bienvenida !== "" || e.recorrido !== 0 || e.ofrecerRecorrido || e.editando !== "" || Avisos.noMolestar
+                || Jugando.id !== "" || (w && w.fullscreen)) return
+            e._apoyoHecho = true
+            e.ofrecerApoyo = true
+            Quickshell.execDetached(["sh", "-c", "mkdir -p \"$XDG_RUNTIME_DIR/aunori\" && touch \"$XDG_RUNTIME_DIR/aunori/apoyo-visto\""])
+        }
+    }
     readonly property string _pistasRuta: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori/pistas"
     FileView { id: fPistas; path: Estado._pistasRuta; printErrors: false; watchChanges: true; onFileChanged: reload() }
     readonly property var pistasVistas: (fPistas.text() || "").split("\n").filter(x => x)
     property var _pistasLocal: []
-    readonly property bool pistasLibres: bienvenida === "" && recorrido === 0 && !ofrecerRecorrido && editando === ""
+    readonly property bool pistasLibres: bienvenida === "" && recorrido === 0 && !ofrecerRecorrido && !ofrecerApoyo && editando === ""
     property string pistaTurno: ""
     function pistaPendiente(clave) { return pistasLibres && pistasVistas.indexOf(clave) < 0 && _pistasLocal.indexOf(clave) < 0 }
     function pistaVista(clave) {

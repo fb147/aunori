@@ -16,3 +16,4 @@ Primera versión pública de Aunori.
 - **Juegos**: Steam y Epic, biblioteca en el muelle y modo de energía Juego.
 - **Sistema**: árbitro de energía, reposo e hibernación en portátiles, NVIDIA, pantalla de entrada SDDM y arranque Plymouth propios, respaldo con restic.
 - **Instalador** que detecta el equipo, pregunta por programas y módulos, respalda lo que reemplaza y se deshace con `./desinstalar`.
+- **Acerca de Aunori** en Ajustes › Sistema (versión, código, videos y Ko-fi) y un recordatorio discreto para apoyarlo: una vez por encendido, a los 30 minutos, nunca jugando ni a pantalla completa, con «No volver a mostrar».

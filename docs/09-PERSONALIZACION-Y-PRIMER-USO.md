@@ -350,6 +350,16 @@ Al empezar: se escriben los archivos, la pantalla entra a Inicio de «Personal»
 
 La primera vez que se ve la barra lateral, el muelle o Libre, un globo con flecha lo explica en una frase, con **Entendido** y **Ver el recorrido**. Una a la vez (la que salió primero; las demás esperan su turno), solo en la pantalla con el foco y nunca durante la bienvenida, el recorrido o el modo editar. Las vistas se guardan en `~/.local/state/aunori/pistas`.
 
+### 6.4 Apoyo en Ko-fi
+
+Aunori es gratis; quien quiera apoyarlo lo hace en Ko-fi. Se recuerda **sin insistir**:
+
+- **Cuándo:** una vez por encendido, a los 30 min de sesión. La marca vive en `XDG_RUNTIME_DIR`, así que reiniciar el shell no lo repite.
+- **Cuándo no:** nunca durante la bienvenida, el recorrido o el modo editar, con No molestar, con un juego enfrente ni con una ventana a pantalla completa. Si algo de eso pasa, espera y vuelve a mirar cada minuto.
+- **Cómo se ve:** igual que la oferta del recorrido, en la isla. «¿Te gusta Aunori? Si te sirve, puedes apoyarlo en Ko-fi», con **Más tarde**, **Apoyar en Ko-fi** y la casilla **No volver a mostrar**. Espera la respuesta.
+- **Qué pasa al responder:** **Apoyar en Ko-fi** abre la página y ya no vuelve a preguntar. **Más tarde** lo deja para el próximo encendido. La casilla pone `primer_uso.apoyo` en `false` (`aunori ajustes apoyo no`).
+- **Dónde está siempre:** en Ajustes › Sistema › **Acerca de Aunori**, junto a la versión, el código, los videos y el interruptor «Recordar el apoyo» (que lo vuelve a encender).
+
 ---
 
 ## 7. Validaciones y mensajes
@@ -373,6 +383,7 @@ La primera vez que se ve la barra lateral, el muelle o Libre, un globo con flech
 | Widgets, orden y tamaños por entorno | `entornos.json` |
 | Muelle y orden de la barra lateral por entorno | `entornos.json` |
 | Botones de la barra, mosaicos del Centro de control, apariencia, primer uso | `ajustes.json` |
+| Oferta del recorrido o recuerdo del apoyo ya visto en este encendido | `$XDG_RUNTIME_DIR/aunori/` |
 | Elementos | `elementos.json` |
 | Atajos | `personal/atajos.json` (y su `atajos.lua` generado) |
 | Notas rápidas | `notas/<entorno>.md` |

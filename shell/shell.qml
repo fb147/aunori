@@ -280,6 +280,10 @@ ShellRoot {
         model: Quickshell.screens
         Oferta {}
     }
+    Variants { id: sup24
+        model: Quickshell.screens
+        Apoyo {}
+    }
 }
 
 

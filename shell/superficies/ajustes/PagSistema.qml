@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Ajustes › Sistema: este equipo, actualizar, respaldo, primer uso y el registro de acciones (con Deshacer).
+// Ajustes › Sistema: este equipo, actualizar, respaldo, primer uso, acerca de Aunori y el registro de acciones
+// (con Deshacer).
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import qs.comun
 import qs.controles
@@ -50,6 +52,19 @@ Pagina {
         Fila { aj: p.aj; clave: "recorrido-al-entrar"; titulo: "Preguntar por el recorrido al entrar"; detalle: "Cada vez que entras, con «Más tarde» y «No volver a mostrar»"
             Interruptor { encendido: (Estado.ajustes.primer_uso || {}).recorrido !== false
                           onCambiado: x => p.hacer(["ajustes", "recorrido", x ? "sí" : "no"], "recorrido-al-entrar") } }
+    }
+    Grupo {
+        titulo: "Acerca de Aunori"
+        Fila { aj: p.aj; clave: "acerca"; titulo: "Aunori"; detalle: "Versión " + (p.s.aunori || "") + " · libre, con licencia GPL 3.0" }
+        Fila { aj: p.aj; clave: "codigo"; titulo: "Código y novedades"; detalle: "github.com/fb147/aunori"
+            Boton { mini: true; tipo: "secundario"; texto: "Abrir"; onPulsado: Quickshell.execDetached(["xdg-open", Estado.urlRepo]) } }
+        Fila { aj: p.aj; clave: "videos"; titulo: "Videos"; detalle: "Los primeros pasos, en YouTube"
+            Boton { mini: true; tipo: "secundario"; texto: "Abrir"; onPulsado: Quickshell.execDetached(["xdg-open", Estado.urlVideos]) } }
+        Fila { aj: p.aj; clave: "apoyar"; titulo: "Apoyar a Aunori"; detalle: "Si te sirve, un café en Ko-fi ayuda a seguir mejorándolo"
+            Boton { mini: true; texto: "Apoyar en Ko-fi"; onPulsado: Quickshell.execDetached(["xdg-open", Estado.urlKofi]) } }
+        Fila { aj: p.aj; clave: "apoyo-al-entrar"; titulo: "Recordar el apoyo"; detalle: "Una vez por encendido, a los 30 minutos, con «No volver a mostrar»"
+            Interruptor { encendido: (Estado.ajustes.primer_uso || {}).apoyo !== false
+                          onCambiado: x => p.hacer(["ajustes", "apoyo", x ? "sí" : "no"], "apoyo-al-entrar") } }
     }
     Grupo {
         titulo: "Registro"

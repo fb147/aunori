@@ -17,7 +17,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import datos
+from . import __version__, datos
 from .acciones import accion
 from .base import Resultado, cache_dir, config_dir, ejecutar
 
@@ -29,7 +29,7 @@ FABRICA: dict[str, dict[str, Any]] = {
     "accesibilidad": {"zoom": 1.0, "texto": 100, "cursor": 24, "contraste": False},
     "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15},
     "apps": {"silenciadas": []},
-    "primer_uso": {"hecho": False, "nombre": "", "recorrido": True},
+    "primer_uso": {"hecho": False, "nombre": "", "recorrido": True, "apoyo": True},
 }
 CATEGORIAS = {   # apps predeterminadas: tipo → tipos MIME (10, 07 «apps.predeterminada»)
     "navegador": ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"],
@@ -1097,6 +1097,18 @@ _cambio_seccion("aj.recorrido", "ajustes", "recorrido", "Recorrido al entrar", "
                 describir=lambda v: ("se ofrece al entrar" if v.get("recorrido") else "no se ofrece") if isinstance(v, dict) else str(v))
 
 
+def _v_apoyo(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
+    """Si se recuerda apoyar a Aunori en Ko-fi (09 §6.4): una vez por encendido, a los 30 min."""
+    if len(args) != 1:
+        raise ValueError("Uso: aunori ajustes apoyo <sí|no>.")
+    antes["apoyo"] = _si(args[0])
+    return antes
+
+
+_cambio_seccion("aj.apoyo", "ajustes", "apoyo", "Recordar el apoyo", "<sí|no>", "primer_uso", _v_apoyo,
+                describir=lambda v: ("se recuerda una vez por encendido" if v.get("apoyo") else "no se recuerda") if isinstance(v, dict) else str(v))
+
+
 # ── Lectura para la ventana de Ajustes ───────────────────────────────────────────────────
 
 def _so() -> dict[str, str]:
@@ -1185,11 +1197,12 @@ def estado(args: list[str]) -> Resultado:
     except (OSError, AttributeError):
         pass
 
-    def version() -> str:
+    def version() -> str:   # «0.1.0 (eae883e)»: la versión y el commit instalado
         try:
-            return ejecutar(["git", "-C", str(Path(__file__).resolve().parents[2]), "describe", "--always", "--dirty"], timeout=5).stdout.strip()
+            c = ejecutar(["git", "-C", str(Path(__file__).resolve().parents[2]), "rev-parse", "--short", "HEAD"], timeout=5).stdout.strip()
         except (OSError, subprocess.TimeoutExpired):
-            return ""
+            c = ""
+        return f"{__version__} ({c})" if c else __version__
 
     tareas = {"td": _timedate, "so": _so, "aunori_v": version, "vpns": vpns, "al_iniciar": al_iniciar, "discos": discos,
               "equipo": _equipo, "radios": _radios_estado, "vistas": _vistas_desktop, "candidatas": candidatas,
