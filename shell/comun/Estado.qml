@@ -171,9 +171,9 @@ Singleton {
         }
     }
     // Apoyo en Ko-fi (09 §6.4): una vez por encendido, a los 30 min de sesión, y solo cuando nada
-    // está pasando (bienvenida, recorrido, edición, No molestar, un juego o una ventana a pantalla
-    // completa: espera y vuelve a mirar cada minuto). La marca va en XDG_RUNTIME_DIR, que se borra al
-    // apagar, así que reiniciar el shell no lo repite.
+    // está pasando (bienvenida, recorrido, edición, No molestar, un juego, una ventana a pantalla
+    // completa o la pantalla bloqueada: espera y vuelve a mirar cada minuto). La marca va en
+    // XDG_RUNTIME_DIR, que se borra al apagar, así que reiniciar el shell no lo repite.
     readonly property string urlKofi: "https://ko-fi.com/fb147"
     readonly property string urlRepo: "https://github.com/fb147/aunori"
     readonly property string urlVideos: "https://www.youtube.com/@FreddyBarrera-x3q"
@@ -188,7 +188,14 @@ Singleton {
         onTriggered: {
             const w = ToplevelManager.activeToplevel
             if (e.bienvenida !== "" || e.recorrido !== 0 || e.ofrecerRecorrido || e.editando !== "" || Avisos.noMolestar
-                || Jugando.id !== "" || (w && w.fullscreen)) return
+                || Jugando.id !== "" || (w && w.fullscreen) || vBloqueo.running) return
+            vBloqueo.running = true
+        }
+    }
+    Process {   // hyprlock es otro programa: con la pantalla bloqueada (sale 0), a esperar
+        id: vBloqueo; command: ["pidof", "-q", "hyprlock"]
+        onExited: code => {
+            if (code === 0 || e._apoyoHecho) return
             e._apoyoHecho = true
             e.ofrecerApoyo = true
             Quickshell.execDetached(["sh", "-c", "mkdir -p \"$XDG_RUNTIME_DIR/aunori\" && touch \"$XDG_RUNTIME_DIR/aunori/apoyo-visto\""])
