@@ -44,7 +44,8 @@ for pid, arch in paginas.items():
 filas = re.findall(r'\["([a-z]+)", "([^"]+)", "[^"]*"\]', idx)
 es("hay filas en el índice", len(filas) > 50)
 for pid, t in filas:
-    es(f"fila «{t}» en {pid}", f'titulo: "{t}"' in textos.get(pid, ""))
+    txt = textos.get(pid, "")
+    es(f"fila «{t}» en {pid}", f'titulo: "{t}"' in txt or f'titulo: Idioma.t("{t}")' in txt)
 
 # 2. Controles ↔ catálogo
 from aunori import acciones  # noqa: E402
@@ -71,7 +72,7 @@ es("0 controles sin acción", not sin)
 T = Path(tempfile.mkdtemp(prefix="aunori-f11-"))
 ENV = {**os.environ, "XDG_CONFIG_HOME": str(T / "config"), "XDG_CACHE_HOME": str(T / "cache"),
        "XDG_STATE_HOME": str(T / "state"), "XDG_DATA_HOME": str(T / "data"), "XDG_RUNTIME_DIR": str(T / "run"),
-       "AUNORI_SIN_SISTEMA": "1"}
+       "AUNORI_SIN_SISTEMA": "1", "AUNORI_IDIOMA": "es"}
 ENV.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
 (T / "run").mkdir()
 

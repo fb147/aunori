@@ -1,0 +1,466 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""F17: sistema de idiomas y traducciones (en, pt, it, ru).
+
+Comprueba:
+1. Cada clave de cada JSON existe en el código o plantillas.
+2. Cada t("…") y n(…, "…", "…") del código tiene traducción en los 4 JSON.
+3. Las variables con nombre {x} coinciden entre el español y cada traducción.
+4. El número de formas plurales es correcto (2 en en/pt/it, 3 en ru) y las reglas de plural funcionan.
+5. No hay textos visibles sin Idioma.t() en el QML, salvo la lista explícita de excepciones.
+6. La acción «aunori ajustes idioma», su Deshacer, LANG/LANGUAGE en datos.lua, detección desde LANG,
+   creación de entornos en el idioma elegido (incluyendo ruso) y que cambiar de idioma nunca renombra
+   lo que la persona ya creó.
+"""
+
+from __future__ import annotations
+
+import ast
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "motor"))
+
+RE_VAR = re.compile(r"\{([A-Za-z0-9_]+)\}")
+OTROS = ("en", "pt", "it", "ru")
+
+# Excepciones explícitas de literales QML que no se traducen (marcas, símbolos, unidades, nombres propios)
+EXCEPCIONES_QML = {
+    "", " ", "·", "—", "–", "•", "×", "+", "-", "−", "✓", "✗", "▾", "▴", "‹", "›", "…",
+    "→", "←", "↑", "↓", "?", "!", "/", ":", "%", "°", "°C", "Hz", "px", "MB", "GB", "KB",
+    "W", "MHz", "GHz", "s", "ms", "min", "h",
+    "Aunori", "Hyprland", "Quickshell", "CachyOS", "Arch Linux", "Plasma", "KDE", "GTK", "Qt",
+    "Wayland", "X11", "Linux",
+    "Wi-Fi", "Bluetooth", "VPN", "DNS", "IP", "MAC", "CPU", "GPU", "RAM", "SSD", "USB", "HDMI",
+    "CUPS", "UFW", "LUKS", "NTP", "QR", "OCR", "HDR", "VRR", "DPI", "FPS", "EAC", "802.1X",
+    "Google", "Calendar", "Tasks", "Drive", "Gmail", "Google Calendar", "Google Tasks",
+    "Google Drive", "iCal",
+    "Steam", "Epic", "Epic Games", "Heroic", "Lutris", "Bottles", "Proton", "Wine", "Easy Anti-Cheat",
+    "Zen", "Dolphin", "Kate", "Okular", "Gwenview", "Ark", "Konsole", "Obsidian", "VS Code",
+    "Spotify", "VLC", "Telegram", "Discord", "Firefox", "Kitty", "Satty", "Restic", "Rclone",
+    "PipeWire", "Tesseract", "Solaar", "Btop",
+    "Ko-fi", "YouTube", "GitHub", "GPL-3.0-or-later",
+    "Libre", "Personal", "Super", "Alt", "Ctrl", "Shift", "Tab", "Esc", "Intro", "Enter",
+    "English", "Español", "Português", "Italiano", "Русский",
+    "Hello · Hola · Olá · Ciao · Привет",
+    "Choose your language", "Selecciona tu idioma", "Escolha seu idioma", "Scegli la lingua", "Выберите язык",
+    "HH:MM", "AAAA-MM-DD", "YYYY-MM-DD", "24h", "12h", "am/pm", "AM/PM",
+    "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+    "LATAM", "US", "ES", "BR", "IT", "RU", "GB", "FR", "DE",
+    "CONTEXTO.md", "ajustes.json", "/etc/locale.conf",
+    "github.com/fb147/aunori", "ALG  1  2", "Li  1", "RAM 41%", "Ag",
+    "okular, obsidian", "dolphin {carpeta}; obsidian",
+    "A", "B", "C", "D", "E", "F", "L", "M", "X", "J", "V", "S",
+    "90 %", "100 %", "115 %", "130 %", "24 px", "32 px", "48 px",
+}
+
+bien = total = 0
+
+
+def es(nombre: str, cond: bool, detalle: str = "") -> None:
+    global bien, total
+    total += 1
+    bien += bool(cond)
+    if not cond:
+        print(f"  falla: {nombre}" + (f" ({detalle})" if detalle else ""))
+
+
+def _unescape_js(s: str) -> str:
+    return bytes(s, "utf-8").decode("unicode_escape") if "\\" in s else s
+
+
+def _vars(s: str) -> set[str]:
+    return set(RE_VAR.findall(s))
+
+
+def _es_literal_traducible(val: str) -> bool:
+    v = val.strip()
+    if not v or v in EXCEPCIONES_QML:
+        return False
+    if not any(ch.isalpha() for ch in v):
+        return False
+    if v.startswith(("http://", "https://", "/", "~/", "$", "Super +", "Alt +", "Ctrl +", "Shift +")):
+        return False
+    if re.fullmatch(r"[0-9.,+\-–—×x°%\s]+(?:px|Hz|ms|s|min|MB|GB|KB|W|MHz|GHz|%|°C|°)?", v):
+        return False
+    return True
+
+
+def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
+    sing: set[str] = set()
+    plur: set[str] = set()
+    sin_t: list[str] = []
+
+    # 1. QML y JS del shell
+    re_t = re.compile(r'\bIdioma\.t\(\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')')
+    re_n = re.compile(
+        r'\bIdioma\.n\(\s*[^,]+,\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')\s*,\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')'
+    )
+    re_prop = re.compile(
+        r'\b(text|texto|titulo|detalle|pista|mensaje|etiqueta|explica|motivo|subtitulo|accion|ayuda)\s*:\s*"((?:[^"\\]|\\.)*)"'
+    )
+    for f in sorted((raiz / "shell").rglob("*")):
+        if f.suffix not in (".qml", ".js") or f.name.startswith("zz-"):
+            continue
+        if f.name in ("Idioma.qml", "galeria.qml") or "galeria" in f.parts:
+            continue
+        txt = f.read_text(encoding="utf-8")
+        for m in re_t.finditer(txt):
+            sing.add(_unescape_js(m.group(1) if m.group(1) is not None else m.group(2)))
+        for m in re_n.finditer(txt):
+            plur.add(_unescape_js(m.group(3) if m.group(3) is not None else m.group(4)))
+        if f.suffix == ".qml":
+            rel = str(f.relative_to(raiz))
+            for ln, line in enumerate(txt.splitlines(), 1):
+                if line.strip().startswith("//"):
+                    continue
+                for m in re_prop.finditer(line):
+                    val = _unescape_js(m.group(2))
+                    if _es_literal_traducible(val):
+                        sin_t.append(f"{rel}:{ln} {m.group(1)}={val!r}")
+
+    idx_txt = (raiz / "shell/superficies/ajustes/indice.js").read_text(encoding="utf-8")
+    for m in re.finditer(r'titulo:\s*"([^"]+)"', idx_txt):
+        sing.add(m.group(1))
+    for m in re.finditer(r'\["[a-z]+",\s*"([^"]+)",\s*"([^"]+)"\]', idx_txt):
+        sing.add(m.group(1))
+        sing.add(m.group(2))
+
+    # 2. Motor Python y los generadores del tema
+    archivos_py = list((raiz / "motor/aunori").glob("*.py")) + list((raiz / "tema").glob("generar_*.py"))
+    for f in sorted(archivos_py):
+        if f.name == "idioma.py":
+            continue
+        txt = f.read_text(encoding="utf-8")
+        tree = ast.parse(txt, filename=str(f))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                fn = node.func
+                name = fn.attr if isinstance(fn, ast.Attribute) else (fn.id if isinstance(fn, ast.Name) else "")
+                if name in ("t", "_t") and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                    sing.add(node.args[0].value)
+                elif name == "n" and len(node.args) >= 3 and isinstance(node.args[2], ast.Constant) and isinstance(node.args[2].value, str):
+                    plur.add(node.args[2].value)
+                elif name in ("accion", "_cambio", "_cambio_seccion", "_bt"):
+                    for kw in node.keywords:
+                        if kw.arg == "resumen" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                            sing.add(kw.value.value)
+                    if name in ("_cambio", "_cambio_seccion") and len(node.args) >= 4 and isinstance(node.args[3], ast.Constant) and isinstance(node.args[3].value, str):
+                        sing.add(node.args[3].value)
+                    if name == "_bt" and len(node.args) >= 3 and isinstance(node.args[2], ast.Constant) and isinstance(node.args[2].value, str):
+                        sing.add(node.args[2].value)
+        if f.name == "bloqueo.py":
+            sing.update((
+                "Despejado", "Nublado", "Lluvia", "Tormenta",
+                "Español (Latinoamérica)", "Español (España)", "Inglés (EE. UU.)", "Inglés internacional",
+                "Inglés (Reino Unido)", "Portugués (Brasil)", "Portugués", "Francés", "Alemán", "Italiano", "Ruso",
+                "Buenos días", "Buenas tardes", "Buenas noches",
+                "Buenos días, {nombre}", "Buenas tardes, {nombre}", "Buenas noches, {nombre}",
+            ))
+        elif f.name == "preferencias.py":
+            sing.update((
+                "Español (México)", "Español (España)", "Español (Argentina)", "Español (Colombia)", "Español (Chile)",
+                "Inglés (EE. UU.)", "Inglés (Reino Unido)", "Portugués (Brasil)", "Portugués",
+                "Francés", "Alemán", "Italiano", "Ruso",
+                "Sonido: salida", "Sonido: entrada", "miniaturas", "papelera",
+            ))
+            for m in re.finditer(r'_(?:correr|numero)\([^)]*,\s*"([^"]+)"', txt):
+                sing.add(m.group(1))
+        elif f.name == "equipo.py":
+            for m in re.finditer(r'resumen\s*=\s*"([^"]+)"', txt):
+                sing.add(m.group(1))
+            for m in re.finditer(r'_interruptor\([^,]+,\s*[^,]+,\s*[^,]+,\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)"', txt):
+                sing.update(m.groups())
+            for m in re.finditer(r'_(?:correr|ok)\([^,]+,\s*"([^"]+)"', txt):
+                sing.add(m.group(1))
+            for m in re.finditer(r'SESION\s*=\s*\{(.+?)\n\}', txt, re.S):
+                sing.update(re.findall(r',\s*"([^"]+)"\)', m.group(1)))
+            for m in re.finditer(r'MODOS\s*=\s*\{([^}]+)\}', txt):
+                sing.update(re.findall(r':\s*"([^"]+)"', m.group(1)))
+            sing.update(("izquierda", "derecha", "arriba", "abajo", "ahorro", "equilibrado", "rendimiento", "juego", "automático"))
+        elif f.name == "apariencia.py":
+            sing.update((
+                "Ámbar", "Flor", "Bosque", "Mar", "Cielo", "fuerte", "equilibrado", "suave", "ninguno",
+                "Clásico", "Espacial", "Mínimo", "paisaje", "variante", "efectos", "sigue la hora",
+                "movimiento reducido", "sonidos", "profundidad", "transparencia", "bloqueo", "diario",
+            ))
+        elif f.name == "arbitro.py":
+            sing.update(("Ahorro", "Equilibrado", "Rendimiento", "Juego"))
+        elif f.name == "clima.py":
+            sing.update(("Despejado", "Nublado", "Lluvia", "Tormenta", "ninguno"))
+        elif f.name == "entornos.py":
+            sing.update((
+                "nombre", "icono", "color", "epoca", "muelle", "inicio", "no molestar", "perfil", "descartar",
+                "sigla", "carpeta", "apps", "en pausa", "activo otra vez", "archivado", "pausado", "activo",
+                "agregado", "quitado", "con otro tamaño", "movido",
+            ))
+        elif f.name == "juegos.py":
+            sing.update(re.findall(r'"texto"\s*:\s*"([^"]+)"', txt))
+        elif f.name == "respaldo.py":
+            sing.update(("diario", "semanal", "manual"))
+        elif f.name == "orden.py":
+            doc = ast.get_docstring(tree)
+            if doc:
+                sing.add(doc.strip())
+
+    # 3. Instalador, actualizar, desinstalar y módulos bash
+    archivos_sh = [raiz / "instalar", raiz / "actualizar", raiz / "desinstalar", raiz / "modulos/comun.sh"]
+    for d in sorted((raiz / "modulos").iterdir()):
+        if d.is_dir():
+            for n_ in ("instalar", "quitar", "probar"):
+                if (d / n_).exists():
+                    archivos_sh.append(d / n_)
+    re_sh_t = re.compile(r'(?<![A-Za-z0-9_-])t\s+"((?:[^"\\]|\\.)*)"')
+    re_sh_ts = re.compile(r"(?<![A-Za-z0-9_-])t\s+'([^']*)'")
+    re_sh_tn = re.compile(r'(?<![A-Za-z0-9_-])tn\s+\S+\s+"((?:[^"\\]|\\.)*)"\s+"((?:[^"\\]|\\.)*)"')
+    for f in archivos_sh:
+        txt = f.read_text(encoding="utf-8")
+        for m in re_sh_t.finditer(txt):
+            s = m.group(1).replace('\\"', '"').replace('\\\\', '\\').replace('\\$', '$')
+            if not s.startswith("$"):   # «t "$texto"» traduce una variable, no es una clave
+                sing.add(s)
+        for m in re_sh_ts.finditer(txt):
+            sing.add(m.group(1))
+        for m in re_sh_tn.finditer(txt):
+            plur.add(m.group(2).replace('\\"', '"').replace('\\\\', '\\'))
+    for f in sorted((raiz / "paquetes/programas").glob("*.txt")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if line.startswith("# pregunta: "):
+                sing.add(line[len("# pregunta: "):].strip())
+
+    # 4. Datos de fábrica (plantillas, tema, 07-atajos.lua)
+    mod = json.loads((raiz / "plantillas/modelos.json").read_text(encoding="utf-8"))
+    sing.update(mod.get("colores", []))
+    for p in (mod.get("plantillas") or {}).values():
+        for k in ("nombre", "elemento", "elementos", "agregar", "tarea"):
+            if p.get(k):
+                sing.add(p[k])
+        sing.update(p.get("carpetas", []))
+        sing.update(x["nombre"] for x in p.get("iniciales", []) if x.get("nombre"))
+        sing.update(p.get("propuestas", []))
+    sug = json.loads((raiz / "plantillas/sugerencias.json").read_text(encoding="utf-8"))
+    for lst in sug.values():
+        if isinstance(lst, list):
+            for it in lst:
+                if it.get("texto"):
+                    sing.add(it["texto"])
+                if it.get("boton"):
+                    sing.add(it["boton"])
+    ent = json.loads((raiz / "plantillas/entornos.json").read_text(encoding="utf-8"))
+    sing.update(e["nombre"] for e in ent.get("entornos", []) if e.get("nombre"))
+    fnt = json.loads((raiz / "tema/paletas/fuente.json").read_text(encoding="utf-8"))
+    for p in (fnt.get("paisajes") or {}).values():
+        for k in ("nombre", "lema", "detalle", "caracter", "descripcion"):
+            if p.get(k):
+                sing.add(p[k])
+        for v in p.get("variantes") or []:
+            if isinstance(v, dict) and v.get("nombre"):
+                sing.add(v["nombre"])
+    lua_txt = (raiz / "hypr/lua/07-atajos.lua").read_text(encoding="utf-8")
+    sing.update((
+        "Shell", "Capturas", "Ventanas", "Escritorios", "Elemento activo", "Sistema", "Propuestos", "Propios",
+        "(sin app instalada)", "Recientes", "Todas", "Internet", "Multimedia", "Oficina", "Juegos", "Desarrollo", "Otras",
+    ))
+    for m in re.finditer(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"\s*,\s*(?:\{[^}]+\}|[^,]+)\s*,\s*(?:nil|"([^"]+)")\s*,\s*"([^"]+)"', lua_txt):
+        sing.add(m.group(1))
+        if m.group(2) and any(w in m.group(2) for w in ("toque", "Impr", "clic", "rueda", "flechas", "Espacio")):
+            sing.add(m.group(2))
+        sing.add(m.group(3))
+        corto = re.split(r"[;(]", m.group(3))[0].strip()
+        if corto:
+            sing.add(corto)
+    for m in re.finditer(r'primera and "([^"]+)" or nil', lua_txt):
+        sing.add(m.group(1))
+    for m in re.finditer(r'local ROLES = \{(.+?)\n\}', lua_txt, re.S):
+        for r in re.findall(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"', m.group(1)):
+            sing.add(r)
+            sing.add("Rol " + r)
+    for m in re.finditer(r'local PROPUESTOS = \{(.+?)\n\}', lua_txt, re.S):
+        for r in re.findall(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"', m.group(1)):
+            sing.add(r)
+
+    return sing - {""}, plur - {""}, sin_t
+
+
+def main() -> int:
+    sing, plur, sin_t = extraer_claves(REPO)
+    esperadas = sing | plur
+    es("0 textos visibles sin Idioma.t() en QML", not sin_t, "; ".join(sin_t[:5]))
+    es("0 colisiones entre claves singulares y plurales", not (sing & plur), str(sorted(sing & plur)[:5]))
+
+    # 1–4. Validar cada JSON de idioma
+    for cod in OTROS:
+        ruta = REPO / "idiomas" / f"{cod}.json"
+        es(f"idiomas/{cod}.json existe", ruta.exists())
+        if not ruta.exists():
+            continue
+        d = json.loads(ruta.read_text(encoding="utf-8"))
+        es(f"{cod}: tiene _meta completo", isinstance(d.get("_meta"), dict) and len(d["_meta"].get("dias", [])) == 7 and len(d["_meta"].get("meses", [])) == 12)
+        claves_json = set(d.keys()) - {"_meta"}
+        faltan = sorted(esperadas - claves_json)
+        sobran = sorted(claves_json - esperadas)
+        es(f"{cod}: 0 claves faltantes", not faltan, f"{len(faltan)}: {faltan[:5]}")
+        es(f"{cod}: 0 claves sobrantes", not sobran, f"{len(sobran)}: {sobran[:5]}")
+        mal_vars, mal_plur = [], []
+        formas = 3 if cod == "ru" else 2
+        for k in sing & claves_json:
+            v = d[k]
+            if not isinstance(v, str) or not v.strip():
+                mal_vars.append(f"vacía:{k}")
+            elif _vars(k) != _vars(v):
+                mal_vars.append(f"{k} ({_vars(k)}!={_vars(v)})")
+        for k in plur & claves_json:
+            v = d[k]
+            if not isinstance(v, list) or len(v) != formas or not all(isinstance(x, str) and x.strip() for x in v):
+                mal_plur.append(f"formas:{k}")
+                continue
+            vk = _vars(k)
+            for i, x in enumerate(v):
+                vx = _vars(x)
+                req = vk if (cod == "ru" or i > 0) else (vk - {"n"})
+                if not req <= vx or not vx <= (vk | {"n"}):
+                    mal_plur.append(f"vars[{i}]:{k}")
+        es(f"{cod}: variables {{x}} coinciden", not mal_vars, "; ".join(mal_vars[:5]))
+        es(f"{cod}: plurales válidos ({formas} formas)", not mal_plur, "; ".join(mal_plur[:5]))
+
+    # 5. Reglas de idioma y plurales en Python
+    from aunori import bloqueo, idioma  # noqa: E402
+    es("detectar LANG", (
+        idioma.detectar("es_MX.UTF-8") == "es"
+        and idioma.detectar("en_GB.UTF-8") == "en"
+        and idioma.detectar("pt_BR.UTF-8") == "pt"
+        and idioma.detectar("it_IT.UTF-8") == "it"
+        and idioma.detectar("ru_RU.UTF-8") == "ru"
+        and idioma.detectar("fr_FR.UTF-8") == "en"
+        and idioma.detectar("") == "en"
+    ))
+    es("plural ruso one/few/many", (
+        [idioma.indice_plural(k, "ru") for k in (0, 1, 2, 3, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111)]
+        == [2, 0, 1, 1, 1, 2, 2, 2, 2, 0, 1, 2, 0, 2]
+    ))
+
+    # 6. Motor en XDG temporales: acción ajustes idioma, Deshacer, datos.lua, entornos y bloqueo
+    T = Path(tempfile.mkdtemp(prefix="aunori-f17-"))
+    try:
+        for k in ("config", "state", "cache", "run", "data", "home"):
+            (T / k).mkdir()
+        env = {
+            **os.environ,
+            "HOME": str(T / "home"),
+            "XDG_CONFIG_HOME": str(T / "config"),
+            "XDG_STATE_HOME": str(T / "state"),
+            "XDG_CACHE_HOME": str(T / "cache"),
+            "XDG_DATA_HOME": str(T / "data"),
+            "XDG_RUNTIME_DIR": str(T / "run"),
+            "AUNORI_SIN_SISTEMA": "1",
+            "LANG": "es_MX.UTF-8",
+        }
+        env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+        env.pop("AUNORI_IDIOMA", None)
+
+        def aunori(*a: str) -> dict:
+            r = subprocess.run([str(REPO / "motor/bin/aunori"), *a, "--json"], env=env, capture_output=True, text=True, timeout=30)
+            try:
+                return json.loads(r.stdout)
+            except ValueError:
+                return {"ok": False, "mensaje": (r.stdout + r.stderr).strip()}
+
+        # El idioma del sistema es el de /etc/locale.conf: si coincide con el elegido, la sesión
+        # conserva ese LANG (con su región) y LANGUAGE va vacío
+        sys.path.insert(0, str(REPO / "motor"))
+        from aunori import idioma as _idioma
+        sis = _idioma._lang_locale_conf() or "es_MX.UTF-8"
+
+        def lang_esperado(cod: str, d: str) -> bool:
+            if _idioma._prefijo(sis) == cod:
+                return f'"LANG", "{sis}"' in d and '"LANGUAGE", ""' in d
+            lang, language = _idioma.LOCALES[cod]
+            return f'"LANG", "{lang}"' in d and f'"LANGUAGE", "{language}"' in d
+
+        r = aunori("ajustes", "idioma", "en")
+        aj = json.loads((T / "config/aunori/ajustes.json").read_text(encoding="utf-8"))
+        dlua = (T / "cache/aunori/hypr/datos.lua").read_text(encoding="utf-8")
+        es("ajustes idioma en guarda y genera datos.lua",
+           r.get("ok") and aj.get("idioma", {}).get("codigo") == "en"
+           and lang_esperado("en", dlua))
+        es("idioma inválido rechazado", not aunori("ajustes", "idioma", "xx").get("ok"))
+
+        # Crear entorno Escuela en inglés: nace en inglés y no se renombra al cambiar a ruso
+        es("crear escuela en inglés", aunori("entorno", "crear", "escuela").get("ok"))
+        ents = json.loads((T / "config/aunori/entornos.json").read_text(encoding="utf-8"))["entornos"]
+        eles = json.loads((T / "config/aunori/elementos.json").read_text(encoding="utf-8"))["elementos"]
+        es("entorno e iniciales nacen en inglés",
+           any(e["nombre"] == "School" for e in ents) and any(x["nombre"] == "Math" or x["nombre"] == "Mathematics" for x in eles))
+        es("carpeta del entorno en inglés", (T / "home/School").is_dir())
+
+        # Cambiar a ruso: no renombra School ni sus carpetas, pero un entorno nuevo nace en ruso
+        es("cambiar idioma a ru", aunori("ajustes", "idioma", "ru").get("ok"))
+        dlua_ru = (T / "cache/aunori/hypr/datos.lua").read_text(encoding="utf-8")
+        es("datos.lua en ruso", lang_esperado("ru", dlua_ru))
+        ents2 = json.loads((T / "config/aunori/entornos.json").read_text(encoding="utf-8"))["entornos"]
+        es("cambiar idioma nunca renombra entornos existentes", any(e["nombre"] == "School" for e in ents2) and (T / "home/School").is_dir())
+        es("crear trabajo en ruso", aunori("entorno", "crear", "trabajo").get("ok"))
+        ents3 = json.loads((T / "config/aunori/entornos.json").read_text(encoding="utf-8"))["entornos"]
+        es("entorno nuevo nace en ruso con id válido", any(e["nombre"] == "Работа" and re.fullmatch(r"[a-z0-9-]+", e["id"]) for e in ents3))
+
+        # Deshacer vuelve al idioma anterior
+        aunori("ajustes", "idioma", "it")
+        es("deshacer idioma vuelve a ru", aunori("accion", "deshacer").get("ok")
+           and json.loads((T / "config/aunori/ajustes.json").read_text(encoding="utf-8"))["idioma"]["codigo"] == "ru")
+
+        # Elegir el idioma del sistema conserva su LANG (con su región) y deja LANGUAGE vacío
+        cs = _idioma._prefijo(sis)
+        if cs in _idioma.IDIOMAS:
+            aunori("ajustes", "idioma", cs)
+            d_s = (T / "cache/aunori/hypr/datos.lua").read_text(encoding="utf-8")
+            es("el idioma del sistema conserva su LANG", f'"LANG", "{sis}"' in d_s and '"LANGUAGE", ""' in d_s)
+
+        # Antes de terminar la bienvenida, «Personal» sigue al idioma; un nombre propio, no
+        def personal() -> str:   # los otros entornos de esta prueba los nombró la persona
+            return next(e["nombre"] for e in json.loads((T / "config/aunori/entornos.json").read_text(encoding="utf-8"))["entornos"]
+                        if e["id"] in ("personal", "casa"))
+        aunori("ajustes", "bienvenida", "pendiente")
+        aunori("ajustes", "idioma", "pt")
+        aunori("entorno", "editar", "personal", "color", "Jade")
+        n_pt = personal()
+        aunori("ajustes", "idioma", "ru")
+        n_ru = personal()
+        es("el entorno de fábrica sigue al idioma en la bienvenida", n_pt == "Pessoal" and n_ru == "Личное", f"{n_pt} {n_ru}")
+        aunori("entorno", "editar", "personal", "nombre", "Casa")
+        aunori("ajustes", "idioma", "it")
+        n_propio = personal()
+        aunori("entorno", "editar", "casa", "nombre", "Personal")
+        aunori("ajustes", "bienvenida", "hecha")
+        aunori("ajustes", "idioma", "en")
+        aunori("ajustes", "idioma", "ru")
+        es("un nombre propio o una bienvenida hecha no se renombran", n_propio == "Casa" and personal() == "Personal",
+           f"{n_propio} {personal()}")
+
+        # Fechas largas en los 5 idiomas
+        d_f = dt.date(2026, 12, 14)
+        fechas = {c: idioma.fecha_larga(d_f, c) for c in ("es", "en", "pt", "it", "ru")}
+        es("fecha_larga en los 5 idiomas",
+           "diciembre" in fechas["es"] and "December" in fechas["en"] and "dezembro" in fechas["pt"]
+           and "dicembre" in fechas["it"] and "декабря" in fechas["ru"], str(fechas))
+
+        # bloqueo en inglés (sin español)
+        r_b = subprocess.run([str(REPO / "motor/bin/aunori-bloqueo"), "fecha"], env={**env, "AUNORI_IDIOMA": "en"},
+                             capture_output=True, text=True, timeout=10)
+        es("aunori-bloqueo fecha en inglés", r_b.returncode == 0 and " de " not in r_b.stdout and bool(r_b.stdout.strip()), r_b.stdout.strip())
+    finally:
+        shutil.rmtree(T, ignore_errors=True)
+
+    print(f"F17: {bien} de {total} bien.")
+    return 0 if bien == total else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

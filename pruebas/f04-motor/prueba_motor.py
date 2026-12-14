@@ -19,6 +19,7 @@ for v in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"
     os.environ[v] = os.path.join(TMP, v.lower())
 os.environ["XDG_RUNTIME_DIR"] = os.path.join(TMP, "run")
 os.environ["AUNORI_SIN_SISTEMA"] = "1"
+os.environ["AUNORI_IDIOMA"] = "es"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(RAIZ / "motor"))
 

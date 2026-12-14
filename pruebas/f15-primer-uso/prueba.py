@@ -21,7 +21,7 @@ T = Path(tempfile.mkdtemp(prefix="aunori-f15-"))
 for k in ("config", "state", "cache", "run", "data", "casa"):
     (T / k).mkdir()
 os.environ.update({"XDG_CONFIG_HOME": str(T / "config"), "XDG_STATE_HOME": str(T / "state"), "XDG_CACHE_HOME": str(T / "cache"),
-                   "XDG_RUNTIME_DIR": str(T / "run"), "XDG_DATA_HOME": str(T / "data"), "HOME": str(T / "casa")})
+                   "XDG_RUNTIME_DIR": str(T / "run"), "XDG_DATA_HOME": str(T / "data"), "HOME": str(T / "casa"), "AUNORI_IDIOMA": "es"})
 sys.path.insert(0, str(REPO / "motor"))
 from aunori import acciones, cuentas, preferencias, respaldo  # noqa: E402
 
@@ -52,7 +52,8 @@ respaldo._avisar = lambda t, c, urgente=False: avisos.append(t)
 
 # 1 · bienvenida
 r = correr("ajustes.bienvenida", "hecha", "Ana")
-es("bienvenida hecha", r.ok and preferencias.seccion("primer_uso") == {"hecho": True, "nombre": "Ana", "recorrido": True})
+pu = preferencias.seccion("primer_uso")
+es("bienvenida hecha", r.ok and pu["hecho"] is True and pu["nombre"] == "Ana" and pu["recorrido"] is True)
 reg = (r.datos or {}).get("registro")
 es("bienvenida se deshace", reg and acciones.deshacer(reg, origen="shell").ok and preferencias.seccion("primer_uso")["hecho"] is False)
 # «No volver a mostrar»: el recorrido deja de ofrecerse al entrar, sin tocar lo demás

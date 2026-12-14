@@ -11,7 +11,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 T = Path(tempfile.mkdtemp(prefix="aunori-f12-"))
-os.environ.update({"XDG_STATE_HOME": str(T / "state"), "XDG_RUNTIME_DIR": str(T / "run"), "XDG_CONFIG_HOME": str(T / "config")})
+os.environ.update({"XDG_STATE_HOME": str(T / "state"), "XDG_RUNTIME_DIR": str(T / "run"), "XDG_CONFIG_HOME": str(T / "config"), "AUNORI_IDIOMA": "es"})
 (T / "run").mkdir()
 sys.path.insert(0, str(REPO / "motor"))
 from aunori import arbitro as a  # noqa: E402

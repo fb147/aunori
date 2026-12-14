@@ -41,7 +41,7 @@ def main():
                 "almacenamiento", "impresoras", "privacidad", "fecha", "accesibilidad", "sistema", "cuentas"):
         ipc("shell", "ajustes", pag, "")
         todo += revisar("Ajustes › " + pag, 1.6)
-    hypr("hl.dispatch(hl.dsp.window.close({ window = 'title:^Ajustes$' }))")
+    ipc("shell", "cerrar", "ajustes")
     for pes in ("widgets", "muelle", "lateral", "barra", "paisaje", "atajos"):
         ipc("inicio", "pestana", pes)
         todo += revisar("Editar › " + pes)
@@ -50,7 +50,7 @@ def main():
         ipc("formulario", "abrir", tipo, "")
         todo += revisar("Formulario " + tipo)
         ipc("formulario", "cerrar")
-    for n in range(6):
+    for n in range(7):
         ipc("revisor", "bienvenida", str(n))
         todo += revisar(f"Bienvenida paso {n + 1}")
     ipc("revisor", "bienvenida", "-1")
