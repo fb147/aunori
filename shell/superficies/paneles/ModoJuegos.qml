@@ -17,7 +17,7 @@ Column {
     Timer { id: olvido; interval: 6000; onTriggered: m.seguro = false }
     function cambiar(juegos, reiniciar) {
         Estado.ordenLuego(["juegos", "modo", juegos ? "sí" : "no"].concat(reiniciar ? [] : ["sin-reiniciar"]).concat(["--confirmado"]),
-            (ok, msg) => { if (!ok && msg) Avisos.propio(msg, "", null, "Modo juegos"); Estado.releerJuegos() })
+            (ok, msg) => { if (!ok && msg) Avisos.propio(msg, "", null, Idioma.t("Modo juegos")); Estado.releerJuegos() })
         if (reiniciar === false) return
         Estado.panel = null
     }
@@ -31,25 +31,28 @@ Column {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            Texto { text: "Modo juegos"; estilo: "titulo_panel"; color: Tema.textoFuerte }
-            Texto { text: m.activo ? "Activo" : "Apagado: estás en modo trabajo"; estilo: "meta"; color: Tema.textoSecundario }
+            Texto { text: Idioma.t("Modo juegos"); estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { text: m.activo ? Idioma.t("Activo") : Idioma.t("Apagado: estás en modo trabajo"); estilo: "meta"; color: Tema.textoSecundario }
         }
     }
 
     Texto {
         width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
         text: m.activo
-            ? "Fortnite y los juegos con Easy Anti-Cheat funcionan. Mientras dure no hay hibernación: al cerrar la tapa, el equipo se suspende."
-              + (m.mj.fijo ? " Sigue así aunque reinicies, hasta que lo quites." : " Al reiniciar vuelves a modo trabajo.")
-            : (Estado.juegosApp.startsWith("juego:") ? "Este juego usa Easy Anti-Cheat: solo abre en modo juegos. "
-               : Estado.juegosApp ? "Este lanzador tiene juegos con Easy Anti-Cheat, como Fortnite, que solo abren en modo juegos. " : "")
-              + "Modo juegos reinicia el equipo en el núcleo de Easy Anti-Cheat y se queda así hasta que lo quites desde la barra."
+            ? (m.mj.fijo
+               ? Idioma.t("Fortnite y los juegos con Easy Anti-Cheat funcionan. Mientras dure no hay hibernación: al cerrar la tapa, el equipo se suspende. Sigue así aunque reinicies, hasta que lo quites.")
+               : Idioma.t("Fortnite y los juegos con Easy Anti-Cheat funcionan. Mientras dure no hay hibernación: al cerrar la tapa, el equipo se suspende. Al reiniciar vuelves a modo trabajo."))
+            : Estado.juegosApp.startsWith("juego:")
+              ? Idioma.t("Este juego usa Easy Anti-Cheat: solo abre en modo juegos. Modo juegos reinicia el equipo en el núcleo de Easy Anti-Cheat y se queda así hasta que lo quites desde la barra.")
+              : Estado.juegosApp
+                ? Idioma.t("Este lanzador tiene juegos con Easy Anti-Cheat, como Fortnite, que solo abren en modo juegos. Modo juegos reinicia el equipo en el núcleo de Easy Anti-Cheat y se queda así hasta que lo quites desde la barra.")
+                : Idioma.t("Modo juegos reinicia el equipo en el núcleo de Easy Anti-Cheat y se queda así hasta que lo quites desde la barra.")
     }
     // cuáles de sus juegos lo piden, con su ícono
     readonly property var conEac: Estado.juegos.filter(j => j.eac)
     Flow {
         visible: m.conEac.length > 0; width: parent.width; spacing: 8
-        Texto { text: m.activo ? "Ya abren:" : "Lo necesitan:"; estilo: "meta"; color: Tema.textoSecundario }
+        Texto { text: m.activo ? Idioma.t("Ya abren:") : Idioma.t("Lo necesitan:"); estilo: "meta"; color: Tema.textoSecundario }
         Repeater {
             model: m.conEac.slice(0, 4)
             Row { required property var modelData; spacing: 6
@@ -59,23 +62,23 @@ Column {
     }
     Texto {
         visible: m.seguro; width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoFuerte
-        text: "Se cierran tus apps con cuidado; si alguna pide guardar, no se reinicia."
+        text: Idioma.t("Se cierran tus apps con cuidado; si alguna pide guardar, no se reinicia.")
     }
 
     Flow {
         width: parent.width; spacing: 8
         Boton {
             enabled: !!m.mj.disponible
-            texto: m.seguro ? "Sí, reiniciar" : (m.activo ? "Volver a modo trabajo" : "Reiniciar en modo juegos")
+            texto: m.seguro ? Idioma.t("Sí, reiniciar") : (m.activo ? Idioma.t("Volver a modo trabajo") : Idioma.t("Reiniciar en modo juegos"))
             tipo: m.seguro ? "peligro" : "principal"
             onPulsado: if (m.seguro) { m.seguro = false; m.cambiar(!m.activo, true) } else { m.seguro = true; olvido.restart() }
         }
         Boton {
-            visible: m.activo && !m.mj.fijo; tipo: "secundario"; texto: "Quedarme en modo juegos"
+            visible: m.activo && !m.mj.fijo; tipo: "secundario"; texto: Idioma.t("Quedarme en modo juegos")
             onPulsado: m.cambiar(true, false)
         }
         Boton {
-            visible: !m.activo && Estado.juegosApp !== ""; tipo: "secundario"; texto: "Abrir sin cambiar"
+            visible: !m.activo && Estado.juegosApp !== ""; tipo: "secundario"; texto: Idioma.t("Abrir sin cambiar")
             onPulsado: { const a = Estado.juegosApp; Estado.juegosApp = ""; Estado.panel = null
                          if (a.startsWith("juego:")) Estado.orden(["juegos", "jugar", a.slice(6)]); else Estado.nueva(a) }
         }

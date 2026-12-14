@@ -27,10 +27,10 @@ PanelWindow {
     color: "transparent"
 
     readonly property var opciones: [
-        { o: "zona", t: "Zona", i: "recorte", grande: true }, { o: "ventana", t: "Ventana", i: "ventana", grande: true },
-        { o: "pantalla", t: "Pantalla", i: "pantalla", grande: true },
-        { o: "grabar", t: Estado.grabando ? "Detener" : "Grabar", i: Estado.grabando ? "pausa" : "video" },
-        { o: "texto", t: "Texto o QR", i: "hoja" }, { o: "color", t: "Color", i: "sol" }]
+        { o: "zona", t: Idioma.t("Zona"), i: "recorte", grande: true }, { o: "ventana", t: Idioma.t("Ventana"), i: "ventana", grande: true },
+        { o: "pantalla", t: Idioma.t("Pantalla"), i: "pantalla", grande: true },
+        { o: "grabar", t: Estado.grabando ? Idioma.t("Detener") : Idioma.t("Grabar"), i: Estado.grabando ? "pausa" : "video" },
+        { o: "texto", t: Idioma.t("Texto o QR"), i: "hoja" }, { o: "color", t: Idioma.t("Color"), i: "sol" }]
     readonly property var esperas: [0, 3, 10]
     property int elegido: -1     // nada marcado hasta el puntero o ←/→
     function mover(d) { elegido = elegido < 0 ? 0 : (elegido + d + 6) % 6 }
@@ -118,26 +118,26 @@ PanelWindow {
                 spacing: 18
                 Row {
                     spacing: 10
-                    Texto { text: "Esperar"; estilo: "control"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
-                    Segmentado { opciones: ["Ya", "3 s", "10 s"]; actual: c.esperas.indexOf(Estado.capturaEsperar)
+                    Texto { text: Idioma.t("Esperar"); estilo: "control"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
+                    Segmentado { opciones: [Idioma.t("Ya"), Idioma.t("3 s"), Idioma.t("10 s")]; actual: c.esperas.indexOf(Estado.capturaEsperar)
                                  onElegido: i => { Estado.capturaEsperar = c.esperas[i]; teclas.forceActiveFocus() } }
                 }
                 Row {
                     spacing: 10
-                    Texto { text: "Editar al terminar"; estilo: "control"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
+                    Texto { text: Idioma.t("Editar al terminar"); estilo: "control"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
                     Interruptor { encendido: Estado.capturaEditar; anchors.verticalCenter: parent.verticalCenter
                                   onCambiado: v => { Estado.capturaEditar = v; teclas.forceActiveFocus() } }
                 }
                 Row {
                     spacing: 10
-                    Texto { text: "Micrófono al grabar"; estilo: "control"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
+                    Texto { text: Idioma.t("Micrófono al grabar"); estilo: "control"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
                     Interruptor { encendido: Estado.capturaMicro; anchors.verticalCenter: parent.verticalCenter
                                   onCambiado: v => { Estado.capturaMicro = v; teclas.forceActiveFocus() } }
                 }
             }
             Texto {
                 width: filaOp.width; wrapMode: Text.WordWrap
-                text: "←/→ o 1…6 eligen · Intro hace · Tab: esperar · E: editar · M: micrófono · Esc cierra · las capturas quedan copiadas y en Imágenes/Capturas; las grabaciones, en Videos/Grabaciones, con el sonido del sistema"
+                text: Idioma.t("←/→ o 1…6 eligen · Intro hace · Tab: esperar · E: editar · M: micrófono · Esc cierra · las capturas quedan copiadas y en Imágenes/Capturas; las grabaciones, en Videos/Grabaciones, con el sonido del sistema")
                 estilo: "meta"; color: Tema.textoTenue
             }
         }

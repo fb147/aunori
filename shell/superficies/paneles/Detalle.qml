@@ -23,7 +23,7 @@ Column {
     Row {
         spacing: 8
         BotonBarraPanel { icono: "atras"; onPulsado: d.volver() }
-        Texto { anchors.verticalCenter: parent.verticalCenter; text: ({ red: "Wi-Fi", bt: "Bluetooth", luz: "Luz nocturna", nm: "No molestar" })[d.tipo] || ""
+        Texto { anchors.verticalCenter: parent.verticalCenter; text: ({ red: "Wi-Fi", bt: "Bluetooth", luz: Idioma.t("Luz nocturna"), nm: Idioma.t("No molestar") })[d.tipo] || ""
                 estilo: "titulo_panel"; color: Tema.textoFuerte }
     }
 

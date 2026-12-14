@@ -18,7 +18,7 @@ Item {
     }
     function nombres(l) {
         const v = []
-        l.forEach(n => { const pr = n.properties || {}; const a = pr["application.name"] || pr["node.description"] || pr["node.name"] || "Una app"; if (v.indexOf(a) < 0) v.push(a) })
+        l.forEach(n => { const pr = n.properties || {}; const a = pr["application.name"] || pr["node.description"] || pr["node.name"] || Idioma.t("Una app"); if (v.indexOf(a) < 0) v.push(a) })
         return v.join(", ")
     }
     // sin enlazar, un nodo no trae sus propiedades: se siguen solo los flujos (pocos)
@@ -60,6 +60,7 @@ Item {
     }
     MouseArea {
         id: pz; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-        onClicked: Estado.pildora([p.mic.length ? "Micrófono: " + p.nombres(p.mic) : "", p.cam.length ? "Cámara: " + p.nombres(p.cam) : ""].filter(x => x).join(" · "))
+        onClicked: Estado.pildora([p.mic.length ? Idioma.t("Micrófono: {apps}", { apps: p.nombres(p.mic) }) : "",
+                                   p.cam.length ? Idioma.t("Cámara: {apps}", { apps: p.nombres(p.cam) }) : ""].filter(x => x).join(" · "))
     }
 }

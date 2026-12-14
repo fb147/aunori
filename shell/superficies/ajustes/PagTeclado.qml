@@ -9,7 +9,7 @@ import qs.controles
 
 Pagina {
     id: p
-    titulo: "Teclado y atajos"
+    titulo: Idioma.t("Teclado y atajos")
     readonly property var e: p.est.entrada || ({})
     // la del disco (/etc/vconsole.conf) y la detectada al instalar
     FileView { id: fCons; path: "/etc/vconsole.conf"; printErrors: false; watchChanges: true; onFileChanged: reload() }
@@ -24,44 +24,47 @@ Pagina {
     }
     readonly property string actual: (p.e.teclado || {}).layout || p.detectada   // marcada aunque no se haya elegido
     readonly property string detectada: { try { return (JSON.parse(fHw.text() || "{}").teclado || {}).layout || "us" } catch (e) { return "us" } }
-    readonly property var nombres: ({ latam: "Español (Latinoamérica)", es: "Español (España)", us: "Inglés (EE. UU.)", gb: "Inglés (Reino Unido)",
-                                      br: "Portugués (Brasil)", pt: "Portugués", fr: "Francés", de: "Alemán", it: "Italiano" })
+    readonly property var nombres: ({ latam: Idioma.t("Español (Latinoamérica)"), es: Idioma.t("Español (España)"), us: Idioma.t("Inglés (EE. UU.)"), gb: Idioma.t("Inglés (Reino Unido)"),
+                                      br: Idioma.t("Portugués (Brasil)"), pt: Idioma.t("Portugués"), fr: Idioma.t("Francés"), de: Idioma.t("Alemán"), it: Idioma.t("Italiano") })
     function nombreXkb(l) { const x = String(l || "us").split(",")[0]; return p.nombres[x] || x }
-    readonly property var distribuciones: [["latam", "Español (Latinoamérica)"], ["es", "Español (España)"], ["us", "Inglés (EE. UU.)"],
-                                           ["us,latam", "Inglés y español (Lat.)"], ["us,es", "Inglés y español (Esp.)"], ["gb", "Inglés (Reino Unido)"],
-                                           ["br", "Portugués (Brasil)"], ["pt", "Portugués"], ["fr", "Francés"], ["de", "Alemán"], ["it", "Italiano"]]
+    readonly property var distribuciones: [["latam", Idioma.t("Español (Latinoamérica)")], ["es", Idioma.t("Español (España)")], ["us", Idioma.t("Inglés (EE. UU.)")],
+                                           ["us,latam", Idioma.t("Inglés y español (Lat.)")], ["us,es", Idioma.t("Inglés y español (Esp.)")], ["gb", Idioma.t("Inglés (Reino Unido)")],
+                                           ["br", Idioma.t("Portugués (Brasil)")], ["pt", Idioma.t("Portugués")], ["fr", Idioma.t("Francés")], ["de", Idioma.t("Alemán")], ["it", Idioma.t("Italiano")]]
     Grupo {
-        Fila { aj: p.aj; clave: "teclado"; titulo: "Distribución"
-               detalle: "Ahora: " + (p.distribuciones.find(d => d[0] === p.actual) || [0, p.nombreXkb(p.actual)])[1] + ((p.e.teclado || {}).layout ? "" : " (la detectada al instalar)") + ". Si no puedes escribir, vuelve sola en 15 s."
+        Fila { aj: p.aj; clave: "teclado"; titulo: Idioma.t("Distribución")
+               readonly property string _nombreDist: (p.distribuciones.find(d => d[0] === p.actual) || [0, p.nombreXkb(p.actual)])[1]
+               detalle: (p.e.teclado || {}).layout
+                   ? Idioma.t("Ahora: {dist}. Si no puedes escribir, vuelve sola en 15 s.", { dist: _nombreDist })
+                   : Idioma.t("Ahora: {dist} (la detectada al instalar). Si no puedes escribir, vuelve sola en 15 s.", { dist: _nombreDist })
             Flow { spacing: 6; width: Math.min(560, p.width - 60)      // salta de línea si no cabe
                 Repeater { model: p.distribuciones
                     Chip { required property var modelData; texto: modelData[1]; elegido: p.actual === modelData[0]
                            onPulsado: if (p.actual !== modelData[0]) p.hacer(["entrada", "teclado", modelData[0]], "teclado", true) } } } }
-        Fila { aj: p.aj; clave: "arranque"; titulo: "Al desbloquear el disco"
-               detalle: "La contraseña del disco se escribe con «" + p.nombreXkb(p.disco) + "». Ahí no se puede cambiar: si usas otra, ponla igual aquí. Al cambiarla, el arranque se actualiza en segundo plano (espera un momento antes de reiniciar)."
-            Boton { mini: true; tipo: "secundario"; texto: "Usar la de la sesión"
+        Fila { aj: p.aj; clave: "arranque"; titulo: Idioma.t("Al desbloquear el disco")
+               detalle: Idioma.t("La contraseña del disco se escribe con «{dist}». Ahí no se puede cambiar: si usas otra, ponla igual aquí. Al cambiarla, el arranque se actualiza en segundo plano (espera un momento antes de reiniciar).", { dist: p.nombreXkb(p.disco) })
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Usar la de la sesión")
                     enabled: p.disco.split(",")[0] !== ((p.e.teclado || {}).layout || p.detectada).split(",")[0]
                     onPulsado: p.hacer(["entrada", "arranque"], "arranque") } }
-        Fila { aj: p.aj; clave: "repeticion"; titulo: "Repetición de teclas"
-               detalle: "Velocidad " + Math.round(slTasa.visto) + " por segundo · empieza a los " + Math.round(slRetardo.visto) + " ms"
+        Fila { aj: p.aj; clave: "repeticion"; titulo: Idioma.t("Repetición de teclas")
+               detalle: Idioma.t("Velocidad {tasa} por segundo · empieza a los {ms} ms", { tasa: Math.round(slTasa.visto), ms: Math.round(slRetardo.visto) })
             Column { spacing: 8
                 Deslizador { id: slTasa; width: 260; tipo: "brillo"; icono: "teclado"
                              minimo: 10; maximo: 60; paso: 1; conRueda: false
                              valor: p.e.tasa || 25
-                             formato: v => Math.round(v) + " por segundo"
+                             formato: v => Idioma.t("{n} por segundo", { n: Math.round(v) })
                              onSoltado: v => p.hacer(["entrada", "repeticion", String(Math.round(v)), String(Math.round(slRetardo.visto))], "repeticion") }
                 Deslizador { id: slRetardo; width: 260; tipo: "brillo"; icono: "teclado"
                              minimo: 150; maximo: 1000; paso: 10; conRueda: false
                              valor: p.e.retardo || 600
-                             formato: v => "Espera " + Math.round(v) + " ms"
+                             formato: v => Idioma.t("Espera {n} ms", { n: Math.round(v) })
                              onSoltado: v => p.hacer(["entrada", "repeticion", String(Math.round(slTasa.visto)), String(Math.round(v))], "repeticion") }
             } }
-        Fila { aj: p.aj; clave: "numlock"; titulo: "Bloq Num al iniciar"
+        Fila { aj: p.aj; clave: "numlock"; titulo: Idioma.t("Bloq Num al iniciar")
             Interruptor { encendido: p.e.numlock !== false; onCambiado: x => p.hacer(["entrada", "numlock", x ? "sí" : "no"], "numlock") } }
     }
     Grupo {
-        Fila { aj: p.aj; clave: "atajos"; titulo: "Atajos"
-               detalle: Estado.atajos.length + " atajos · " + Estado.atajos.filter(a => a.origen === "propio").length + " propios · Super + F8"
-            Boton { mini: true; texto: "Abrir Atajos"; onPulsado: { p.aj.cerrar(); Estado.alternarPanel("atajos") } } }
+        Fila { aj: p.aj; clave: "atajos"; titulo: Idioma.t("Atajos")
+               detalle: Idioma.t("{total} atajos · {propios} propios · Super + F8", { total: Estado.atajos.length, propios: Estado.atajos.filter(a => a.origen === "propio").length })
+            Boton { mini: true; texto: Idioma.t("Abrir Atajos"); onPulsado: { p.aj.cerrar(); Estado.alternarPanel("atajos") } } }
     }
 }

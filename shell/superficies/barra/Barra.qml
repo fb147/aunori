@@ -94,8 +94,8 @@ PanelWindow {
         Pista {   // la primera vez en Libre
             clave: "libre"; cerca: izquierda; lado: "derecha"
             cuando: (v.mapa.lugar || {}).tipo === "libre" && v.modelData.name === Estado.pantallaFoco
-            titulo: "Libre: lo que no es de ningún elemento"
-            texto: "Siempre al final de la barra («Li»). Ventanas sueltas, sin grupo: vienes con Super + Ctrl + → desde el último escritorio o con un clic. Super + 0 te devuelve a Inicio."
+            titulo: Idioma.t("Libre: lo que no es de ningún elemento")
+            texto: Idioma.t("Siempre al final de la barra («Li»). Ventanas sueltas, sin grupo: vienes con Super + Ctrl + → desde el último escritorio o con un clic. Super + 0 te devuelve a Inicio.")
         }
         Isla {
             id: isla

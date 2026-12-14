@@ -18,7 +18,7 @@ Column {
 
     Timer { interval: 1000; repeat: true; running: b.visible && Medios.sonando; onTriggered: if (b.p) b.p.positionChanged() }
 
-    Texto { visible: !b.hay; text: "No hay nada reproduciéndose."; estilo: "base"; color: Tema.textoSecundario }
+    Texto { visible: !b.hay; text: Idioma.t("No hay nada reproduciéndose."); estilo: "base"; color: Tema.textoSecundario }
 
     Item {
         visible: b.hay
@@ -165,6 +165,6 @@ Column {
         }
     }
 
-    Boton { visible: b.hay; anchors.horizontalCenter: parent.horizontalCenter; tipo: "secundario"; icono: "ventana"; texto: "Ir a la ventana"
+    Boton { visible: b.hay; anchors.horizontalCenter: parent.horizontalCenter; tipo: "secundario"; icono: "ventana"; texto: Idioma.t("Ir a la ventana")
             onPulsado: { Medios.irVentana(b.p); Estado.panel = null } }
 }

@@ -49,7 +49,7 @@ PanelWindow {
     // En Juegos los lanzadores van en su propio tramo: no se repiten entre las apps
     readonly property var apps: Estado.muelleDe(mapa.entorno || 1).filter(a => !deJuegos || !Estado.tiendas.some(t => t.app === a.app || t.lanzar === a.app))
     // El tramo del elemento: su carpeta y sus apps propias (06 §6.2)
-    readonly property var tramo: elemento ? [{ id: "", nombre: "Carpeta de " + elemento.nombre, app: "", carpeta: true }]
+    readonly property var tramo: elemento ? [{ id: "", nombre: Idioma.t("Carpeta de {nombre}", { nombre: elemento.nombre }), app: "", carpeta: true }]
         .concat((elemento.apps || []).map(a => ({ id: "", nombre: (Estado.entrada(a) || { name: a }).name, app: a }))) : []
     // En Juegos, después de las apps: todos los juegos instalados, de cualquier tienda; cada uno se abre
     // en los escritorios de la suya
@@ -99,20 +99,20 @@ PanelWindow {
     function menuDe(item, app, delEntorno) {
         const ent = Estado.entorno(mapa.entorno || 1)
         const ops = []
-        if (app.juego) ops.push({ texto: "Jugar", icono: "reproducir", hacer: () => Estado.jugar(app.juego) },
-                                { texto: "Misiones y notas", icono: "estrella", hacer: () => { Jugando.id = app.juego.id; Estado.alternarPanel("misiones") } })
-        else if (app.tienda) ops.push({ texto: "Actualizar juegos", icono: "reiniciar", hacer: () => Estado.contarJuegos(true) })
-        else if (!app.carpeta) ops.push({ texto: "Ventana nueva aquí", icono: "ventana", hacer: () => Estado.nueva(app.app) })
+        if (app.juego) ops.push({ texto: Idioma.t("Jugar"), icono: "reproducir", hacer: () => Estado.jugar(app.juego) },
+                                { texto: Idioma.t("Misiones y notas"), icono: "estrella", hacer: () => { Jugando.id = app.juego.id; Estado.alternarPanel("misiones") } })
+        else if (app.tienda) ops.push({ texto: Idioma.t("Actualizar juegos"), icono: "reiniciar", hacer: () => Estado.contarJuegos(true) })
+        else if (!app.carpeta) ops.push({ texto: Idioma.t("Ventana nueva aquí"), icono: "ventana", hacer: () => Estado.nueva(app.app) })
         // su ventana en el escritorio a la vista: a Libre, o de Libre a su sitio
         // (Hyprland busca la ventana de esa clase en el escritorio a la vista de esta pantalla)
         if (item.ventanas > 0) {
             const lua = "AUNORI.escritorios.a_libre_app(" + JSON.stringify(item.clase) + ", " + JSON.stringify((Estado.entrada(app.app) || {}).startupClass || "") + ", " + JSON.stringify(v.modelData.name) + ")"
-            ops.push({ texto: v.lugar.tipo === "libre" ? "Regresarla a su escritorio" : "Mandar a Libre", icono: "ventana", hacer: () => Estado.hypr(lua) })
+            ops.push({ texto: v.lugar.tipo === "libre" ? Idioma.t("Regresarla a su escritorio") : Idioma.t("Mandar a Libre"), icono: "ventana", hacer: () => Estado.hypr(lua) })
         }
-        if (delEntorno) ops.push({ texto: "Quitar del muelle", icono: "menos", hacer: () => Estado.orden(["entorno", "editar", ent.id, "muelle", "-" + app.clave]) })
+        if (delEntorno) ops.push({ texto: Idioma.t("Quitar del muelle"), icono: "menos", hacer: () => Estado.orden(["entorno", "editar", ent.id, "muelle", "-" + app.clave]) })
         ops.push("-")
-        ops.push({ texto: "Todas las apps", icono: "apps", hacer: () => Estado.alternarPanel("apps") })
-        ops.push({ texto: "Editar el muelle…", icono: "lapiz", hacer: () => Estado.editar(modelData.name, "muelle") })
+        ops.push({ texto: Idioma.t("Todas las apps"), icono: "apps", hacer: () => Estado.alternarPanel("apps") })
+        ops.push({ texto: Idioma.t("Editar el muelle…"), icono: "lapiz", hacer: () => Estado.editar(modelData.name, "muelle") })
         menu.abrir(item, ops)
     }
 
@@ -199,7 +199,7 @@ PanelWindow {
                 anchors.bottom: parent.bottom
                 BotonMas {   // la caja de 46 alineada con los íconos; su etiqueta va debajo
                 anchors { top: parent.top; topMargin: -1; horizontalCenter: parent.horizontalCenter }
-                etiqueta: v.apps.length ? "Fijar una app en el muelle" : "Fija aquí las apps"
+                etiqueta: v.apps.length ? Idioma.t("Fijar una app en el muelle") : Idioma.t("Fija aquí las apps")
                 etiquetaFija: v.apps.length === 0
                 onPulsado: Estado.editar(v.modelData.name, "muelle")
                 }
@@ -209,7 +209,7 @@ PanelWindow {
     Pista {
         clave: "muelle"; cerca: capsula; lado: "arriba"
         cuando: v.modelData.name === Estado.pantallaFoco
-        titulo: "El muelle: tus apps de este entorno"
-        texto: "Clic para abrirla (o ir a su ventana); un punto debajo es una ventana abierta. Clic derecho: quitarla o abrir otra ventana. El (+) fija una nueva."
+        titulo: Idioma.t("El muelle: tus apps de este entorno")
+        texto: Idioma.t("Clic para abrirla (o ir a su ventana); un punto debajo es una ventana abierta. Clic derecho: quitarla o abrir otra ventana. El (+) fija una nueva.")
     }
 }

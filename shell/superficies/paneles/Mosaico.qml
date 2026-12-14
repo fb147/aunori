@@ -13,7 +13,7 @@ Item {
     property bool encendido: false
     property bool espera: false
     property bool disponible: true
-    property string motivo: "No disponible"
+    property string motivo: Idioma.t("No disponible")
     property bool conDetalle: false
     signal alternar()
     signal detalle()
@@ -71,8 +71,10 @@ Item {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: m.width - 42 - 30 - (m.conDetalle ? 14 : 0)
-            Texto { width: parent.width; text: m.titulo; estilo: "control"; font.weight: 600; color: Tema.textoFuerte; elide: Text.ElideRight }
-            Texto { width: parent.width; text: m.disponible ? m.estado : m.motivo; estilo: "meta"; color: Tema.textoSecundario; elide: Text.ElideRight }
+            Texto { width: parent.width; text: m.titulo; estilo: "control"; font.weight: 600; color: Tema.textoFuerte; elide: Text.ElideRight
+                     fontSizeMode: Text.HorizontalFit; minimumPointSize: font.pointSize * 0.8 }   // en otros idiomas, achicar antes que cortar
+            Texto { width: parent.width; text: m.disponible ? m.estado : m.motivo; estilo: "meta"; color: Tema.textoSecundario; elide: Text.ElideRight
+                     fontSizeMode: Text.HorizontalFit; minimumPointSize: font.pointSize * 0.8 }
         }
     }
     Icono { visible: m.conDetalle && m.disponible; nombre: "adelante"; lado: 12; opacity: 0.6

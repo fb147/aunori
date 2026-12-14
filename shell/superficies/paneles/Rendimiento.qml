@@ -16,22 +16,24 @@ Column {
     readonly property int actual: _pedido >= 0 ? _pedido : en.perfil === "juego" ? 3 : Math.max(0, perfiles.indexOf(en.perfil || "equilibrado"))
     Connections { target: Estado; function onEnergiaChanged() { p._pedido = -1 } }
     function pedir(args) {
-        Estado.ordenLuego(args, (ok, msg) => { if (!ok) { p._pedido = -1; if (msg) Avisos.propio(msg, "", null, "Rendimiento") } })
+        Estado.ordenLuego(args, (ok, msg) => { if (!ok) { p._pedido = -1; if (msg) Avisos.propio(msg, "", null, Idioma.t("Rendimiento")) } })
     }
     function gb(b) { return (b / 1073741824).toFixed(1).replace(".", ",") }
     readonly property string vatios: Recursos.vatios > 0 ? Recursos.vatios.toFixed(1).replace(".", ",") + " W" : ""
 
     readonly property var filas: {
         const r = Recursos, f = []
-        f.push({ n: "Procesador", v: r.cpu, t: Math.round(r.cpu * 100) + " %" + (r.temp >= 0 ? " · " + Math.round(r.temp) + " °C" : ""), e: r.temp >= 90 ? "bajo" : "" })
-        f.push({ n: "Memoria", v: r.mem, t: p.gb(r.memUsada) + " de " + p.gb(r.memTotal) + " GB", e: r.mem >= 0.9 ? "bajo" : "" })
-        if (r.gpu >= 0) f.push({ n: "Gráfica integrada", v: r.gpu, t: Math.round(r.gpu * 100) + " %", e: "" })
+        f.push({ n: Idioma.t("Procesador"), v: r.cpu, t: Math.round(r.cpu * 100) + " %" + (r.temp >= 0 ? " · " + Math.round(r.temp) + " °C" : ""), e: r.temp >= 90 ? "bajo" : "" })
+        f.push({ n: Idioma.t("Memoria"), v: r.mem, t: Idioma.t("{usada} de {total} GB", { usada: p.gb(r.memUsada), total: p.gb(r.memTotal) }), e: r.mem >= 0.9 ? "bajo" : "" })
+        if (r.gpu >= 0) f.push({ n: Idioma.t("Gráfica integrada"), v: r.gpu, t: Math.round(r.gpu * 100) + " %", e: "" })
         if (r.dedicada !== "")
-            f.push({ n: "Gráfica dedicada", v: r.dedicada === "reposo" ? 0 : Number(r.dedicada) / 100, e: "",
-                     t: r.dedicada === "reposo" ? "En reposo" : r.dedicada + " %" + (r.tempDedicada >= 0 ? " · " + Math.round(r.tempDedicada) + " °C" : "") })
+            f.push({ n: Idioma.t("Gráfica dedicada"), v: r.dedicada === "reposo" ? 0 : Number(r.dedicada) / 100, e: "",
+                     t: r.dedicada === "reposo" ? Idioma.t("En reposo") : r.dedicada + " %" + (r.tempDedicada >= 0 ? " · " + Math.round(r.tempDedicada) + " °C" : "") })
         if (r.carga >= 0)
-            f.push({ n: "Batería", v: r.carga / 100, e: r.cargando ? "cargando" : r.carga < 20 ? "bajo" : "",
-                     t: r.carga + " %" + (r.cargando ? " · conectada" : p.vatios ? " · gasta " + p.vatios : "") })
+            f.push({ n: Idioma.t("Batería"), v: r.carga / 100, e: r.cargando ? "cargando" : r.carga < 20 ? "bajo" : "",
+                     t: r.cargando ? Idioma.t("{carga} % · conectada", { carga: r.carga })
+                      : p.vatios ? Idioma.t("{carga} % · gasta {vatios}", { carga: r.carga, vatios: p.vatios })
+                      : r.carga + " %" })
         return f
     }
 
@@ -44,19 +46,19 @@ Column {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            Texto { text: "Rendimiento"; estilo: "titulo_panel"; color: Tema.textoFuerte }
-            Texto { text: p.en.texto || "Perfil de energía"; estilo: "meta"; color: Tema.textoSecundario
+            Texto { text: Idioma.t("Rendimiento"); estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { text: p.en.texto || Idioma.t("Perfil de energía"); estilo: "meta"; color: Tema.textoSecundario
                     width: p.width - 56; elide: Text.ElideRight }
         }
     }
 
     Segmentado {
         width: parent.width
-        opciones: p.en.perfil === "juego" ? ["Ahorro", "Equilibrado", "Rendimiento", "Juego"] : ["Ahorro", "Equilibrado", "Rendimiento"]
+        opciones: p.en.perfil === "juego" ? [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento"), Idioma.t("Juego")] : [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")]
         actual: p.actual
         onElegido: i => { if (i < 3) { p._pedido = i; p.pedir(["energia", "perfil", p.perfiles[i]]) } }   // «Juego» lo pone el árbitro
     }
-    Boton { visible: !!p.en.manual; mini: true; tipo: "secundario"; texto: "Volver a automático"
+    Boton { visible: !!p.en.manual; mini: true; tipo: "secundario"; texto: Idioma.t("Volver a automático")
             onPulsado: p.pedir(["energia", "automatico"]) }
 
     Repeater {
@@ -76,7 +78,7 @@ Column {
     Column {
         visible: Recursos.procesos.length > 0
         width: parent.width; spacing: 6
-        Texto { text: "Lo que más usa ahora"; estilo: "meta"; font.weight: 600; color: Tema.textoFuerte }
+        Texto { text: Idioma.t("Lo que más usa ahora"); estilo: "meta"; font.weight: 600; color: Tema.textoFuerte }
         Repeater {
             model: Recursos.procesos
             Row {

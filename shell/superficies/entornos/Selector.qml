@@ -36,6 +36,13 @@ PanelWindow {
         cerrar()
         if (x.numero !== actual) Estado.orden(["entorno", "entrar", x.id])
     }
+    function cuantosTexto(n, plantilla) {
+        if (plantilla === "juegos") return Estado.juegosInstalados === 0 ? Idioma.t("sin juegos") : Idioma.n(Estado.juegosInstalados, "1 juego", "{n} juegos")
+        if (plantilla === "escuela") return n === 0 ? Idioma.t("sin materias") : Idioma.n(n, "1 materia", "{n} materias")
+        if (plantilla === "trabajo") return n === 0 ? Idioma.t("sin proyectos") : Idioma.n(n, "1 proyecto", "{n} proyectos")
+        if (plantilla === "medios") return n === 0 ? Idioma.t("sin colecciones") : Idioma.n(n, "1 colección", "{n} colecciones")
+        return n === 0 ? Idioma.t("sin elementos") : Idioma.n(n, "1 elemento", "{n} elementos")
+    }
 
     MouseArea { anchors.fill: parent; enabled: v.abierto && !Estado.selectorTeclado; onClicked: v.cerrar() }
 
@@ -47,7 +54,7 @@ PanelWindow {
         abierto: v.abierto
         familia: "barra"
         x: 16; y: 54
-        width: Tema.ancho(300); height: caja.height
+        width: Math.max(Tema.ancho(300), pieSel.implicitWidth + 28); height: caja.height
         origenX: 40; origenY: 0
         focus: v.abierto
         Keys.onEscapePressed: v.cerrar()
@@ -77,7 +84,7 @@ PanelWindow {
                 width: parent.width - 20
                 spacing: 4
 
-                Texto { text: "Entornos"; estilo: "meta"; color: Tema.textoSecundario; leftPadding: 10; bottomPadding: 2 }
+                Texto { text: Idioma.t("Entornos"); estilo: "meta"; color: Tema.textoSecundario; leftPadding: 10; bottomPadding: 2 }
 
                 Repeater {
                     model: Estado.activos
@@ -118,7 +125,7 @@ PanelWindow {
                             Texto { width: parent.width; elide: Text.ElideRight; text: fila.modelData.nombre; estilo: "control"; font.weight: fila.aqui ? 700 : 500; color: Tema.textoFuerte }
                             Texto {
                                 width: parent.width; elide: Text.ElideRight
-                                text: Estado.cuantos(fila.cuantos, fila.modelData.plantilla)
+                                text: v.cuantosTexto(fila.cuantos, fila.modelData.plantilla)
                                 estilo: "meta"; color: Tema.textoSecundario
                             }
                         }
@@ -135,11 +142,12 @@ PanelWindow {
                 Rectangle { width: col.width - 20; x: 10; height: 1; color: Tema.alfa(Tema.textoFuerte, 0.12)
                             visible: !Estado.selectorTeclado }
                 Row {
+                    id: pieSel
                     visible: !Estado.selectorTeclado
                     x: 4; spacing: 8; topPadding: 4; bottomPadding: 2
-                    Boton { texto: "Entorno nuevo…"; icono: "mas"; tipo: "secundario"; mini: true
+                    Boton { texto: Idioma.t("Entorno nuevo…"); icono: "mas"; tipo: "secundario"; mini: true
                             onPulsado: { Estado.formulario = { tipo: "entorno", pantalla: v.modelData.name }; v.cerrar() } }
-                    Boton { texto: "Administrar…"; icono: "ajustes"; tipo: "secundario"; mini: true
+                    Boton { texto: Idioma.t("Administrar…"); icono: "ajustes"; tipo: "secundario"; mini: true
                             onPulsado: { Estado.formulario = { tipo: "entornos", pantalla: v.modelData.name }; v.cerrar() } }
                 }
             }

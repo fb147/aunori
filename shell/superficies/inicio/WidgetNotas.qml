@@ -59,7 +59,7 @@ Rectangle {
         onTextChanged: if (activeFocus) { n._sucio = true; n._rutaPendiente = archivo.path; guardar.restart() }
         Text {
             visible: area.text === "" && !area.activeFocus
-            text: "Escribe aquí lo que no quieres olvidar."
+            text: Idioma.t("Escribe aquí lo que no quieres olvidar.")
             color: Tema.textoSecundario
             font: area.font
         }

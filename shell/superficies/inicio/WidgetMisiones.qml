@@ -138,11 +138,12 @@ Column {
     Texto {
         visible: !!m.juego && (m.suyo.misiones || []).length === 0
         width: m.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-        text: "¿Qué quieres lograr en " + (m.juego ? m.juego.nombre : "este juego") + "? Una misión, un logro, algo por construir."
+        text: m.juego ? Idioma.t("¿Qué quieres lograr en {juego}? Una misión, un logro, algo por construir.", { juego: m.juego.nombre })
+                      : Idioma.t("¿Qué quieres lograr en este juego? Una misión, un logro, algo por construir.")
     }
     Campo {
         visible: !!m.juego
-        width: m.width; icono: "mas"; pista: "Nueva misión"
+        width: m.width; icono: "mas"; pista: Idioma.t("Nueva misión")
         onAceptado: { m.agregar(texto); texto = "" }
     }
 
@@ -171,7 +172,7 @@ Column {
             Text {
                 visible: nota.text === "" && !nota.activeFocus
                 width: nota.width; wrapMode: Text.WordWrap
-                text: "Apuntes: rutas, códigos, dónde dejaste algo…"
+                text: Idioma.t("Apuntes: rutas, códigos, dónde dejaste algo…")
                 color: Tema.textoSecundario; font: nota.font
             }
         }
@@ -179,6 +180,7 @@ Column {
     Texto {
         visible: m.juegos.length === 0
         width: m.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-        text: m.elemento ? "Cuando instales juegos de " + m.elemento.nombre + ", aquí anotas sus misiones." : "Cuando instales juegos, aquí anotas sus misiones."
+        text: m.elemento ? Idioma.t("Cuando instales juegos de {nombre}, aquí anotas sus misiones.", { nombre: m.elemento.nombre })
+                         : Idioma.t("Cuando instales juegos, aquí anotas sus misiones.")
     }
 }

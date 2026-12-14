@@ -47,7 +47,7 @@ PanelWindow {
         const apps = DesktopEntries.applications.values.filter(a => !a.noDisplay)
         const nombres = apps.map(a => a.name.toLowerCase())
         const juegos = Estado.juegos.filter(j => nombres.indexOf(j.nombre.toLowerCase()) < 0)
-            .map(j => ({ id: "juego:" + j.id, name: j.nombre, genericName: "Juego de " + j.origen, categories: ["Game"], keywords: [], juego: j }))
+            .map(j => ({ id: "juego:" + j.id, name: j.nombre, genericName: Idioma.t("Juego de {origen}", { origen: j.origen }), categories: ["Game"], keywords: [], juego: j }))
         return apps.concat(juegos).sort((x, y) => x.name.localeCompare(y.name))
     }
     // un juego dice de qué tienda es y cuándo lo jugaste, en español, no el «Play this game on Steam»
@@ -55,9 +55,14 @@ PanelWindow {
     function subJuego(a) {
         const n = a.name.toLowerCase(), j = a.juego || Estado.juegos.find(x => x.nombre.toLowerCase() === n)
         if (!j) return ""
+        const origen = j.origen || Idioma.t("tu biblioteca")
         const m = j.ultimo ? Math.round((Date.now() / 1000 - j.ultimo) / 60) : -1
-        return "Juego de " + (j.origen || "tu biblioteca") + (m < 0 ? "" : m < 60 ? " · jugado hace " + Math.max(1, m) + " min"
-             : m < 1440 ? " · jugado hace " + Math.round(m / 60) + " h" : m < 2880 ? " · jugado ayer" : " · jugado hace " + Math.round(m / 1440) + " días")
+        if (m < 0) return Idioma.t("Juego de {origen}", { origen: origen })
+        if (m < 60) return Idioma.t("Juego de {origen} · jugado hace {n} min", { origen: origen, n: Math.max(1, m) })
+        if (m < 1440) return Idioma.t("Juego de {origen} · jugado hace {n} h", { origen: origen, n: Math.round(m / 60) })
+        if (m < 2880) return Idioma.t("Juego de {origen} · jugado ayer", { origen: origen })
+        const dias = Math.round(m / 1440)
+        return Idioma.n(dias, "Juego de {origen} · jugado hace 1 día", "Juego de {origen} · jugado hace {n} días", { origen: origen })
     }
     // los grupos que tienen apps, en el orden de cats; las que no caben en ninguno están en Todas
     readonly property var grupos: {
@@ -107,7 +112,7 @@ PanelWindow {
                 : grupo === "Recientes" ? recientes
                 : grupo === "Todas" || !grupo ? todas
                 : todas.filter(a => categoria(a) === grupo)
-        resultados = l.slice(0, 400).map(a => ({ titulo: a.name, sub: b.subJuego(a) || a.genericName || a.comment || "", app: a }))
+        resultados = l.slice(0, 400).map(a => { const s = b.subJuego(a); return { titulo: a.name, sub: s || a.genericName || a.comment || "", app: a, esJuego: s !== "" } })
         elegido = 0
     }
     onRecientesChanged: if (abierto && grupo === "Recientes" && !campo.texto) buscar()
@@ -154,7 +159,7 @@ PanelWindow {
                 id: campo
                 width: parent.width
                 icono: "buscar"
-                pista: "Buscar una app"
+                pista: Idioma.t("Buscar una app")
                 onTextoChanged: b.buscar()
                 onAceptado: b.hacer(b.elegido)
                 alTeclear: ev => {
@@ -191,7 +196,7 @@ PanelWindow {
                         spacing: 6
                         Repeater {
                             model: b.grupos
-                            Chip { required property var modelData; filtro: true; texto: modelData; elegido: b.grupo === modelData
+                            Chip { required property var modelData; filtro: true; texto: Idioma.t(modelData); elegido: b.grupo === modelData
                                    onPulsado: { b.grupo = modelData; b.buscar(); campo.enfocar() } }
                         }
                     }
@@ -274,8 +279,8 @@ PanelWindow {
                             if (ev.button === Qt.RightButton) {
                                 b.elegido = celda.index
                                 menu.abrir(celda, [
-                                    { texto: "Abrir", icono: "reproducir", hacer: () => b.hacer(celda.index) },
-                                    ...(celda.modelData.app.juego ? [] : [{ texto: "Fijar en el muelle", icono: "mas", hacer: () => b.fijar(celda.index) }])])
+                                    { texto: Idioma.t("Abrir"), icono: "reproducir", hacer: () => b.hacer(celda.index) },
+                                    ...(celda.modelData.app.juego ? [] : [{ texto: Idioma.t("Fijar en el muelle"), icono: "mas", hacer: () => b.fijar(celda.index) }])])
                             } else b.hacer(celda.index)
                         }
                     }
@@ -285,7 +290,7 @@ PanelWindow {
             Texto {
                 visible: b.resultados.length === 0
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 8; bottomPadding: 8
-                text: !campo.texto && b.grupo === "Recientes" ? "Aún no abres apps desde aquí." : "Nada coincide."
+                text: !campo.texto && b.grupo === "Recientes" ? Idioma.t("Aún no abres apps desde aquí.") : Idioma.t("Nada coincide.")
                 estilo: "base"; color: Tema.textoSecundario
             }
 
@@ -295,8 +300,8 @@ PanelWindow {
                 Texto { width: parent.width - ayuda.implicitWidth - 12; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
                         text: b.teclado || campo.texto ? ((b.resultados[b.elegido] || {}).sub || "") : "" }
                 Texto { id: ayuda; estilo: "meta"; color: Tema.textoTenue
-                        text: (b.resultados[b.elegido] || {}).sub && String(b.resultados[b.elegido].sub).startsWith("Juego de ")
-                              ? "Intro juega · Ctrl + ←/→ grupo" : "Intro abre · Ctrl + ←/→ grupo · Ctrl + Intro fija en el muelle" }
+                        text: (b.resultados[b.elegido] || {}).esJuego
+                              ? Idioma.t("Intro juega · Ctrl + ←/→ grupo") : Idioma.t("Intro abre · Ctrl + ←/→ grupo · Ctrl + Intro fija en el muelle") }
             }
         }
     }

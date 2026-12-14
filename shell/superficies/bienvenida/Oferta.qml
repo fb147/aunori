@@ -46,16 +46,16 @@ PanelWindow {
                 Row {
                     id: arriba; spacing: 10
                     Icono { nombre: "estrella"; lado: 18; anchors.verticalCenter: parent.verticalCenter }
-                    Texto { text: "¿Un recorrido de 10 pasos? Con animaciones y para probar"; estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
+                    Texto { text: Idioma.t("¿Un recorrido de 10 pasos? Con animaciones y para probar"); estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Item {
                     width: Math.max(arriba.implicitWidth, abajo.implicitWidth); height: abajo.implicitHeight
-                    Casilla { id: nunca; texto: "No volver a mostrar"; anchors.verticalCenter: parent.verticalCenter }
+                    Casilla { id: nunca; texto: Idioma.t("No volver a mostrar"); anchors.verticalCenter: parent.verticalCenter }
                     Row {
                         id: abajo; anchors.right: parent.right; spacing: 8
                         leftPadding: nunca.implicitWidth + 24
-                        Boton { mini: true; tipo: "secundario"; texto: "Más tarde"; onPulsado: o.responder(false) }
-                        Boton { mini: true; texto: "Ver el recorrido"; onPulsado: o.responder(true) }
+                        Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Más tarde"); onPulsado: o.responder(false) }
+                        Boton { mini: true; texto: Idioma.t("Ver el recorrido"); onPulsado: o.responder(true) }
                     }
                 }
             }

@@ -14,8 +14,12 @@ Column {
     property real mem: 0
     property real disco: 0
     property real bat: -1
-    property string memTexto: ""
-    property string discoTexto: ""
+    property real memUsado: 0
+    property real memTotal: 0
+    property real discoUsado: 0
+    property real discoTotal: 0
+    readonly property string memTexto: memTotal > 0 ? Idioma.t("{usado} de {total} GB", { usado: _gb(memUsado), total: _gb(memTotal) }) : ""
+    readonly property string discoTexto: discoTotal > 0 ? Idioma.t("{usado} de {total} GB", { usado: _gb(discoUsado), total: _gb(discoTotal) }) : ""
     property var _antes: null
 
     Process {
@@ -34,9 +38,9 @@ Column {
         if (_antes) { const dt = total - _antes.total; cpu = dt > 0 ? 1 - (ocio - _antes.ocio) / dt : 0 }
         _antes = { ocio: ocio, total: total }
         const mt = Number(l[1].split(/\s+/)[1]) * 1024, ma = Number(l[2].split(/\s+/)[1]) * 1024
-        mem = mt > 0 ? 1 - ma / mt : 0; memTexto = _gb(mt - ma) + " de " + _gb(mt) + " GB"
+        mem = mt > 0 ? 1 - ma / mt : 0; memUsado = mt - ma; memTotal = mt
         const d = l[3].trim().split(/\s+/).map(Number)
-        disco = d[0] > 0 ? d[1] / d[0] : 0; discoTexto = _gb(d[1]) + " de " + _gb(d[0]) + " GB"
+        disco = d[0] > 0 ? d[1] / d[0] : 0; discoUsado = d[1]; discoTotal = d[0]
         bat = l.length > 4 && l[4] !== "" ? Number(l[4]) / 100 : -1
     }
 
@@ -44,7 +48,7 @@ Column {
         model: s.bat >= 0 ? 4 : 3
         Column {
             required property int index
-            readonly property string nom: ["CPU", "Memoria", "Disco", "Batería"][index]
+            readonly property string nom: ["CPU", Idioma.t("Memoria"), Idioma.t("Disco"), Idioma.t("Batería")][index]
             readonly property real val: [s.cpu, s.mem, s.disco, s.bat][index]
             readonly property string txt: [Math.round(s.cpu * 100) + " %", s.memTexto, s.discoTexto, Math.round(s.bat * 100) + " %"][index]
             width: s.width; spacing: 4
@@ -54,7 +58,7 @@ Column {
                 Texto { id: v; text: txt; estilo: "meta"; color: Tema.textoSecundario; tabular: true }
             }
             BarraDatos { width: parent.width; valor: val
-                         estado: nom === "Batería" && val < 0.2 ? "bajo" : "" }
+                         estado: index === 3 && val < 0.2 ? "bajo" : "" }
         }
     }
 }

@@ -48,16 +48,16 @@ PanelWindow {
                 Row {
                     id: arriba; spacing: 10
                     Icono { nombre: "cara"; lado: 18; anchors.verticalCenter: parent.verticalCenter }
-                    Texto { text: "¿Te gusta Aunori? Si te sirve, puedes apoyarlo en Ko-fi"; estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
+                    Texto { text: Idioma.t("¿Te gusta Aunori? Si te sirve, puedes apoyarlo en Ko-fi"); estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Item {
                     width: Math.max(arriba.implicitWidth, abajo.implicitWidth); height: abajo.implicitHeight
-                    Casilla { id: nunca; texto: "No volver a mostrar"; anchors.verticalCenter: parent.verticalCenter }
+                    Casilla { id: nunca; texto: Idioma.t("No volver a mostrar"); anchors.verticalCenter: parent.verticalCenter }
                     Row {
                         id: abajo; anchors.right: parent.right; spacing: 8
                         leftPadding: nunca.implicitWidth + 24
-                        Boton { mini: true; tipo: "secundario"; texto: "Más tarde"; onPulsado: o.responder(false) }
-                        Boton { mini: true; texto: "Apoyar en Ko-fi"; onPulsado: o.responder(true) }
+                        Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Más tarde"); onPulsado: o.responder(false) }
+                        Boton { mini: true; texto: Idioma.t("Apoyar en Ko-fi"); onPulsado: o.responder(true) }
                     }
                 }
             }

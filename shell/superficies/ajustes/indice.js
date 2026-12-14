@@ -145,7 +145,7 @@ var FILAS = [
 
 function _plano(s) { return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
 
-function buscar(q) {
+function buscar(q, fnT) {
     var t = _plano(q).trim()
     if (!t) return []
     var res = []
@@ -153,9 +153,12 @@ function buscar(q) {
         var f = FILAS[i]
         var p = null
         for (var j = 0; j < PAGINAS.length; j++) if (PAGINAS[j].id === f[0]) p = PAGINAS[j]
-        var texto = _plano(f[1] + " " + f[2] + " " + p.titulo)
+        var tit = fnT ? fnT(p.titulo) : p.titulo
+        var fila = fnT ? fnT(f[1]) : f[1]
+        var sin = fnT ? fnT(f[2]) : f[2]
+        var texto = _plano(f[1] + " " + f[2] + " " + p.titulo + (fnT ? " " + fila + " " + sin + " " + tit : ""))
         if (t.split(/\s+/).every(function (w) { return texto.indexOf(w) >= 0 }))
-            res.push({ id: p.id, titulo: p.titulo, icono: p.icono, fila: f[1] })
+            res.push({ id: p.id, titulo: tit, icono: p.icono, fila: fila, filaClave: f[1] })
     }
     return res
 }

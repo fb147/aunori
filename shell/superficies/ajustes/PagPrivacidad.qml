@@ -6,7 +6,7 @@ import qs.controles
 
 Pagina {
     id: p
-    titulo: "Privacidad y seguridad"
+    titulo: Idioma.t("Privacidad y seguridad")
     readonly property var en: p.est.energia || ({})
     property bool confirmarRecientes: false
     property bool recientesBorrados: false
@@ -19,15 +19,15 @@ Pagina {
     }
 
     Grupo {
-        Fila { aj: p.aj; clave: "bloquear"; titulo: "Bloquear tras"
-               detalle: (p.en.bloquear !== undefined && [5, 10, 15, 30, 0].indexOf(p.en.bloquear) < 0 ? "Ahora: " + p.en.bloquear + " min · " : "") + "Pide tu contraseña después de no usarlo"
-               disponible: !!p.est.inactividad_activa; motivo: "instala el módulo «reposo»"
-            Segmentado { readonly property var v: [5, 10, 15, 30, 0]; opciones: ["5 min", "10 min", "15 min", "30 min", "Nunca"]
+        Fila { aj: p.aj; clave: "bloquear"; titulo: Idioma.t("Bloquear tras")
+               detalle: p.en.bloquear !== undefined && [5, 10, 15, 30, 0].indexOf(p.en.bloquear) < 0 ? Idioma.t("Ahora: {n} min · Pide tu contraseña después de no usarlo", { n: p.en.bloquear }) : Idioma.t("Pide tu contraseña después de no usarlo")
+               disponible: !!p.est.inactividad_activa; motivo: Idioma.t("instala el módulo «reposo»")
+            Segmentado { readonly property var v: [5, 10, 15, 30, 0]; opciones: [Idioma.t("5 min"), Idioma.t("10 min"), Idioma.t("15 min"), Idioma.t("30 min"), Idioma.t("Nunca")]
                          actual: v.indexOf(p.en.bloquear)
                          onElegido: i => p.hacer(["energia", "inactividad", "bloquear", v[i] ? String(v[i]) : "nunca"], "bloquear") } }
-        Fila { aj: p.aj; clave: "recientes"; titulo: "Recientes y portapapeles"
-               detalle: p.recientesBorrados ? "Borrados." : "Borra la lista de archivos recientes y el historial del portapapeles"
-            Boton { mini: true; tipo: "peligro"; texto: p.confirmarRecientes ? "¿Seguro? Toca otra vez" : "Borrar"
+        Fila { aj: p.aj; clave: "recientes"; titulo: Idioma.t("Recientes y portapapeles")
+               detalle: p.recientesBorrados ? Idioma.t("Borrados.") : Idioma.t("Borra la lista de archivos recientes y el historial del portapapeles")
+            Boton { mini: true; tipo: "peligro"; texto: p.confirmarRecientes ? Idioma.t("¿Seguro? Toca otra vez") : Idioma.t("Borrar")
                     onPulsado: {
                         if (p.confirmarRecientes) {
                             p.confirmarRecientes = false
@@ -39,15 +39,15 @@ Pagina {
                         }
                     } } }
         // solo activación (Aunori nunca apaga el cortafuegos por seguridad)
-        Fila { aj: p.aj; clave: "cortafuegos"; titulo: "Cortafuegos"
+        Fila { aj: p.aj; clave: "cortafuegos"; titulo: Idioma.t("Cortafuegos")
                detalle: p.est.cortafuegos
-                   ? "Activo (" + p.est.cortafuegos + "): bloquea las conexiones que no pediste"
+                   ? Idioma.t("Activo ({fw}): bloquea las conexiones que no pediste", { fw: p.est.cortafuegos })
                    : (p.est.cortafuegos_instalado === "ufw"
-                       ? "Apagado. Puedes activarlo aquí (requiere tu contraseña)"
+                       ? Idioma.t("Apagado. Puedes activarlo aquí (requiere tu contraseña)")
                        : p.est.cortafuegos_instalado === "firewalld"
-                           ? "Apagado (firewalld). Actívalo en una terminal: sudo systemctl enable --now firewalld"
-                           : "Apagado o no instalado (sudo pacman -S ufw)")
-            Boton { mini: true; texto: "Activar"
+                           ? Idioma.t("Apagado (firewalld). Actívalo en una terminal: sudo systemctl enable --now firewalld")
+                           : Idioma.t("Apagado o no instalado (sudo pacman -S ufw)"))
+            Boton { mini: true; texto: Idioma.t("Activar")
                     visible: !p.est.cortafuegos && p.est.cortafuegos_instalado === "ufw"
                     enabled: p.est.raiz_disponible !== false
                     onPulsado: p.hacer(["priv", "cortafuegos-activar"], "cortafuegos") } }

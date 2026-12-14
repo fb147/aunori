@@ -26,10 +26,11 @@ Column {
     readonly property int propios: todos.filter(a => a.origen === "propio").length
     function sinAcentos(s) { return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
     readonly property var visibles: {
+        void Idioma.rev
         const q = sinAcentos(busca)
         const origen = ["", "propuesto", "propio", "sistema"][filtro]
         return todos.filter(a => (!origen || a.origen === origen)
-            && (!q || sinAcentos(a.nombre + " " + (a.detalle || "") + " " + a.teclas).indexOf(q) >= 0))
+            && (!q || sinAcentos(Idioma.t(a.nombre) + " " + a.nombre + " " + Idioma.t(a.detalle || "") + " " + Idioma.t(a.teclas)).indexOf(q) >= 0))
     }
     readonly property var secciones: {
         const orden = [], por = {}
@@ -47,41 +48,41 @@ Column {
         width: parent.width
         Column {
             width: parent.width - mas.width - (restaurar.visible ? restaurar.width + 6 : 0) - 6
-            Texto { text: "Atajos"; estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { text: Idioma.t("Atajos"); estilo: "titulo_panel"; color: Tema.textoFuerte }
             Texto { width: parent.width; wrapMode: Text.WordWrap   // angosto (escala 2.0, texto grande): en dos líneas, no cortado
-                    text: p.todos.length + " en total · " + p.propios + (p.propios === 1 ? " propio" : " propios") + " · clic en las teclas para cambiarlas"
+                    text: Idioma.n(p.propios, "{total} en total · 1 propio · clic en las teclas para cambiarlas", "{total} en total · {n} propios · clic en las teclas para cambiarlas", { total: p.todos.length })
                     estilo: "meta"; color: Tema.textoSecundario }
         }
         Boton { id: restaurar; visible: !p.agregando; mini: true
                 tipo: p.confirmarRestaurar ? "peligro" : "secundario"
-                texto: p.confirmarRestaurar ? "¿Confirmar?" : "Restaurar"
+                texto: p.confirmarRestaurar ? Idioma.t("¿Confirmar?") : Idioma.t("Restaurar")
                 onPulsado: { if (p.confirmarRestaurar) { p.confirmarRestaurar = false; Estado.orden(["atajos", "restaurar"]) }
                              else { p.confirmarRestaurar = true; desarmarRest.restart() } } }
         Item { width: 6; height: 1; visible: !p.agregando }
-        Boton { id: mas; mini: true; texto: p.agregando ? "Cancelar" : "+ Agregar"; tipo: p.agregando ? "secundario" : "principal"
+        Boton { id: mas; mini: true; texto: p.agregando ? Idioma.t("Cancelar") : Idioma.t("+ Agregar"); tipo: p.agregando ? "secundario" : "principal"
                 onPulsado: p.agregando = !p.agregando }
     }
 
     NuevoAtajo { visible: p.agregando; width: parent.width; onListo: p.agregando = false }
 
-    Campo { visible: !p.agregando; width: parent.width; icono: "buscar"; pista: "Buscar por nombre, detalle o tecla"
+    Campo { visible: !p.agregando; width: parent.width; icono: "buscar"; pista: Idioma.t("Buscar por nombre, detalle o tecla")
             onTextoChanged: p.busca = texto; Component.onCompleted: forceActiveFocus() }
     Row {
         visible: !p.agregando
         width: parent.width; spacing: 8
-        Segmentado { id: seg; opciones: ["Todos", "Propuestos", "Propios", "Sistema"]; actual: p.filtro; onElegido: i => p.filtro = i }
+        Segmentado { id: seg; opciones: [Idioma.t("Todos"), Idioma.t("Propuestos"), Idioma.t("Propios"), Idioma.t("Sistema")]; actual: p.filtro; onElegido: i => p.filtro = i }
     }
 
     Texto { visible: !p.agregando && p.visibles.length === 0; width: parent.width; wrapMode: Text.WordWrap
             estilo: "base"; color: Tema.textoSecundario
-            text: p.todos.length ? "Ningún atajo coincide con «" + p.busca + "»." : "Los atajos aparecen cuando Hyprland termina de cargar." }
+            text: p.todos.length ? Idioma.t("Ningún atajo coincide con «{busca}».", { busca: p.busca }) : Idioma.t("Los atajos aparecen cuando Hyprland termina de cargar.") }
 
     Repeater {
         model: p.agregando ? [] : p.secciones
         Column {
             required property var modelData
             width: p.width; spacing: 2
-            Texto { text: modelData.nombre; estilo: "meta"; font.weight: 700; color: Tema.textoSecundario; bottomPadding: 4; topPadding: 6 }
+            Texto { text: Idioma.t(modelData.nombre); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario; bottomPadding: 4; topPadding: 6 }
             Repeater {
                 model: modelData.filas
                 Fila { width: p.width }
@@ -104,7 +105,11 @@ Column {
             const args = ["atajos", "tecla", modelData.id, t].concat(t === pendiente ? ["reemplazar"] : [])
             Estado.ordenLuego(args, (ok, m) => {
                 if (ok) { if (p.capturandoId === f.modelData.id) p.capturandoId = ""; f.pendiente = ""; f.error = "" }
-                else { f.pendiente = t; f.error = m + (m.indexOf("ya la usa") >= 0 ? " Púlsala otra vez para quitársela." : "") }
+                else {
+                    const choca = p.todos.some(a => a.id !== f.modelData.id && a.origen !== "sistema" && (a.raw || []).indexOf(t) >= 0)
+                    f.pendiente = t
+                    f.error = choca ? Idioma.t("{mensaje} Púlsala otra vez para quitársela.", { mensaje: m }) : m
+                }
             })
         }
         onCapturandoChanged: {
@@ -119,7 +124,7 @@ Column {
                 if (e.key === Qt.Key_Escape && !e.modifiers) { p.capturandoId = ""; return }
                 const t = Teclas.combinacion(e, Qt)
                 if (!t) return
-                if (t.split(" + ").length < 2) { f.error = "Lleva al menos Super, Shift, Ctrl o Alt."; return }
+                if (t.split(" + ").length < 2) { f.error = Idioma.t("Lleva al menos Super, Shift, Ctrl o Alt."); return }
                 f.cambiar(t)
             }
         }
@@ -130,14 +135,16 @@ Column {
         Behavior on color { MovColor { clave: "hover" } }
         // los roles: su app se elige en Ajustes › Apps (sin app instalada, ahí se pone una)
         MouseArea { id: zf; anchors.fill: parent; hoverEnabled: true; cursorShape: f.rol ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: if (f.rol) Estado.abrirAjustes("apps", "Apps predeterminadas") }
+                    onClicked: if (f.rol) Estado.abrirAjustes("apps", "pred") }
         Column {
             x: 10; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - teclas.width - acciones.width - 30
-            Texto { width: parent.width; elide: Text.ElideRight; text: f.modelData.nombre; estilo: "control"; color: Tema.textoFuerte }
+            Texto { width: parent.width; elide: Text.ElideRight; text: Idioma.t(f.modelData.nombre); estilo: "control"; color: Tema.textoFuerte }
             Texto { visible: text !== ""; width: parent.width; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
-                    text: f.capturando && !f.error ? "Pulsa la nueva combinación · Esc: dejarla"
-                        : (f.modelData.detalle || "") + (f.rol && (f.modelData.detalle || "").indexOf("sin app") >= 0 ? " · clic para elegir una" : "") }
+                    text: f.capturando && !f.error ? Idioma.t("Pulsa la nueva combinación · Esc: dejarla")
+                        : (f.rol && (f.modelData.detalle || "").indexOf("sin app") >= 0
+                           ? Idioma.t("{detalle} · clic para elegir una", { detalle: Idioma.t(f.modelData.detalle || "") })
+                           : Idioma.t(f.modelData.detalle || "")) }
             Texto { visible: f.capturando && f.error !== ""; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                     estilo: "meta"; color: Tema.error; text: f.error }
         }
@@ -146,7 +153,7 @@ Column {
             anchors { right: acciones.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 3
             Repeater {
-                model: f.capturando && f.pendiente ? f.pendiente.split(" + ") : f.capturando ? ["…"] : (f.modelData.teclas || "—").split(" + ")
+                model: f.capturando && f.pendiente ? f.pendiente.split(" + ") : f.capturando ? ["…"] : Idioma.t(f.modelData.teclas || "—").split(" + ")
                 Tecla { required property var modelData; texto: modelData }
             }
         }

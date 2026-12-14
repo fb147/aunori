@@ -36,13 +36,17 @@ PanelWindow {
         .sort((a, b) => (a.hecha - b.hecha) || ((a.fecha || "9") < (b.fecha || "9") ? -1 : ((a.fecha || "9") > (b.fecha || "9") ? 1 : 0))) : []
     readonly property string proxima: {
         if (!el || !(el.horario || []).length) return ""
-        const dias = ["", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+        const dias = Idioma.meta("dias")
         const hoy = (new Date().getDay() + 6) % 7 + 1, ahora = Qt.formatTime(new Date(), "HH:mm")
         const l = el.horario.slice().sort((a, b) => ((a.dia - hoy + 7) % 7) - ((b.dia - hoy + 7) % 7) || (a.inicio < b.inicio ? -1 : (a.inicio > b.inicio ? 1 : 0)))
         const h = l.find(x => x.dia !== hoy || x.fin > ahora) || l[0]
-        return "Próxima clase: " + (h.dia === hoy ? "hoy" : dias[h.dia]) + " a las " + h.inicio
+        const raw = dias[h.dia - 1] || ""
+        const diaNom = Idioma.codigo === "en" ? raw : raw.toLowerCase()
+        return h.dia === hoy ? Idioma.t("Próxima clase: hoy a las {hora}", { hora: h.inicio })
+                             : Idioma.t("Próxima clase: {dia} a las {hora}", { dia: diaNom, hora: h.inicio })
     }
-    readonly property string tareas: { const w = t.modelo.tarea || "pendiente"; return Estado.plural(w.charAt(0).toUpperCase() + w.slice(1)) }
+    readonly property string tareas: ({ pendiente: Idioma.t("Pendientes"), entrega: Idioma.t("Entregas"), tarea: Idioma.t("Tareas"), "misión": Idioma.t("Misiones") })[t.modelo.tarea] || Idioma.t("Pendientes")
+    readonly property string _tareaSing: ({ pendiente: Idioma.t("Pendiente"), entrega: Idioma.t("Entrega"), tarea: Idioma.t("Tarea"), "misión": Idioma.t("Misión") })[t.modelo.tarea] || Idioma.t("Pendiente")
     FileView { id: fMisiones; path: t.visible && t.tienda ? (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aunori/juegos/misiones.json" : ""
                watchChanges: true; onFileChanged: reload(); printErrors: false }
     readonly property var misiones: { try { return JSON.parse(fMisiones.text() || "{}") } catch (e) { return {} } }
@@ -117,29 +121,37 @@ PanelWindow {
                         width: col.width - 64 - 14 - 44
                         Texto { width: parent.width; elide: Text.ElideRight; text: t.el ? t.el.nombre : ""; estilo: "titulo_panel"; color: Tema.textoFuerte }
                         Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
-                                text: t.tienda ? (t.tienda.instalada ? "Tienda · " + (t.tienda.juegos === 1 ? "1 juego" : t.tienda.juegos + " juegos") : "Tienda · sin instalar")
-                                      : t.proxima || (t.modelo.elemento ? (t.modelo.elemento.charAt(0).toUpperCase() + t.modelo.elemento.slice(1)) : "") }
+                                text: {
+                                    if (t.tienda) return t.tienda.instalada
+                                        ? Idioma.t("Tienda · {juegos}", { juegos: Idioma.n(t.tienda.juegos, "1 juego", "{n} juegos") })
+                                        : Idioma.t("Tienda · sin instalar")
+                                    if (t.proxima) return t.proxima
+                                    if (!t.modelo.elemento) return ""
+                                    const s = Idioma.t(t.modelo.elemento)
+                                    return s.charAt(0).toUpperCase() + s.slice(1)
+                                } }
                     }
                     BotonBarraTarjeta { icono: "cerrar"; onPulsado: t.cerrar() }
                 }
                 Texto { visible: !!t.tienda; width: col.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-                        text: t.tienda ? t.tienda.texto + (t.tienda.instalada ? "" : " Al terminar de instalarse aparece sola en Juegos, con sus juegos en el muelle.") : "" }
+                        text: t.tienda ? (t.tienda.instalada ? Idioma.t(t.tienda.texto)
+                            : Idioma.t("{texto} Al terminar de instalarse aparece sola en Juegos, con sus juegos en el muelle.", { texto: Idioma.t(t.tienda.texto) })) : "" }
                 Row {
                     visible: !!t.tienda
                     spacing: 8
-                    Boton { texto: t.tienda && t.tienda.instalada ? "Abrir " + t.tienda.nombre : "Instalar"; icono: t.tienda && t.tienda.instalada ? "reproducir" : "descargar"
+                    Boton { texto: t.tienda && t.tienda.instalada ? Idioma.t("Abrir {nombre}", { nombre: t.tienda.nombre }) : Idioma.t("Instalar"); icono: t.tienda && t.tienda.instalada ? "reproducir" : "descargar"
                             onPulsado: { const id = t.el.id, tn = t.tienda; t.cerrar(); if (tn.instalada) Estado.irA(id); else Estado.ordenes([["juegos", "instalar", tn.id]], true) } }
-                    Boton { tipo: "secundario"; texto: "Carpeta"; icono: "carpeta"; onPulsado: { const id = t.el.id; t.cerrar(); Estado.orden(["elemento", "carpeta", id]) } }
+                    Boton { tipo: "secundario"; texto: Idioma.t("Carpeta"); icono: "carpeta"; onPulsado: { const id = t.el.id; t.cerrar(); Estado.orden(["elemento", "carpeta", id]) } }
                 }
                 Row {
                     visible: !t.tienda
                     spacing: 8
-                    Boton { texto: "Trabajar"; icono: "carpeta"
+                    Boton { texto: Idioma.t("Trabajar"); icono: "carpeta"
                             onPulsado: { const id = t.el.id; t.cerrar(); Estado.ordenes([["grupo", "ir", id], ["elemento", "carpeta", id]]) } }
                 }
 
                 // ── Una tienda: sus juegos, con sus misiones abiertas; ▷ juega, el nombre abre sus misiones ──
-                Seccion { visible: !!t.tienda; titulo: "Sus juegos"; icono: "mando" }
+                Seccion { visible: !!t.tienda; titulo: Idioma.t("Sus juegos"); icono: "mando" }
                 Repeater {
                     model: t.tienda ? Estado.juegos.filter(j => (j.origen || "").toLowerCase() === t.tienda.id) : []
                     Item {
@@ -151,7 +163,7 @@ PanelWindow {
                             IconoImagen { anchors.fill: parent; source: Estado.iconoJuego(jg.modelData) } }
                         Column { x: 42; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 90
                             Texto { width: parent.width; elide: Text.ElideRight; text: jg.modelData.nombre; estilo: "control"; color: Tema.textoFuerte }
-                            Texto { text: jg.abiertas ? jg.abiertas + (jg.abiertas === 1 ? " misión por hacer" : " misiones por hacer") : "Sin misiones · anota una"
+                            Texto { text: jg.abiertas ? Idioma.n(jg.abiertas, "1 misión por hacer", "{n} misiones por hacer") : Idioma.t("Sin misiones · anota una")
                                     estilo: "meta"; color: Tema.textoSecundario } }
                         MouseArea { width: parent.width - 40; height: parent.height; cursorShape: Qt.PointingHandCursor
                                     onClicked: { Jugando.id = jg.modelData.id; t.cerrar(); Estado.abrirPanel("misiones") } }
@@ -185,10 +197,10 @@ PanelWindow {
                     visible: !t.tienda
                     spacing: 8
                     Campo { id: nuevo; width: col.width - cuando.width - agregar.width - 16
-                            pista: "+ " + (t.modelo.tarea ? t.modelo.tarea.charAt(0).toUpperCase() + t.modelo.tarea.slice(1) : "Pendiente") + " (Intro)"
+                            pista: Idioma.t("+ {tarea} (Intro)", { tarea: t._tareaSing })
                             onTextoChanged: if (error) error = ""
                             onAceptado: agregar.pulsado() }
-                    Campo { id: cuando; width: 148; pista: "AAAA-MM-DD / hoy"
+                    Campo { id: cuando; width: 148; pista: Idioma.t("AAAA-MM-DD / hoy")
                             onTextoChanged: if (error) error = ""
                             onAceptado: agregar.pulsado() }
                     Boton { id: agregar; mini: true; texto: "+"; enabled: nuevo.texto.trim() !== ""
@@ -200,7 +212,7 @@ PanelWindow {
                 }
 
                 // ── Archivos ──
-                Seccion { titulo: "Archivos"; icono: "carpeta" }
+                Seccion { titulo: Idioma.t("Archivos"); icono: "carpeta" }
                 Repeater {
                     model: archivos.lista
                     Rectangle {
@@ -217,13 +229,13 @@ PanelWindow {
                                     onClicked: { Quickshell.execDetached(["gio", "open", modelData]); t.cerrar() } }
                     }
                 }
-                Texto { visible: archivos.lista.length === 0; text: "Su carpeta todavía está vacía."; estilo: "base"; color: Tema.textoSecundario }
+                Texto { visible: archivos.lista.length === 0; text: Idioma.t("Su carpeta todavía está vacía."); estilo: "base"; color: Tema.textoSecundario }
 
                 // ── Notas (CONTEXTO.md de su carpeta) ──
-                Seccion { titulo: "Notas"; icono: "estrella"
-                          accion: "Editar"; onAccionPulsada: { const id = t.el.id; t.cerrar(); Estado.orden(["elemento", "contexto", id]) } }
+                Seccion { titulo: Idioma.t("Notas"); icono: "estrella"
+                          accion: Idioma.t("Editar"); onAccionPulsada: { const id = t.el.id; t.cerrar(); Estado.orden(["elemento", "contexto", id]) } }
                 Texto { width: col.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-                        text: contexto.inicio || "Aún nada. Anota aquí lo importante de este " + (t.modelo.elemento || "elemento") + ": queda en CONTEXTO.md, en su carpeta." }
+                        text: contexto.inicio || Idioma.t("Aún nada. Anota aquí lo importante de este {elemento}: queda en CONTEXTO.md, en su carpeta.", { elemento: Idioma.t(t.modelo.elemento || "elemento") }) }
             }
         }
     }

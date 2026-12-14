@@ -101,7 +101,7 @@ PanelWindow {
                 Item {   // el título, solo desplegada: crece con la columna, sin empujar de golpe las fichas bajo el puntero
                     width: parent.width; height: v.desplegada ? titulo.implicitHeight : 0; visible: height > 0; clip: true
                     Behavior on height { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
-                    Texto { id: titulo; x: 6; bottomPadding: 2; text: v.modelo.elementos || "Elementos"; estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
+                    Texto { id: titulo; x: 6; bottomPadding: 2; text: Idioma.t(v.modelo.elementos || "Elementos"); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
                 }
                 Repeater {
                     model: v.fichas.length
@@ -120,14 +120,14 @@ PanelWindow {
                         readonly property var tienda: Estado.tiendaDe(modelData)
                         atenuada: !!tienda && !tienda.instalada
                         onMenuPedido: menu.abrir(this, [
-                            abierta ? { texto: "Ir a " + modelData.nombre, icono: "carpeta", hacer: () => Estado.irA(modelData.id, v.modelData.name) }
-                                    : { texto: "Abrir " + modelData.nombre, icono: "carpeta", hacer: () => Estado.irA(modelData.id, v.modelData.name) },
-                            ...(abierta ? [{ texto: "Cerrar " + modelData.nombre + " y sus ventanas…", icono: "cerrar",
+                            abierta ? { texto: Idioma.t("Ir a {nombre}", { nombre: modelData.nombre }), icono: "carpeta", hacer: () => Estado.irA(modelData.id, v.modelData.name) }
+                                    : { texto: Idioma.t("Abrir {nombre}", { nombre: modelData.nombre }), icono: "carpeta", hacer: () => Estado.irA(modelData.id, v.modelData.name) },
+                            ...(abierta ? [{ texto: Idioma.t("Cerrar {nombre} y sus ventanas…", { nombre: modelData.nombre }), icono: "cerrar",
                                              hacer: () => Estado.formulario = { tipo: "cerrar-grupo", id: modelData.id, nombre: modelData.nombre, pantalla: v.modelData.name } }] : []),
-                            { texto: "Editar…", icono: "lapiz", hacer: () => Estado.formulario = { tipo: "editar-elemento", id: modelData.id, pantalla: v.modelData.name } },
-                            { texto: "Editar la barra lateral…", icono: "ajustes", hacer: () => Estado.editar(v.modelData.name, "lateral") },
+                            { texto: Idioma.t("Editar…"), icono: "lapiz", hacer: () => Estado.formulario = { tipo: "editar-elemento", id: modelData.id, pantalla: v.modelData.name } },
+                            { texto: Idioma.t("Editar la barra lateral…"), icono: "ajustes", hacer: () => Estado.editar(v.modelData.name, "lateral") },
                             "-",
-                            { texto: "Quitar del entorno…", icono: "menos", peligro: true, hacer: () => Estado.formulario = { tipo: "quitar-elemento", id: modelData.id, pantalla: v.modelData.name } }])
+                            { texto: Idioma.t("Quitar del entorno…"), icono: "menos", peligro: true, hacer: () => Estado.formulario = { tipo: "quitar-elemento", id: modelData.id, pantalla: v.modelData.name } }])
                         onPulsado: { if (activa) Estado.tarjeta = { id: modelData.id, pantalla: v.modelData.name }; else Estado.irA(modelData.id, v.modelData.name) }
                     }
                 }
@@ -145,7 +145,7 @@ PanelWindow {
                     Texto {
                         x: 56; width: Math.max(0, parent.width - 60); elide: Text.ElideRight
                         anchors.verticalCenter: parent.verticalCenter
-                        text: v.modelo.agregar || "Agregar"; estilo: "control"; color: Tema.textoSecundario
+                        text: Idioma.t(v.modelo.agregar || "Agregar"); estilo: "control"; color: Tema.textoSecundario
                         opacity: v.desplegada ? 1 : 0; visible: opacity > 0.01
                         Behavior on opacity { Mov { clave: "hover" } }
                     }
@@ -168,8 +168,8 @@ PanelWindow {
         Behavior on opacity { Mov { clave: "hover" } }
         anchors { bottom: parent.bottom; bottomMargin: 10; left: parent.left; leftMargin: 12; right: parent.right; rightMargin: 10 }
         wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoTenue
-        text: v.conTeclado ? "↑/↓: elegir · suelta Super o Intro: abrir · Esc: nada"
-                           : "Clic: abrir · otra vez: su tarjeta · clic derecho: cerrar y más"
+        text: v.conTeclado ? Idioma.t("↑/↓: elegir · suelta Super o Intro: abrir · Esc: nada")
+                           : Idioma.t("Clic: abrir · otra vez: su tarjeta · clic derecho: cerrar y más")
     }
     // En Libre: la pestaña del borde; al acercarse, la barra se asoma
     Rectangle {
@@ -185,8 +185,8 @@ PanelWindow {
     Pista {
         clave: "lateral"; cerca: columna
         cuando: v.aLaVista && v.modelData.name === Estado.pantallaFoco
-        titulo: "Tus " + (v.modelo.elementos || "elementos").toLowerCase() + ", aquí"
-        texto: v.fichas.length ? "Acerca el puntero y verás sus nombres. Un clic abre su grupo de escritorios, con sus apps y su carpeta; otro clic, su tarjeta."
-                               : "Con el (+) agregas la primera: tendrá su grupo de escritorios, su carpeta y sus apps."
+        titulo: Idioma.t("Tus {elementos}, aquí", { elementos: Idioma.t(v.modelo.elementos || "Elementos").toLowerCase() })
+        texto: v.fichas.length ? Idioma.t("Acerca el puntero y verás sus nombres. Un clic abre su grupo de escritorios, con sus apps y su carpeta; otro clic, su tarjeta.")
+                               : Idioma.t("Con el (+) agregas la primera: tendrá su grupo de escritorios, su carpeta y sus apps.")
     }
 }

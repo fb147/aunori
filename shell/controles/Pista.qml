@@ -66,8 +66,8 @@ PopupWindow {
                 Texto { width: parent.width; text: p.titulo; estilo: "control"; font.weight: 700; color: Tema.textoFuerte; wrapMode: Text.WordWrap }
                 Texto { width: parent.width; text: p.texto; estilo: "meta"; color: Tema.texto; wrapMode: Text.WordWrap }
                 Row { anchors.right: parent.right; spacing: 8
-                    Boton { mini: true; tipo: "secundario"; texto: "Ver el recorrido"; onPulsado: { Estado.pistaVista(p.clave); Estado.recorrer() } }
-                    Boton { mini: true; texto: "Entendido"; onPulsado: Estado.pistaVista(p.clave) } }
+                    Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Ver el recorrido"); onPulsado: { Estado.pistaVista(p.clave); Estado.recorrer() } }
+                    Boton { mini: true; texto: Idioma.t("Entendido"); onPulsado: Estado.pistaVista(p.clave) } }
             }
         }
     }

@@ -20,13 +20,13 @@ Column {
     property string valorVisto: ""
 
     readonly property var acciones: [
-        ["portapapeles", "Portapapeles"], ["captura", "Captura de zona"], ["centro", "Centro de control"],
-        ["calendario", "Calendario"], ["no-molestar", "Alternar No molestar"], ["luz-nocturna", "Alternar luz nocturna"],
-        ["editar-inicio", "Editar Inicio"], ["siguiente-paisaje", "Siguiente paisaje"], ["ajustes", "Abrir Ajustes"],
-        ["bloquear", "Bloquear la pantalla"]]
+        ["portapapeles", Idioma.t("Portapapeles")], ["captura", Idioma.t("Captura de zona")], ["centro", Idioma.t("Centro de control")],
+        ["calendario", Idioma.t("Calendario")], ["no-molestar", Idioma.t("Alternar No molestar")], ["luz-nocturna", Idioma.t("Alternar luz nocturna")],
+        ["editar-inicio", Idioma.t("Editar Inicio")], ["siguiente-paisaje", Idioma.t("Siguiente paisaje")], ["ajustes", Idioma.t("Abrir Ajustes")],
+        ["bloquear", Idioma.t("Bloquear la pantalla")]]
 
     // ── Validación ──
-    readonly property string errorValor: tipo === 2 && valor && valor.indexOf("https://") !== 0 ? "La página debe empezar con https://" : ""
+    readonly property string errorValor: tipo === 2 && valor && valor.indexOf("https://") !== 0 ? Idioma.t("La página debe empezar con https://") : ""
     function _alias(k) {
         const m = { espacio: "space", esc: "escape", "impr pant": "print", "←": "left", "→": "right", "↑": "up", "↓": "down",
                     supr: "delete", intro: "return", backtab: "tab", coma: "comma", punto: "period" }
@@ -75,19 +75,19 @@ Column {
     }
 
     // 1. Qué hace
-    Texto { text: "1 · ¿Qué debe hacer?"; estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
-    Segmentado { opciones: ["App", "Carpeta", "Página", "Acción"]; actual: n.tipo
+    Texto { text: Idioma.t("1 · ¿Qué debe hacer?"); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
+    Segmentado { opciones: [Idioma.t("App"), Idioma.t("Carpeta"), Idioma.t("Página"), Idioma.t("Acción")]; actual: n.tipo
                  onElegido: i => { n.tipo = i; n.valor = ""; n.valorVisto = ""; cValor.texto = "" } }
 
     // 2. Cuál
-    Texto { text: "2 · " + ["¿Qué app?", "¿Qué carpeta?", "¿Qué página?", "¿Qué acción?"][n.tipo]
+    Texto { text: [Idioma.t("2 · ¿Qué app?"), Idioma.t("2 · ¿Qué carpeta?"), Idioma.t("2 · ¿Qué página?"), Idioma.t("2 · ¿Qué acción?")][n.tipo]
             estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
     Campo {
         id: cValor
         visible: n.tipo !== 3
         width: parent.width
         icono: ["apps", "carpeta", "estrella", ""][n.tipo]
-        pista: ["Busca una app", "~/Documentos/…", "https://…", ""][n.tipo]
+        pista: [Idioma.t("Busca una app"), Idioma.t("~/Documentos/…"), "https://…", ""][n.tipo]
         error: n.errorValor
         onTextoChanged: { if (n.tipo !== 0) n.valor = texto.trim(); n.valorVisto = texto }
     }
@@ -117,7 +117,7 @@ Column {
     }
 
     // 3. La combinación
-    Texto { text: "3 · Pulsa la combinación"; estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
+    Texto { text: Idioma.t("3 · Pulsa la combinación"); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
     Rectangle {
         id: caja
         width: parent.width; height: 64; radius: 16
@@ -136,7 +136,7 @@ Column {
             Repeater { model: n.tecla ? n.tecla.split(" + ") : []; Tecla { required property var modelData; texto: modelData; grande: true } }
         }
         Texto { anchors.centerIn: parent; visible: n.tecla === ""; estilo: "base"; color: Tema.textoSecundario
-                text: caja.activeFocus ? "Pulsa las teclas juntas…" : "Clic aquí y pulsa la combinación" }
+                text: caja.activeFocus ? Idioma.t("Pulsa las teclas juntas…") : Idioma.t("Clic aquí y pulsa la combinación") }
         Keys.onPressed: e => {
             e.accepted = true
             if (e.key === Qt.Key_Escape && !e.modifiers) { caja.focus = false; return }
@@ -148,30 +148,34 @@ Column {
         width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"
         visible: n.tecla !== ""
         color: n.choque ? Tema.error : Tema.exito
-        text: !n.choque ? "Libre."
-            : n.choque.origen === "sistema" ? "Es de «" + n.choque.nombre + "», del sistema. Elige otra."
-            : "La usa «" + n.choque.nombre + "». Al guardar, ese se queda sin tecla."
+        text: !n.choque ? Idioma.t("Libre.")
+            : n.choque.origen === "sistema" ? Idioma.t("Es de «{nombre}», del sistema. Elige otra.", { nombre: n.choque.nombre })
+            : Idioma.t("La usa «{nombre}». Al guardar, ese se queda sin tecla.", { nombre: n.choque.nombre })
     }
     Texto {
         width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.error
         visible: n.tecla !== "" && n.tecla.split(" + ").length < 2
-        text: "Lleva al menos Super, Shift, Ctrl o Alt."
+        text: Idioma.t("Lleva al menos Super, Shift, Ctrl o Alt.")
     }
 
     // 4. Nombre y resumen
-    Texto { text: "4 · Nombre"; estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
-    Campo { id: cNombre; width: parent.width; pista: "Cómo se llama (hasta 48 letras)"
+    Texto { text: Idioma.t("4 · Nombre"); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
+    Campo { id: cNombre; width: parent.width; pista: Idioma.t("Cómo se llama (hasta 48 letras)")
             onTextoChanged: n.nombre = texto; onAceptado: n.guardar() }
     Texto {
         visible: n.tecla !== "" && n.valor !== ""
         width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-        text: n.tecla + " → " + ["abre ", "abre la carpeta ", "abre ", ""][n.tipo]
-              + (n.tipo === 3 ? (n.acciones.find(a => a[0] === n.valor) || ["", n.valor])[1] : n.valor)
+        text: {
+            const destino = n.tipo === 3 ? (n.acciones.find(a => a[0] === n.valor) || ["", n.valor])[1] : n.valor
+            return n.tipo === 1 ? Idioma.t("{tecla} → abre la carpeta {valor}", { tecla: n.tecla, valor: destino })
+                 : n.tipo === 3 ? Idioma.t("{tecla} → {valor}", { tecla: n.tecla, valor: destino })
+                 : Idioma.t("{tecla} → abre {valor}", { tecla: n.tecla, valor: destino })
+        }
     }
     Texto { visible: n.errorGuardar !== ""; width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.error; text: n.errorGuardar }
     Row {
         anchors.right: parent.right; spacing: 8
-        Boton { mini: true; texto: n.enviando ? "Guardando…" : n.choque && n.choque.origen !== "sistema" ? "Reemplazar y guardar" : "Guardar"
+        Boton { mini: true; texto: n.enviando ? Idioma.t("Guardando…") : n.choque && n.choque.origen !== "sistema" ? Idioma.t("Reemplazar y guardar") : Idioma.t("Guardar")
                 enabled: n.listoParaGuardar; onPulsado: n.guardar() }
     }
 }

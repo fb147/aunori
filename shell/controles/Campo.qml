@@ -55,6 +55,7 @@ Item {
             // sin el foco, un texto más largo que el campo se ve desde el principio (no «iudad de México»)
             onActiveFocusChanged: if (!activeFocus) entrada.ensureVisible(0)
             Texto { visible: !entrada.text; anchors.verticalCenter: parent.verticalCenter; width: parent.width; elide: Text.ElideRight
+                    fontSizeMode: Text.HorizontalFit; minimumPointSize: font.pointSize * 0.8   // primero se achica (otros idiomas)
                     text: c.pista; estilo: "control"; color: Tema.textoTenue }   // una pista larga termina en «…», no cortada
         }
     }

@@ -12,7 +12,7 @@ Column {
     Row {
         spacing: 10
         Icono { nombre: "estrella"; lado: 18; color: Tema.acento; anchors.verticalCenter: parent.verticalCenter }
-        Texto { text: "Misiones y notas"; estilo: "titulo_panel"; color: Tema.textoFuerte
+        Texto { text: Idioma.t("Misiones y notas"); estilo: "titulo_panel"; color: Tema.textoFuerte
                 anchors.verticalCenter: parent.verticalCenter }
     }
     WidgetMisiones {
@@ -21,6 +21,6 @@ Column {
     }
     Texto {
         width: p.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
-        text: "Se guardan solo en este equipo. Super + Shift + G las abre encima de cualquier juego."
+        text: Idioma.t("Se guardan solo en este equipo. Super + Shift + G las abre encima de cualquier juego.")
     }
 }

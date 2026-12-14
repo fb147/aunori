@@ -6,7 +6,7 @@ import qs.controles
 
 Pagina {
     id: p
-    titulo: "Almacenamiento"
+    titulo: Idioma.t("Almacenamiento")
     property bool confirmarPapelera: false
     Timer { id: olvidaPapelera; interval: 6000; onTriggered: p.confirmarPapelera = false }
     function tam(b) {
@@ -17,17 +17,17 @@ Pagina {
         return (b / 1073741824).toFixed(b < 10737418240 ? 1 : 0) + " GB"
     }
     Grupo {
-        titulo: "Discos"
-        Fila { aj: p.aj; clave: "discos"; titulo: "Discos"; detalle: (p.est.discos || []).length + " montados" }
+        titulo: Idioma.t("Discos")
+        Fila { aj: p.aj; clave: "discos"; titulo: Idioma.t("Discos"); detalle: Idioma.n((p.est.discos || []).length, "1 montado", "{n} montados") }
         Repeater {
             model: p.est.discos || []
             Column {
                 required property var modelData
                 width: parent.width
                 Fila { aj: p.aj; clave: "d-" + modelData.ruta
-                       titulo: "· " + (modelData.etiqueta || (modelData.montado === "/" ? "Sistema" : modelData.montado))
-                       detalle: p.tam(modelData.usado) + " de " + p.tam(modelData.total) + " · " + modelData.montado
-                    Boton { visible: modelData.quitable; mini: true; tipo: "secundario"; texto: "Expulsar"
+                       titulo: "· " + (modelData.etiqueta || (modelData.montado === "/" ? Idioma.t("Sistema") : modelData.montado))
+                       detalle: Idioma.t("{usado} de {total} · {montado}", { usado: p.tam(modelData.usado), total: p.tam(modelData.total), montado: modelData.montado })
+                    Boton { visible: modelData.quitable; mini: true; tipo: "secundario"; texto: Idioma.t("Expulsar")
                             onPulsado: p.hacer(["alm", "expulsar", modelData.ruta], "d-" + modelData.ruta) } }
                 BarraDatos { x: 14; width: parent.width - 28; valor: modelData.total ? modelData.usado / modelData.total : 0
                              estado: modelData.total && modelData.usado / modelData.total > 0.9 ? "bajo" : "" }
@@ -36,15 +36,15 @@ Pagina {
         }
     }
     Grupo {
-        Fila { aj: p.aj; clave: "limpiar"; titulo: "Liberar espacio"
-               detalle: "Miniaturas " + p.tam(p.est.miniaturas || 0) + " · Papelera " + p.tam(p.est.papelera || 0) + ". La papelera no se puede recuperar."
+        Fila { aj: p.aj; clave: "limpiar"; titulo: Idioma.t("Liberar espacio")
+               detalle: Idioma.t("Miniaturas {min} · Papelera {pap}. La papelera no se puede recuperar.", { min: p.tam(p.est.miniaturas || 0), pap: p.tam(p.est.papelera || 0) })
             Row { spacing: 6
-                Boton { mini: true; tipo: "secundario"; texto: "Miniaturas"
+                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Miniaturas")
                         enabled: (p.est.miniaturas || 0) > 0
                         onPulsado: p.hacer(["alm", "limpiar", "miniaturas"], "limpiar") }
                 Boton { mini: true; tipo: "peligro"
                         enabled: (p.est.papelera || 0) > 0
-                        texto: p.confirmarPapelera ? "¿Vaciar para siempre?" : "Vaciar papelera"
+                        texto: p.confirmarPapelera ? Idioma.t("¿Vaciar para siempre?") : Idioma.t("Vaciar papelera")
                         onPulsado: {
                             if (p.confirmarPapelera) {
                                 p.confirmarPapelera = false

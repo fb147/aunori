@@ -56,17 +56,17 @@ Row {
                 const pos = modelData.posicion, ent = r.ent, k = r.k
                 const destino = Estado.id(k, ent, pos, (modelData.escritorios || [])[0] || (pos === 0 ? 1 : 0))
                 const nombre = pos === 0 ? "Libre" : (el ? el.nombre : modelData.sigla)
-                const ops = [{ texto: "Ir a " + nombre, icono: "carpeta", hacer: () => Estado.ir(destino) }]
+                const ops = [{ texto: Idioma.t("Ir a {nombre}", { nombre: nombre }), icono: "carpeta", hacer: () => Estado.ir(destino) }]
                 // en «Li»: mandar aquí la ventana con el foco de esta pantalla
                 const w = Hyprland.activeToplevel
                 // (Quickshell no siempre sabe el escritorio de una ventana nueva: Hyprland comprueba que
                 // esté a la vista en esta pantalla antes de moverla)
                 if (pos === 0 && r.lugar.tipo !== "libre" && w && w.address && r.pantalla === Estado.pantallaFoco)
-                    ops.push({ texto: "Mandar aquí «" + (w.title || "la ventana").slice(0, 32) + "»", icono: "ventana",
+                    ops.push({ texto: Idioma.t("Mandar aquí «{titulo}»", { titulo: (w.title || Idioma.t("la ventana")).slice(0, 32) }), icono: "ventana",
                                hacer: () => Estado.hypr("AUNORI.escritorios.a_libre('" + w.address + "', '" + r.pantalla + "')") })
                 menu.abrir(this, ops.concat([
                     "-",
-                    { texto: "Cerrar " + nombre + " y sus ventanas", icono: "cerrar", peligro: true,
+                    { texto: Idioma.t("Cerrar {nombre} y sus ventanas", { nombre: nombre }), icono: "cerrar", peligro: true,
                       hacer: () => Estado.hypr("AUNORI.escritorios.cerrar_grupo(" + ent + ", " + pos + ", " + k + ")") }]))
             }
         }

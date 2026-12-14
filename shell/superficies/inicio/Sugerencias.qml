@@ -38,9 +38,9 @@ Column {
             Behavior on color { MovColor { clave: "hover" } }
             Texto {
                 anchors { left: parent.left; leftMargin: 12; right: boton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                text: t.modelData.texto; estilo: "meta"; color: Tema.texto; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                text: Idioma.t(t.modelData.texto); estilo: "meta"; color: Tema.texto; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
             }
-            Boton { id: boton; mini: true; texto: t.modelData.boton; onPulsado: s.hacer(t.modelData)
+            Boton { id: boton; mini: true; texto: Idioma.t(t.modelData.boton); onPulsado: s.hacer(t.modelData)
                     anchors { right: equis.left; rightMargin: 4; verticalCenter: parent.verticalCenter } }
             Item {
                 id: equis
@@ -58,8 +58,8 @@ Column {
     Row {
         visible: s.lista.length === 0
         spacing: 10
-        Texto { text: "Todo listo."; estilo: "base"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
-        Boton { mini: true; tipo: "secundario"; texto: "Quitar este widget"
+        Texto { text: Idioma.t("Todo listo."); estilo: "base"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
+        Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Quitar este widget")
                 onPulsado: Estado.ordenes([["entorno", "widget", s.ent.id, "quitar", "sugerencias"]], true) }
     }
 }

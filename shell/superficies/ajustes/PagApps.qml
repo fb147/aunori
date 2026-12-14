@@ -7,11 +7,11 @@ import qs.controles
 
 Pagina {
     id: p
-    titulo: "Apps"
-    explica: "Para instalar o quitar apps, usa la tienda de tu distribución."
-    readonly property var tipos: [["navegador", "Navegador", "text/html"], ["correo", "Correo", "x-scheme-handler/mailto"],
-        ["pdf", "PDF", "application/pdf"], ["imagenes", "Imágenes", "image/png"], ["video", "Video", "video/mp4"],
-        ["musica", "Música", "audio/mpeg"], ["archivos", "Carpetas", "inode/directory"], ["texto", "Texto", "text/plain"]]
+    titulo: Idioma.t("Apps")
+    explica: Idioma.t("Para instalar o quitar apps, usa la tienda de tu distribución.")
+    readonly property var tipos: [["navegador", Idioma.t("Navegador"), "text/html"], ["correo", Idioma.t("Correo"), "x-scheme-handler/mailto"],
+        ["pdf", "PDF", "application/pdf"], ["imagenes", Idioma.t("Imágenes"), "image/png"], ["video", Idioma.t("Video"), "video/mp4"],
+        ["musica", Idioma.t("Música"), "audio/mpeg"], ["archivos", Idioma.t("Carpetas"), "inode/directory"], ["texto", Idioma.t("Texto"), "text/plain"]]
     readonly property var todas: DesktopEntries.applications.values.filter(a => !a.noDisplay)
     function nombreDeId(id) {
         const s = (id || "").replace(/\.desktop$/, "")
@@ -42,8 +42,8 @@ Pagina {
     }
 
     Grupo {
-        titulo: "Apps predeterminadas"
-        Fila { aj: p.aj; clave: "pred"; titulo: "Apps predeterminadas"; detalle: "Con cuál se abre cada cosa" }
+        titulo: Idioma.t("Apps predeterminadas")
+        Fila { aj: p.aj; clave: "pred"; titulo: Idioma.t("Apps predeterminadas"); detalle: Idioma.t("Con cuál se abre cada cosa") }
         Repeater {
             model: p.tipos
             Column {
@@ -51,9 +51,9 @@ Pagina {
                 width: parent.width
                 readonly property var candidatas: (p.est.candidatas || {})[modelData[0]] || []   // del motor
                 Fila { aj: p.aj; clave: "pred-" + modelData[0]; titulo: "· " + modelData[1]
-                       detalle: p.predObj(modelData[0]).nombre || "Ninguna"
-                       disponible: parent.candidatas.length > 0; motivo: "no hay apps instaladas para esto"
-                    Boton { mini: true; tipo: "secundario"; texto: p.abierta === modelData[0] ? "Cerrar" : "Cambiar"
+                       detalle: p.predObj(modelData[0]).nombre || Idioma.t("Ninguna")
+                       disponible: parent.candidatas.length > 0; motivo: Idioma.t("no hay apps instaladas para esto")
+                    Boton { mini: true; tipo: "secundario"; texto: p.abierta === modelData[0] ? Idioma.t("Cerrar") : Idioma.t("Cambiar")
                             onPulsado: p.abierta = p.abierta === modelData[0] ? "" : modelData[0] } }
                 Flow {
                     visible: p.abierta === modelData[0]
@@ -67,21 +67,21 @@ Pagina {
         }
     }
     Grupo {
-        titulo: "Abrir al iniciar sesión"
-        Fila { aj: p.aj; clave: "inicio"; titulo: "Abrir al iniciar sesión"
-               detalle: (p.est.al_iniciar || []).length ? (p.est.al_iniciar || []).map(x => p.inicioItem(x).nombre).join(", ") : "Ninguna" }
+        titulo: Idioma.t("Abrir al iniciar sesión")
+        Fila { aj: p.aj; clave: "inicio"; titulo: Idioma.t("Abrir al iniciar sesión")
+               detalle: (p.est.al_iniciar || []).length ? (p.est.al_iniciar || []).map(x => p.inicioItem(x).nombre).join(", ") : Idioma.t("Ninguna") }
         Repeater {
             model: p.est.al_iniciar || []
             Fila {
                 required property var modelData
                 readonly property var item: p.inicioItem(modelData)
                 aj: p.aj; clave: "ini-" + item.id; titulo: "· " + item.nombre
-                Boton { mini: true; tipo: "secundario"; texto: "Quitar"; onPulsado: p.hacer(["apps", "inicio", item.id, "no"], "ini-" + item.id) }
+                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Quitar"); onPulsado: p.hacer(["apps", "inicio", item.id, "no"], "ini-" + item.id) }
             }
         }
         Column {
             x: 14; width: parent.width - 28; spacing: 6; bottomPadding: 10
-            Campo { id: campoInicio; width: Math.min(300, parent.width); icono: "buscar"; pista: "Agregar una app…"; onTextoChanged: p.buscaInicio = texto }
+            Campo { id: campoInicio; width: Math.min(300, parent.width); icono: "buscar"; pista: Idioma.t("Agregar una app…"); onTextoChanged: p.buscaInicio = texto }
             Flow { width: parent.width; spacing: 6
                 Repeater {
                     model: p.buscaInicio ? p.todas.filter(a => {

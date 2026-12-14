@@ -38,7 +38,7 @@ Singleton {
         const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60
         return (h ? h + ":" + String(mm).padStart(2, "0") : mm) + ":" + String(ss).padStart(2, "0")
     }
-    function nombre(p) { return p ? (p.identity || p.desktopEntry || "Reproductor") : "" }
+    function nombre(p) { return p ? (p.identity || p.desktopEntry || Idioma.t("Reproductor")) : "" }
 
     // «Ir a la ventana»: la ventana de la app del reproductor, aunque esté en otro entorno
     function irVentana(p) {

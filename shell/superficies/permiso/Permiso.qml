@@ -60,21 +60,21 @@ PanelWindow {
 
     // Lo que se pide, en palabras de persona (los mensajes de polkit vienen a veces en inglés)
     readonly property var conocidas: ({
-        "org.freedesktop.packagekit": "instalar o quitar programas",
-        "org.freedesktop.NetworkManager": "cambiar la configuración de red",
-        "org.freedesktop.systemd1": "administrar un servicio del sistema",
-        "org.freedesktop.login1": "cambiar el encendido o la sesión",
-        "org.freedesktop.udisks2": "montar o cambiar un disco",
-        "org.freedesktop.timedate1": "cambiar la fecha y la hora",
-        "org.freedesktop.locale1": "cambiar el idioma del sistema",
-        "org.freedesktop.hostname1": "cambiar el nombre del equipo",
-        "org.freedesktop.Flatpak": "instalar o quitar apps de Flatpak",
-        "org.freedesktop.fwupd": "actualizar el firmware",
-        "org.freedesktop.policykit.exec": "ejecutar un programa como administrador",
-        "net.reactivated.fprint": "registrar una huella",
-        "org.bluez": "cambiar el Bluetooth",
-        "org.freedesktop.UPower": "cambiar la energía",
-        "org.cups": "administrar impresoras" })
+        "org.freedesktop.packagekit": Idioma.t("Para instalar o quitar programas."),
+        "org.freedesktop.NetworkManager": Idioma.t("Para cambiar la configuración de red."),
+        "org.freedesktop.systemd1": Idioma.t("Para administrar un servicio del sistema."),
+        "org.freedesktop.login1": Idioma.t("Para cambiar el encendido o la sesión."),
+        "org.freedesktop.udisks2": Idioma.t("Para montar o cambiar un disco."),
+        "org.freedesktop.timedate1": Idioma.t("Para cambiar la fecha y la hora."),
+        "org.freedesktop.locale1": Idioma.t("Para cambiar el idioma del sistema."),
+        "org.freedesktop.hostname1": Idioma.t("Para cambiar el nombre del equipo."),
+        "org.freedesktop.Flatpak": Idioma.t("Para instalar o quitar apps de Flatpak."),
+        "org.freedesktop.fwupd": Idioma.t("Para actualizar el firmware."),
+        "org.freedesktop.policykit.exec": Idioma.t("Para ejecutar un programa como administrador."),
+        "net.reactivated.fprint": Idioma.t("Para registrar una huella."),
+        "org.bluez": Idioma.t("Para cambiar el Bluetooth."),
+        "org.freedesktop.UPower": Idioma.t("Para cambiar la energía."),
+        "org.cups": Idioma.t("Para administrar impresoras.") })
     readonly property string para: {
         const a = flujo ? flujo.actionId : ""
         const k = Object.keys(conocidas).find(x => a.indexOf(x) === 0)
@@ -129,9 +129,9 @@ PanelWindow {
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
                             width: col.width - 62
-                            Texto { text: "Se necesita tu permiso"; estilo: "titulo_panel"; color: Tema.textoFuerte }
+                            Texto { text: Idioma.t("Se necesita tu permiso"); estilo: "titulo_panel"; color: Tema.textoFuerte }
                             Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-                                    text: p.para ? "Para " + p.para + "." : "Una app pide hacer un cambio en el sistema." }
+                                    text: p.para || Idioma.t("Una app pide hacer un cambio en el sistema.") }
                         }
                     }
                     Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
@@ -143,7 +143,7 @@ PanelWindow {
                         width: parent.width
                         secreto: !(p.flujo && p.flujo.responseVisible)
                         icono: "candado"
-                        pista: p.flujo && p.flujo.inputPrompt && p.flujo.inputPrompt.indexOf("assword") < 0 ? p.flujo.inputPrompt : "Tu contraseña"
+                        pista: p.flujo && p.flujo.inputPrompt && p.flujo.inputPrompt.indexOf("assword") < 0 ? p.flujo.inputPrompt : Idioma.t("Tu contraseña")
                         enabled: !!p.flujo && p.flujo.isResponseRequired
                         onAceptado: p.enviar()
                         alTeclear: ev => { if (ev.key === Qt.Key_Escape) { p.cancelar(); ev.accepted = true } else p.revisarMayus() }
@@ -152,16 +152,16 @@ PanelWindow {
                         visible: text !== ""
                         width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"
                         color: p.errores > 0 || (p.flujo && p.flujo.supplementaryIsError) ? Tema.error : Tema.textoSecundario
-                        text: p.errores >= 3 ? "Tercer intento fallido. Revisa la distribución del teclado y Bloq Mayús; es la contraseña con la que entras."
-                            : p.errores > 0 ? "Contraseña incorrecta." + (p.mayus ? " Bloq Mayús está activado." : "")
-                            : p.mayus ? "Bloq Mayús está activado."
+                        text: p.errores >= 3 ? Idioma.t("Tercer intento fallido. Revisa la distribución del teclado y Bloq Mayús; es la contraseña con la que entras.")
+                            : p.errores > 0 ? (p.mayus ? Idioma.t("Contraseña incorrecta. Bloq Mayús está activado.") : Idioma.t("Contraseña incorrecta."))
+                            : p.mayus ? Idioma.t("Bloq Mayús está activado.")
                             : (p.flujo && p.flujo.supplementaryMessage) || ""
                     }
                     Row {
                         anchors.right: parent.right
                         spacing: 8
-                        Boton { tipo: "secundario"; texto: "Cancelar"; onPulsado: p.cancelar() }
-                        Boton { texto: "Permitir"; enabled: clave.texto !== ""; onPulsado: p.enviar() }
+                        Boton { tipo: "secundario"; texto: Idioma.t("Cancelar"); onPulsado: p.cancelar() }
+                        Boton { texto: Idioma.t("Permitir"); enabled: clave.texto !== ""; onPulsado: p.enviar() }
                     }
                 }
             }

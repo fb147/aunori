@@ -53,7 +53,7 @@ PanelWindow {
         width: Math.min(v.width - 80, lista.implicitWidth); height: Math.min(v.height - 96, lista.implicitHeight)
 
         Texto { visible: v.grupos.length === 0; anchors.centerIn: parent; estilo: "titulo_vacio"; color: Tema.textoVivo
-                text: "No hay grupos abiertos en " + Estado.entorno(v.numero).nombre }
+                text: Idioma.t("No hay grupos abiertos en {entorno}", { entorno: Estado.entorno(v.numero).nombre }) }
 
         Flickable {
             anchors.fill: parent
@@ -109,7 +109,7 @@ PanelWindow {
                             Behavior on width { Mov { clave: "hover"; curvaNombre: "entra" } }
                             Behavior on color { MovColor { clave: "hover" } }
                             Icono { visible: !tarjeta.confirmarCerrar; anchors.centerIn: parent; nombre: "cerrar"; lado: 13; opacity: zx.containsMouse ? 1 : 0.55 }
-                            Texto { id: txCerrar; visible: tarjeta.confirmarCerrar; anchors.centerIn: parent; text: "¿Cerrar?"; estilo: "meta"; font.weight: 700; color: Tema.error }
+                            Texto { id: txCerrar; visible: tarjeta.confirmarCerrar; anchors.centerIn: parent; text: Idioma.t("¿Cerrar?"); estilo: "meta"; font.weight: 700; color: Tema.error }
                             MouseArea {
                                 id: zx; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
@@ -132,7 +132,7 @@ PanelWindow {
                                     color: Tema.alfa(Tema.fondo, 0.45)
                                     border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, zlibre.containsMouse ? 0.55 : 0.22)
                                     Behavior on border.color { MovColor { clave: "hover" } }
-                                    Texto { anchors.centerIn: parent; text: "Libre (vacío)"; estilo: "meta"; color: Tema.textoSecundario }
+                                    Texto { anchors.centerIn: parent; text: Idioma.t("Libre (vacío)"); estilo: "meta"; color: Tema.textoSecundario }
                                 }
                                 MouseArea { id: zlibre; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                             onClicked: v.ir(tarjeta.modelData.posicion, 1) }
@@ -148,7 +148,7 @@ PanelWindow {
                                     vivo: v.abierto
                                     actual: zm.containsMouse || ((v.mapa.lugar || {}).escritorio === modelData && tarjeta.aqui)
                                     Texto { anchors { left: parent.left; bottom: parent.bottom; margins: 8 }
-                                            text: mini.modelData === 0 ? "Inicio" : mini.modelData; estilo: "meta"; font.weight: 700; color: Tema.textoVivo }
+                                            text: mini.modelData === 0 ? Idioma.t("Inicio") : mini.modelData; estilo: "meta"; font.weight: 700; color: Tema.textoVivo }
                                     MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                 onClicked: v.ir(tarjeta.modelData.posicion, mini.modelData) }
                                 }

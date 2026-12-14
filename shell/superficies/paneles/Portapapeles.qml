@@ -24,7 +24,7 @@ Column {
     readonly property string dir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/portapapeles"
     readonly property var vista: {
         const q = campo.texto.trim().toLowerCase()
-        return lineas.filter(x => !q || (x.imagen ? "imagen" : (x.texto || x.detalle || "")).toLowerCase().indexOf(q) >= 0)
+        return lineas.filter(x => !q || (x.imagen ? Idioma.t("Imagen") : (x.texto || x.detalle || "")).toLowerCase().indexOf(q) >= 0)
     }
     onVistaChanged: elegido = Math.min(elegido, Math.max(0, vista.length - 1))
     Component.onCompleted: { leer.running = true; foco.start() }
@@ -43,7 +43,7 @@ Column {
                 if (!esBin && vistos[t]) { vistos[t].copias.push(l); return }
                 const id = l.slice(0, i)
                 if (img) vivos[id] = true
-                const x = { id: id, linea: l, imagen: img, texto: esBin ? (img ? "" : (p.detalle(t) || "Archivo binario")) : t,
+                const x = { id: id, linea: l, imagen: img, binario: esBin && !img, texto: esBin ? (img ? "" : p.detalle(t)) : t,
                             detalle: esBin ? p.detalle(t) : "", copias: [l] }
                 if (!esBin) vistos[t] = x
                 todas.push(x)
@@ -84,7 +84,7 @@ Column {
         const x = vista[i]
         if (!x) return
         Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$1" | cliphist decode | wl-copy', "_", x.linea])
-        Estado.pildora(x.imagen ? "Imagen copiada" : "Copiado")
+        Estado.pildora(x.imagen ? Idioma.t("Imagen copiada") : Idioma.t("Copiado"))
         Estado.panel = null
     }
     function borrar(i) {
@@ -103,21 +103,21 @@ Column {
         }
     }
     Process { id: vacia; command: ["sh", "-c", 'cliphist wipe; rm -rf "$1"', "_", p.dir]
-              onExited: { p._listos = {}; leer.running = true; Estado.pildora("Portapapeles vacío") } }
+              onExited: { p._listos = {}; leer.running = true; Estado.pildora(Idioma.t("Portapapeles vacío")) } }
 
     Row {
         width: parent.width
         Column {
             width: parent.width - (vaciar.visible ? vaciar.width + 8 : 0)
-            Texto { text: "Portapapeles"; estilo: "titulo_panel"; color: Tema.textoFuerte }
-            Texto { text: p.lineas.length === 1 ? "1 cosa copiada" : p.lineas.length + " cosas copiadas"; estilo: "meta"; color: Tema.textoSecundario }
+            Texto { text: Idioma.t("Portapapeles"); estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { text: Idioma.n(p.lineas.length, "1 cosa copiada", "{n} cosas copiadas"); estilo: "meta"; color: Tema.textoSecundario }
         }
         Boton {
             id: vaciar
             visible: p.lineas.length > 0
             anchors.verticalCenter: parent.verticalCenter
             mini: true; tipo: p.confirmar ? "peligro" : "secundario"
-            texto: p.confirmar ? "¿Vaciar todo?" : "Vaciar"
+            texto: p.confirmar ? Idioma.t("¿Vaciar todo?") : Idioma.t("Vaciar")
             onPulsado: { if (p.confirmar) { vacia.running = true; p.confirmar = false } else { p.confirmar = true; desarmar.restart() } }
             Timer { id: desarmar; interval: 4000; onTriggered: p.confirmar = false }
         }
@@ -127,7 +127,7 @@ Column {
         id: campo
         width: parent.width
         icono: "buscar"
-        pista: "Buscar en lo copiado"
+        pista: Idioma.t("Buscar en lo copiado")
         onAceptado: p.copiar(p.elegido)
         alTeclear: ev => {
             if (ev.key === Qt.Key_Down) { if (p.teclado || campo.texto !== "") p.elegido = Math.min(p.vista.length - 1, p.elegido + 1); p.teclado = true; ev.accepted = true }
@@ -179,14 +179,14 @@ Column {
             Column {
                 visible: fila.modelData.imagen
                 x: 170; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170 - 40
-                Texto { text: "Imagen"; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
+                Texto { text: Idioma.t("Imagen"); estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
                 Texto { width: parent.width; text: fila.modelData.detalle; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario }
             }
             Texto {
                 id: txt
                 visible: !fila.modelData.imagen
                 x: 14; y: 11; width: parent.width - 14 - 40
-                text: fila.modelData.texto.replace(/\s+/g, " ").slice(0, 400)
+                text: (fila.modelData.binario && !fila.modelData.texto ? Idioma.t("Archivo binario") : fila.modelData.texto).replace(/\s+/g, " ").slice(0, 400)
                 wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                 estilo: "control"; color: Tema.textoFuerte
             }
@@ -209,12 +209,12 @@ Column {
     Texto {
         visible: p.cargado && p.vista.length === 0
         width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 12; bottomPadding: 12
-        text: p.lineas.length ? "Nada coincide." : "Aún no has copiado nada. Lo que copies aparece aquí."
+        text: p.lineas.length ? Idioma.t("Nada coincide.") : Idioma.t("Aún no has copiado nada. Lo que copies aparece aquí.")
         wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
     }
     Texto {
         width: parent.width; wrapMode: Text.WordWrap
-        text: "Clic o Intro: copiar · Supr (o Shift + Supr buscando): borrar · Super + V abre y cierra"
+        text: Idioma.t("Clic o Intro: copiar · Supr (o Shift + Supr buscando): borrar · Super + V abre y cierra")
         estilo: "meta"; color: Tema.textoTenue
     }
 }

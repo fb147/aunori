@@ -10,7 +10,7 @@ Column {
     spacing: 8
     readonly property var d: Estado.clima
     readonly property bool hay: d.temperatura !== undefined && d.temperatura !== null
-    readonly property var cielo: ({ despejado: "Despejado", nublado: "Nublado", lluvia: "Lluvia", tormenta: "Tormenta" })
+    readonly property var cielo: ({ despejado: Idioma.t("Despejado"), nublado: Idioma.t("Nublado"), lluvia: Idioma.t("Lluvia"), tormenta: Idioma.t("Tormenta") })
 
     Row {
         visible: c.hay; spacing: 14
@@ -23,13 +23,13 @@ Column {
     }
     Texto {
         visible: c.hay && c.d.maxima !== undefined && c.d.maxima !== null
-        text: "Máx " + Math.round(c.d.maxima || 0) + "° · Mín " + Math.round(c.d.minima || 0) + "°"
+        text: Idioma.t("Máx {max}° · Mín {min}°", { max: Math.round(c.d.maxima || 0), min: Math.round(c.d.minima || 0) })
         estilo: "meta"; color: Tema.textoSecundario; tabular: true
     }
     Texto {
         visible: !c.hay; width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-        text: "Sin ciudad todavía. Elígela y el fondo seguirá también el clima."
+        text: Idioma.t("Sin ciudad todavía. Elígela y el fondo seguirá también el clima.")
     }
-    Boton { visible: !c.hay; mini: true; tipo: "secundario"; texto: "Elegir ciudad"
+    Boton { visible: !c.hay; mini: true; tipo: "secundario"; texto: Idioma.t("Elegir ciudad")
             onPulsado: Estado.formulario = { tipo: "ciudad", pantalla: Estado.pantallaFoco } }
 }

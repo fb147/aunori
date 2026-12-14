@@ -54,9 +54,9 @@ Singleton {
             const h = n.hints || {}      // los recordatorios de Aunori traen su elemento (su color y su entorno)
             a._llega({
                 tipo: h["x-aunori-tipo"] || "", elemento: h["x-aunori-elemento"] || "",
-                id: a._sig++, n: n, app: n.appName || "Aviso", icono: n.appIcon || n.image || "",
+                id: a._sig++, n: n, app: n.appName || Idioma.t("Aviso"), icono: n.appIcon || n.image || "",
                 titulo: n.summary, texto: n.body, urgencia: n.urgency === NotificationUrgency.Critical ? 2 : (n.urgency === NotificationUrgency.Low ? 0 : 1),
-                acciones: (n.actions || []).map(x => ({ texto: x.text || (x.identifier === "default" ? "Abrir" : x.identifier || "Abrir"), hacer: () => x.invoke() })),   // sin texto: «Abrir»
+                acciones: (n.actions || []).map(x => ({ texto: x.text || (x.identifier === "default" ? Idioma.t("Abrir") : x.identifier || Idioma.t("Abrir")), hacer: () => x.invoke() })),   // sin texto: «Abrir»
                 efimero: n.transient === true || n.expireTimeout > 0 && n.expireTimeout < 3000, hora: new Date(),
                 antes: n.lastGeneration === true      // venía de antes de recargar el shell: solo al centro
             })
@@ -109,7 +109,7 @@ Singleton {
         const vistos = []
         lista.concat(banners, cola).forEach(x => { if (x.n && vistos.indexOf(x.n) < 0) { vistos.push(x.n); x.n.dismiss() } })
         lista = []; banners = []; cola = []
-        propio("Avisos borrados.", "Deshacer", () => { a.lista = a._borrados.concat(a.lista); a._borrados = [] })
+        propio(Idioma.t("Avisos borrados."), Idioma.t("Deshacer"), () => { a.lista = a._borrados.concat(a.lista); a._borrados = [] })
         visto()
     }
     function visto() { _vistoHasta = _sig - 1 }   // el último id dado (los ids se dan con _sig++)

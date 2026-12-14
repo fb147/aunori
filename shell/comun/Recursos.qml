@@ -78,7 +78,7 @@ Singleton {
                 if (p[1] === "reposo") dedic = "reposo"
                 else { const q = p.slice(1).join("").split(","); dedic = String(Number(q[0]) || 0); tempDedicada = Number(q[1]) || -1 }
             } else if (p[0] === "proc" && Number(p[1]) >= 0.1)
-                procs.push({ cpu: Number(p[1]), nombre: ({ qs: "Shell de Aunori", "aunori-sesion": "Sesión de Aunori" })[p[2]] || p.slice(2).join(" ") })
+                procs.push({ cpu: Number(p[1]), nombre: ({ qs: Idioma.t("Shell de Aunori"), "aunori-sesion": Idioma.t("Sesión de Aunori") })[p[2]] || p.slice(2).join(" ") })
         }
         dedicada = detalle ? dedic : dedicada
         if (detalle) procesos = procs

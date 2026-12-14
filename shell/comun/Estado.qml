@@ -55,19 +55,27 @@ Singleton {
         return l.sort((a, b) => (a.hora || "") < (b.hora || "") ? -1 : ((a.hora || "") > (b.hora || "") ? 1 : 0)) }
     readonly property var modelos: (_json(fMod) || { plantillas: {}, colores: [], iconos: [] })
     readonly property var sugerencias: (_json(fSug) || {})
-    function entorno(numero) { return entornos.find(x => x.numero === numero) || { id: "", numero: numero, nombre: "Personal", icono: "casa", color: "", plantilla: "personal", muelle: [], inicio: [], descartadas: [], estado: "activo" } }
-    function plural(p) { const s = (p || "").toLowerCase(); return !p ? "" : s.endsWith("ón") ? p.slice(0, -2) + "ones" : /[aeiouáéíóú]$/.test(s) ? p + "s" : p + "es" }
+    function entorno(numero) { return entornos.find(x => x.numero === numero) || { id: "", numero: numero, nombre: Idioma.t("Personal"), icono: "casa", color: "", plantilla: "personal", muelle: [], inicio: [], descartadas: [], estado: "activo" } }
     function cuantos(n, plantilla) {
-        if (plantilla === "juegos") return juegosInstalados === 0 ? "sin juegos" : juegosInstalados + (juegosInstalados === 1 ? " juego" : " juegos")
-        const m = modelo(plantilla); return n === 0 ? "sin " + m.elementos.toLowerCase() : n + " " + (n === 1 ? m.elemento : m.elementos.toLowerCase())
+        if (plantilla === "juegos") return juegosInstalados === 0 ? Idioma.t("sin juegos") : Idioma.n(juegosInstalados, "1 juego", "{n} juegos")
+        if (plantilla === "escuela") return n === 0 ? Idioma.t("sin materias") : Idioma.n(n, "1 materia", "{n} materias")
+        if (plantilla === "trabajo") return n === 0 ? Idioma.t("sin proyectos") : Idioma.n(n, "1 proyecto", "{n} proyectos")
+        if (plantilla === "medios") return n === 0 ? Idioma.t("sin colecciones") : Idioma.n(n, "1 colección", "{n} colecciones")
+        return n === 0 ? Idioma.t("sin elementos") : Idioma.n(n, "1 elemento", "{n} elementos")
     }
-    function modelo(plantilla) { return (modelos.plantillas || {})[plantilla] || { elemento: "elemento", elementos: "Elementos", agregar: "Agregar elemento" } }
+    function modelo(plantilla) {   // la plantilla con sus palabras en el idioma activo
+        const base = (modelos.plantillas || {})[plantilla] || { nombre: "Personal", elemento: "elemento", elementos: "Elementos", agregar: "Agregar elemento", tarea: "pendiente" }
+        const tarea = base.tarea || "pendiente"
+        return Object.assign({}, base, { nombre: base.nombre ? Idioma.t(base.nombre) : "", elemento: Idioma.t(base.elemento || "elemento"),
+            elementos: Idioma.t(base.elementos || "Elementos"), agregar: Idioma.t(base.agregar || "Agregar elemento"), tarea: Idioma.t(tarea),
+            tareas: tarea === "entrega" ? Idioma.t("Entregas") : tarea === "tarea" ? Idioma.t("Tareas") : tarea === "misión" ? Idioma.t("Misiones") : Idioma.t("Pendientes") })
+    }
     function elementosDe(numero) { const id = entorno(numero).id; return elementos.filter(x => x.entorno === id).sort((a, b) => ((a.orden ?? a.posicion) - (b.orden ?? b.posicion)) || a.posicion - b.posicion) }
     function elementoEn(numero, posicion) { return elementosDe(numero).find(x => x.posicion === posicion) || null }
     function muelleDe(numero) {
         const roles = {}; atajos.forEach(a => { if (a.id.indexOf("rol-") === 0 && a.activo && a.app) roles[a.id.slice(4)] = a })
         return (entorno(numero).muelle || []).map(r => {
-            if (roles[r]) return { id: "rol-" + r, nombre: roles[r].nombre.replace(/^Rol /, ""), app: roles[r].app, clave: r }
+            if (roles[r]) return { id: "rol-" + r, nombre: Idioma.t(roles[r].nombre.replace(/^Rol /, "")), app: roles[r].app, clave: r }
             const d = e.entrada(r); return d ? { id: "", nombre: d.name, app: r, clave: r } : null
         }).filter(x => x)
     }
@@ -178,8 +186,7 @@ Singleton {
     readonly property string urlRepo: "https://github.com/fb147/aunori"
     readonly property string urlVideos: "https://www.youtube.com/@FreddyBarrera-x3q"
     property bool ofrecerApoyo: false
-    property bool _apoyoListo: false
-    property bool _apoyoHecho: false
+    property bool _apoyoListo: false; property bool _apoyoHecho: false
     FileView { id: fApoyo; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/apoyo-visto"; printErrors: false }
     Timer { interval: 30 * 60 * 1000; running: true; onTriggered: e._apoyoListo = true }
     Timer {
@@ -196,8 +203,7 @@ Singleton {
         id: vBloqueo; command: ["pidof", "-q", "hyprlock"]
         onExited: code => {
             if (code === 0 || e._apoyoHecho) return
-            e._apoyoHecho = true
-            e.ofrecerApoyo = true
+            e._apoyoHecho = true; e.ofrecerApoyo = true
             Quickshell.execDetached(["sh", "-c", "mkdir -p \"$XDG_RUNTIME_DIR/aunori\" && touch \"$XDG_RUNTIME_DIR/aunori/apoyo-visto\""])
         }
     }
@@ -223,12 +229,12 @@ Singleton {
     // Temporizador de la isla (05 §2): { fin (ms), titulo, total (s) }. Lo pone «qs ipc call shell
     // temporizador <segundos> <título>» (un atajo propio o la terminal)
     property var temporizador: null
-    function temporizar(segundos, titulo) { temporizador = { fin: Date.now() + segundos * 1000, titulo: titulo || "Temporizador", total: segundos } }
+    function temporizar(segundos, titulo) { temporizador = { fin: Date.now() + segundos * 1000, titulo: titulo || Idioma.t("Temporizador"), total: segundos } }
     Timer {
         interval: 1000; repeat: true; running: !!Estado.temporizador
         onTriggered: if (Estado.temporizador && Date.now() >= Estado.temporizador.fin) {
             const t = Estado.temporizador.titulo; Estado.temporizador = null
-            Quickshell.execDetached(["notify-send", "-a", "Aunori", "-u", "critical", "-i", "alarm", t, "Terminó la cuenta atrás."])
+            Quickshell.execDetached(["notify-send", "-a", "Aunori", "-u", "critical", "-i", "alarm", t, Idioma.t("Terminó la cuenta atrás.")])
             Avisos.sonar("alarm-clock-elapsed")
         }
     }
@@ -304,7 +310,7 @@ Singleton {
     function salirEditor() {
         if (!editando) return
         const ent = entorno(pantalla(editando).entorno || 1)
-        if (cambiosEditor > 0) Avisos.propio(cambiosEditor + (cambiosEditor === 1 ? " cambio" : " cambios") + " en Inicio de " + ent.nombre, "", null, "Cambios guardados")
+        if (cambiosEditor > 0) Avisos.propio(Idioma.n(cambiosEditor, "1 cambio en Inicio de {nombre}", "{n} cambios en Inicio de {nombre}", { nombre: ent.nombre }), "", null, Idioma.t("Cambios guardados"))
         editando = ""
     }
     // Un cambio hecho desde el editor: cuenta para «Deshacer (n)» y el aviso final
@@ -327,11 +333,11 @@ Singleton {
     function atajo(idAtajo) { hypr("AUNORI.atajos.correr('" + idAtajo + "')") }
     // Aviso breve mientras no existan los avisos del shell: el de Hyprland, sin color propio
     function aviso(texto) { Avisos.propio(texto) }
-    readonly property var _nombres: ({ centro: "Centro de control", avisos: "Centro de avisos",
-        pantallas: "Modos de pantalla", portapapeles: "Portapapeles", ajustes: "Ajustes", atajos: "Panel de Atajos",
-        apagado: "Menú de apagado", captura: "Barra de captura", calendario: "Calendario", elemento: "Tarjeta del elemento",
-        "editar-inicio": "Editar Inicio" })
-    function falta(panel) { aviso("Aún no existe en Aunori: " + (_nombres[panel] || panel)) }
+    readonly property var _nombres: ({ centro: Idioma.t("Centro de control"), avisos: Idioma.t("Centro de avisos"),
+        pantallas: Idioma.t("Modos de pantalla"), portapapeles: Idioma.t("Portapapeles"), ajustes: Idioma.t("Ajustes"), atajos: Idioma.t("Panel de Atajos"),
+        apagado: Idioma.t("Menú de apagado"), captura: Idioma.t("Barra de captura"), calendario: Idioma.t("Calendario"), elemento: Idioma.t("Tarjeta del elemento"),
+        "editar-inicio": Idioma.t("Editar Inicio") })
+    function falta(panel) { aviso(Idioma.t("Aún no existe en Aunori: {nombre}", { nombre: _nombres[panel] || panel })) }
     // ¿hay tarjeta de Wi-Fi? Con el radio apagado la tarjeta deja de verse en NetworkManager; el interruptor no debe quedar sin poder encenderse
     property bool hayWifi: false
     Process { running: true; command: ["sh", "-c", "ls /sys/class/ieee80211 2>/dev/null | grep -q . && echo 1"]
@@ -362,8 +368,8 @@ Singleton {
                 let r = { ok: _cod === 0, mensaje: "" }
                 try { r = JSON.parse(sl.text.trim().split("\n").pop()) } catch (x) {}
                 const f = pl.luego
-                if (r.ok) Avisos.propio(r.mensaje || "Hecho.", "Deshacer", () => e.orden(["accion", "deshacer"]))
-                if (f) f(!!r.ok, r.mensaje || (r.ok ? "" : "No se pudo."))
+                if (r.ok) Avisos.propio(r.mensaje || Idioma.t("Hecho."), Idioma.t("Deshacer"), () => e.orden(["accion", "deshacer"]))
+                if (f) f(!!r.ok, r.mensaje || (r.ok ? "" : Idioma.t("No se pudo.")))
                 pl.destroy()
             }
             running: true
@@ -380,8 +386,8 @@ Singleton {
             function _fin() {
                 if (!_fp || !_fs) return
                 const m = salida.text.trim().split("\n").pop() || "", l = pr.lista, d = pr.decir
-                if (_cod !== 0) Avisos.propio(m || "No se pudo.", _cod === 3 ? "" : "Reintentar", () => e.ordenes(l, d), "No se pudo")
-                else if (d) Avisos.propio(m, "Deshacer", () => e.orden(["accion", "deshacer"]))
+                if (_cod !== 0) Avisos.propio(m || Idioma.t("No se pudo."), _cod === 3 ? "" : Idioma.t("Reintentar"), () => e.ordenes(l, d), Idioma.t("No se pudo"))
+                else if (d) Avisos.propio(m, Idioma.t("Deshacer"), () => e.orden(["accion", "deshacer"]))
                 pr.destroy()
             }
             running: true

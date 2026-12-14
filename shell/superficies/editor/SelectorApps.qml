@@ -40,9 +40,9 @@ Column {
         const otras = todas.filter(a => nom.indexOf(a) < 0 && ((a.genericName || "") + " " + (a.comment || "") + " " + (a.keywords || []).join(" ")).toLowerCase().indexOf(q) >= 0)
         return nom.sort((a, b) => a.name.localeCompare(b.name)).concat(otras).slice(0, 10)
     }
-    Campo { id: campo; width: parent.width; icono: "buscar"; pista: "Fijar una app: busca por nombre o para qué sirve · Intro fija la primera"
+    Campo { id: campo; width: parent.width; icono: "buscar"; pista: Idioma.t("Busca una app por nombre o uso · Intro fija la primera")
             onAceptado: if (s.lista.length) { s.elegida(s.lista[0].id); campo.texto = "" } }
-    Texto { visible: !s.q && s.lista.length > 0; text: "Para " + (s.nombreEntorno || "este entorno"); estilo: "meta"; color: Tema.textoSecundario }
+    Texto { visible: !s.q && s.lista.length > 0; text: s.nombreEntorno ? Idioma.t("Para {entorno}", { entorno: s.nombreEntorno }) : Idioma.t("Para este entorno"); estilo: "meta"; color: Tema.textoSecundario }
     Flow {
         width: parent.width; spacing: 6
         Repeater {
@@ -51,6 +51,6 @@ Column {
                    onPulsado: s.elegida(modelData.id) }
         }
     }
-    Texto { visible: s.q !== "" && s.lista.length === 0; text: "Ninguna app instalada se llama así ni sirve para eso."; estilo: "meta"; color: Tema.textoSecundario }
-    Texto { visible: !s.q && s.lista.length === 0; text: "Escribe arriba para buscar entre todas tus apps."; estilo: "meta"; color: Tema.textoSecundario }
+    Texto { visible: s.q !== "" && s.lista.length === 0; text: Idioma.t("Ninguna app instalada se llama así ni sirve para eso."); estilo: "meta"; color: Tema.textoSecundario }
+    Texto { visible: !s.q && s.lista.length === 0; text: Idioma.t("Escribe arriba para buscar entre todas tus apps."); estilo: "meta"; color: Tema.textoSecundario }
 }

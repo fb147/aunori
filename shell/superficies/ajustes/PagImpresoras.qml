@@ -9,7 +9,7 @@ import qs.controles
 
 Pagina {
     id: p
-    titulo: "Impresoras"
+    titulo: Idioma.t("Impresoras")
     readonly property bool hayAsistente: !!Estado.entrada("system-config-printer")
     property var lista: null             // null: buscando (CUPS tarda un segundo en mirar la red)
     property string errorLeer: ""
@@ -43,10 +43,10 @@ Pagina {
                     p.errorLeer = ""
                     ok = true
                 } else {
-                    p.errorLeer = (j && j.mensaje) || "No se pudo consultar las impresoras."
+                    p.errorLeer = (j && j.mensaje) || Idioma.t("No se pudo consultar las impresoras.")
                 }
             } catch (e) {
-                p.errorLeer = (_err || _out).trim().split("\n").pop() || "No se pudo leer la respuesta de CUPS."
+                p.errorLeer = (_err || _out).trim().split("\n").pop() || Idioma.t("No se pudo leer la respuesta de CUPS.")
             }
             if (!ok) p.lista = []
         }
@@ -57,19 +57,18 @@ Pagina {
         onExited: code => { _code = code; _salio = true; _fin() }
     }
     Grupo {
-        Fila { aj: p.aj; clave: "impresoras"; titulo: "Impresoras"; disponible: !!p.est.cups
+        Fila { aj: p.aj; clave: "impresoras"; titulo: Idioma.t("Impresoras"); disponible: !!p.est.cups
                motivo: p.est.cups_instalado
-                   ? "el servicio de impresoras (CUPS) está detenido (sudo systemctl enable --now cups)"
-                   : "falta CUPS (sudo pacman -S cups y sudo systemctl enable --now cups)"
-               detalle: p.cargando ? "Buscando…"
-                      : p.lista === null ? "Buscando…"
-                      : p.lista.length === 0 ? "Ninguna todavía"
-                      : p.lista.length + (p.lista.length === 1 ? " impresora" : " impresoras")
+                   ? Idioma.t("el servicio de impresoras (CUPS) está detenido (sudo systemctl enable --now cups)")
+                   : Idioma.t("falta CUPS (sudo pacman -S cups y sudo systemctl enable --now cups)")
+               detalle: p.cargando || p.lista === null ? Idioma.t("Buscando…")
+                      : p.lista.length === 0 ? Idioma.t("Ninguna todavía")
+                      : Idioma.n(p.lista.length, "1 impresora", "{n} impresoras")
             Row { spacing: 8
-                Boton { mini: true; tipo: "secundario"; texto: p.cargando ? "Buscando…" : "Actualizar"
+                Boton { mini: true; tipo: "secundario"; texto: p.cargando ? Idioma.t("Buscando…") : Idioma.t("Actualizar")
                         enabled: !!p.est.cups && !p.cargando; onPulsado: p.recargar() }
                 // sin el asistente, la página de CUPS en el navegador
-                Boton { mini: true; texto: "Agregar…"
+                Boton { mini: true; texto: Idioma.t("Agregar…")
                         onPulsado: { if (p.hayAsistente) Estado.abrir("system-config-printer")
                                      else Quickshell.execDetached(["xdg-open", "http://localhost:631/admin"])
                                      p.aj.cerrar() } }
@@ -83,9 +82,9 @@ Pagina {
                 required property var modelData
                 readonly property string nombre: typeof modelData === "string" ? modelData : (modelData.nombre || "")
                 readonly property bool pred: typeof modelData === "object" && !!modelData.predeterminada
-                readonly property string estado: typeof modelData === "object" ? (modelData.estado || (modelData.activa === false ? "Pausada" : "Lista")) : "Configurada"
+                readonly property string estado: typeof modelData === "object" ? (modelData.estado || (modelData.activa === false ? Idioma.t("Pausada") : Idioma.t("Lista"))) : Idioma.t("Configurada")
                 aj: p.aj; clave: "imp-" + nombre
-                titulo: "· " + nombre + (pred ? " (predeterminada)" : "")
+                titulo: pred ? Idioma.t("· {nombre} (predeterminada)", { nombre: nombre }) : "· " + nombre
                 detalle: estado
             }
         }

@@ -9,17 +9,17 @@ Column {
     id: f
     signal listo()
     spacing: 14
-    Texto { text: "¿En qué ciudad estás?"; estilo: "titulo_panel"; color: Tema.textoFuerte }
+    Texto { text: Idioma.t("¿En qué ciudad estás?"); estilo: "titulo_panel"; color: Tema.textoFuerte }
     Texto { width: 420; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-            text: "Con ella el fondo sigue el sol de verdad y el clima. Solo se guarda en este equipo." }
+            text: Idioma.t("Con ella el fondo sigue el sol de verdad y el clima. Solo se guarda en este equipo.") }
     property bool enviando: false
-    Campo { id: c; width: 420; icono: "casa"; pista: "Por ejemplo: Guadalajara"; onAceptado: f.guardar()
+    Campo { id: c; width: 420; icono: "casa"; pista: Idioma.t("Por ejemplo: Guadalajara"); onAceptado: f.guardar()
             onTextoChanged: if (error) error = ""
             Component.onCompleted: forceActiveFocus() }
     Row {
         anchors.right: parent.right; spacing: 8
-        Boton { tipo: "secundario"; texto: "Cancelar"; onPulsado: f.listo() }
-        Boton { texto: f.enviando ? "Guardando…" : "Guardar"; enabled: !f.enviando && c.texto.trim().length > 1; onPulsado: f.guardar() }
+        Boton { tipo: "secundario"; texto: Idioma.t("Cancelar"); onPulsado: f.listo() }
+        Boton { texto: f.enviando ? Idioma.t("Guardando…") : Idioma.t("Guardar"); enabled: !f.enviando && c.texto.trim().length > 1; onPulsado: f.guardar() }
     }
     function guardar() {
         if (f.enviando || c.texto.trim().length < 2) return

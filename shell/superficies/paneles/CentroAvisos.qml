@@ -22,8 +22,8 @@ Column {
 
     Row {
         width: parent.width
-        Texto { text: "Avisos"; estilo: "titulo_panel"; color: Tema.textoFuerte; width: parent.width - (borrar.visible ? borrar.width + 8 : 0) }
-        Boton { id: borrar; visible: Avisos.lista.length > 0; mini: true; tipo: "secundario"; texto: "Borrar todo"
+        Texto { text: Idioma.t("Avisos"); estilo: "titulo_panel"; color: Tema.textoFuerte; width: parent.width - (borrar.visible ? borrar.width + 8 : 0) }
+        Boton { id: borrar; visible: Avisos.lista.length > 0; mini: true; tipo: "secundario"; texto: Idioma.t("Borrar todo")
                 onPulsado: Avisos.borrarTodo() }
     }
 
@@ -43,9 +43,9 @@ Column {
                 Column {
                     width: parent.width - 28 - sw.width - 20
                     anchors.verticalCenter: parent.verticalCenter
-                    Texto { text: "No molestar"; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
-                    Texto { text: Avisos.noMolestar ? (Avisos.noMolestarHasta ? "Hasta las " + Avisos.noMolestarHasta : "Hasta que lo apagues")
-                                                    : "Los avisos llegan con su banner"
+                    Texto { text: Idioma.t("No molestar"); estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
+                    Texto { text: Avisos.noMolestar ? (Avisos.noMolestarHasta ? Idioma.t("Hasta las {hora}", { hora: Avisos.noMolestarHasta }) : Idioma.t("Hasta que lo apagues"))
+                                                    : Idioma.t("Los avisos llegan con su banner")
                             estilo: "meta"; color: Tema.textoSecundario }
                 }
                 Interruptor { id: sw; encendido: Avisos.noMolestar; anchors.verticalCenter: parent.verticalCenter
@@ -53,9 +53,9 @@ Column {
             }
             Row {
                 spacing: 6
-                Chip { texto: "1 hora"; onPulsado: Estado.orden(["avisos", "no-molestar", "hasta", "1h"]) }
-                Chip { texto: "Hasta mañana"; onPulsado: Estado.orden(["avisos", "no-molestar", "hasta", "mañana"]) }
-                Chip { texto: "Sin límite"; onPulsado: Estado.orden(["avisos", "no-molestar", "sí"]) }
+                Chip { texto: Idioma.t("1 hora"); onPulsado: Estado.orden(["avisos", "no-molestar", "hasta", "1h"]) }
+                Chip { texto: Idioma.t("Hasta mañana"); onPulsado: Estado.orden(["avisos", "no-molestar", "hasta", "mañana"]) }
+                Chip { texto: Idioma.t("Sin límite"); onPulsado: Estado.orden(["avisos", "no-molestar", "sí"]) }
             }
         }
     }
@@ -63,8 +63,8 @@ Column {
     EstadoVacio {
         visible: Avisos.lista.length === 0
         width: parent.width
-        titulo: "Todo al día"
-        explica: "Aquí quedan los avisos con botones, para responder después."
+        titulo: Idioma.t("Todo al día")
+        explica: Idioma.t("Aquí quedan los avisos con botones, para responder después.")
         icono: "campana"
     }
 

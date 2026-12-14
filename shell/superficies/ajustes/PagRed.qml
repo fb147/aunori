@@ -8,8 +8,8 @@ import qs.controles
 
 Pagina {
     id: p
-    titulo: "Red"
-    explica: "Conéctate a una red Wi-Fi. Las contraseñas las guarda NetworkManager en este equipo."
+    titulo: Idioma.t("Red")
+    explica: Idioma.t("Conéctate a una red Wi-Fi. Las contraseñas las guarda NetworkManager en este equipo.")
     readonly property var devs: Networking.devices ? Networking.devices.values : []
     readonly property var wifi: devs.find(d => d.type === DeviceType.Wifi) || null
     readonly property var cable: devs.find(d => d.type === DeviceType.Wired) || null
@@ -26,38 +26,38 @@ Pagina {
     }
 
     Grupo {
-        Fila { aj: p.aj; clave: "wifi"; titulo: "Wi-Fi"; detalle: Networking.wifiEnabled ? "Encendido" : "Apagado"
-               disponible: !!p.wifi || Estado.hayWifi; motivo: "este equipo no tiene tarjeta de Wi-Fi"
+        Fila { aj: p.aj; clave: "wifi"; titulo: "Wi-Fi"; detalle: Networking.wifiEnabled ? Idioma.t("Encendido") : Idioma.t("Apagado")
+               disponible: !!p.wifi || Estado.hayWifi; motivo: Idioma.t("este equipo no tiene tarjeta de Wi-Fi")
             Interruptor { encendido: Networking.wifiEnabled; onCambiado: x => p.hacer(["red", "wifi", x ? "sí" : "no"], "wifi") } }
-        Fila { aj: p.aj; clave: "cable"; titulo: "Red por cable"
-               disponible: !!p.cable; motivo: "este equipo no tiene puerto Ethernet"
-               detalle: p.cable ? (p.cable.connected ? "Conectada" : "Cable desconectado") : "" }
-        Fila { aj: p.aj; clave: "avion"; titulo: "Modo avión"; detalle: "Apaga Wi-Fi y Bluetooth a la vez"
-               disponible: p.hayRadios; motivo: "este equipo no tiene radios inalámbricos"
+        Fila { aj: p.aj; clave: "cable"; titulo: Idioma.t("Red por cable")
+               disponible: !!p.cable; motivo: Idioma.t("este equipo no tiene puerto Ethernet")
+               detalle: p.cable ? (p.cable.connected ? Idioma.t("Conectada") : Idioma.t("Cable desconectado")) : "" }
+        Fila { aj: p.aj; clave: "avion"; titulo: Idioma.t("Modo avión"); detalle: Idioma.t("Apaga Wi-Fi y Bluetooth a la vez")
+               disponible: p.hayRadios; motivo: Idioma.t("este equipo no tiene radios inalámbricos")
             Interruptor { encendido: !!p.est.avion; onCambiado: x => p.hacer(["red", "avion", x ? "sí" : "no"], "avion") } }
     }
     Grupo {
-        titulo: "Redes"
+        titulo: Idioma.t("Redes")
         visible: !!p.wifi && Networking.wifiEnabled
-        Fila { aj: p.aj; clave: "redes"; titulo: "Redes"; detalle: p.nRedes ? p.nRedes + " a la vista" : "Buscando…" }
+        Fila { aj: p.aj; clave: "redes"; titulo: Idioma.t("Redes"); detalle: p.nRedes ? Idioma.n(p.nRedes, "1 a la vista", "{n} a la vista") : Idioma.t("Buscando…") }
         RedesWifi { x: 14; width: parent.width - 28; wifi: p.wifi; activo: p.visible; max: 12; conOlvidar: true; bottomPadding: 12 }
     }
     Grupo {
         Fila { aj: p.aj; clave: "vpn"; titulo: "VPN"
-               detalle: p.vpns.length === 0 ? "Ninguna todavía: importa el archivo .ovpn o .conf de tu proveedor"
-                      : (p.vpns.some(v => v.activa) ? "Conectada: " + p.vpns.filter(v => v.activa).map(v => v.nombre).join(", ")
-                                                    : p.vpns.length + (p.vpns.length === 1 ? " configurada" : " configuradas"))
+               detalle: p.vpns.length === 0 ? Idioma.t("Ninguna todavía: importa el archivo .ovpn o .conf de tu proveedor")
+                      : (p.vpns.some(v => v.activa) ? Idioma.t("Conectada: {lista}", { lista: p.vpns.filter(v => v.activa).map(v => v.nombre).join(", ") })
+                                                    : Idioma.n(p.vpns.length, "1 configurada", "{n} configuradas"))
             // el archivo se elige con el selector de la distribución (zenity o kdialog) y lo importa el motor
-            Boton { mini: true; tipo: "secundario"; texto: "Importar…"
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Importar…")
                     onPulsado: { p.ponerErrorVpn(""); if (!elegirVpn.running) elegirVpn.running = true } } }
         Repeater {
             model: p.vpns
             Fila {
                 required property var modelData
                 aj: p.aj; clave: "vpn-" + modelData.nombre; titulo: "· " + modelData.nombre
-                detalle: modelData.activa ? "Conectada" : "Desconectada"
+                detalle: modelData.activa ? Idioma.t("Conectada") : Idioma.t("Desconectada")
                 Row { spacing: 8
-                    Boton { mini: true; tipo: "secundario"; texto: "Quitar"
+                    Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Quitar")
                             onPulsado: p.hacer(["red", "vpn-quitar", modelData.nombre], "vpn-" + modelData.nombre) }
                     Interruptor { encendido: !!modelData.activa
                                   onCambiado: x => p.hacer(["red", "vpn", modelData.nombre, x ? "sí" : "no"], "vpn-" + modelData.nombre) }
@@ -77,7 +77,7 @@ Pagina {
                 if (_code === 0 && f) p.hacer(["red", "vpn-importar", f], "vpn")
                 else if (_code !== 0 && _err.trim() !== "") p.ponerErrorVpn(_err.trim().split("\n").pop())
             }
-            command: ["sh", "-c", 'if command -v zenity >/dev/null; then exec zenity --file-selection --title="Archivo de tu VPN" --file-filter="VPN | *.ovpn *.conf"; elif command -v kdialog >/dev/null; then exec kdialog --getopenfilename "$HOME" "*.ovpn *.conf|VPN (*.ovpn *.conf)"; else echo "Instala zenity o kdialog para elegir el archivo." >&2; exit 127; fi']
+            command: ["sh", "-c", 'if command -v zenity >/dev/null; then exec zenity --file-selection --title="$1" --file-filter="VPN | *.ovpn *.conf"; elif command -v kdialog >/dev/null; then exec kdialog --getopenfilename "$HOME" "*.ovpn *.conf|VPN (*.ovpn *.conf)"; else echo "$2" >&2; exit 127; fi', "_", Idioma.t("Archivo de tu VPN"), Idioma.t("Instala zenity o kdialog para elegir el archivo.")]
             stdout: StdioCollector { onStreamFinished: { elegirVpn._out = text; elegirVpn._streams++; elegirVpn._fin() } }
             stderr: StdioCollector { onStreamFinished: { elegirVpn._err = text; elegirVpn._streams++; elegirVpn._fin() } }
             onRunningChanged: if (running) { _streams = 0; _salio = false; _out = ""; _err = "" }

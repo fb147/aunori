@@ -77,7 +77,8 @@
   "revertir_pantallas": 15000,
   "selector_muestra": 1200,
   "hover_abrir": 280,
-  "hover_cerrar": 450
+  "hover_cerrar": 450,
+  "idioma_titulo": 1800
  },
  "detalles_ms": {
   "interruptor": 300,

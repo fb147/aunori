@@ -75,7 +75,7 @@ Item {
                 Rectangle { width: 8; height: 8; radius: 4; color: Tema.error; anchors.verticalCenter: parent.verticalCenter
                             SequentialAnimation on opacity { running: Estado.grabando; loops: Animation.Infinite
                                 NumberAnimation { to: 0.3; duration: Tema.tiempo("latido") } NumberAnimation { to: 1; duration: Tema.tiempo("latido") } } }
-                Texto { text: "Grabando · Detener"; estilo: "meta"; font.weight: 700; color: Tema.textoFuerte }
+                Texto { text: Idioma.t("Grabando · Detener"); estilo: "meta"; font.weight: 700; color: Tema.textoFuerte }
             }
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Estado.orden(["captura", "grabar"]) }
         }
@@ -155,7 +155,7 @@ Item {
                 Texto { text: Math.floor(parent.parent.resta / 60) + ":" + String(parent.parent.resta % 60).padStart(2, "0")
                         estilo: "meta"; tabular: true; font.weight: 700; color: Tema.textoFuerte }
             }
-            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Estado.pildora("Cuenta atrás cancelada"); Estado.temporizador = null } }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Estado.pildora(Idioma.t("Cuenta atrás cancelada")); Estado.temporizador = null } }
         }
         Texto {
             text: Tema.hora(reloj.date)

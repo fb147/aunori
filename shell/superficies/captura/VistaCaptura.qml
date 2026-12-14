@@ -70,7 +70,7 @@ PanelWindow {
                     color: Tema.alfa(Tema.fondo, 0.72)
                     Row { id: et; anchors.centerIn: parent; spacing: 5
                         Icono { nombre: "hecho"; lado: 12; anchors.verticalCenter: parent.verticalCenter }
-                        Texto { text: "Copiada y guardada"; estilo: "meta"; color: Tema.textoFuerte } }
+                        Texto { text: Idioma.t("Copiada y guardada"); estilo: "meta"; color: Tema.textoFuerte } }
                 }
             }
             Row {
@@ -78,11 +78,11 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 Repeater {
                     model: [
-                        { t: "Editar", i: "lapiz", h: () => { Estado.orden(["captura", "editar", v.mostrado]); v.cerrar() } },
-                        { t: "Abrir", i: "ventana", h: () => v.abrir() },
-                        { t: "Carpeta", i: "carpeta", h: () => {
+                        { t: Idioma.t("Editar"), i: "lapiz", h: () => { Estado.orden(["captura", "editar", v.mostrado]); v.cerrar() } },
+                        { t: Idioma.t("Abrir"), i: "ventana", h: () => v.abrir() },
+                        { t: Idioma.t("Carpeta"), i: "carpeta", h: () => {
                             Quickshell.execDetached(["sh", "-c", 'command -v dolphin >/dev/null && exec dolphin --select "$1" || exec gio open "$(dirname "$1")"', "_", v.mostrado]); v.cerrar() } },
-                        { t: "Borrar", i: "basura", h: () => { Quickshell.execDetached(["gio", "trash", v.mostrado]); Estado.pildora("Captura a la papelera"); v.cerrar() } }]
+                        { t: Idioma.t("Borrar"), i: "basura", h: () => { Quickshell.execDetached(["gio", "trash", v.mostrado]); Estado.pildora(Idioma.t("Captura a la papelera")); v.cerrar() } }]
                     Rectangle {
                         required property var modelData
                         width: 72; height: 52; radius: 14

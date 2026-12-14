@@ -60,13 +60,14 @@ PanelWindow {
     readonly property string persona: Estado.nombreUsuario
     SystemClock { id: reloj; precision: SystemClock.Minutes }
     readonly property int hora: reloj.date.getHours()
-    readonly property string saludo: (hora < 5 ? "Buenas noches" : hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches")
-                                     + (persona ? ", " + persona : "")
-    readonly property string fecha: {
-        const d = reloj.date
-        const t = d.toLocaleDateString(Qt.locale("es_MX"), "dddd d 'de' MMMM")
-        return t.charAt(0).toUpperCase() + t.slice(1)
-    }
+    readonly property string saludo: hora < 5
+        ? (persona ? Idioma.t("Buenas noches, {nombre}", { nombre: persona }) : Idioma.t("Buenas noches"))
+        : hora < 12
+        ? (persona ? Idioma.t("Buenos días, {nombre}", { nombre: persona }) : Idioma.t("Buenos días"))
+        : hora < 19
+        ? (persona ? Idioma.t("Buenas tardes, {nombre}", { nombre: persona }) : Idioma.t("Buenas tardes"))
+        : (persona ? Idioma.t("Buenas noches, {nombre}", { nombre: persona }) : Idioma.t("Buenas noches"))
+    readonly property string fecha: Idioma.fechaLarga(reloj.date)
 
     Item { id: marcoInicio; anchors.fill: parent; anchors.topMargin: 48; anchors.bottomMargin: v.editando ? 290 : 78 }
 
@@ -128,7 +129,7 @@ PanelWindow {
                 Pieza {
                     orden: 0; llegada: v.llegada; width: col.width
                     Column {
-                        spacing: 6
+                        spacing: 12
                         Texto { text: v.saludo; estilo: "saludo"; color: Tema.textoVivo }
                         Texto { text: v.fecha + " · " + v.ent.nombre; estilo: "base"; color: Tema.textoFuerte }
                     }
@@ -168,7 +169,7 @@ PanelWindow {
                         opacity: v.editando ? 1 : 0
                         visible: opacity > 0.01
                         Behavior on opacity { Mov { clave: "hover" } }
-                        etiqueta: "Agregar widget"; etiquetaFija: true
+                        etiqueta: Idioma.t("Agregar widget"); etiquetaFija: true
                         onPulsado: Estado.pestanaEditor = "widgets"
                     }
                 }
@@ -177,12 +178,12 @@ PanelWindow {
                     visible: (v.ent.inicio || []).length === 0
                     orden: 2; llegada: v.llegada; width: col.width
                     Tarjeta {
-                        titulo: "Este es Inicio de " + v.ent.nombre
+                        titulo: Idioma.t("Este es Inicio de {entorno}", { entorno: v.ent.nombre })
                         icono: "casa"; width: 520
                         Texto {
                             width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-                            text: "Aquí nunca hay ventanas: lo que abras va a Libre. Arriba están tus grupos; a la izquierda, al entrar a un grupo, tus "
-                                  + Estado.modelo(v.ent.plantilla).elementos.toLowerCase() + "; abajo, el muelle. Agrega widgets con «Editar Inicio»."
+                            text: Idioma.t("Aquí nunca hay ventanas: lo que abras va a Libre. Arriba están tus grupos; a la izquierda, al entrar a un grupo, tus {elementos}; abajo, el muelle. Agrega widgets con «Editar Inicio».",
+                                           { elementos: Idioma.t(Estado.modelo(v.ent.plantilla).elementos || "Elementos").toLowerCase() })
                         }
                     }
                 }
@@ -218,7 +219,7 @@ PanelWindow {
             id: fe
             anchors.centerIn: parent; spacing: 8
             Icono { nombre: "lapiz"; lado: 15; anchors.verticalCenter: parent.verticalCenter }
-            Texto { text: "Editar Inicio"; estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
+            Texto { text: Idioma.t("Editar Inicio"); estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
             Tecla { texto: "Super"; anchors.verticalCenter: parent.verticalCenter }
             Tecla { texto: "E"; anchors.verticalCenter: parent.verticalCenter }
         }
@@ -245,8 +246,8 @@ PanelWindow {
                             NumberAnimation { to: 0.35; duration: Tema.tiempo("latido"); easing.type: Easing.InOutQuad }
                             NumberAnimation { to: 1; duration: Tema.tiempo("latido"); easing.type: Easing.InOutQuad } } }
             Texto { anchors.verticalCenter: parent.verticalCenter; estilo: "control"; color: Tema.textoFuerte
-                    text: "Editando Inicio de <b>" + String(v.ent.nombre).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b> · las flechas ordenan · (−) quita · (+) agrega"; textFormat: Text.StyledText }
-            Boton { mini: true; texto: "Listo"; onPulsado: Estado.salirEditor(); anchors.verticalCenter: parent.verticalCenter }
+                    text: Idioma.t("Editando Inicio de <b>{entorno}</b> · las flechas ordenan · (−) quita · (+) agrega", { entorno: String(v.ent.nombre).replace(/&/g, "&amp;").replace(/</g, "&lt;") }); textFormat: Text.StyledText }
+            Boton { mini: true; texto: Idioma.t("Listo"); onPulsado: Estado.salirEditor(); anchors.verticalCenter: parent.verticalCenter }
         }
     }
 
@@ -270,7 +271,7 @@ PanelWindow {
             id: et
             anchors.centerIn: parent
             estilo: "control"; color: Tema.textoSecundario
-            text: "Escritorio " + (v.lugar.escritorio || 1) + " de " + (parent.el ? parent.el.nombre : "Libre")
+            text: Idioma.t("Escritorio {n} de {nombre}", { n: v.lugar.escritorio || 1, nombre: parent.el ? parent.el.nombre : "Libre" })
         }
     }
 }

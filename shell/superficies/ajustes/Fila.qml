@@ -24,7 +24,7 @@ Item {
     height: apilada ? textos.implicitHeight + lugar.height + 32 : Math.max(52, textos.implicitHeight + 20, f.disponible ? lugar.height + 20 : 0)
 
     readonly property bool _coincide: f.visible && !!f.aj && f.aj.resaltada !== ""
-        && (f.aj.resaltada === f.titulo || (f.clave !== "" && f.aj.resaltada === f.clave))
+        && (f.aj.resaltada === f.titulo || Idioma.t(f.aj.resaltada) === f.titulo || (f.clave !== "" && f.aj.resaltada === f.clave))
 
     function _primerFoco(it) {
         if (!it || !it.visible || !it.enabled) return null
@@ -85,7 +85,7 @@ Item {
         Texto { width: parent.width; wrapMode: Text.WordWrap; text: f.titulo; estilo: "control"; color: Tema.textoFuerte
                 opacity: f.disponible ? 1 : 0.55 }
         Texto { visible: text !== ""; width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
-                text: !f.disponible ? "No disponible: " + f.motivo : f.detalle }
+                text: !f.disponible ? Idioma.t("No disponible: {motivo}", { motivo: f.motivo }) : f.detalle }
         Texto { visible: f.error !== ""; width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.error; text: f.error }
     }
     Item {

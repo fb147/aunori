@@ -34,7 +34,10 @@ Column {
     }
     function hace(seg) {
         const m = Math.max(0, Math.round((Date.now() / 1000 - seg) / 60))
-        return m < 60 ? "hace " + Math.max(1, m) + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : m < 2880 ? "ayer" : "hace " + Math.round(m / 1440) + " días"
+        if (m < 60) return Idioma.n(Math.max(1, m), "hace 1 min", "hace {n} min")
+        if (m < 1440) return Idioma.n(Math.round(m / 60), "hace 1 h", "hace {n} h")
+        if (m < 2880) return Idioma.t("ayer")
+        return Idioma.n(Math.round(m / 1440), "hace 1 día", "hace {n} días")
     }
     function abrir(r) {
         const rol = Estado.atajos.find(a => a.id === "rol-archivos" && a.activo && a.app)
@@ -51,8 +54,8 @@ Column {
             Chip { required property string modelData; texto: modelData; icono: "carpeta"; onPulsado: w.abrir(w.ruta + "/" + modelData) }
         }
     }
-    Texto { visible: w.subs.length === 0; text: "Sin subcarpetas todavía."; estilo: "meta"; color: Tema.textoSecundario }
-    Texto { visible: w.ultimos.length > 0; text: "Lo último"; estilo: "meta"; font.weight: 600; color: Tema.textoSecundario }
+    Texto { visible: w.subs.length === 0; text: Idioma.t("Sin subcarpetas todavía."); estilo: "meta"; color: Tema.textoSecundario }
+    Texto { visible: w.ultimos.length > 0; text: Idioma.t("Lo último"); estilo: "meta"; font.weight: 600; color: Tema.textoSecundario }
     Repeater {
         model: w.ultimos
         Rectangle {
@@ -73,5 +76,5 @@ Column {
                         onClicked: Quickshell.execDetached(["xdg-open", w.ruta + "/" + fa.modelData.ruta]) }
         }
     }
-    Boton { mini: true; tipo: "secundario"; texto: "Abrir " + (w.elemento ? w.elemento.nombre : "carpeta"); onPulsado: w.abrir(w.ruta) }
+    Boton { mini: true; tipo: "secundario"; texto: w.elemento ? Idioma.t("Abrir {nombre}", { nombre: w.elemento.nombre }) : Idioma.t("Abrir carpeta"); onPulsado: w.abrir(w.ruta) }
 }

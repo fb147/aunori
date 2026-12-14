@@ -17,9 +17,11 @@ Column {
     property bool agregando: false
     onVisibleChanged: if (visible) hoy = new Date()
 
-    readonly property var meses: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
     readonly property bool empiezaDomingo: ((Estado.ajustes.fecha || {}).semana || "lunes") === "domingo"
-    readonly property var dias: empiezaDomingo ? ["D", "L", "M", "M", "J", "V", "S"] : ["L", "M", "M", "J", "V", "S", "D"]
+    readonly property var dias: {
+        const d = Idioma.meta("dias_inicial")
+        return empiezaDomingo ? [d[6], d[0], d[1], d[2], d[3], d[4], d[5]] : d
+    }
     function mismo(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate() }
     function inicioSemana(d) { const x = new Date(d); x.setDate(x.getDate() - (c.empiezaDomingo ? x.getDay() : (x.getDay() + 6) % 7)); return x }
     // Pre-indexa eventos y clases una sola vez (no 42 veces por render)
@@ -65,17 +67,17 @@ Column {
         width: c.width; height: 34
         Row {
             anchors.verticalCenter: parent.verticalCenter; spacing: 8
-            Texto { text: c.meses[c.base.getMonth()] + " " + c.base.getFullYear(); estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { text: Idioma.mesAnio(c.base); estilo: "titulo_panel"; color: Tema.textoFuerte }
             Icono { nombre: c.adorno; lado: 16; anchors.verticalCenter: parent.verticalCenter; opacity: 0.8 }
         }
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 4
             BotonBarraPanel { icono: "atras"; onPulsado: c.mover(-1) }
-            Boton { mini: true; tipo: "secundario"; texto: "Hoy"; onPulsado: { c.elegido = c.hoy; c.base = new Date(c.hoy.getFullYear(), c.hoy.getMonth(), 1) } }
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Hoy"); onPulsado: { c.elegido = c.hoy; c.base = new Date(c.hoy.getFullYear(), c.hoy.getMonth(), 1) } }
             BotonBarraPanel { icono: "adelante"; onPulsado: c.mover(1) }
         }
     }
-    Segmentado { width: c.width; opciones: ["Mes", "Semana"]; actual: c.vista; onElegido: i => c.vista = i }
+    Segmentado { width: c.width; opciones: [Idioma.t("Mes"), Idioma.t("Semana")]; actual: c.vista; onElegido: i => c.vista = i }
 
     // ── Rejilla (su alto se anima al cambiar de vista, 04 §5.3) ──
     Item {
@@ -143,8 +145,8 @@ Column {
     Item {
         width: c.width; height: 30
         Texto { anchors.verticalCenter: parent.verticalCenter; estilo: "control"; font.weight: 700; color: Tema.textoFuerte
-                text: { const t = c.elegido.toLocaleDateString(Qt.locale("es_MX"), "dddd d 'de' MMMM"); return t.charAt(0).toUpperCase() + t.slice(1) } }
-        Boton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; mini: true; icono: "mas"; texto: "Evento"
+                text: { const t = Idioma.fechaLarga(c.elegido); return t ? t.charAt(0).toUpperCase() + t.slice(1) : "" } }
+        Boton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; mini: true; icono: "mas"; texto: Idioma.t("Evento")
                 visible: !c.agregando; onPulsado: { c.agregando = true; titulo.enfocar() } }
     }
     readonly property var delElegido: c.cosasDe(c.elegido)
@@ -159,8 +161,9 @@ Column {
             Column {
                 anchors { left: parent.left; leftMargin: 14; right: btnBorrar.visible ? btnBorrar.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 Texto { width: parent.width; elide: Text.ElideRight; text: fila.modelData.titulo; estilo: "control"; color: Tema.textoFuerte }
-                Texto { width: parent.width; elide: Text.ElideRight; text: (fila.modelData.hora ? fila.modelData.hora + (fila.modelData.fin ? " – " + fila.modelData.fin : "") : "Todo el día")
-                              + (fila.modelData.tipo === "clase" ? " · clase" : ""); estilo: "meta"; color: Tema.textoSecundario }
+                Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
+                        text: { const h = fila.modelData.hora ? fila.modelData.hora + (fila.modelData.fin ? " – " + fila.modelData.fin : "") : Idioma.t("Todo el día")
+                                return fila.modelData.tipo === "clase" ? Idioma.t("{hora} · clase", { hora: h }) : h } }
             }
             BotonBarraPanel {
                 id: btnBorrar
@@ -170,7 +173,7 @@ Column {
             }
         }
     }
-    Texto { visible: c.delElegido.length === 0 && !c.agregando; text: "Nada este día."; estilo: "base"; color: Tema.textoSecundario }
+    Texto { visible: c.delElegido.length === 0 && !c.agregando; text: Idioma.t("Nada este día."); estilo: "base"; color: Tema.textoSecundario }
 
     // «+ Evento» en línea (en dos filas para que quepan horas y botones sin desbordar)
     function normHora(s) { return s.trim().replace(/^(\d):/, "0$1:") }
@@ -183,26 +186,26 @@ Column {
         readonly property bool hOk: !hora.texto.trim() || /^([01]?\d|2[0-3]):[0-5]\d$/.test(hora.texto.trim())
         readonly property bool fFmtOk: !fin.texto.trim() || /^([01]?\d|2[0-3]):[0-5]\d$/.test(fin.texto.trim())
         readonly property bool fOrdenOk: !fin.texto.trim() || (!!hora.texto.trim() && hOk && fFmtOk && fNorm > hNorm)
-        Campo { id: titulo; width: parent.width; pista: "Título del evento"
+        Campo { id: titulo; width: parent.width; pista: Idioma.t("Título del evento")
                 onTextoChanged: if (error) error = ""
                 onAceptado: if (guardar.enabled) guardar.pulsado()
                 alTeclear: ev => { if (ev.key === Qt.Key_Escape) { c.cancelarAgregar(); ev.accepted = true } } }
         Row {
             width: parent.width; spacing: 8
-            Campo { id: hora; width: (parent.width - 8) / 2; pista: "Hora (HH:MM)"
-                    error: !parent.parent.hOk ? "Así: 18:30" : ""
+            Campo { id: hora; width: (parent.width - 8) / 2; pista: Idioma.t("Hora (HH:MM)")
+                    error: !parent.parent.hOk ? Idioma.t("Así: 18:30") : ""
                     onAceptado: if (guardar.enabled) guardar.pulsado()
                     alTeclear: ev => { if (ev.key === Qt.Key_Escape) { c.cancelarAgregar(); ev.accepted = true } } }
-            Campo { id: fin; width: (parent.width - 8) / 2; pista: "Fin (opcional)"
-                    error: !parent.parent.fFmtOk ? "Así: 19:30" : (fin.texto.trim() && !hora.texto.trim()) ? "Pon la hora inicial" : !parent.parent.fOrdenOk ? "Debe ser después" : ""
+            Campo { id: fin; width: (parent.width - 8) / 2; pista: Idioma.t("Fin (opcional)")
+                    error: !parent.parent.fFmtOk ? Idioma.t("Así: 19:30") : (fin.texto.trim() && !hora.texto.trim()) ? Idioma.t("Pon la hora inicial") : !parent.parent.fOrdenOk ? Idioma.t("Debe ser después") : ""
                     onAceptado: if (guardar.enabled) guardar.pulsado()
                     alTeclear: ev => { if (ev.key === Qt.Key_Escape) { c.cancelarAgregar(); ev.accepted = true } } }
         }
         Row {
             anchors.right: parent.right; spacing: 8
-            Boton { mini: true; tipo: "secundario"; texto: "Cancelar"; onPulsado: c.cancelarAgregar() }
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Cancelar"); onPulsado: c.cancelarAgregar() }
             Boton { id: guardar; property bool enviando: false; mini: true
-                    texto: enviando ? "Agregando…" : "Agregar"
+                    texto: enviando ? Idioma.t("Agregando…") : Idioma.t("Agregar")
                     enabled: !enviando && titulo.texto.trim() !== "" && !hora.error && !fin.error
                     onPulsado: { enviando = true
                                  Estado.ordenLuego(["agenda", "agregar", titulo.texto.trim(), Qt.formatDate(c.elegido, "yyyy-MM-dd"),
@@ -214,6 +217,6 @@ Column {
     }
 
     Texto { width: c.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoTenue
-            text: Estado.googleCalendario ? "Se sincroniza con tu Google Calendar: lo ves igual en el teléfono."
-                                          : "Solo en este equipo. Con Google conectado (Cuentas) llegará también al teléfono." }
+            text: Estado.googleCalendario ? Idioma.t("Se sincroniza con tu Google Calendar: lo ves igual en el teléfono.")
+                                          : Idioma.t("Solo en este equipo. Con Google conectado (Cuentas) llegará también al teléfono.") }
 }

@@ -24,11 +24,11 @@ Column {
         Texto {
             width: parent.width - act.width - 10; anchors.verticalCenter: parent.verticalCenter
             wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-            text: b.buscando ? "Buscando juegos…"
-                : Estado.juegos.length === 0 ? "Aún no hay juegos: instala alguno desde una tienda y aparece solo en el muelle."
-                : (Estado.juegos.length === 1 ? "1 juego" : Estado.juegos.length + " juegos") + " en el muelle"
+            text: b.buscando ? Idioma.t("Buscando juegos…")
+                : Estado.juegos.length === 0 ? Idioma.t("Aún no hay juegos: instala alguno desde una tienda y aparece solo en el muelle.")
+                : Idioma.n(Estado.juegos.length, "1 juego en el muelle", "{n} juegos en el muelle")
         }
-        Boton { id: act; mini: true; tipo: "secundario"; texto: "Actualizar"; icono: "reiniciar"
+        Boton { id: act; mini: true; tipo: "secundario"; texto: Idioma.t("Actualizar"); icono: "reiniciar"
                 onPulsado: { b.buscando = true; Estado.contarJuegos(true) } }
     }
 
@@ -50,14 +50,14 @@ Column {
                 anchors { left: ic.right; leftMargin: 12; right: boton.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                 Texto { width: parent.width; elide: Text.ElideRight; text: fila.modelData.nombre; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
                 Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
-                        text: !fila.modelData.instalada ? "Sin instalar"
-                            : fila.modelData.juegos === 1 ? "1 juego" : fila.modelData.juegos ? fila.modelData.juegos + " juegos" : "Sin juegos todavía" }
+                        text: !fila.modelData.instalada ? Idioma.t("Sin instalar")
+                            : fila.modelData.juegos ? Idioma.n(fila.modelData.juegos, "1 juego", "{n} juegos") : Idioma.t("Sin juegos todavía") }
             }
             Boton {
                 id: boton
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 mini: true; tipo: fila.modelData.instalada ? "secundario" : "principal"
-                texto: fila.modelData.instalada ? "Abrir" : "Instalar"
+                texto: fila.modelData.instalada ? Idioma.t("Abrir") : Idioma.t("Instalar")
                 icono: fila.modelData.instalada ? "" : "descargar"
                 onPulsado: {
                     const t = fila.modelData
@@ -77,16 +77,16 @@ Column {
         Column {
             id: modo
             anchors { left: parent.left; right: cambiar.visible ? cambiar.left : parent.right; rightMargin: cambiar.visible ? 10 : 0; verticalCenter: parent.verticalCenter }
-            Texto { width: parent.width; text: "Modo juegos"; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
+            Texto { width: parent.width; text: Idioma.t("Modo juegos"); estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
             Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
-                    text: !parent.parent.mj.disponible ? "Para Fortnite y los juegos con Easy Anti-Cheat hace falta su núcleo: instálalo con eac-setup."
-                        : parent.parent.mj.activo ? "Activo: los juegos con Easy Anti-Cheat funcionan." : "Apagado: estás en modo trabajo." }
+                    text: !parent.parent.mj.disponible ? Idioma.t("Para Fortnite y los juegos con Easy Anti-Cheat hace falta su núcleo: instálalo con eac-setup.")
+                        : parent.parent.mj.activo ? Idioma.t("Activo: los juegos con Easy Anti-Cheat funcionan.") : Idioma.t("Apagado: estás en modo trabajo.") }
         }
         Boton {
             id: cambiar
             visible: !!parent.mj.disponible
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            mini: true; tipo: "secundario"; texto: parent.mj.activo ? "Volver…" : "Activar…"
+            mini: true; tipo: "secundario"; texto: parent.mj.activo ? Idioma.t("Volver…") : Idioma.t("Activar…")
             onPulsado: { Estado.juegosApp = ""; Estado._cerrarOtros("panel"); Estado.panel = { nombre: "juegos", pantalla: b.pantalla || Estado.pantallaFoco } }
         }
     }

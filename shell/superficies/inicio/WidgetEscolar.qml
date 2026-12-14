@@ -13,6 +13,13 @@ Column {
     property var elemento: null     // el del Inicio de un elemento; null en el del entorno
     spacing: 8
     readonly property string tarea: Estado.modelo(Estado.entorno(entorno).plantilla).tarea || "pendiente"
+    readonly property string _tareaSing: ({ pendiente: Idioma.t("Pendiente"), entrega: Idioma.t("Entrega"), tarea: Idioma.t("Tarea"), "misión": Idioma.t("Misión") })[tarea] || Idioma.t("Pendiente")
+    readonly property var _nadaAbajo: ({
+        pendiente: Idioma.t("Nada pendiente. Agrega un pendiente abajo."),
+        entrega: Idioma.t("Nada pendiente. Agrega una entrega abajo."),
+        tarea: Idioma.t("Nada pendiente. Agrega una tarea abajo."),
+        "misión": Idioma.t("Nada pendiente. Agrega una misión abajo.")
+    })
 
     readonly property var suyos: elemento ? [elemento] : Estado.elementosDe(entorno)
     readonly property var ids: suyos.map(x => x.id)
@@ -27,9 +34,10 @@ Column {
     }
     function dias(f) { return Math.round((Date.parse(f + "T12:00:00") - Date.parse(hoy + "T12:00:00")) / 86400000) }
     function cuando(f) {
-        if (!f) return "sin fecha"
+        if (!f) return Idioma.t("sin fecha")
         const d = dias(f)
-        return d < 0 ? "venció" : d === 0 ? "hoy" : d === 1 ? "mañana" : d < 7 ? "en " + d + " días" : f.slice(8) + "/" + f.slice(5, 7)
+        return d < 0 ? Idioma.t("venció") : d === 0 ? Idioma.t("hoy") : d === 1 ? Idioma.t("mañana")
+             : d < 7 ? Idioma.n(d, "en 1 día", "en {n} días") : f.slice(8) + "/" + f.slice(5, 7)
     }
     function urgente(f) { return f && dias(f) <= 2 }
 
@@ -40,7 +48,7 @@ Column {
         .sort((a, b) => (a.fecha || "9999") < (b.fecha || "9999") ? -1 : ((a.fecha || "9999") > (b.fecha || "9999") ? 1 : 0)).slice(0, 6)
     // ── Exámenes: los eventos de la agenda que lo dicen en su título, desde hoy ──
     readonly property var examenes: tipo !== "examenes" ? [] : Estado.eventos
-        .filter(e => e.fecha >= hoy && /exam|parcial|quiz|prueba|final/i.test(e.titulo) && (elemento ? e.elemento === elemento.id : ids.indexOf(e.elemento) >= 0))
+        .filter(e => e.fecha >= hoy && /exam|parcial|quiz|prueba|final|test|prova|экзам|контрольн/i.test(e.titulo) && (elemento ? e.elemento === elemento.id : ids.indexOf(e.elemento) >= 0))
         .sort((a, b) => { const ka = (a.fecha || "") + (a.hora || ""), kb = (b.fecha || "") + (b.hora || ""); return ka < kb ? -1 : (ka > kb ? 1 : 0) }).slice(0, 5)
     // ── Promedios ──
     function promedio(x) {
@@ -85,8 +93,11 @@ Column {
     Texto {
         visible: (w.deTareas || w.tipo === "examenes") && w.lista.length === 0
         width: w.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-        text: w.tipo === "examenes" ? (w.elemento ? "Sin exámenes próximos. Agrégalos abajo y aparecerán con cuánto falta." : "Sin exámenes próximos en tus " + Estado.modelo(Estado.entorno(w.entorno).plantilla).elementos.toLowerCase() + ".")
-            : w.elemento ? "Nada pendiente. Agrega " + (/a$|ón$|dad$|tad$|tud$/i.test(w.tarea) ? "una " : "un ") + w.tarea + " abajo." : "Nada pendiente. Se agregan en el Inicio de cada " + Estado.modelo(Estado.entorno(w.entorno).plantilla).elemento + "."
+        text: w.tipo === "examenes"
+            ? (w.elemento ? Idioma.t("Sin exámenes próximos. Agrégalos abajo y aparecerán con cuánto falta.")
+                          : Idioma.t("Sin exámenes próximos en tus {elementos}.", { elementos: Idioma.t(Estado.modelo(Estado.entorno(w.entorno).plantilla).elementos || "Elementos").toLowerCase() }))
+            : w.elemento ? (w._nadaAbajo[w.tarea] || Idioma.t("Nada pendiente. Agrega un pendiente abajo."))
+                         : Idioma.t("Nada pendiente. Se agregan en el Inicio de cada {elemento}.", { elemento: Idioma.t(Estado.modelo(Estado.entorno(w.entorno).plantilla).elemento || "elemento") })
     }
 
     // ── Promedio de un elemento: el número grande y sus calificaciones ──
@@ -108,7 +119,7 @@ Column {
                                         onClicked: Estado.ordenes([["elemento", "descalificar", w.elemento.id, modelData.id]], true) } }
                 }
             }
-            Texto { visible: w.elemento && !(w.elemento.calificaciones || []).length; text: "Sin calificaciones todavía."
+            Texto { visible: w.elemento && !(w.elemento.calificaciones || []).length; text: Idioma.t("Sin calificaciones todavía.")
                     estilo: "meta"; color: Tema.textoSecundario }
         }
     }
@@ -137,10 +148,10 @@ Column {
         visible: !!w.elemento && (w.deTareas || w.tipo === "examenes" || w.tipo === "promedio")
         spacing: 8
         Campo { id: que; width: w.width - 108
-                pista: w.tipo === "promedio" ? "+ Calificación" : w.tipo === "examenes" ? "+ Examen" : "+ " + w.tarea.charAt(0).toUpperCase() + w.tarea.slice(1)
+                pista: w.tipo === "promedio" ? Idioma.t("+ Calificación") : w.tipo === "examenes" ? Idioma.t("+ Examen") : Idioma.t("+ {tarea}", { tarea: w._tareaSing })
                 onTextoChanged: if (error) error = ""
                 onAceptado: w.agregar() }
-        Campo { id: dato; width: 100; pista: w.tipo === "promedio" ? "Nota" : "Fecha"
+        Campo { id: dato; width: 100; pista: w.tipo === "promedio" ? Idioma.t("Nota") : Idioma.t("Fecha")
                 onTextoChanged: if (error) error = ""
                 onAceptado: w.agregar() }
     }
@@ -149,7 +160,7 @@ Column {
         if (!t || !w.elemento) return
         if ((w.tipo === "promedio" || w.tipo === "examenes") && !d) { dato.enfocar(); return }
         const cmd = w.tipo === "promedio" ? ["elemento", "calificar", w.elemento.id, t, d]
-                  : w.tipo === "examenes" ? ["agenda", "agregar", /exam|parcial|quiz|prueba|final/i.test(t) ? t : "Examen: " + t, d, "", "", w.elemento.id]
+                  : w.tipo === "examenes" ? ["agenda", "agregar", /exam|parcial|quiz|prueba|final|test|prova|экзам|контрольн/i.test(t) ? t : Idioma.t("Examen: {titulo}", { titulo: t }), d, "", "", w.elemento.id]
                   : ["tareas", "agregar", t, d || "-", w.elemento.id]
         Estado.ordenLuego(cmd, (ok, msg) => {
             if (ok) { que.texto = ""; dato.texto = ""; que.error = ""; dato.error = "" }

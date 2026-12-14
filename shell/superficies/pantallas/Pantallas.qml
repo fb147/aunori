@@ -28,10 +28,10 @@ PanelWindow {
     color: "transparent"
 
     readonly property var modos: [
-        { m: "interna", t: "Solo laptop", d: "Solo la pantalla del equipo." },
-        { m: "duplicar", t: "Duplicar", d: "Lo mismo en las dos: para presentar." },
-        { m: "extender", t: "Extender", d: "Más espacio: la externa a la derecha." },
-        { m: "externa", t: "Solo externa", d: "Apaga la del equipo; usa solo la externa." }]
+        { m: "interna", t: Idioma.t("Solo laptop"), d: Idioma.t("Solo la pantalla del equipo.") },
+        { m: "duplicar", t: Idioma.t("Duplicar"), d: Idioma.t("Lo mismo en las dos: para presentar.") },
+        { m: "extender", t: Idioma.t("Extender"), d: Idioma.t("Más espacio: la externa a la derecha.") },
+        { m: "externa", t: Idioma.t("Solo externa"), d: Idioma.t("Apaga la del equipo; usa solo la externa.") }]
     property int elegido: -1           // nada marcado hasta el puntero o el teclado; el modo actual lleva su contorno
     readonly property int actualIdx: Math.max(0, modos.findIndex(x => x.m === actual))
     function mover(d) { elegido = elegido < 0 ? actualIdx : (elegido + d + 4) % 4 }
@@ -95,7 +95,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: filaModos.implicitWidth + 48; height: 250
         Vidrio { anchors.fill: parent; radio: 28; elevado: true; flotante: true }
-        Texto { x: 24; y: 20; text: "Pantallas"; estilo: "titulo_panel"; color: Tema.textoFuerte }
+        Texto { x: 24; y: 20; text: Idioma.t("Pantallas"); estilo: "titulo_panel"; color: Tema.textoFuerte }
         Row {
             id: filaModos
             x: 24; y: 62; spacing: 14
@@ -130,8 +130,8 @@ PanelWindow {
             }
         }
         Texto { x: 24; y: 200; width: parent.width - 48; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
-                text: s.elegido < 0 ? "Ahora: " + s.modos[s.actualIdx].t + " · elige otro con el puntero o con ←/→ e Intro"
-                    : !s.hayExterna && s.elegido > 0 ? "Conecta otra pantalla para usar este modo." : s.modos[s.elegido].d }
+                text: s.elegido < 0 ? Idioma.t("Ahora: {modo} · elige otro con el puntero o con ←/→ e Intro", { modo: s.modos[s.actualIdx].t })
+                    : !s.hayExterna && s.elegido > 0 ? Idioma.t("Conecta otra pantalla para usar este modo.") : s.modos[s.elegido].d }
     }
 
     // ── Confirmar ──
@@ -143,9 +143,9 @@ PanelWindow {
         Vidrio { anchors.fill: parent; radio: 28; elevado: true; flotante: true }
         Column {
             x: 24; y: 22; width: parent.width - 48; spacing: 10
-            Texto { text: "¿Conservar esta configuración?"; estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { text: Idioma.t("¿Conservar esta configuración?"); estilo: "titulo_panel"; color: Tema.textoFuerte }
             Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-                    text: "Si no respondes, vuelve a «" + (Estado.pantallasConfirmar ? Estado.pantallasConfirmar.anterior : "") + "» en " + s.quedan + " s." }
+                    text: Idioma.t("Si no respondes, vuelve a «{anterior}» en {n} s.", { anterior: Estado.pantallasConfirmar ? Estado.pantallasConfirmar.anterior : "", n: s.quedan }) }
             Rectangle {   // la cuenta atrás, visible
                 width: parent.width; height: 6; radius: 3; color: Tema.alfa(Tema.tinte, 0.10)
                 Rectangle { height: parent.height; radius: 3; width: parent.width * s.quedan / s.totalSeg
@@ -156,8 +156,8 @@ PanelWindow {
             Item { width: 1; height: 6 }
             Row {
                 anchors.right: parent.right; spacing: 8
-                Boton { tipo: "secundario"; texto: "Revertir"; onPulsado: s.revertir() }
-                Boton { texto: "Conservar"; onPulsado: s.conservar() }
+                Boton { tipo: "secundario"; texto: Idioma.t("Revertir"); onPulsado: s.revertir() }
+                Boton { texto: Idioma.t("Conservar"); onPulsado: s.conservar() }
             }
         }
     }

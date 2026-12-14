@@ -30,8 +30,8 @@ Item {
     readonly property var visibles: (Estado.ajustes.apariencia || {}).mosaicos || ["wifi", "bt", "nm", "luz"]
     readonly property var catalogo: ["wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "punto", "ecualizador", "perfil", "desechable", "despierto"]
     readonly property var ocultos: catalogo.filter(x => visibles.indexOf(x) < 0)
-    readonly property var nombres: ({ wifi: "Wi-Fi", bt: "Bluetooth", nm: "No molestar", luz: "Luz nocturna", avion: "Modo avión",
-        vpn: "VPN", microfono: "Micrófono", punto: "Punto de acceso", ecualizador: "Ecualizador", perfil: "Perfil", desechable: "Desechable", despierto: "No dormir" })
+    readonly property var nombres: ({ wifi: "Wi-Fi", bt: "Bluetooth", nm: Idioma.t("No molestar"), luz: Idioma.t("Luz nocturna"), avion: Idioma.t("Modo avión"),
+        vpn: "VPN", microfono: Idioma.t("Micrófono"), punto: Idioma.t("Punto de acceso"), ecualizador: Idioma.t("Ecualizador"), perfil: Idioma.t("Perfil"), desechable: Idioma.t("Desechable"), despierto: Idioma.t("No dormir") })
     function guardarMosaicos(l) { Estado.orden(["apariencia", "mosaicos", l.join(",")]) }
     function mover(i, d) { const l = visibles.slice(); l.splice(i + d, 0, l.splice(i, 1)[0]); guardarMosaicos(l) }
     readonly property var entrada: Pipewire.defaultAudioSource
@@ -42,56 +42,56 @@ Item {
 
     Component { id: mWifi; Mosaico {
         icono: "wifi"; titulo: "Wi-Fi"; conDetalle: true
-        disponible: !!c.wifi || Estado.hayWifi; motivo: "Sin tarjeta"
+        disponible: !!c.wifi || Estado.hayWifi; motivo: Idioma.t("Sin tarjeta")
         encendido: Networking.wifiEnabled; espera: !!c.esperando.wifi && Networking.wifiEnabled !== !!c.esperando.wifiQuiere
-        estado: !Networking.wifiEnabled ? "Apagado" : (c.red ? c.red.name : "Sin conectar")
+        estado: !Networking.wifiEnabled ? Idioma.t("Apagado") : (c.red ? c.red.name : Idioma.t("Sin conectar"))
         onAlternar: { c.esperando = Object.assign({}, c.esperando, { wifiQuiere: !Networking.wifiEnabled }); c.pedir("wifi", ["red", "wifi", Networking.wifiEnabled ? "no" : "sí"]) }
         onDetalle: c.detalle = "red" } }
     Component { id: mBt; Mosaico {
         icono: "bluetooth"; titulo: "Bluetooth"; conDetalle: true
-        disponible: !!c.adaptador; motivo: "Sin adaptador"
+        disponible: !!c.adaptador; motivo: Idioma.t("Sin adaptador")
         encendido: !!c.adaptador && c.adaptador.enabled
         espera: !!c.esperando.bt
-        estado: !encendido ? "Apagado" : (c.conectados.length ? (c.conectados.length === 1 ? c.conectados[0].name : c.conectados.length + " conectados") : "Ninguno")
+        estado: !encendido ? Idioma.t("Apagado") : (c.conectados.length ? (c.conectados.length === 1 ? c.conectados[0].name : Idioma.n(c.conectados.length, "1 conectado", "{n} conectados")) : Idioma.t("Ninguno"))
         onAlternar: c.pedir("bt", ["bt", "encendido", encendido ? "no" : "sí"])
         onDetalle: c.detalle = "bt" } }
     Component { id: mNm; Mosaico {
-        icono: "luna"; titulo: "No molestar"; encendido: Avisos.noMolestar; conDetalle: true; onDetalle: c.detalle = "nm"
-        estado: Avisos.noMolestar ? (Avisos.noMolestarHasta ? "Hasta las " + Avisos.noMolestarHasta : "Activado") : "Desactivado"
+        icono: "luna"; titulo: Idioma.t("No molestar"); encendido: Avisos.noMolestar; conDetalle: true; onDetalle: c.detalle = "nm"
+        estado: Avisos.noMolestar ? (Avisos.noMolestarHasta ? Idioma.t("Hasta las {hora}", { hora: Avisos.noMolestarHasta }) : Idioma.t("Activado")) : Idioma.t("Desactivado")
         onAlternar: c.pedir("nm", ["avisos", "no-molestar", Avisos.noMolestar ? "no" : "sí"]) } }
     Component { id: mLuz; Mosaico {
-        icono: "sol"; titulo: "Luz nocturna"; encendido: c.leido.luz === "1"; espera: !!c.esperando.luz; conDetalle: true; onDetalle: c.detalle = "luz"
+        icono: "sol"; titulo: Idioma.t("Luz nocturna"); encendido: c.leido.luz === "1"; espera: !!c.esperando.luz; conDetalle: true; onDetalle: c.detalle = "luz"
         readonly property string apagar: ((Estado.ajustes.pantalla || {}).noche || {}).apagar || ""
-        estado: encendido ? (apagar ? "Hasta las " + apagar.slice(11, 16) : "Más cálida") : "Apagada"
+        estado: encendido ? (apagar ? Idioma.t("Hasta las {hora}", { hora: apagar.slice(11, 16) }) : Idioma.t("Más cálida")) : Idioma.t("Apagada")
         onAlternar: c.pedir("luz", ["pantalla", "luz-nocturna", encendido ? "no" : "sí"]) } }
     Component { id: mAvion; Mosaico {
-        icono: "avion"; titulo: "Modo avión"; encendido: c.leido.avion === "1"; espera: !!c.esperando.avion
-        estado: encendido ? "Sin radios" : "Desactivado"
+        icono: "avion"; titulo: Idioma.t("Modo avión"); encendido: c.leido.avion === "1"; espera: !!c.esperando.avion
+        estado: encendido ? Idioma.t("Sin radios") : Idioma.t("Desactivado")
         onAlternar: c.pedir("avion", ["red", "avion", encendido ? "no" : "sí"]) } }
     Component { id: mVpn; Mosaico {
         icono: "escudo"; titulo: "VPN"; encendido: Number(c.leido.vpnon || 0) > 0
-        disponible: (c.leido.vpn || "") !== ""; motivo: "Sin configurar"
-        estado: encendido ? c.leido.vpn : "Desconectada"
+        disponible: (c.leido.vpn || "") !== ""; motivo: Idioma.t("Sin configurar")
+        estado: encendido ? c.leido.vpn : Idioma.t("Desconectada")
         onAlternar: c.pedir("vpn", ["red", "vpn", encendido ? "no" : "sí"]) } }
     Component { id: mMic; Mosaico {
-        icono: "microfono"; titulo: "Micrófono"
-        disponible: !!(c.entrada && c.entrada.audio); motivo: "Sin micrófono"
+        icono: "microfono"; titulo: Idioma.t("Micrófono")
+        disponible: !!(c.entrada && c.entrada.audio); motivo: Idioma.t("Sin micrófono")
         encendido: !!(c.entrada && c.entrada.audio) && !c.entrada.audio.muted
-        estado: encendido ? "Escucha" : "Silenciado"
+        estado: encendido ? Idioma.t("Escucha") : Idioma.t("Silenciado")
         // por el motor: queda en el registro y se puede deshacer
         onAlternar: c.pedir("microfono", ["sonido", "microfono", encendido ? "sí" : "no"]) } }
-    Component { id: mPunto; Mosaico { icono: "wifi"; titulo: "Punto de acceso"; disponible: false; motivo: "Próximamente" } }
-    Component { id: mEcu; Mosaico { icono: "ecualizador"; titulo: "Ecualizador"; disponible: false; motivo: "Próximamente" } }
+    Component { id: mPunto; Mosaico { icono: "wifi"; titulo: Idioma.t("Punto de acceso"); disponible: false; motivo: Idioma.t("Próximamente") } }
+    Component { id: mEcu; Mosaico { icono: "ecualizador"; titulo: Idioma.t("Ecualizador"); disponible: false; motivo: Idioma.t("Próximamente") } }
     Component { id: mPerfil; Mosaico {
-        icono: "rayo"; titulo: "Energía"; encendido: c.perfilActual !== 1; espera: !!c.esperando.perfil
-        disponible: c.leido.perfil !== undefined && c.leido.perfil !== ""; motivo: "Falta un servicio"
-        estado: ["Ahorro", "Equilibrado", "Rendimiento"][c.perfilActual]
+        icono: "rayo"; titulo: Idioma.t("Energía"); encendido: c.perfilActual !== 1; espera: !!c.esperando.perfil
+        disponible: c.leido.perfil !== undefined && c.leido.perfil !== ""; motivo: Idioma.t("Falta un servicio")
+        estado: [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")][c.perfilActual]
         onAlternar: c.pedir("perfil", ["energia", "siguiente"]) } }
     Component { id: mDesp; Mosaico {
-        icono: "sol"; titulo: "No dormir"; encendido: !!c.leido.despierto; espera: !!c.esperando.despierto
-        estado: c.leido.despierto ? "Hasta las " + c.leido.despierto : "Apagado"
+        icono: "sol"; titulo: Idioma.t("No dormir"); encendido: !!c.leido.despierto; espera: !!c.esperando.despierto
+        estado: c.leido.despierto ? (c.leido.despierto === "sí" ? Idioma.t("Activado") : Idioma.t("Hasta las {hora}", { hora: c.leido.despierto })) : Idioma.t("Apagado")
         onAlternar: c.pedir("despierto", ["energia", "no-dormir", "alternar"]) } }
-    Component { id: mDes; Mosaico { icono: "desechable"; titulo: "Desechable"; disponible: false; motivo: "Próximamente" } }
+    Component { id: mDes; Mosaico { icono: "desechable"; titulo: Idioma.t("Desechable"); disponible: false; motivo: Idioma.t("Próximamente") } }
     Timer { id: relectura; interval: 1500; onTriggered: lector.running = true }
 
     property var leido: ({})                  // { luz, avion, perfil, brillo, vpn, vpnon }
@@ -120,7 +120,7 @@ Item {
         stderr: StdioCollector { id: err }
         stdout: StdioCollector { id: out }
         onExited: code => {
-            if (code !== 0) Avisos.propio((out.text + err.text).trim() || "No se pudo.", "", null, "Centro de control")
+            if (code !== 0) Avisos.propio((out.text + err.text).trim() || Idioma.t("No se pudo."), "", null, Idioma.t("Centro de control"))
             lector.running = true
             if (cola.length) { command = cola[0]; cola = cola.slice(1); running = true }
         }
@@ -177,7 +177,7 @@ Item {
         Column {
             visible: c.editando && c.ocultos.length > 0
             width: parent.width; spacing: 8
-            Texto { text: "Ocultos · clic para agregar"; estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
+            Texto { text: Idioma.t("Ocultos · clic para agregar"); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
             Flow {
                 width: parent.width; spacing: 6
                 Repeater {
@@ -210,16 +210,16 @@ Item {
             visible: c.leido.perfil !== undefined && c.leido.perfil !== ""
             Segmentado {
                 width: parent.width
-                opciones: Estado.energia.perfil === "juego" ? ["Ahorro", "Equilibrado", "Rendimiento", "Juego"] : ["Ahorro", "Equilibrado", "Rendimiento"]
+                opciones: Estado.energia.perfil === "juego" ? [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento"), Idioma.t("Juego")] : [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")]
                 actual: Estado.energia.perfil === "juego" ? 3 : c.perfilActual
                 onElegido: i => { if (i < 3) c.pedir("perfil", ["energia", "perfil", c.perfiles[i]]); else _pedido = -1 }   // «Juego» solo se muestra: lo pone el árbitro
             }
             Row {
                 width: parent.width; spacing: 8
-                Texto { text: Estado.energia.texto || (["Ahorro", "Equilibrado", "Rendimiento"][c.perfilActual])
+                Texto { text: Estado.energia.texto || ([Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")][c.perfilActual])
                         estilo: "meta"; color: Tema.textoSecundario; leftPadding: 6; width: parent.width - auto.width - 8
                         anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight }
-                Boton { id: auto; visible: !!Estado.energia.manual; mini: true; tipo: "secundario"; texto: "Automático"
+                Boton { id: auto; visible: !!Estado.energia.manual; mini: true; tipo: "secundario"; texto: Idioma.t("Automático")
                         onPulsado: c.pedir("perfil", ["energia", "automatico"]) }
             }
         }
@@ -235,10 +235,10 @@ Item {
         Row {
             visible: c.editando
             width: parent.width; spacing: 8
-            Texto { text: "Las flechas ordenan"; estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter
+            Texto { text: Idioma.t("Las flechas ordenan"); estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - rest.width - listo.width - 16 }
-            Boton { id: rest; mini: true; tipo: "secundario"; texto: "Restaurar"; onPulsado: Estado.orden(["apariencia", "mosaicos", "fabrica"]) }
-            Boton { id: listo; mini: true; texto: "Listo"; onPulsado: c.editando = false }
+            Boton { id: rest; mini: true; tipo: "secundario"; texto: Idioma.t("Restaurar"); onPulsado: Estado.orden(["apariencia", "mosaicos", "fabrica"]) }
+            Boton { id: listo; mini: true; texto: Idioma.t("Listo"); onPulsado: c.editando = false }
         }
     }
 

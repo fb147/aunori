@@ -13,10 +13,17 @@ Column {
     signal pedir(var otro)                  // abrir otro formulario (editar, borrar) en su lugar
     spacing: 12
 
-    readonly property var estados: ({ activo: "Activo", pausado: "En pausa", archivado: "Archivado" })
+    readonly property var estados: ({ activo: Idioma.t("Activo"), pausado: Idioma.t("En pausa"), archivado: Idioma.t("Archivado") })
+    function cuantosTexto(n, plantilla) {
+        if (plantilla === "juegos") return Estado.juegosInstalados === 0 ? Idioma.t("sin juegos") : Idioma.n(Estado.juegosInstalados, "1 juego", "{n} juegos")
+        if (plantilla === "escuela") return n === 0 ? Idioma.t("sin materias") : Idioma.n(n, "1 materia", "{n} materias")
+        if (plantilla === "trabajo") return n === 0 ? Idioma.t("sin proyectos") : Idioma.n(n, "1 proyecto", "{n} proyectos")
+        if (plantilla === "medios") return n === 0 ? Idioma.t("sin colecciones") : Idioma.n(n, "1 colección", "{n} colecciones")
+        return n === 0 ? Idioma.t("sin elementos") : Idioma.n(n, "1 elemento", "{n} elementos")
+    }
 
-    Texto { text: "Entornos"; estilo: "titulo_panel"; color: Tema.textoFuerte }
-    Texto { text: "En pausa o archivado, un entorno sale del selector; sus carpetas siguen donde están."
+    Texto { text: Idioma.t("Entornos"); estilo: "titulo_panel"; color: Tema.textoFuerte }
+    Texto { text: Idioma.t("En pausa o archivado, un entorno sale del selector; sus carpetas siguen donde están.")
             estilo: "meta"; color: Tema.textoSecundario; width: 640; wrapMode: Text.WordWrap }
 
     Repeater {
@@ -45,24 +52,24 @@ Column {
                 anchors { left: cara.right; leftMargin: 12; right: btns.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 Texto { width: parent.width; elide: Text.ElideRight; text: fila.modelData.nombre; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
                 Texto { width: parent.width; elide: Text.ElideRight
-                        text: f.estados[fila.modelData.estado] + " · " + Estado.cuantos(fila.suyos.length, fila.modelData.plantilla)
+                        text: Idioma.t("{estado} · {cuantos}", { estado: f.estados[fila.modelData.estado], cuantos: f.cuantosTexto(fila.suyos.length, fila.modelData.plantilla) })
                         estilo: "meta"; color: Tema.textoSecundario }
             }
             Row {
                 id: btns
                 anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                 spacing: 6
-                Boton { visible: fila.vivo; texto: "Entrar"; mini: true
+                Boton { visible: fila.vivo; texto: Idioma.t("Entrar"); mini: true
                         onPulsado: { Estado.orden(["entorno", "entrar", fila.modelData.id]); f.listo() } }
-                Boton { texto: "Editar"; mini: true; tipo: "secundario"
+                Boton { texto: Idioma.t("Editar"); mini: true; tipo: "secundario"
                         onPulsado: f.pedir({ tipo: "editar-entorno", id: fila.modelData.id }) }
-                Boton { texto: fila.vivo ? "Pausar" : "Reactivar"; mini: true; tipo: "secundario"
+                Boton { texto: fila.vivo ? Idioma.t("Pausar") : Idioma.t("Reactivar"); mini: true; tipo: "secundario"
                         enabled: !fila.unicoActivo
                         onPulsado: Estado.ordenes([["entorno", fila.vivo ? "pausar" : "desarchivar", fila.modelData.id]], true) }
-                Boton { visible: fila.modelData.estado !== "archivado"; texto: "Archivar"; mini: true; tipo: "secundario"
+                Boton { visible: fila.modelData.estado !== "archivado"; texto: Idioma.t("Archivar"); mini: true; tipo: "secundario"
                         enabled: !fila.unicoActivo
                         onPulsado: Estado.ordenes([["entorno", "archivar", fila.modelData.id]], true) }
-                Boton { texto: "Borrar…"; mini: true; tipo: "peligro"
+                Boton { texto: Idioma.t("Borrar…"); mini: true; tipo: "peligro"
                         onPulsado: f.pedir({ tipo: "borrar-entorno", id: fila.modelData.id }) }
             }
         }
@@ -70,7 +77,7 @@ Column {
 
     Row {
         spacing: 10
-        Boton { texto: "Entorno nuevo…"; icono: "mas"; onPulsado: f.pedir({ tipo: "entorno" }) }
-        Boton { texto: "Cerrar"; tipo: "secundario"; onPulsado: f.listo() }
+        Boton { texto: Idioma.t("Entorno nuevo…"); icono: "mas"; onPulsado: f.pedir({ tipo: "entorno" }) }
+        Boton { texto: Idioma.t("Cerrar"); tipo: "secundario"; onPulsado: f.listo() }
     }
 }

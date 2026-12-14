@@ -11,7 +11,7 @@ Row {
     Column {
         visible: (ed.ent.inicio || []).length > 0
         spacing: 6
-        Texto { text: "En tu Inicio · Ctrl + ←/→ ordena, Espacio cambia el tamaño, Supr lo quita"; estilo: "meta"; color: Tema.textoSecundario }
+        Texto { text: Idioma.t("En tu Inicio · Ctrl + ←/→ ordena, Espacio cambia el tamaño, Supr lo quita"); estilo: "meta"; color: Tema.textoSecundario }
         Row {
             spacing: 6
             Repeater {
@@ -25,7 +25,7 @@ Row {
                     readonly property var d: ed.datosWidget(tipo)
                     texto: tipo === "elementos" ? ed.nombreElementos : d[1]
                     icono: tipo === "elementos" && ed.ent.plantilla === "juegos" ? "mando" : d[2]
-                    detalle: ed.nombresTam[tam] || "Automático"
+                    detalle: ed.nombresTam[tam] || Idioma.t("Automático")
                     primero: index === 0; ultimo: index === rw.count - 1
                     quiereFoco: ed.recordar === "w:" + tipo
                     onTomoFoco: Qt.callLater(() => ed.recordar = "")
@@ -62,20 +62,20 @@ Row {
             // con las palabras de este entorno: en Personal «Pendientes», en Trabajo «Tareas»
             titulo: modelData[0] === "elementos" ? ed.nombreElementos
                   : modelData[0] === "entregas" && modelData[4].indexOf(ed.ent.plantilla) >= 0 ? tareaTitulo : modelData[1]
-            readonly property string tareaTitulo: { const t = Estado.modelo(ed.ent.plantilla).tarea || "pendiente"; return Estado.plural(t.charAt(0).toUpperCase() + t.slice(1)) }
+            readonly property string tareaTitulo: ({ pendiente: Idioma.t("Pendientes"), entrega: Idioma.t("Entregas"), tarea: Idioma.t("Tareas"), "misión": Idioma.t("Misiones") })[Estado.modelo(ed.ent.plantilla).tarea] || Idioma.t("Pendientes")
             detalle: modelData[3]
-            nota: modelData[4].indexOf(ed.ent.plantilla) >= 0 ? "Para " + ed.ent.nombre : modelData[4].length ? "De otros entornos" : "Para cualquiera"
+            nota: modelData[4].indexOf(ed.ent.plantilla) >= 0 ? Idioma.t("Para {entorno}", { entorno: ed.ent.nombre }) : modelData[4].length ? Idioma.t("De otros entornos") : Idioma.t("Para cualquiera")
             hecho: esta
-            accion: esta ? "✓ En Inicio" : "+ Agregar"
+            accion: esta ? Idioma.t("✓ En Inicio") : Idioma.t("+ Agregar")
             onPulsado: if (!esta) Estado.cambiar(["entorno", "widget", ed.ent.id, "agregar", modelData[0]])
         }
     }
     Tarjetita {
         visible: parent.ocultos > 0
         icono: parent.todos ? "menos" : "mas"
-        titulo: parent.todos ? "Ver menos" : "Ver todos"
-        detalle: parent.todos ? "Solo lo de " + ed.ent.nombre + " y lo que sirve en cualquiera" : parent.ocultos + " widgets pensados para otros entornos"
-        accion: parent.todos ? "Ocultar" : "Mostrar"
+        titulo: parent.todos ? Idioma.t("Ver menos") : Idioma.t("Ver todos")
+        detalle: parent.todos ? Idioma.t("Solo lo de {entorno} y lo que sirve en cualquiera", { entorno: ed.ent.nombre }) : Idioma.n(parent.ocultos, "1 widget pensado para otros entornos", "{n} widgets pensados para otros entornos")
+        accion: parent.todos ? Idioma.t("Ocultar") : Idioma.t("Mostrar")
         onPulsado: parent.todos = !parent.todos
     }
 }

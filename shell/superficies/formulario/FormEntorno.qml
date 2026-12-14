@@ -21,23 +21,38 @@ Column {
     property bool enviando: false
     property string errorGuardar: ""
 
-    readonly property var descripcion: ({ personal: "Un viaje, la casa, un pasatiempo",
-        escuela: "Materias con horario, entregas y apuntes", trabajo: "Proyectos con repositorio y entregas",
-        medios: "Colecciones de videos, fotos y música", juegos: "Tus tiendas, juegos y sus misiones", vacia: "Solo lo básico" })
+    readonly property var descripcion: ({
+        personal: Idioma.t("Un viaje, la casa, un pasatiempo"),
+        escuela: Idioma.t("Materias con horario, entregas y apuntes"),
+        trabajo: Idioma.t("Proyectos con repositorio y entregas"),
+        medios: Idioma.t("Colecciones de videos, fotos y música"),
+        juegos: Idioma.t("Tus tiendas, juegos y sus misiones"),
+        vacia: Idioma.t("Solo lo básico")
+    })
     // qué trae, en palabras: su barra lateral y lo que verás en su Inicio
-    readonly property var nombresWidget: ({ "proxima-clase": "la próxima clase", examenes: "exámenes", entregas: "", promedios: "promedios",
-        proyectos: "proyectos", agenda: "la agenda de hoy", "seguir-viendo": "lo que estabas viendo", colecciones: "tus colecciones",
-        biblioteca: "tu biblioteca", "seguir-jugando": "lo último que jugaste", misiones: "misiones y apuntes" })
+    readonly property var nombresWidget: ({
+        "proxima-clase": Idioma.t("la próxima clase"),
+        examenes: Idioma.t("exámenes"),
+        entregas: "",
+        promedios: Idioma.t("promedios"),
+        proyectos: Idioma.t("proyectos"),
+        agenda: Idioma.t("la agenda de hoy"),
+        "seguir-viendo": Idioma.t("lo que estabas viendo"),
+        colecciones: Idioma.t("tus colecciones"),
+        biblioteca: Idioma.t("tu biblioteca"),
+        "seguir-jugando": Idioma.t("lo último que jugaste"),
+        misiones: Idioma.t("misiones y apuntes")
+    })
     readonly property string trae: {
-        const t = modelo.tarea || "pendiente"
-        const w = (modelo.inicio || []).map(x => x === "entregas" ? Estado.plural(t) : nombresWidget[x]).filter(x => x)
-        const y = w.length > 1 ? w.slice(0, -1).join(", ") + " y " + w[w.length - 1] : (w[0] || "lo básico")
-        return "Trae: una barra lateral de " + (modelo.elementos || "Elementos").toLowerCase() + " y, en su Inicio, " + y + "."
+        const tarNom = ({ pendiente: Idioma.t("pendientes"), entrega: Idioma.t("entregas"), tarea: Idioma.t("tareas"), "misión": Idioma.t("misiones") })[modelo.tarea] || Idioma.t("pendientes")
+        const w = (modelo.inicio || []).map(x => x === "entregas" ? tarNom : nombresWidget[x]).filter(x => x)
+        const y = w.length > 1 ? Idioma.t("{lista} y {ultimo}", { lista: w.slice(0, -1).join(", "), ultimo: w[w.length - 1] }) : (w[0] || Idioma.t("lo básico"))
+        return Idioma.t("Trae: una barra lateral de {elementos} y, en su Inicio, {widgets}.", { elementos: Idioma.t(modelo.elementos || "Elementos").toLowerCase(), widgets: y })
     }
     readonly property string error: {
         const n = nombre.texto.trim()
         return Estado.entornos.some(x => x.nombre.toLowerCase() === n.toLowerCase() && (!actual || x.id !== actual.id))
-            ? "Ya hay un entorno «" + n + "»." : ""
+            ? Idioma.t("Ya hay un entorno «{nombre}».", { nombre: n }) : ""
     }
     readonly property bool puede: !enviando && nombre.texto.trim() !== "" && error === ""
 
@@ -45,7 +60,7 @@ Column {
         plantilla = p
         if (!tocado) { icono = Estado.modelo(p).icono; color = Estado.modelo(p).color }
         const base = nombre.texto.replace(/ \d+$/, "")
-        if (!nombre.texto || plantillas.some(x => Estado.modelo(x).nombre === base)) nombre.texto = libre(Estado.modelo(p).nombre)
+        if (!nombre.texto || plantillas.some(x => Idioma.t(Estado.modelo(x).nombre) === base || Estado.modelo(x).nombre === base)) nombre.texto = libre(Idioma.t(Estado.modelo(p).nombre))
     }
     // un nombre sin usar: «Escuela», y si ya existe, «Escuela 2»…
     function libre(base) {
@@ -83,10 +98,10 @@ Column {
             paso(0)
         }
     }
-    Component.onCompleted: if (!actual) nombre.texto = (pedido.valores || {}).nombre || libre(modelo.nombre)
+    Component.onCompleted: if (!actual) nombre.texto = (pedido.valores || {}).nombre || libre(Idioma.t(modelo.nombre))
 
-    Texto { text: f.actual ? "Editar " + f.actual.nombre : "Entorno nuevo"; estilo: "titulo_panel"; color: Tema.textoFuerte }
-    Texto { visible: !f.actual; text: "Elige una plantilla: trae su forma y sugerencias, ningún contenido. Todo se cambia después."
+    Texto { text: f.actual ? Idioma.t("Editar {nombre}", { nombre: f.actual.nombre }) : Idioma.t("Entorno nuevo"); estilo: "titulo_panel"; color: Tema.textoFuerte }
+    Texto { visible: !f.actual; text: Idioma.t("Elige una plantilla: trae su forma y sugerencias, ningún contenido. Todo se cambia después.")
             estilo: "meta"; color: Tema.textoSecundario; width: 440; wrapMode: Text.WordWrap }
 
     Grid {
@@ -114,7 +129,7 @@ Column {
                 Column {
                     x: 12; y: 10; width: parent.width - 24; spacing: 4
                     Icono { nombre: t.m.icono; lado: 20 }
-                    Texto { text: t.m.nombre; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
+                    Texto { text: Idioma.t(t.m.nombre); estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
                     Texto { text: f.descripcion[t.modelData] || ""; estilo: "meta"; color: Tema.textoSecundario
                             width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight }
                 }
@@ -126,10 +141,10 @@ Column {
 
     Texto { visible: !f.actual; text: f.trae; width: 440; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.texto }
 
-    Campo { id: nombre; width: 440; pista: "Nombre"; texto: f.actual ? f.actual.nombre : ""; error: f.error
+    Campo { id: nombre; width: 440; pista: Idioma.t("Nombre"); texto: f.actual ? f.actual.nombre : ""; error: f.error
             onAceptado: f.guardar(); Component.onCompleted: enfocar() }
 
-    Texto { text: "Ícono"; estilo: "meta"; color: Tema.textoSecundario }
+    Texto { text: Idioma.t("Ícono"); estilo: "meta"; color: Tema.textoSecundario }
     Flow {
         width: 440; spacing: 6
         Repeater {
@@ -153,13 +168,13 @@ Column {
         }
     }
 
-    Texto { text: "Color"; estilo: "meta"; color: Tema.textoSecundario }
+    Texto { text: Idioma.t("Color"); estilo: "meta"; color: Tema.textoSecundario }
     Colores { width: 440; elegido: f.color; onElige: n => { f.color = n; f.tocado = true } }
 
     Texto { visible: f.errorGuardar !== ""; width: 440; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.error; text: f.errorGuardar }
     Row {
         spacing: 10
-        Boton { texto: f.enviando ? "Guardando…" : (f.actual ? "Guardar" : "Crear y entrar"); enabled: f.puede; onPulsado: f.guardar() }
-        Boton { texto: "Cancelar"; tipo: "secundario"; onPulsado: f.listo() }
+        Boton { texto: f.enviando ? Idioma.t("Guardando…") : (f.actual ? Idioma.t("Guardar") : Idioma.t("Crear y entrar")); enabled: f.puede; onPulsado: f.guardar() }
+        Boton { texto: Idioma.t("Cancelar"); tipo: "secundario"; onPulsado: f.listo() }
     }
 }

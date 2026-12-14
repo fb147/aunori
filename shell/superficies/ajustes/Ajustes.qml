@@ -15,14 +15,14 @@ FloatingWindow {
     id: aj
     readonly property bool abierto: !!Estado.ajustesVentana
     visible: abierto
-    title: "Ajustes"
+    title: Idioma.t("Ajustes")
     implicitWidth: 960; implicitHeight: 680
     minimumSize: Qt.size(640, 440)
     color: "transparent"
     // cerrada desde Hyprland (Super+Q, la X de la vista): trata la cuenta atrás igual que Esc y sincroniza el estado
     onVisibleChanged: if (!visible) { mantener(); if (Estado.ajustesVentana) Estado.ajustesVentana = null }
     // pedida otra vez estando abierta (otra página, un aviso): se trae al frente donde esté
-    Process { id: traer; command: ["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ window = 'title:^Ajustes$' }))"] }
+    Process { id: traer; command: ["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ window = 'title:^" + aj.title.replace(/'/g, "") + "$' }))"] }
 
     readonly property var paginas: Indice.PAGINAS
     property string pagina: "red"
@@ -64,7 +64,7 @@ FloatingWindow {
                     if (j && j.datos) { aj.est = j.datos; ok = true }
                 } catch (e) {}
             }
-            aj.errorLector = ok ? "" : ((_err || _out).trim().split("\n").pop() || "No se pudo leer el estado del equipo.")
+            aj.errorLector = ok ? "" : ((_err || _out).trim().split("\n").pop() || Idioma.t("No se pudo leer el estado del equipo."))
             if (aj._relee) { aj._relee = false; running = true }
         }
         command: ["aunori", "ajustes", "estado", "--json"]
@@ -97,7 +97,7 @@ FloatingWindow {
             try { r = JSON.parse(_out) } catch (e) { r = { ok: _code === 0, mensaje: (_err || _out).trim().split("\n").pop() } }
             const er = Object.assign({}, aj.errores), oc = Object.assign({}, aj.ocupadas)
             delete oc[fila]
-            if (r.ok) delete er[fila]; else er[fila] = r.mensaje || "No se pudo."
+            if (r.ok) delete er[fila]; else er[fila] = r.mensaje || Idioma.t("No se pudo.")
             aj.errores = er; aj.ocupadas = oc
             aj.hecha(fila, !!r.ok)
             if (r.ok && cuenta) { aj.cuentaFila = fila; aj.cuentaId = (r.datos || {}).registro || ""; aj.segundos = 15; reloj.start() }
@@ -190,14 +190,14 @@ FloatingWindow {
             Column {
                 id: cabezaLado
                 x: 16; y: 18; width: parent.width - 32; spacing: 10
-                Texto { text: "Ajustes"; estilo: "titulo_panel"; color: Tema.textoFuerte; leftPadding: 4 }
-                Campo { id: busca; width: parent.width; icono: "buscar"; pista: "Buscar un ajuste"
+                Texto { text: Idioma.t("Ajustes"); estilo: "titulo_panel"; color: Tema.textoFuerte; leftPadding: 4 }
+                Campo { id: busca; width: parent.width; icono: "buscar"; pista: Idioma.t("Buscar un ajuste")
                         Component.onCompleted: if (aj.abierto && !aj.resaltada) forceActiveFocus()
                         // ↓ baja a la lista; Intro abre el primer resultado
                         alTeclear: ev => {
                             if (ev.key === Qt.Key_Down) { caja.aLista(); ev.accepted = true }
                             else if ((ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) && busca.texto && lista.count) {
-                                const r = lista.model[0]; aj.pagina = r.id; aj.resaltada = ""; aj.resaltada = r.fila || ""; busca.texto = ""
+                                const r = lista.model[0]; aj.pagina = r.id; aj.resaltada = ""; aj.resaltada = r.filaClave || r.fila || ""; busca.texto = ""
                                 if (!aj.resaltada) Qt.callLater(caja.aPagina)
                                 ev.accepted = true
                             }
@@ -208,7 +208,7 @@ FloatingWindow {
                 anchors { left: parent.left; right: parent.right; top: cabezaLado.bottom; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; topMargin: 10; bottomMargin: 10 }
                 clip: true; spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
-                model: busca.texto ? Indice.buscar(busca.texto) : aj.paginas
+                model: { void Idioma.rev; return busca.texto ? Indice.buscar(busca.texto, s => Idioma.t(s)) : aj.paginas }
                 keyNavigationEnabled: true
                 highlightFollowsCurrentItem: false
                 // con el teclado en la lista: ↑/↓ abren la página al instante; →, Tab o Intro entran a ella
@@ -216,7 +216,7 @@ FloatingWindow {
                 Keys.onPressed: ev => {
                     if (ev.key === Qt.Key_Right || ev.key === Qt.Key_Tab || ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
                         const r = model[currentIndex]
-                        if (r && r.fila !== undefined) { aj.pagina = r.id; aj.resaltada = ""; aj.resaltada = r.fila || ""; busca.texto = "" }
+                        if (r && r.fila !== undefined) { aj.pagina = r.id; aj.resaltada = ""; aj.resaltada = r.filaClave || r.fila || ""; busca.texto = "" }
                         else aj.resaltada = ""
                         if (!aj.resaltada) Qt.callLater(caja.aPagina)
                         ev.accepted = true
@@ -240,17 +240,17 @@ FloatingWindow {
                         Column {
                             id: colFila
                             width: parent.width - 26; anchors.verticalCenter: parent.verticalCenter
-                            Texto { text: resultado ? modelData.fila : modelData.titulo; estilo: "control"; color: Tema.textoFuerte
+                            Texto { text: resultado ? modelData.fila : Idioma.t(modelData.titulo); estilo: "control"; color: Tema.textoFuerte
                                     font.weight: sel ? 700 : 400; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
                             Texto { visible: resultado; width: parent.width; elide: Text.ElideRight
                                     text: modelData.titulo; estilo: "meta"; color: Tema.textoSecundario }
                         }
                     }
                     MouseArea { id: zl; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { aj.pagina = modelData.id; aj.resaltada = ""; if (resultado) { aj.resaltada = modelData.fila || ""; busca.texto = "" } } }
+                                onClicked: { aj.pagina = modelData.id; aj.resaltada = ""; if (resultado) { aj.resaltada = modelData.filaClave || modelData.fila || ""; busca.texto = "" } } }
                 }
                 Texto { visible: lista.count === 0; x: 6; y: 8; width: lista.width - 12; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-                        text: "Nada coincide con «" + busca.texto + "». Prueba con otra palabra." }
+                        text: Idioma.t("Nada coincide con «{texto}». Prueba con otra palabra.", { texto: busca.texto }) }
             }
         }
 
@@ -266,7 +266,7 @@ FloatingWindow {
             Texto { id: msgLector; x: 14; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - btnReintentar.width - 36; wrapMode: Text.WordWrap; estilo: "meta"
                     color: Tema.textoFuerte; text: aj.errorLector }
-            Boton { id: btnReintentar; mini: true; texto: "Reintentar"; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+            Boton { id: btnReintentar; mini: true; texto: Idioma.t("Reintentar"); anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                     onPulsado: aj.leer() }
         }
 
@@ -316,9 +316,9 @@ FloatingWindow {
                 id: fc
                 anchors.centerIn: parent; spacing: 12
                 Texto { anchors.verticalCenter: parent.verticalCenter; estilo: "control"; color: Tema.textoFuerte
-                        text: "¿Todo bien? Se deshace en " + Math.max(0, aj.segundos) + " s" }
-                Boton { mini: true; tipo: "secundario"; texto: "Deshacer ya"; onPulsado: { aj.mantener(); aj.hacer(["accion", "deshacer"].concat(aj.cuentaId ? [aj.cuentaId] : []), "") } }
-                Boton { mini: true; texto: "Mantener"; onPulsado: aj.mantener() }
+                        text: Idioma.t("¿Todo bien? Se deshace en {n} s", { n: Math.max(0, aj.segundos) }) }
+                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Deshacer ya"); onPulsado: { aj.mantener(); aj.hacer(["accion", "deshacer"].concat(aj.cuentaId ? [aj.cuentaId] : []), "") } }
+                Boton { mini: true; texto: Idioma.t("Mantener"); onPulsado: aj.mantener() }
             }
         }
     }

@@ -67,8 +67,8 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
                         Texto { text: v.elemento ? v.elemento.nombre : ""; estilo: "saludo"; color: Tema.textoVivo }
-                        Texto { text: Estado.entorno(v.entorno).nombre + " · Inicio de " + v.modelo.elemento
-                                      + " · lo que abras aquí va a su escritorio 1"
+                        Texto { text: Idioma.t("{entorno} · Inicio de {elemento} · lo que abras aquí va a su escritorio 1",
+                                               { entorno: Estado.entorno(v.entorno).nombre, elemento: Idioma.t(v.modelo.elemento || "elemento") })
                                 estilo: "base"; color: Tema.textoFuerte }
                     }
                 }

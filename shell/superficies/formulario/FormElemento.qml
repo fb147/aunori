@@ -30,8 +30,8 @@ Column {
     readonly property string error: {
         const n = nombre.texto.trim()
         if (!n) return ""
-        if (hermanos.some(x => x.nombre.toLowerCase() === n.toLowerCase())) return ent.nombre + " ya tiene «" + n + "»."
-        if (hermanos.some(x => x.sigla === sigla.texto.trim().toUpperCase())) return "Esa sigla ya la usa otro: cámbiala."
+        if (hermanos.some(x => x.nombre.toLowerCase() === n.toLowerCase())) return Idioma.t("{entorno} ya tiene «{nombre}».", { entorno: ent.nombre, nombre: n })
+        if (hermanos.some(x => x.sigla === sigla.texto.trim().toUpperCase())) return Idioma.t("Esa sigla ya la usa otro: cámbiala.")
         return ""
     }
     readonly property bool puede: !enviando && nombre.texto.trim() !== "" && sigla.texto.trim() !== "" && error === ""
@@ -82,8 +82,8 @@ Column {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Texto { text: f.actual ? "Editar " + f.actual.nombre : f.modelo.agregar; estilo: "titulo_panel"; color: Tema.textoFuerte }
-            Texto { text: "En " + f.ent.nombre + ". Tendrá su carpeta, su ficha y su color."; estilo: "meta"; color: Tema.textoSecundario
+            Texto { text: f.actual ? Idioma.t("Editar {nombre}", { nombre: f.actual.nombre }) : Idioma.t(f.modelo.agregar || "Agregar elemento"); estilo: "titulo_panel"; color: Tema.textoFuerte }
+            Texto { text: Idioma.t("En {entorno}. Tendrá su carpeta, su ficha y su color.", { entorno: f.ent.nombre }); estilo: "meta"; color: Tema.textoSecundario
                     visible: !f.actual }
         }
     }
@@ -93,7 +93,7 @@ Column {
         Campo {
             id: nombre
             width: 300
-            pista: "Nombre (por ejemplo, " + ({ materia: "Álgebra", proyecto: "Tienda", tienda: "GOG", "colección": "Documentales" }[f.modelo.elemento] || "Viaje") + ")"
+            pista: Idioma.t("Nombre (por ejemplo, {ejemplo})", { ejemplo: ({ materia: Idioma.t("Álgebra"), proyecto: Idioma.t("Tienda"), tienda: "GOG", "colección": Idioma.t("Documentales") })[f.modelo.elemento] || Idioma.t("Viaje") })
             texto: f.actual ? f.actual.nombre : ((f.pedido.valores || {}).nombre || "")   // puede llegar prellenado
             error: f.error
             onTextoChanged: if (!f.siglaEditada && !f.actual) sigla.texto = f.siglaDe(texto)
@@ -103,7 +103,7 @@ Column {
         Campo {
             id: sigla
             width: 84
-            pista: "Sigla"
+            pista: Idioma.t("Sigla")
             texto: f.actual ? f.actual.sigla : ((f.pedido.valores || {}).sigla || "")
             onTextoChanged: if (sigla.foco) f.siglaEditada = true
             onAceptado: f.guardar()
@@ -111,12 +111,12 @@ Column {
     }
 
     // ideas de la plantilla (en Juegos, las tiendas instaladas que aún no tienen ficha): un toque llena el nombre
-    readonly property var ideas: (f.ent.plantilla === "juegos" ? Estado.tiendas.map(t => t.nombre) : (f.modelo.propuestas || []))
+    readonly property var ideas: (f.ent.plantilla === "juegos" ? Estado.tiendas.map(t => t.nombre) : (f.modelo.propuestas || []).map(n => Idioma.t(n)))
         .filter(n => !f.hermanos.some(h => h.nombre.toLowerCase() === String(n).toLowerCase())).slice(0, 8)
     Column {
         visible: !f.actual && f.ideas.length > 0
         spacing: 6
-        Texto { text: "Ideas"; estilo: "meta"; color: Tema.textoSecundario }
+        Texto { text: Idioma.t("Ideas"); estilo: "meta"; color: Tema.textoSecundario }
         Flow {
             width: 410; spacing: 6
             Repeater {
@@ -127,15 +127,15 @@ Column {
         }
     }
 
-    Texto { text: "Color"; estilo: "meta"; color: Tema.textoSecundario }
+    Texto { text: Idioma.t("Color"); estilo: "meta"; color: Tema.textoSecundario }
     Colores { width: 410; elegido: f.color; ocupados: f.hermanos.map(x => x.color); onElige: n => f.color = n }
 
     Column {
         visible: f.actual !== null
         spacing: 8
-        Texto { text: "Sus apps (para Super + Ctrl + 1…3), separadas por comas"; estilo: "meta"; color: Tema.textoSecundario }
+        Texto { text: Idioma.t("Sus apps (para Super + Ctrl + 1…3), separadas por comas"); estilo: "meta"; color: Tema.textoSecundario }
         Campo { id: apps; width: 400; pista: "okular, obsidian"; texto: f.actual ? (f.actual.apps || []).join(", ") : "" }
-        Texto { text: "Al abrir su grupo, abrir (separadas por «;», {carpeta} es su carpeta)"; estilo: "meta"; color: Tema.textoSecundario }
+        Texto { text: Idioma.t("Al abrir su grupo, abrir (separadas por «;», {carpeta} es su carpeta)"); estilo: "meta"; color: Tema.textoSecundario }
         Campo { id: arranque; width: 400; pista: "dolphin {carpeta}; obsidian"; texto: f.actual ? (f.actual.arranque || []).join("; ") : ""
                 onAceptado: f.guardar() }
     }
@@ -143,7 +143,7 @@ Column {
     Texto { visible: f.errorGuardar !== ""; width: 410; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.error; text: f.errorGuardar }
     Row {
         spacing: 10
-        Boton { texto: f.enviando ? "Guardando…" : (f.actual ? "Guardar" : "Agregar"); enabled: f.puede; onPulsado: f.guardar() }
-        Boton { texto: "Cancelar"; tipo: "secundario"; onPulsado: f.listo() }
+        Boton { texto: f.enviando ? Idioma.t("Guardando…") : (f.actual ? Idioma.t("Guardar") : Idioma.t("Agregar")); enabled: f.puede; onPulsado: f.guardar() }
+        Boton { texto: Idioma.t("Cancelar"); tipo: "secundario"; onPulsado: f.listo() }
     }
 }

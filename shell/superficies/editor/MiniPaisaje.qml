@@ -63,8 +63,8 @@ Item {
         id: textos
         anchors { top: tarjeta.bottom; topMargin: 6 }
         width: parent.width; spacing: 2
-        Texto { width: parent.width; elide: Text.ElideRight; text: (m.elegido ? "● " : "") + (m.datos.nombre || ""); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
-        Texto { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: m.datos.detalle || ""; estilo: "meta"; color: Tema.textoSecundario }
+        Texto { width: parent.width; elide: Text.ElideRight; text: (m.elegido ? "● " : "") + Idioma.t(m.datos.nombre || ""); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
+        Texto { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: Idioma.t(m.datos.detalle || ""); estilo: "meta"; color: Tema.textoSecundario }
     }
     MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: m.pulsado() }
 }

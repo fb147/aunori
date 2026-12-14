@@ -36,11 +36,11 @@ PanelWindow {
     readonly property var ent: Estado.entorno(numero)
     readonly property var modelo: Estado.modelo(ent.plantilla)
     // el widget «elementos»: en Juegos muestra los juegos (sus elementos son tiendas)
-    readonly property string nombreElementos: ent.plantilla === "juegos" ? "Juegos" : (modelo.elementos || "Elementos")
+    readonly property string nombreElementos: ent.plantilla === "juegos" ? Idioma.t("Juegos") : Idioma.t(modelo.elementos || "Elementos")
     readonly property var pestanas: [
-        { id: "widgets", texto: "Widgets", icono: "estrella" }, { id: "muelle", texto: "Muelle", icono: "apps" },
-        { id: "lateral", texto: "Barra lateral", icono: "carpeta" }, { id: "barra", texto: "Barra superior", icono: "ventana" },
-        { id: "paisaje", texto: "Paisaje y fondo", icono: "sol" }, { id: "atajos", texto: "Atajos", icono: "teclado" }]
+        { id: "widgets", texto: Idioma.t("Widgets"), icono: "estrella" }, { id: "muelle", texto: Idioma.t("Muelle"), icono: "apps" },
+        { id: "lateral", texto: Idioma.t("Barra lateral"), icono: "carpeta" }, { id: "barra", texto: Idioma.t("Barra superior"), icono: "ventana" },
+        { id: "paisaje", texto: Idioma.t("Paisaje y fondo"), icono: "sol" }, { id: "atajos", texto: Idioma.t("Atajos"), icono: "teclado" }]
     readonly property int actual: Math.max(0, pestanas.findIndex(p => p.id === Estado.pestanaEditor))
     function pestana(i) { Estado.pestanaEditor = pestanas[(i + pestanas.length) % pestanas.length].id; alCuerpo.restart() }
     // tras mover o quitar con el teclado, a quién vuelve el foco (la ficha se rehace)
@@ -104,7 +104,7 @@ PanelWindow {
                     Item {   // la ayuda entera si cabe, una corta si no, y nada antes que cortada a la mitad
                         id: ayuda
                         width: Math.max(0, parent.width - tabs.width - fin.width); height: tabs.height
-                        readonly property var textos: ["Tab recorre · Ctrl + Tab pestaña · Supr quita · Ctrl + Z deshace · Esc", "Ctrl + Tab pestaña · Ctrl + Z deshace · Esc"]
+                        readonly property var textos: [Idioma.t("Tab recorre · Ctrl + Tab pestaña · Supr quita · Ctrl + Z deshace · Esc"), Idioma.t("Ctrl + Tab pestaña · Ctrl + Z deshace · Esc")]
                         Texto { id: medLargo; visible: false; text: ayuda.textos[0]; estilo: "meta" }
                         Texto { id: medCorto; visible: false; text: ayuda.textos[1]; estilo: "meta" }
                         Texto { anchors.centerIn: parent; horizontalAlignment: Text.AlignHCenter
@@ -114,9 +114,9 @@ PanelWindow {
                     }
                     Row {
                         id: fin; spacing: 8
-                        Boton { mini: true; tipo: "secundario"; texto: "Deshacer (" + Estado.cambiosEditor + ")"
+                        Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Deshacer ({n})", { n: Estado.cambiosEditor })
                                 enabled: Estado.cambiosEditor > 0; onPulsado: Estado.deshacerEditor() }
-                        Boton { mini: true; texto: "Listo"; onPulsado: Estado.salirEditor() }
+                        Boton { mini: true; texto: Idioma.t("Listo"); onPulsado: Estado.salirEditor() }
                     }
                 }
 
@@ -157,26 +157,26 @@ PanelWindow {
 
     // ── Widgets: galería de tarjetas de 176 px ──
     readonly property var catalogo: [
-        ["sugerencias", "Sugerencias", "estrella", "Propuestas de apps y orden para el entorno", ["escuela", "trabajo", "personal", "medios", "juegos"]],
-        ["proxima-clase", "Próxima clase", "libro", "La clase que sigue y cuánto falta", ["escuela"]],
-        ["hoy", "Hoy", "calendario", "Clases, entregas, eventos y tareas del día", ["escuela"]],
-        ["pendientes", "Pendientes", "hecho", "Entregas y tareas de la semana", ["escuela", "trabajo", "personal"]],
-        ["examenes", "Próximos exámenes", "calendario", "Los exámenes de todas tus materias, con cuánto falta", ["escuela"]],
-        ["entregas", "Entregas", "hecho", "Lo que hay que entregar, lo más próximo primero", ["escuela", "trabajo", "personal"]],
-        ["promedios", "Promedios", "estrella", "El promedio de cada materia", ["escuela"]],
-        ["proyectos", "Proyectos", "maletin", "Cada proyecto con sus pendientes", ["trabajo"]],
-        ["agenda", "Agenda de hoy", "calendario", "Los eventos de hoy", ["personal", "trabajo"]],
-        ["seguir-viendo", "Seguir viendo", "video", "Lo último que viste o escuchaste", ["medios"]],
-        ["biblioteca", "Biblioteca", "mando", "Tus tiendas, actualizar juegos y el modo juegos", ["juegos"]],
-        ["seguir-jugando", "Seguir jugando", "mando", "Lo último que jugaste", ["juegos"]],
-        ["elementos", "Elementos", "carpeta", "Accesos grandes a tus elementos", ["personal", "medios", "juegos"]],
-        ["misiones", "Misiones y notas", "estrella", "Lo que quieres lograr en cada juego, y tus apuntes", ["juegos"]],
-        ["clima", "Clima", "sol", "Temperatura, cielo y máximas", []],
-        ["notas", "Notas rápidas", "lapiz", "Una libreta para este entorno", []],
-        ["sistema", "Sistema", "pantalla", "CPU, memoria, disco y batería", []]]
+        ["sugerencias", Idioma.t("Sugerencias"), "estrella", Idioma.t("Apps para este entorno"), ["escuela", "trabajo", "personal", "medios", "juegos"]],
+        ["proxima-clase", Idioma.t("Próxima clase"), "libro", Idioma.t("La clase que sigue y cuánto falta"), ["escuela"]],
+        ["hoy", Idioma.t("Hoy"), "calendario", Idioma.t("Clases, entregas, eventos y tareas del día"), ["escuela"]],
+        ["pendientes", Idioma.t("Pendientes"), "hecho", Idioma.t("Entregas y tareas de la semana"), ["escuela", "trabajo", "personal"]],
+        ["examenes", Idioma.t("Próximos exámenes"), "calendario", Idioma.t("Los exámenes de todas tus materias, con cuánto falta"), ["escuela"]],
+        ["entregas", Idioma.t("Entregas"), "hecho", Idioma.t("Lo que hay que entregar, lo más próximo primero"), ["escuela", "trabajo", "personal"]],
+        ["promedios", Idioma.t("Promedios"), "estrella", Idioma.t("El promedio de cada materia"), ["escuela"]],
+        ["proyectos", Idioma.t("Proyectos"), "maletin", Idioma.t("Cada proyecto con sus pendientes"), ["trabajo"]],
+        ["agenda", Idioma.t("Agenda de hoy"), "calendario", Idioma.t("Los eventos de hoy"), ["personal", "trabajo"]],
+        ["seguir-viendo", Idioma.t("Seguir viendo"), "video", Idioma.t("Lo último que viste o escuchaste"), ["medios"]],
+        ["biblioteca", Idioma.t("Biblioteca"), "mando", Idioma.t("Tus tiendas, actualizar juegos y el modo juegos"), ["juegos"]],
+        ["seguir-jugando", Idioma.t("Seguir jugando"), "mando", Idioma.t("Lo último que jugaste"), ["juegos"]],
+        ["elementos", Idioma.t("Elementos"), "carpeta", Idioma.t("Accesos grandes a tus elementos"), ["personal", "medios", "juegos"]],
+        ["misiones", Idioma.t("Misiones y notas"), "estrella", Idioma.t("Lo que quieres lograr en cada juego, y tus apuntes"), ["juegos"]],
+        ["clima", Idioma.t("Clima"), "sol", Idioma.t("Temperatura, cielo y máximas"), []],
+        ["notas", Idioma.t("Notas rápidas"), "lapiz", Idioma.t("Una libreta para este entorno"), []],
+        ["sistema", Idioma.t("Sistema"), "pantalla", Idioma.t("CPU, memoria, disco y batería"), []]]
     readonly property var enInicio: (ent.inicio || []).map(x => x.split(":")[0])
 
-    readonly property var nombresTam: ({ "": "Automático", p: "Pequeño", m: "Mediano", g: "Grande" })
+    readonly property var nombresTam: ({ "": Idioma.t("Automático"), p: Idioma.t("Pequeño"), m: Idioma.t("Mediano"), g: Idioma.t("Grande") })
     function datosWidget(tipo) { return catalogo.find(x => x[0] === tipo) || [tipo, tipo.charAt(0).toUpperCase() + tipo.slice(1).replace(/-/g, " "), "estrella", "", []] }
     Component { id: cWidgets; PestanaWidgets { ed: v } }
 
@@ -196,11 +196,11 @@ PanelWindow {
                 spacing: 8
                 Row {
                     spacing: 8
-                    Texto { text: "Muelle de " + v.ent.nombre + " · " + parent.parent.parent.visibles.length + " de 12. (−) la quita del muelle; la app sigue instalada."
+                    Texto { text: Idioma.t("Muelle de {entorno} · {n} de 12. (−) la quita del muelle; la app sigue instalada.", { entorno: v.ent.nombre, n: parent.parent.parent.visibles.length })
                             estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
                     Boton {
                         visible: parent.parent.parent.muelle.length > parent.parent.parent.visibles.length
-                        mini: true; tipo: "secundario"; texto: "Limpiar no instaladas"
+                        mini: true; tipo: "secundario"; texto: Idioma.t("Limpiar no instaladas")
                         onPulsado: {
                             const vivas = new Set(parent.parent.parent.visibles.map(x => x.clave))
                             const fuera = parent.parent.parent.muelle.filter(k => !vivas.has(k))
@@ -243,7 +243,7 @@ PanelWindow {
                 onElegida: id => Estado.cambiar(["entorno", "editar", v.ent.id, "muelle", "+" + id])
             }
             Texto { visible: muelle.length >= 12; width: 260; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-                    text: "El muelle está lleno · Quita una app para fijar otra." }
+                    text: Idioma.t("El muelle está lleno · Quita una app para fijar otra.") }
         }
     }
 
@@ -253,7 +253,7 @@ PanelWindow {
         Column {
             spacing: 8
             readonly property var suyos: Estado.elementosDe(v.numero)
-            Texto { text: "(−) lo quita del entorno; su carpeta y sus archivos se quedan."; estilo: "meta"; color: Tema.textoSecundario }
+            Texto { text: Idioma.t("(−) lo quita del entorno; su carpeta y sus archivos se quedan."); estilo: "meta"; color: Tema.textoSecundario }
             Row {
                 spacing: 10
                 Repeater {
@@ -274,15 +274,15 @@ PanelWindow {
                         }
                     }
                 }
-                BotonMas { etiqueta: v.modelo.agregar; etiquetaFija: true
+                BotonMas { etiqueta: Idioma.t(v.modelo.agregar || "Agregar elemento"); etiquetaFija: true
                            onPulsado: Estado.formulario = { tipo: "elemento", entorno: v.numero, pantalla: v.modelData.name } }
             }
             // Propuestas de la plantilla: un clic y ya está, con su carpeta y subcarpetas
             Row {
-                readonly property var libres: (v.modelo.propuestas || []).filter(n => !parent.suyos.some(x => x.nombre === n))
+                readonly property var libres: (v.modelo.propuestas || []).map(n => Idioma.t(n)).filter(n => !parent.suyos.some(x => x.nombre.toLowerCase() === n.toLowerCase()))
                 visible: libres.length > 0
                 spacing: 8
-                Texto { text: "Propuestas:"; estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
+                Texto { text: Idioma.t("Propuestas:"); estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
                 Repeater {
                     model: parent.libres.slice(0, 8)
                     Chip { required property string modelData; texto: "+ " + modelData
@@ -299,15 +299,15 @@ PanelWindow {
             spacing: 24
             Column {
                 width: 420; spacing: 6
-                Texto { text: "Siempre a la vista"; estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
+                Texto { text: Idioma.t("Siempre a la vista"); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
                 Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-                        text: "A la izquierda, el entorno y tus grupos; al centro, la isla con la hora; a la derecha, el estado del equipo. Son la base y no se quitan." }
+                        text: Idioma.t("A la izquierda, el entorno y tus grupos; al centro, la isla con la hora; a la derecha, el estado del equipo. Son la base y no se quitan.") }
             }
             Column {
                 width: 380; spacing: 10
-                Texto { text: "Botones opcionales"; estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
+                Texto { text: Idioma.t("Botones opcionales"); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
                 Repeater {
-                    model: [["atajos", "Atajos", "teclado"], ["apagado", "Apagado", "apagado"]]
+                    model: [["atajos", Idioma.t("Atajos"), "teclado"], ["apagado", Idioma.t("Apagado"), "apagado"]]
                     Row { required property var modelData; spacing: 10
                           Icono { nombre: modelData[2]; lado: 18; anchors.verticalCenter: parent.verticalCenter }
                           Texto { text: modelData[1]; estilo: "base"; color: Tema.texto; width: 240; anchors.verticalCenter: parent.verticalCenter }
@@ -335,7 +335,7 @@ PanelWindow {
             Column {
                 spacing: 8; width: 250
                 Repeater {
-                    model: [["Cambia cada día", "diario", "diario"], ["Los colores siguen la hora", "sigue_hora", "hora"], ["Fondo vivo", "profundidad", "profundidad"]]
+                    model: [[Idioma.t("Cambia cada día"), "diario", "diario"], [Idioma.t("Los colores siguen la hora"), "sigue_hora", "hora"], [Idioma.t("Fondo vivo"), "profundidad", "profundidad"]]
                     Row { required property var modelData
                           Texto { text: modelData[0]; estilo: "base"; color: Tema.texto; width: 196; anchors.verticalCenter: parent.verticalCenter }
                           Interruptor { encendido: (Estado.ajustes.apariencia || {})[modelData[1]] !== false
@@ -346,16 +346,16 @@ PanelWindow {
                 id: colEfectos
                 spacing: 8
                 width: Math.max(170, caja.width - 32 - x)
-                Texto { text: "Efectos"; estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
+                Texto { text: Idioma.t("Efectos"); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
                 Segmentado { id: segEfectos; anchoMax: colEfectos.width
                              readonly property var niveles: ["fuerte", "equilibrado", "suave", "ninguno"]
-                             opciones: ["Fuerte", "Equilibrado", "Suave", "Ninguno"]
+                             opciones: [Idioma.t("Fuerte"), Idioma.t("Equilibrado"), Idioma.t("Suave"), Idioma.t("Ninguno")]
                              actual: Math.max(0, niveles.indexOf((Estado.ajustes.apariencia || {}).efectos || "fuerte"))
                              onElegido: i => Estado.cambiar(["apariencia", "luz", niveles[i]]) }
-                Texto { text: "Acento"; estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
+                Texto { text: Idioma.t("Acento"); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
                 Segmentado { id: segAcento; anchoMax: colEfectos.width
                              readonly property var vs: ((v.paisajes[Tema.paisaje] || {}).variantes || [])
-                             opciones: ["Original"].concat(vs.map(x => x.nombre)); actual: Tema.variante
+                             opciones: [Idioma.t("Original")].concat(vs.map(x => Idioma.t(x.nombre))); actual: Tema.variante
                              onElegido: i => Estado.cambiar(["apariencia", "variante", String(i)]) }
             }
         }
@@ -368,25 +368,25 @@ PanelWindow {
             spacing: 20
             Column {
                 width: 460; spacing: 8
-                Texto { text: Estado.atajos.length + " atajos · " + Estado.atajos.filter(a => a.origen === "propio").length + " propios"
+                Texto { text: Idioma.n(Estado.atajos.length, "1 atajo", "{n} atajos") + " · " + Idioma.n(Estado.atajos.filter(a => a.origen === "propio").length, "1 propio", "{n} propios")
                         estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
                 Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-                        text: "Asigna una tecla a una app, una carpeta, una página o una acción de Aunori. Funciona al instante." }
+                        text: Idioma.t("Asigna una tecla a una app, una carpeta, una página o una acción de Aunori. Funciona al instante.") }
                 Row {
                     spacing: 8
-                    Boton { mini: true; tipo: "secundario"; texto: "Abrir Atajos"; onPulsado: { Estado.salirEditor(); Estado.abrirPanel("atajos") } }
-                    Boton { mini: true; texto: "+ Agregar uno"; onPulsado: { Estado.salirEditor(); Estado.atajosAgregar = true; Estado.abrirPanel("atajos") } }
+                    Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir Atajos"); onPulsado: { Estado.salirEditor(); Estado.abrirPanel("atajos") } }
+                    Boton { mini: true; texto: Idioma.t("+ Agregar uno"); onPulsado: { Estado.salirEditor(); Estado.atajosAgregar = true; Estado.abrirPanel("atajos") } }
                 }
             }
             Column {   // los que más sirven en este entorno, con sus teclas
                 spacing: 7
-                Texto { text: "Los que más sirven en " + v.ent.nombre; estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
+                Texto { text: Idioma.t("Los que más sirven en {entorno}", { entorno: v.ent.nombre }); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
                 Grid { columns: 2; columnSpacing: 20; rowSpacing: 8
                 Repeater {
                     // de la lista real (con las teclas que la persona eligió), sin aclaraciones
                     model: ["apps", "inicio", "anterior", v.ent.plantilla === "juegos" ? "misiones" : "a-libre", "editar-inicio"]
                         .map(id => Estado.atajos.find(a => a.id === id)).filter(a => a && a.activo && a.teclas)
-                        .map(a => [a.teclas.split(" · ")[0].replace(/ \(.*\)/, ""), a.nombre.split(/[;(]/)[0].trim()])
+                        .map(a => [a.teclas.split(" · ")[0].replace(/ \(.*\)/, ""), Idioma.t(a.nombre.split(/[;(]/)[0].trim())])
                     Row { required property var modelData; spacing: 10
                         Row { spacing: 4
                               Repeater { model: parent.parent.modelData[0].split(" + "); Tecla { required property string modelData; texto: modelData } } }

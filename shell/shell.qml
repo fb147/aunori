@@ -77,7 +77,7 @@ ShellRoot {
         }
         // Ajustes en una página (y una fila): «qs ipc call shell ajustes bt ""» — los avisos
         function ajustes(pagina: string, fila: string): void { Estado.abrirAjustes(pagina, fila) }
-        function cerrar(panel: string): void { if (!panel || panel === "pantallas") Estado.pantallasModo = ""; if (!panel || panel === "apagado") Estado.apagado = ""; if (!panel || Estado.modosBuscador.indexOf(panel) >= 0) Estado.buscador = null; if (Estado.panel && (!panel || Estado.panel.nombre === panel)) Estado.panel = null }
+        function cerrar(panel: string): void { if (!panel || panel === "pantallas") Estado.pantallasModo = ""; if (!panel || panel === "apagado") Estado.apagado = ""; if (!panel || Estado.modosBuscador.indexOf(panel) >= 0) Estado.buscador = null; if (!panel || panel === "ajustes") Estado.ajustesVentana = null; if (Estado.panel && (!panel || Estado.panel.nombre === panel)) Estado.panel = null }
     }
     IpcHandler {   // el motor avisa del brillo; el volumen se sigue aquí mismo
         target: "indicador"

@@ -28,12 +28,12 @@ PanelWindow {
     color: "transparent"
 
     readonly property var opciones: [
-        { o: "bloquear", t: "Bloquear", i: "candado", d: "Bloquea la pantalla; todo sigue abierto." },
-        { o: "suspender", t: "Suspender", i: "luna", d: "Duerme gastando muy poco; vuelve al instante." },
-        { o: "hibernar", t: "Hibernar", i: "hibernar", d: "Guarda todo y apaga del todo; vuelve como estaba." },
-        { o: "salir", t: "Cerrar sesión", i: "salir", d: "Cierra tus apps con cuidado y vuelve a la pantalla de entrada.", w: "Cerrando sesión" },
-        { o: "reiniciar", t: "Reiniciar", i: "reiniciar", d: "Cierra tus apps con cuidado y vuelve a encender.", w: "Reiniciando" },
-        { o: "apagar", t: "Apagar", i: "apagado", d: "Cierra tus apps con cuidado y apaga el equipo.", w: "Apagando" }]
+        { o: "bloquear", t: Idioma.t("Bloquear"), i: "candado", d: Idioma.t("Bloquea la pantalla; todo sigue abierto.") },
+        { o: "suspender", t: Idioma.t("Suspender"), i: "luna", d: Idioma.t("Duerme gastando muy poco; vuelve al instante.") },
+        { o: "hibernar", t: Idioma.t("Hibernar"), i: "hibernar", d: Idioma.t("Guarda todo y apaga del todo; vuelve como estaba.") },
+        { o: "salir", t: Idioma.t("Cerrar sesión"), i: "salir", d: Idioma.t("Cierra tus apps con cuidado y vuelve a la pantalla de entrada."), w: Idioma.t("Cerrando sesión") },
+        { o: "reiniciar", t: Idioma.t("Reiniciar"), i: "reiniciar", d: Idioma.t("Cierra tus apps con cuidado y vuelve a encender."), w: Idioma.t("Reiniciando") },
+        { o: "apagar", t: Idioma.t("Apagar"), i: "apagado", d: Idioma.t("Cierra tus apps con cuidado y apaga el equipo."), w: Idioma.t("Apagando") }]
     property int elegido: -1                     // nada marcado hasta que el puntero o el teclado eligen
     readonly property int inicial: m.puedeHibernar === "na" || m.puedeHibernar === "no" ? 1 : 2
     function mover(d) { elegido = elegido < 0 ? inicial : (elegido + d + 6) % 6 }
@@ -49,8 +49,8 @@ PanelWindow {
     }
     function disponible(i) { return opciones[i].o !== "hibernar" || (puedeHibernar !== "na" && puedeHibernar !== "no") }
     function explicar(i) {
-        if (opciones[i].o === "hibernar" && !disponible(i)) return "Ahora no se puede hibernar: falta un espacio de intercambio o el núcleo no lo permite (como el de Easy Anti-Cheat)."
-        if (opciones[i].o === "hibernar" && puedeHibernar === "inhibited") return opciones[i].d + " Ahora algo lo está deteniendo."
+        if (opciones[i].o === "hibernar" && !disponible(i)) return Idioma.t("Ahora no se puede hibernar: falta un espacio de intercambio o el núcleo no lo permite (como el de Easy Anti-Cheat).")
+        if (opciones[i].o === "hibernar" && puedeHibernar === "inhibited") return Idioma.t("Guarda todo y apaga del todo; vuelve como estaba. Ahora algo lo está deteniendo.")
         return opciones[i].d
     }
     function cerrar() { Estado.apagado = "" }
@@ -69,7 +69,7 @@ PanelWindow {
             if (!_fp || !_fo || !_fe) return
             _fp = false; _fo = false; _fe = false
             if (_cod === 0) return
-            Avisos.propio((so.text + se.text).trim().split("\n").pop() || "No se pudo.", "", null, "No se apagó")
+            Avisos.propio((so.text + se.text).trim().split("\n").pop() || Idioma.t("No se pudo."), "", null, Idioma.t("No se apagó"))
             m.saliendo = ""; m.elegidoFinal = -1; m.cerrar()
         }
         function correr(o) { _fp = false; _fo = false; _fe = false; command = ["aunori", "sesion", o, "--origen", "shell", "--confirmado"]; running = true }
@@ -185,7 +185,7 @@ PanelWindow {
         }
         Texto {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: m.elegido < 0 ? "Elige con el puntero, o con ←/→ e Intro" : m.explicar(m.elegido); estilo: "base"; color: Tema.textoSecundario
+            text: m.elegido < 0 ? Idioma.t("Elige con el puntero, o con ←/→ e Intro") : m.explicar(m.elegido); estilo: "base"; color: Tema.textoSecundario
             opacity: m.elegidoFinal >= 0 ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: Tema.tiempo("contenido") } }
         }

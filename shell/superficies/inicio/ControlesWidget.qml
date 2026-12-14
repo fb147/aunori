@@ -15,7 +15,7 @@ Item {
     property bool ultimo
     property Item chispas: null
     readonly property var ciclo: ["", "p", "m", "g"]
-    readonly property var nombresTam: ({ "": "Automático", p: "Pequeño", m: "Mediano", g: "Grande" })
+    readonly property var nombresTam: ({ "": Idioma.t("Automático"), p: Idioma.t("Pequeño"), m: Idioma.t("Mediano"), g: Idioma.t("Grande") })
 
     MouseArea { anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.AllButtons }   // el widget no responde
     // velo: el widget se ve detrás, apagado; los controles van dentro, nada se monta en los bordes
@@ -65,7 +65,7 @@ Item {
                 id: et
                 anchors.centerIn: parent; spacing: 5
                 Icono { nombre: "ajustes"; lado: 12; anchors.verticalCenter: parent.verticalCenter }
-                Texto { text: "Tamaño: " + (c.nombresTam[c.tam] || "Automático"); estilo: "meta"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
+                Texto { text: Idioma.t("Tamaño: {tam}", { tam: c.nombresTam[c.tam] || Idioma.t("Automático") }); estilo: "meta"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
             }
             MouseArea { id: zt; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: Estado.cambiar(["entorno", "widget", c.entorno, "tamaño", c.tipo,

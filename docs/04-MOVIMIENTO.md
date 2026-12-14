@@ -71,6 +71,7 @@ Las tres cumplen `y ∈ [0, 1]`. Una prueba revisa que ningún archivo use otra 
 | `selector_muestra` | 1 200 | El selector de entornos se ve tras `Super + ↑/↓` (el cambio ya ocurrió) |
 | `hover_abrir` | 280 | Pausa antes de abrir el menú de entornos o el calendario al pasar el puntero por la barra |
 | `hover_cerrar` | 450 | Gracia para llegar de la barra al panel abierto así, antes de cerrarlo |
+| `idioma_titulo` | 1 800 | Cada idioma del título «Choose your language» de la bienvenida, antes de pasar al siguiente (`09` §6.1) |
 
 ### 3.3 Detalles (`detalles_ms`)
 

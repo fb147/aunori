@@ -26,33 +26,33 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
 
-    readonly property string elementos: { const m = Estado.modelo(Estado.entorno(Estado.pantalla(modelData.name).entorno || 1).plantilla); return (m && m.elementos) || "Los elementos" }
+    readonly property string elementos: { const m = Estado.modelo(Estado.entorno(Estado.pantalla(modelData.name).entorno || 1).plantilla); return Idioma.t((m && m.elementos) || "Elementos") }
     readonly property var pasos: [
-        { c: "entornos", d: "entornos", i: "casa", t: "Entornos: un escritorio para cada parte de tu vida", p: "entorno",
-          x: "Escuela, Trabajo, Juegos… Cada entorno trae su Inicio, sus apps y sus " + r.elementos.toLowerCase() + ". Cambiar de entorno es cambiar de contexto sin cerrar nada.",
-          h: "Pruébalo: Super + Ctrl + ↓, o pasa el puntero por el nombre del entorno." },
-        { c: "entornos", d: "escritorios", i: "apps", t: "Inicio, grupos y Libre", p: "lugar",
-          x: "La casa es Inicio. Cada elemento abierto tiene su grupo: primero su propio Inicio (su casita, con sus exámenes, entregas y carpetas) y luego sus escritorios 1, 2, 3… Libre está siempre al final para lo suelto.",
-          h: "Pruébalo: Super + Alt + → o un clic en «Li»." },
-        { c: "lateral", d: "lateral", i: "libro", t: "Barra lateral: " + r.elementos.toLowerCase(), p: "grupo",
-          x: "Acerca el puntero y se despliega con los nombres. Un clic abre su grupo, con sus apps y su carpeta; si ya estás ahí, abre su tarjeta con pendientes y horario. Clic derecho: ir, editar, quitar o cerrar su grupo. Con el teclado: Super + Alt + ↑/↓ elige y al soltar Super se abre; Super + Alt + ←/→ pasa entre los abiertos.",
-          h: "Pruébalo: abre uno." },
-        { c: "muelle", d: "muelle", i: "apps", t: "Muelle", p: "",
-          x: "Las apps de este entorno, siempre con Archivos y Navegador; dentro de un elemento, también su carpeta. Un punto debajo: tiene ventanas abiertas. El (+) fija otra; clic derecho, más opciones.", h: "" },
-        { c: "", d: "mover", i: "ventana", t: "Ordenar ventanas", p: "",
-          x: "Las ventanas se acomodan solas lado a lado. Super + flechas cambia de ventana y Super + Shift + flechas la mueve; en el borde pasan al escritorio de al lado, y si no hay, se crea uno. Super + Shift + V la deja flotando.", h: "" },
-        { c: "isla", d: "isla", i: "calendario", t: "La isla", p: "calendario",
-          x: "La hora y lo que está pasando: lo próximo, la música, un temporizador. Al pasar el puntero o con un clic se abre el calendario.",
-          h: "Pruébalo: pasa el puntero por la hora." },
-        { c: "estado", d: "centro", i: "wifi", t: "Centro de control", p: "centro",
-          x: "Wi-Fi, Bluetooth, sonido, brillo, energía y «No dormir» en un solo lugar.", h: "Pruébalo: un clic aquí o Super + T." },
-        { c: "rendimiento", d: "rendimiento", i: "pulso", t: "Rendimiento", p: "rendimiento",
-          x: "El perfil de energía, la CPU, la memoria y la temperatura de un vistazo. Un clic muestra el detalle, lo que más consume ahora y deja cambiar el perfil.",
-          h: "Pruébalo: un clic aquí." },
-        { c: "editar", d: "editar", i: "lapiz", t: "Hazlo tuyo", p: "editar",
-          x: "Widgets, muelle, barra lateral, paisaje y fondo se cambian en el modo editar, a la vista y con Deshacer.", h: "Pruébalo: Super + E." },
-        { c: "widgets", d: "inicio", i: "estrella", t: "Listo", p: "",
-          x: "Super + 0 te trae a Inicio. Super + F8 muestra todos los atajos, y este recorrido vive en Ajustes › Sistema.", h: "" }]
+        { c: "entornos", d: "entornos", i: "casa", t: Idioma.t("Entornos: un escritorio para cada parte de tu vida"), p: "entorno",
+          x: Idioma.t("Escuela, Trabajo, Juegos… Cada entorno trae su Inicio, sus apps y sus {elementos}. Cambiar de entorno es cambiar de contexto sin cerrar nada.", { elementos: r.elementos.toLowerCase() }),
+          h: Idioma.t("Pruébalo: Super + Ctrl + ↓, o pasa el puntero por el nombre del entorno.") },
+        { c: "entornos", d: "escritorios", i: "apps", t: Idioma.t("Inicio, grupos y Libre"), p: "lugar",
+          x: Idioma.t("La casa es Inicio. Cada elemento abierto tiene su grupo: primero su propio Inicio (su casita, con sus exámenes, entregas y carpetas) y luego sus escritorios 1, 2, 3… Libre está siempre al final para lo suelto."),
+          h: Idioma.t("Pruébalo: Super + Alt + → o un clic en «Li».") },
+        { c: "lateral", d: "lateral", i: "libro", t: Idioma.t("Barra lateral: {elementos}", { elementos: r.elementos.toLowerCase() }), p: "grupo",
+          x: Idioma.t("Acerca el puntero y se despliega con los nombres. Un clic abre su grupo, con sus apps y su carpeta; si ya estás ahí, abre su tarjeta con pendientes y horario. Clic derecho: ir, editar, quitar o cerrar su grupo. Con el teclado: Super + Alt + ↑/↓ elige y al soltar Super se abre; Super + Alt + ←/→ pasa entre los abiertos."),
+          h: Idioma.t("Pruébalo: abre uno.") },
+        { c: "muelle", d: "muelle", i: "apps", t: Idioma.t("Muelle"), p: "",
+          x: Idioma.t("Las apps de este entorno, siempre con Archivos y Navegador; dentro de un elemento, también su carpeta. Un punto debajo: tiene ventanas abiertas. El (+) fija otra; clic derecho, más opciones."), h: "" },
+        { c: "", d: "mover", i: "ventana", t: Idioma.t("Ordenar ventanas"), p: "",
+          x: Idioma.t("Las ventanas se acomodan solas lado a lado. Super + flechas cambia de ventana y Super + Shift + flechas la mueve; en el borde pasan al escritorio de al lado, y si no hay, se crea uno. Super + Shift + V la deja flotando."), h: "" },
+        { c: "isla", d: "isla", i: "calendario", t: Idioma.t("La isla"), p: "calendario",
+          x: Idioma.t("La hora y lo que está pasando: lo próximo, la música, un temporizador. Al pasar el puntero o con un clic se abre el calendario."),
+          h: Idioma.t("Pruébalo: pasa el puntero por la hora.") },
+        { c: "estado", d: "centro", i: "wifi", t: Idioma.t("Centro de control"), p: "centro",
+          x: Idioma.t("Wi-Fi, Bluetooth, sonido, brillo, energía y «No dormir» en un solo lugar."), h: Idioma.t("Pruébalo: un clic aquí o Super + T.") },
+        { c: "rendimiento", d: "rendimiento", i: "pulso", t: Idioma.t("Rendimiento"), p: "rendimiento",
+          x: Idioma.t("El perfil de energía, la CPU, la memoria y la temperatura de un vistazo. Un clic muestra el detalle, lo que más consume ahora y deja cambiar el perfil."),
+          h: Idioma.t("Pruébalo: un clic aquí.") },
+        { c: "editar", d: "editar", i: "lapiz", t: Idioma.t("Hazlo tuyo"), p: "editar",
+          x: Idioma.t("Widgets, muelle, barra lateral, paisaje y fondo se cambian en el modo editar, a la vista y con Deshacer."), h: Idioma.t("Pruébalo: Super + E.") },
+        { c: "widgets", d: "inicio", i: "estrella", t: Idioma.t("Listo"), p: "",
+          x: Idioma.t("Super + 0 te trae a Inicio. Super + F8 muestra todos los atajos, y este recorrido vive en Ajustes › Sistema."), h: "" }]
     readonly property int total: pasos.length
     readonly property var paso: pasos[Math.max(0, Math.min(total - 1, Estado.recorrido - 1))]
     // «Pruébalo»: lo de antes del paso, y si ya se hizo
@@ -190,10 +190,10 @@ PanelWindow {
                 Row { id: pr; x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 8; width: parent.width - 20
                     Icono { nombre: r.hecho ? "hecho" : "dedo"; lado: 16; anchors.verticalCenter: parent.verticalCenter }
                     Texto { width: parent.width - 24; wrapMode: Text.WordWrap; estilo: "meta"; font.weight: 600; color: Tema.textoFuerte
-                            text: r.hecho ? "¡Eso es!" : r.paso.h } }
+                            text: r.hecho ? Idioma.t("¡Eso es!") : r.paso.h } }
             }
             Texto { visible: r.paso.c !== "" && !r.hueco; width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
-                    text: "Ahora no está a la vista: aparece en su momento." }
+                    text: Idioma.t("Ahora no está a la vista: aparece en su momento.") }
             Item {
                 width: parent.width; height: 34
                 Row { anchors.verticalCenter: parent.verticalCenter; spacing: 6
@@ -202,8 +202,8 @@ PanelWindow {
                                     color: index < Estado.recorrido ? Tema.acento : Tema.alfa(Tema.textoFuerte, 0.18)
                                     Behavior on width { NumberAnimation { duration: Tema.tiempo("desvanecer") } } } } }
                 Row { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-                    Boton { mini: true; tipo: "secundario"; texto: Estado.recorrido > 1 ? "Atrás" : "Saltar"; onPulsado: Estado.recorrido > 1 ? r.atras() : r.cerrar() }
-                    Boton { mini: true; texto: Estado.recorrido < r.total ? "Siguiente" : "Listo"; onPulsado: r.siguiente() } }
+                    Boton { mini: true; tipo: "secundario"; texto: Estado.recorrido > 1 ? Idioma.t("Atrás") : Idioma.t("Saltar"); onPulsado: Estado.recorrido > 1 ? r.atras() : r.cerrar() }
+                    Boton { mini: true; texto: Estado.recorrido < r.total ? Idioma.t("Siguiente") : Idioma.t("Listo"); onPulsado: r.siguiente() } }
             }
         }
     }

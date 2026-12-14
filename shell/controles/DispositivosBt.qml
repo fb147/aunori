@@ -49,26 +49,27 @@ Column {
                     }
                 }
                 Column {
-                    x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40 - boton.width - 24 - (d.conOlvidar && f.modelData.paired ? 90 : 0)
-                    Texto { width: parent.width; elide: Text.ElideRight; text: f.modelData.name || f.modelData.deviceName || "Sin nombre"
+                    x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40 - boton.width - 24 - (btnOlvidar.visible ? btnOlvidar.width + 6 : 0)
+                    Texto { width: parent.width; elide: Text.ElideRight; text: f.modelData.name || f.modelData.deviceName || Idioma.t("Sin nombre")
                             estilo: "control"; font.weight: f.modelData.connected ? 700 : 500; color: Tema.textoFuerte }
                     Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"
                             color: f.conectando ? Tema.acento2 : Tema.textoSecundario
-                            text: f.modelData.pairing ? "Vinculando… acepta en el otro aparato si lo pide"
-                                : f.conectando ? "Conectando…" : f.soltando ? "Desconectando…"
-                                : f.modelData.connected ? "Conectado" + (f.modelData.batteryAvailable ? " · " + Math.round(f.modelData.battery * 100) + " %" : "")
-                                : (f.modelData.paired ? "Vinculado" : "Cerca") }
+                            text: f.modelData.pairing ? Idioma.t("Vinculando… acepta en el otro aparato si lo pide")
+                                : f.conectando ? Idioma.t("Conectando…") : f.soltando ? Idioma.t("Desconectando…")
+                                : f.modelData.connected ? (f.modelData.batteryAvailable ? Idioma.t("Conectado · {n} %", { n: Math.round(f.modelData.battery * 100) }) : Idioma.t("Conectado"))
+                                : (f.modelData.paired ? Idioma.t("Vinculado") : Idioma.t("Cerca")) }
                 }
                 Boton {
+                    id: btnOlvidar
                     anchors.right: boton.left; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                    mini: true; tipo: "secundario"; texto: "Olvidar"; visible: d.conOlvidar && f.modelData.paired && !f.conectando
+                    mini: true; tipo: "secundario"; texto: Idioma.t("Olvidar"); visible: d.conOlvidar && f.modelData.paired && !f.conectando
                     onPulsado: f.modelData.forget()
                 }
                 Boton {
                     id: boton
                     anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                     mini: true; tipo: f.modelData.connected || f.conectando ? "secundario" : "principal"; enabled: !f.soltando
-                    texto: f.conectando ? "Cancelar" : f.modelData.connected ? "Desconectar" : (f.modelData.paired ? "Conectar" : "Vincular")
+                    texto: f.conectando ? Idioma.t("Cancelar") : f.modelData.connected ? Idioma.t("Desconectar") : (f.modelData.paired ? Idioma.t("Conectar") : Idioma.t("Vincular"))
                     onPulsado: {
                         const x = f.modelData
                         if (x.pairing) x.cancelPair()
@@ -82,7 +83,7 @@ Column {
         }
         Texto { visible: d.orden.length === 0; estilo: "base"; color: Tema.textoSecundario
                 // «Buscando» solo si de verdad busca; en Ajustes la búsqueda es con su botón
-                text: !(d.adaptador && d.adaptador.enabled) ? "El Bluetooth está apagado."
-                    : d.adaptador.discovering ? "Buscando dispositivos…" : "Ninguno emparejado todavía." }
+                text: !(d.adaptador && d.adaptador.enabled) ? Idioma.t("El Bluetooth está apagado.")
+                    : d.adaptador.discovering ? Idioma.t("Buscando dispositivos…") : Idioma.t("Ninguno emparejado todavía.") }
     }
 }

@@ -10,7 +10,7 @@ Item {
     property string tipo: ""
     property bool corre: true
     readonly property bool mueve: corre && !Tema.reducido && Tema.nivel !== "ninguno"
-    implicitHeight: 128
+    implicitHeight: Math.round(128 * Math.max(1, Tema.escalaTexto * 0.92))
     clip: true
 
     Rectangle {   // el escenario: vidrio hundido
@@ -63,7 +63,7 @@ Item {
     // Entornos: el nombre cambia hacia arriba o abajo con Super + ↑/↓
     Component { id: cEntornos; Item {
         property int i: 0
-        readonly property var nombres: ["Personal", "Escuela", "Trabajo"]
+        readonly property var nombres: [Idioma.t("Personal"), Idioma.t("Escuela"), Idioma.t("Trabajo")]
         Item { x: 24; y: 30; width: 150; height: 68; clip: true
             property real contentY: 0       // es un carrusel: el corte en el borde es el efecto
             Column { y: -i * 34 + 17; spacing: 10
@@ -80,11 +80,11 @@ Item {
     // (Super + Ctrl + ←/→ solo pasa entre los escritorios de un grupo; desde Inicio no hace nada)
     Component { id: cEscritorios; Item {
         property int i: 0
-        Row { id: barra; x: 22; y: 30; spacing: 6
+        Row { id: barra; x: 22; y: 16; spacing: 6
             Pastilla { texto: "⌂"; activa: i === 0 } Pastilla { texto: "ALG  1  2"; activa: i === 1 } Pastilla { texto: "Li  1"; activa: i === 2 } }
-        Texto { x: 22; y: 66; width: 290; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
-                text: ["Inicio: tu portada, sin ventanas", "Una materia: su Inicio y sus escritorios", "Libre: lo de ningún elemento, siempre a la mano"][i] }
-        Row { x: 22; y: 94; spacing: 6; Tecla { texto: "Super"; pulsada: de.pulsada } Tecla { texto: "Alt"; pulsada: de.pulsada } Tecla { texto: "←" } Tecla { id: de; texto: "→" } }
+        Texto { x: 22; y: barra.y + barra.height + 8; width: parent.width - 44; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
+                text: [Idioma.t("Inicio: tu portada, sin ventanas"), Idioma.t("Una materia: su Inicio y sus escritorios"), Idioma.t("Libre: lo de ningún elemento, siempre a la mano")][i] }
+        Row { x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; spacing: 6; Tecla { texto: "Super"; pulsada: de.pulsada } Tecla { texto: "Alt"; pulsada: de.pulsada } Tecla { texto: "←" } Tecla { id: de; texto: "→" } }
         SequentialAnimation { running: d.mueve; loops: Animation.Infinite
             PauseAnimation { duration: 900 }
             ScriptAction { script: de.pulsada = true } PauseAnimation { duration: 150 } ScriptAction { script: { de.pulsada = false; i = (i + 1) % 3 } } }
@@ -94,21 +94,23 @@ Item {
     Component { id: cLateral; Item {
         property bool abierta: false
         property bool grupo: false
-        Rectangle { id: col; x: 14; y: 12; height: 104; radius: 16; width: abierta ? 150 : 40
+        readonly property real anchoAbierto: Math.min(parent.width - 140, Math.round(156 * Tema.escalaTexto))
+        Rectangle { id: col; x: 14; y: 12; height: parent.height - 24; radius: 16; width: abierta ? anchoAbierto : 40
             Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
             color: Tema.alfa(Tema.vidrioElevado, 0.9); border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, 0.3); clip: true
-            Column { x: 6; y: 8; spacing: 6
-                Repeater { model: [["ALG", "Álgebra", Tema.acento], ["FIS", "Física", Tema.enlace], ["PRO", "Programación", Tema.exito]]
+            Column { x: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                Repeater { model: [["ALG", Idioma.t("Álgebra"), Tema.acento], ["FIS", Idioma.t("Física"), Tema.enlace], ["PRO", Idioma.t("Programación"), Tema.exito]]
                     Row { required property var modelData; spacing: 8
                         Rectangle { width: 28; height: 26; radius: 9; color: modelData[2]
                                     Texto { anchors.centerIn: parent; width: parent.width - 4; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.Fit; minimumPointSize: 5
                                             text: modelData[0]; estilo: "meta"; font.weight: 700; color: Tema.blanco } }   // con texto grande se achica, no se sale
-                        Texto { anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; estilo: "meta"; color: Tema.textoFuerte; opacity: abierta ? 1 : 0
+                        Texto { anchors.verticalCenter: parent.verticalCenter; width: Math.max(40, anchoAbierto - 48); elide: Text.ElideRight
+                                text: modelData[1]; estilo: "meta"; color: Tema.textoFuerte; opacity: abierta ? 1 : 0
                                 Behavior on opacity { NumberAnimation { duration: 200 } } } } } } }
-        Rectangle { x: 180; y: 16; width: 140; height: 96; radius: 10; opacity: grupo ? 1 : 0; scale: grupo ? 1 : 0.9
+        Rectangle { anchors.right: parent.right; anchors.rightMargin: 14; y: 16; width: Math.max(106, parent.width - anchoAbierto - 38); height: parent.height - 32; radius: 10; opacity: grupo ? 1 : 0; scale: grupo ? 1 : 0.9
             Behavior on opacity { NumberAnimation { duration: 300 } } Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
             color: Tema.alfa(Tema.ventana, 0.95); border.width: 2; border.color: Tema.acento
-            Texto { anchors.centerIn: parent; text: "Grupo de Álgebra"; estilo: "meta"; color: Tema.textoFuerte } }
+            Texto { anchors.centerIn: parent; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: Idioma.t("Grupo de Álgebra"); estilo: "meta"; color: Tema.textoFuerte } }
         Puntero { id: pp; x: 120; y: 100 }
         SequentialAnimation { running: d.mueve; loops: Animation.Infinite
             ScriptAction { script: { abierta = false; grupo = false; pp.x = 150; pp.y = 64 } }
@@ -134,7 +136,7 @@ Item {
                                 width: 34 * (1 + 0.38 * cerca); height: width; radius: width * 0.28; color: modelData
                                 Behavior on width { NumberAnimation { duration: 120 } } }
                     Rectangle { visible: abierto === index; anchors.horizontalCenter: parent.horizontalCenter; y: 38; width: 5; height: 5; radius: 2.5; color: Tema.textoFuerte } } } }
-        Texto { x: 20; y: 14; estilo: "meta"; color: Tema.textoSecundario; text: abierto >= 0 ? "Clic: la abre aquí (o te lleva a su ventana)" : "Las apps de este entorno" }
+        Texto { x: 20; y: 14; width: parent.width - 40; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario; text: abierto >= 0 ? Idioma.t("Clic: la abre aquí (o te lleva a su ventana)") : Idioma.t("Las apps de este entorno") }
         SequentialAnimation { running: d.mueve; loops: Animation.Infinite
             ScriptAction { script: abierto = -1 }
             NumberAnimation { target: mu; property: "px"; from: -40; to: 210; duration: 1800; easing.type: Easing.InOutQuad }
@@ -149,7 +151,7 @@ Item {
         Repeater { model: 2
             Rectangle { required property int index; x: 20 + index * 150; y: 14; width: 136; height: 74; radius: 10
                         color: Tema.alfa(Tema.tinte, 0.05); border.width: 1; border.color: Tema.alfa(Tema.tinte, index === en ? 0.5 : 0.15)
-                        Texto { x: 8; y: 4; text: "Escritorio " + (index + 1); estilo: "meta"; color: Tema.textoSecundario } } }
+                        Texto { x: 8; y: 4; text: Idioma.t("Escritorio {n}", { n: index + 1 }); estilo: "meta"; color: Tema.textoSecundario } } }
         Rectangle { y: 34; width: 100; height: 48; radius: 8; x: 38 + en * 150
             Behavior on x { NumberAnimation { duration: 450; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
             color: Tema.alfa(Tema.ventana, 0.95); border.width: 2; border.color: Tema.acento }
@@ -183,7 +185,7 @@ Item {
         property int prendidos: 0
         property real nivel: 0.3
         Grid { x: 24; y: 16; columns: 2; spacing: 8
-            Repeater { model: ["Wi-Fi", "Bluetooth", "No molestar", "No dormir"]
+            Repeater { model: ["Wi-Fi", "Bluetooth", Idioma.t("No molestar"), Idioma.t("No dormir")]
                 Rectangle { required property string modelData; required property int index; width: 130; height: 32; radius: 12
                     color: (ce.prendidos >> index) & 1 ? Tema.acento : Tema.alfa(Tema.tinte, 0.10)
                     Behavior on color { ColorAnimation { duration: 220 } }
@@ -212,10 +214,10 @@ Item {
                 Texto { text: "58°C"; estilo: "meta"; color: Tema.textoFuerte } } }
         Column { x: 24; y: 56; spacing: 8; opacity: re.abierto ? 1 : 0
             Behavior on opacity { Mov { clave: "hover" } }
-            Repeater { model: [["Procesador", 0], ["Memoria", 0.41], ["Gráfica", 0.18]]
+            Repeater { model: [[Idioma.t("Procesador"), 0], [Idioma.t("Memoria"), 0.41], [Idioma.t("Gráfica"), 0.18]]
                 Row { required property var modelData; spacing: 10
-                    Texto { width: 82; text: modelData[0]; estilo: "meta"; color: Tema.textoSecundario }
-                    Rectangle { width: 170; height: 8; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: Tema.alfa(Tema.tinte, 0.12)
+                    Texto { width: 92; elide: Text.ElideRight; text: modelData[0]; estilo: "meta"; color: Tema.textoSecundario }
+                    Rectangle { width: 160; height: 8; radius: 4; anchors.verticalCenter: parent.verticalCenter; color: Tema.alfa(Tema.tinte, 0.12)
                         Rectangle { height: parent.height; radius: 4; width: parent.width * (modelData[1] || re.cpu)
                                     gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Tema.acento2 } GradientStop { position: 1; color: Tema.brilloFin } } } } } } }
         Puntero { id: pr; x: 70; y: 40; opacity: re.abierto ? 0 : 1 }
@@ -236,15 +238,15 @@ Item {
             Rectangle { required property int index; width: 88; height: 64; radius: 12
                 z: index === 0 ? 2 : 1
                 y: index === 0 && alzado ? 0 : 22
-                Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on y { Mov { clave: "crecer"; curvaNombre: "entra" } }
                 x: 20 + (index === 0 ? (cambio ? 1 : 0) : index === 1 ? (cambio ? 0 : 1) : 2) * 100   // Pendientes y Hoy cambian de lugar
                 Behavior on x { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
                 scale: index === 0 && alzado ? 1.06 : 1
                 Behavior on scale { NumberAnimation { duration: 180 } }
                 color: index === 0 ? Tema.alfa(Tema.acento, 0.35) : Tema.alfa(Tema.tinte, 0.10)
                 border.width: 1; border.color: Tema.alfa(Tema.tinte, 0.25)
-                Texto { anchors.centerIn: parent; text: ["Pendientes", "Hoy", "Clima"][index]; estilo: "meta"; color: Tema.textoFuerte } } }
-        Row { x: 20; y: 96; spacing: 6; Tecla { texto: "Super" } Tecla { texto: "E" } Texto { text: "todo con Deshacer"; estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter } }
+                Texto { anchors.centerIn: parent; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: [Idioma.t("Pendientes"), Idioma.t("Hoy"), Idioma.t("Clima")][index]; estilo: "meta"; color: Tema.textoFuerte } } }
+        Row { x: 20; y: 96; spacing: 6; Tecla { texto: "Super" } Tecla { texto: "E" } Texto { text: Idioma.t("todo con Deshacer"); estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter } }
         SequentialAnimation { running: d.mueve; loops: Animation.Infinite
             PauseAnimation { duration: 900 } ScriptAction { script: alzado = true } PauseAnimation { duration: 200 }
             ScriptAction { script: cambio = !cambio } PauseAnimation { duration: 500 } ScriptAction { script: alzado = false } }
@@ -253,7 +255,7 @@ Item {
     // Inicio: las tarjetas entran en cascada
     Component { id: cInicio; Item {
         property int n: 0
-        Texto { x: 20; y: 12; text: "Buenos días"; estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
+        Texto { x: 20; y: 12; text: Idioma.t("Buenos días"); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
         Repeater { model: 3
             Rectangle { required property int index; x: 20 + index * 100; y: 42 + (n > index ? 0 : 14); width: 90; height: 66; radius: 12
                 opacity: n > index ? 1 : 0

@@ -24,18 +24,24 @@ Tarjeta {
     readonly property var _tiendaEl: elemento ? Estado.tiendaDe(elemento) : null
     readonly property var juegosLista: !deJuegos ? [] : elemento ? (_tiendaEl ? Estado.juegos.filter(j => (j.origen || "").toLowerCase() === _tiendaEl.id) : []) : Estado.juegos
 
-    readonly property var nombres: ({ agenda: "Agenda de hoy", hoy: "Hoy", "proxima-clase": "Próxima clase",
-        pendientes: "Pendientes", elementos: "Elementos", proyectos: "Proyectos", colecciones: "Colecciones",
-        sugerencias: "Sugerencias", "seguir-viendo": "Seguir viendo", "seguir-jugando": "Seguir jugando", biblioteca: "Biblioteca", clima: "Clima", notas: "Notas rápidas", sistema: "Sistema",
-        examenes: "Próximos exámenes", entregas: "Entregas", misiones: "Misiones y notas", promedios: "Promedios", promedio: "Promedio", carpetas: "Carpetas" })
+    readonly property var nombres: ({
+        agenda: Idioma.t("Agenda de hoy"), hoy: Idioma.t("Hoy"), "proxima-clase": Idioma.t("Próxima clase"),
+        pendientes: Idioma.t("Pendientes"), elementos: Idioma.t("Elementos"), proyectos: Idioma.t("Proyectos"), colecciones: Idioma.t("Colecciones"),
+        sugerencias: Idioma.t("Sugerencias"), "seguir-viendo": Idioma.t("Seguir viendo"), "seguir-jugando": Idioma.t("Seguir jugando"),
+        biblioteca: Idioma.t("Biblioteca"), clima: Idioma.t("Clima"), notas: Idioma.t("Notas rápidas"), sistema: Idioma.t("Sistema"),
+        examenes: Idioma.t("Próximos exámenes"), entregas: Idioma.t("Entregas"), misiones: Idioma.t("Misiones y notas"),
+        promedios: Idioma.t("Promedios"), promedio: Idioma.t("Promedio"), carpetas: Idioma.t("Carpetas")
+    })
     readonly property var iconos: ({ agenda: "calendario", hoy: "calendario", "proxima-clase": "libro", pendientes: "hecho",
         elementos: "carpeta", proyectos: "maletin", colecciones: "estrella", sugerencias: "estrella",
         "seguir-viendo": "video", "seguir-jugando": "mando", biblioteca: "mando", clima: "sol", notas: "lapiz", sistema: "pantalla",
         examenes: "calendario", entregas: "hecho", misiones: "estrella", promedios: "estrella", promedio: "estrella", carpetas: "carpeta" })
     // «Entregas» es de la escuela: cada plantilla dice cómo llama a sus tareas
     readonly property string tarea: modelo.tarea || "pendiente"
-    titulo: tipo === "entregas" || tipo === "pendientes" ? Estado.plural(tarea.charAt(0).toUpperCase() + tarea.slice(1)) :
-            deJuegos ? (elemento ? "Juegos de " + elemento.nombre : "Juegos") : tipo === "elementos" ? modelo.elementos : (nombres[tipo] || tipo)
+    readonly property string _tareasTitulo: ({ pendiente: Idioma.t("Pendientes"), entrega: Idioma.t("Entregas"), tarea: Idioma.t("Tareas"), "misión": Idioma.t("Misiones") })[tarea] || Idioma.t("Pendientes")
+    titulo: tipo === "entregas" || tipo === "pendientes" ? _tareasTitulo :
+            deJuegos ? (elemento ? Idioma.t("Juegos de {nombre}", { nombre: elemento.nombre }) : Idioma.t("Juegos"))
+                     : tipo === "elementos" ? Idioma.t(modelo.elementos || "Elementos") : (nombres[tipo] || tipo)
     icono: deJuegos ? "mando" : (iconos[tipo] || "")
 
     // Clases de hoy (y la próxima), de los horarios de los elementos
@@ -64,8 +70,10 @@ Tarjeta {
     readonly property var recientes: Estado.juegos.filter(j => (j.ultimo || 0) > 0).sort((a, b) => b.ultimo - a.ultimo).slice(0, 3)
     function hace(seg) {
         const m = Math.max(0, Math.round((Date.now() / 1000 - seg) / 60))
-        return m < 60 ? "hace " + Math.max(1, m) + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h"
-             : m < 2880 ? "ayer" : "hace " + Math.round(m / 1440) + " días"
+        if (m < 60) return Idioma.n(Math.max(1, m), "hace 1 min", "hace {n} min")
+        if (m < 1440) return Idioma.n(Math.round(m / 60), "hace 1 h", "hace {n} h")
+        if (m < 2880) return Idioma.t("ayer")
+        return Idioma.n(Math.round(m / 1440), "hace 1 día", "hace {n} días")
     }
     readonly property bool escolar: ["pendientes", "entregas", "examenes", "promedio", "promedios"].indexOf(tipo) >= 0
 
@@ -85,7 +93,7 @@ Tarjeta {
                 Rectangle { width: 4; height: 34; radius: 2; color: modelData.color ? Tema.elemento(modelData.color) : Tema.acento }
                 Column {
                     Texto { width: w.width - 50; elide: Text.ElideRight; text: modelData.titulo; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
-                    Texto { text: modelData.hora ? modelData.hora + (modelData.fin ? " – " + modelData.fin : "") : "Todo el día"
+                    Texto { text: modelData.hora ? modelData.hora + (modelData.fin ? " – " + modelData.fin : "") : Idioma.t("Todo el día")
                             estilo: "meta"; color: Tema.textoSecundario; tabular: true }
                 }
             }
@@ -93,17 +101,19 @@ Tarjeta {
         Texto {
             visible: w.deLista && (w.tipo === "proxima-clase" ? !w.proxima : !w.pendHoy.some(x => !w.juntar || !Rutinas.es(x)))
             width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-            text: w.elemento && w.tipo !== "proxima-clase" ? (w.delDia.length ? "Nada más de " + w.elemento.nombre + " hoy." : "Nada de " + w.elemento.nombre + " hoy. Los eventos ligados a " + w.elemento.nombre + " aparecen aquí.")
-                : w.tipo !== "proxima-clase" && w.delDia.length ? "Nada más hoy."
-                : w.tipo !== "proxima-clase" ? "Nada hoy. Tus eventos del calendario y los horarios de cada " + w.modelo.elemento + " aparecen aquí."
-                : w.elementos.some(x => (x.horario || []).length) ? "Nada más hoy."
-                : "Sin horario todavía. Agrégalo en cada " + w.modelo.elemento + " y aparecerá aquí."
+            text: w.elemento && w.tipo !== "proxima-clase"
+                ? (w.delDia.length ? Idioma.t("Nada más de {nombre} hoy.", { nombre: w.elemento.nombre })
+                                   : Idioma.t("Nada de {nombre} hoy. Los eventos ligados a {nombre} aparecen aquí.", { nombre: w.elemento.nombre }))
+                : w.tipo !== "proxima-clase" && w.delDia.length ? Idioma.t("Nada más hoy.")
+                : w.tipo !== "proxima-clase" ? Idioma.t("Nada hoy. Tus eventos del calendario y los horarios de cada {elemento} aparecen aquí.", { elemento: Idioma.t(w.modelo.elemento || "elemento") })
+                : w.elementos.some(x => (x.horario || []).length) ? Idioma.t("Nada más hoy.")
+                : Idioma.t("Sin horario todavía. Agrégalo en cada {elemento} y aparecerá aquí.", { elemento: Idioma.t(w.modelo.elemento || "elemento") })
         }
         // la rutina que queda hoy, en una línea tenue: «Rutina · Cena 18:20 · Baño 19:00 · Dormir 20:00»
         Texto {
             visible: w.juntar && text !== ""
             width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoTenue
-            text: { const l = w.pendHoy.filter(x => Rutinas.es(x)); return l.length ? "Rutina · " + l.map(x => x.titulo + (x.hora ? " " + x.hora : "")).join(" · ") : "" }
+            text: { const l = w.pendHoy.filter(x => Rutinas.es(x)); return l.length ? Idioma.t("Rutina · {lista}", { lista: l.map(x => x.titulo + (x.hora ? " " + x.hora : "")).join(" · ") }) : "" }
         }
 
         // ── Elementos, proyectos, colecciones: sus fichas ──
@@ -137,7 +147,7 @@ Tarjeta {
                 }
             }
             BotonMas {
-                etiqueta: w.elementos.length ? "" : w.modelo.agregar
+                etiqueta: w.elementos.length ? "" : Idioma.t(w.modelo.agregar || "Agregar elemento")
                 etiquetaFija: true
                 onPulsado: Estado.formulario = { tipo: "elemento", entorno: w.entorno, pantalla: w.pantalla }
             }
@@ -191,8 +201,8 @@ Tarjeta {
         Texto {
             visible: w.deJuegos && w.juegosLista.length === 0
             width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-            text: w.elemento ? "Aún no tienes juegos de " + w.elemento.nombre + " instalados."
-                             : "Tus juegos aparecen aquí solos al instalarlos (Steam, Heroic, Lutris…)."
+            text: w.elemento ? Idioma.t("Aún no tienes juegos de {nombre} instalados.", { nombre: w.elemento.nombre })
+                             : Idioma.t("Tus juegos aparecen aquí solos al instalarlos (Steam, Heroic, Lutris…).")
         }
 
         // ── Seguir jugando y seguir viendo: lo último, con un toque para volver ──
@@ -219,8 +229,9 @@ Tarjeta {
                     anchors { left: parent.left; leftMargin: 54; right: jugar.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     Texto { width: parent.width; elide: Text.ElideRight; text: fr.modelData.nombre; estilo: "control"; color: Tema.textoFuerte }
                     Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
-                            text: fr.esJuego ? "Jugado " + w.hace(fr.modelData.ultimo)
-                                : (fr.modelData.tipo === "audio" ? "Escuchado " : "Visto ") + w.hace(Date.parse(fr.modelData.cuando) / 1000) }
+                            text: fr.esJuego ? Idioma.t("Jugado {cuando}", { cuando: w.hace(fr.modelData.ultimo) })
+                                : fr.modelData.tipo === "audio" ? Idioma.t("Escuchado {cuando}", { cuando: w.hace(Date.parse(fr.modelData.cuando) / 1000) })
+                                : Idioma.t("Visto {cuando}", { cuando: w.hace(Date.parse(fr.modelData.cuando) / 1000) }) }
                 }
                 Icono { id: jugar; nombre: "reproducir"; lado: 18
                         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
@@ -232,8 +243,10 @@ Tarjeta {
         Texto {
             visible: (w.tipo === "seguir-jugando" && w.recientes.length === 0) || (w.tipo === "seguir-viendo" && w.videosAqui.length === 0)
             width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-            text: w.tipo === "seguir-viendo" ? (w.elemento ? "Lo último que veas de " + w.elemento.nombre + " aparece aquí, para seguir donde lo dejaste." : "Aquí aparece lo último que viste, para seguir donde lo dejaste.")
-                : "Aquí aparece lo último que jugaste."
+            text: w.tipo === "seguir-viendo"
+                ? (w.elemento ? Idioma.t("Lo último que veas de {nombre} aparece aquí, para seguir donde lo dejaste.", { nombre: w.elemento.nombre })
+                              : Idioma.t("Aquí aparece lo último que viste, para seguir donde lo dejaste."))
+                : Idioma.t("Aquí aparece lo último que jugaste.")
         }
 
         // ── Clima (09 §2.4): temperatura, cielo y máximas; sin ciudad, «Elegir ciudad» ──
