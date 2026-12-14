@@ -116,7 +116,7 @@ def calcular(ahora: dt.datetime, agenda: dict[str, Any], tareas: dict[str, Any],
                 cuando = dt.datetime.combine(dia, dt.time()) - dt.timedelta(minutes=m)
                 cuando_txt = (idioma.t("Hoy") if cuando.date() == dia
                               else (idioma.t("Mañana") if (dia - cuando.date()).days == 1
-                                    else idioma.t("El {fecha}", fecha=f"{dia:%d/%m}")))
+                                    else idioma.t("El {fecha}", fecha=idioma.fecha_corta(dia))))
                 poner(f"dia:{ev.get('id')}:{dia}:{m}", cuando, None, ev.get("titulo", ""), cuando_txt + (f" · {de}" if de else ""), eid)
         elif not ev.get("google", "").startswith(("ro:", "ical:")):   # de todo el día, propio: esa mañana
             cuando = dt.datetime.combine(dia, dt.time(hh, mm))     # (los de calendarios ajenos, como festivos, no)
@@ -233,7 +233,7 @@ def proximos(args: list[str]) -> Resultado:
     enviados = _enviados()
     rs = [r for r in _todos(ahora) if r["cuando"] >= ahora.replace(second=0, microsecond=0) or toca(r, ahora, enviados)]
     rs = [r for r in rs if r["clave"] not in enviados]
-    texto = "\n".join(f"{r['cuando']:%d/%m %H:%M}  {r['titulo']} — {r['texto']}" for r in rs) or idioma.t("Nada en las próximas 24 h.")
+    texto = "\n".join(f"{idioma.fecha_corta(r['cuando'])} {r['cuando']:%H:%M}  {r['titulo']} — {r['texto']}" for r in rs) or idioma.t("Nada en las próximas 24 h.")
     if not config().get("activos", True):
         texto = idioma.t("Los recordatorios están apagados.") + "\n" + texto
     return Resultado(True, texto, {"recordatorios": [{**r, "cuando": r["cuando"].isoformat(timespec="minutes"),

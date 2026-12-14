@@ -37,7 +37,7 @@ Column {
         if (!f) return Idioma.t("sin fecha")
         const d = dias(f)
         return d < 0 ? Idioma.t("venció") : d === 0 ? Idioma.t("hoy") : d === 1 ? Idioma.t("mañana")
-             : d < 7 ? Idioma.n(d, "en 1 día", "en {n} días") : f.slice(8) + "/" + f.slice(5, 7)
+             : d < 7 ? Idioma.n(d, "en 1 día", "en {n} días") : Idioma.fechaCorta(f)
     }
     function urgente(f) { return f && dias(f) <= 2 }
 

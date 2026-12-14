@@ -28,7 +28,8 @@ Singleton {
         meses: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
         meses_genitivo: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
         meses_cortos: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
-        fecha_larga: "{dia} {d} de {mes}"
+        fecha_larga: "{dia} {d} de {mes}",
+        fecha_corta: "{d}/{m}"
     })
 
     function _json(f) { try { return JSON.parse(f.text()) } catch (e) { return null } }
@@ -138,6 +139,13 @@ Singleton {
         const dias = meta("dias"), meses = meta("meses_genitivo"), fmt = meta("fecha_larga")
         const dia = dias[(d.getDay() + 6) % 7], mes = meses[d.getMonth()]
         return _sustituir(fmt, { dia: dia, d: d.getDate(), mes: mes })
+    }
+
+    // «2026-12-14» → día y mes en el orden del idioma: 14/12, 12/14 (inglés), 14.12 (ruso)
+    function fechaCorta(iso) {
+        void rev
+        if (!iso) return ""
+        return _sustituir(meta("fecha_corta") || "{d}/{m}", { d: iso.slice(8, 10), m: iso.slice(5, 7) })
     }
 
     function mesAnio(d) {

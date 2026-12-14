@@ -87,7 +87,8 @@
    "ноя",
    "дек"
   ],
-  "fecha_larga": "{dia}, {d} {mes}"
+  "fecha_larga": "{dia}, {d} {mes}",
+  "fecha_corta": "{d}.{m}"
  },
  "(ninguno)": "(нет)",
  "(sin app instalada)": "(приложение не установлено)",

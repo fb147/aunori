@@ -186,7 +186,7 @@ PanelWindow {
                                 text: p.modelData.texto; estilo: "control"; color: p.modelData.hecha ? Tema.textoTenue : Tema.textoFuerte
                                 font.strikeout: p.modelData.hecha }
                         Texto { anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: parent.verticalCenter
-                                text: p.modelData.fecha ? p.modelData.fecha.slice(8) + "/" + p.modelData.fecha.slice(5, 7) : ""; estilo: "meta"; tabular: true; color: Tema.textoSecundario }
+                                text: Idioma.fechaCorta(p.modelData.fecha); estilo: "meta"; tabular: true; color: Tema.textoSecundario }
                         MouseArea { x: 26; width: parent.width - 56; height: parent.height; cursorShape: Qt.PointingHandCursor
                                     onClicked: casilla.alternar() }
                         BotonBarraTarjeta { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; icono: "basura"; pequeno: true

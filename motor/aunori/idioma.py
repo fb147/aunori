@@ -69,6 +69,7 @@ _META_ES: dict[str, Any] = {
     ],
     "meses_cortos": ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
     "fecha_larga": "{dia} {d} de {mes}",
+    "fecha_corta": "{d}/{m}",
 }
 
 _CACHE_DIC: dict[str, dict[str, Any]] = {}
@@ -227,6 +228,11 @@ def fecha_larga(d: dt.date | dt.datetime, cod: str | None = None) -> str:
     dia = m["dias"][d.weekday()]
     mes = m["meses_genitivo"][d.month - 1]
     return _sustituir(m["fecha_larga"], {"dia": dia, "d": d.day, "mes": mes})
+
+
+def fecha_corta(d: dt.date | dt.datetime, cod: str | None = None) -> str:
+    """Día y mes en el orden del idioma: «14/12», «12/14» (inglés), «14.12» (ruso)."""
+    return _sustituir(meta(cod).get("fecha_corta") or "{d}/{m}", {"d": f"{d.day:02}", "m": f"{d.month:02}"})
 
 
 def limpiar_cache() -> None:

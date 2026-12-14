@@ -84,7 +84,8 @@
       "nov",
       "dic"
     ],
-    "fecha_larga": "{dia} {d} {mes}"
+    "fecha_larga": "{dia} {d} {mes}",
+    "fecha_corta": "{d}/{m}"
   },
   "(ninguno)": "(nessuno)",
   "(sin app instalada)": "(nessuna app installata)",

@@ -83,7 +83,8 @@
       "Nov",
       "Dec"
     ],
-    "fecha_larga": "{dia}, {mes} {d}"
+    "fecha_larga": "{dia}, {mes} {d}",
+    "fecha_corta": "{m}/{d}"
   },
   "(ninguno)": "(none)",
   "(sin app instalada)": "(no app installed)",
@@ -1798,7 +1799,7 @@
   "Tormenta": "Storm",
   "Touchpad": "Touchpad",
   "Trabajando…": "Working…",
-  "Trabajar": "Work",
+  "Trabajar": "Start working",
   "Trabajo": "Work",
   "Trae: una barra lateral de {elementos} y, en su Inicio, {widgets}.": "Includes: a {elementos} Sidebar and, on its Home, {widgets}.",
   "Transparencia": "Transparency",
