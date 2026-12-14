@@ -4,28 +4,30 @@
 set -uo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 fallos=0
-ok()  { printf '  OK    %s\n' "$1"; }
-mal() { printf '  FALLA %s\n' "$1"; fallos=$((fallos + 1)); }
+ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
+mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
 puede() { busctl --json=short call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager "$1" 2>/dev/null | jq -r '.data[0]'; }
 S=/etc/systemd/sleep.conf.d/90-aunori.conf
 modo="$(sed -n 's/^HibernateMode=//p' "$S" 2>/dev/null)"
 espera="$(sed -n 's/^HibernateDelaySec=//p' "$S" 2>/dev/null)"
-case "$modo" in shutdown | platform) ok "hibernar en modo $modo" ;; *) mal "falta $S o su HibernateMode" ;; esac
-[ -n "$espera" ] && ok "suspender → hibernar a los $espera" || mal "falta HibernateDelaySec"
+case "$modo" in shutdown | platform) ok "$(t "hibernar en modo {modo}" modo="$modo")" ;; *) mal "$(t "falta {ruta} o su HibernateMode" ruta="$S")" ;; esac
+[ -n "$espera" ] && ok "$(t "suspender → hibernar a los {espera}" espera="$espera")" || mal "$(t "falta HibernateDelaySec")"
 # con el núcleo de Easy Anti-Cheat (lockdown) no hay hibernación: es lo esperado
 if ! grep -qw disk /sys/power/state 2>/dev/null && grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null; then
-    ok "núcleo con lockdown ($(uname -r)): sin hibernación, la tapa y el guardián suspenden"
-    echo "  módulo hibernacion: todo bien"; exit 0
+    ok "$(t "núcleo con lockdown ({nucleo}): sin hibernación, la tapa y el guardián suspenden" nucleo="$(uname -r)")"
+    decir "$(t "módulo hibernacion: todo bien")"; exit 0
 fi
-case "$(puede CanHibernate)" in
-    yes) ok "logind: puede hibernar" ;;
-    inhibited) ok "logind: puede hibernar (ahora lo detiene un inhibidor: systemd-inhibit --list)" ;;
-    *) mal "logind: CanHibernate = $(puede CanHibernate)" ;;
+_can_hib="$(puede CanHibernate)"
+case "$_can_hib" in
+    yes) ok "$(t "logind: puede hibernar")" ;;
+    inhibited) ok "$(t "logind: puede hibernar (ahora lo detiene un inhibidor: systemd-inhibit --list)")" ;;
+    *) mal "$(t "logind: CanHibernate = {estado}" estado="$_can_hib")" ;;
 esac
-case "$(puede CanSuspendThenHibernate)" in
-    yes) ok "logind: puede suspender y después hibernar" ;;
-    inhibited) ok "logind: puede suspender y después hibernar (ahora lo detiene un inhibidor: systemd-inhibit --list)" ;;
-    *) mal "logind: CanSuspendThenHibernate = $(puede CanSuspendThenHibernate)" ;;
+_can_sth="$(puede CanSuspendThenHibernate)"
+case "$_can_sth" in
+    yes) ok "$(t "logind: puede suspender y después hibernar")" ;;
+    inhibited) ok "$(t "logind: puede suspender y después hibernar (ahora lo detiene un inhibidor: systemd-inhibit --list)")" ;;
+    *) mal "$(t "logind: CanSuspendThenHibernate = {estado}" estado="$_can_sth")" ;;
 esac
-[ $fallos -eq 0 ] && echo "  módulo hibernacion: todo bien" || echo "  módulo hibernacion: $fallos falla(s)"
+[ $fallos -eq 0 ] && decir "$(t "módulo hibernacion: todo bien")" || decir "$(tn "$fallos" "módulo hibernacion: {n} falla" "módulo hibernacion: {n} fallas")"
 exit $((fallos > 0))

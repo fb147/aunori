@@ -4,26 +4,26 @@
 set -uo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 fallos=0
-ok()  { printf '  OK    %s\n' "$1"; }
-mal() { printf '  FALLA %s\n' "$1"; fallos=$((fallos + 1)); }
+ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
+mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
 prop() { busctl --json=short get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager "$1" 2>/dev/null | jq -r .data; }
 
-while IFS= read -r a; do [ -r "$a" ] && ok "existe $a" || mal "falta $a"; done <"$AUNORI_DIR/modulos/reposo/archivos"
-t="$(prop HandleLidSwitch)"; d="$(prop HandleLidSwitchDocked)"; b="$(prop HandlePowerKey)"
-case "$t" in sleep | suspend-then-hibernate | suspend | hibernate | ignore) ok "tapa sin pantalla: $t (logind)" ;; *) mal "tapa: «$t»" ;; esac
-[ "$d" = "ignore" ] && ok "tapa con pantalla externa: se sigue trabajando" || mal "tapa con pantalla externa: «$d»"
-case "$b" in hibernate | suspend | poweroff | ignore) ok "botón de encendido: $b (logind)" ;; *) mal "botón: «$b»" ;; esac
+while IFS= read -r a; do [ -r "$a" ] && ok "$(t "existe {ruta}" ruta="$a")" || mal "$(t "falta {ruta}" ruta="$a")"; done <"$AUNORI_DIR/modulos/reposo/archivos"
+tapa="$(prop HandleLidSwitch)"; d="$(prop HandleLidSwitchDocked)"; b="$(prop HandlePowerKey)"
+case "$tapa" in sleep | suspend-then-hibernate | suspend | hibernate | ignore) ok "$(t "tapa sin pantalla: {valor} (logind)" valor="$tapa")" ;; *) mal "$(t "tapa: «{valor}»" valor="$tapa")" ;; esac
+[ "$d" = "ignore" ] && ok "$(t "tapa con pantalla externa: se sigue trabajando")" || mal "$(t "tapa con pantalla externa: «{valor}»" valor="$d")"
+case "$b" in hibernate | suspend | poweroff | ignore) ok "$(t "botón de encendido: {valor} (logind)" valor="$b")" ;; *) mal "$(t "botón: «{valor}»" valor="$b")" ;; esac
 c="$(busctl --json=short call org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower GetCriticalAction 2>/dev/null | jq -r '.data[0]')"
-if [ "$c" = "Hibernate" ]; then ok "batería al 5 %: UPower hiberna"
-elif [ "$c" = "PowerOff" ] && ! grep -qw disk /sys/power/state 2>/dev/null; then ok "batería al 5 %: UPower apaga (este núcleo no deja hibernar)"
-else mal "UPower, acción crítica: «$c»"; fi
+if [ "$c" = "Hibernate" ]; then ok "$(t "batería al 5 %: UPower hiberna")"
+elif [ "$c" = "PowerOff" ] && ! grep -qw disk /sys/power/state 2>/dev/null; then ok "$(t "batería al 5 %: UPower apaga (este núcleo no deja hibernar)")"
+else mal "$(t "UPower, acción crítica: «{valor}»" valor="$c")"; fi
 despiertan=0
 for w in /sys/bus/usb/devices/*/power/wakeup; do [ "$(cat "$w")" = "enabled" ] && despiertan=$((despiertan + 1)); done
 for p in /sys/bus/pci/drivers/xhci_hcd/0000:*; do [ "$(cat "$p/power/wakeup" 2>/dev/null)" = "enabled" ] && despiertan=$((despiertan + 1)); done
-[ "$despiertan" -eq 0 ] && ok "ningún USB puede despertar el equipo" || mal "$despiertan dispositivo(s) USB todavía pueden despertarlo"
-systemctl --user --quiet is-enabled aunori-inactividad.service && ok "aunori-inactividad habilitado (cuelga de hyprland-session.target)" || mal "aunori-inactividad no está habilitado"
+[ "$despiertan" -eq 0 ] && ok "$(t "ningún USB puede despertar el equipo")" || mal "$(tn "$despiertan" "{n} dispositivo USB todavía puede despertarlo" "{n} dispositivos USB todavía pueden despertarlo")"
+systemctl --user --quiet is-enabled aunori-inactividad.service && ok "$(t "aunori-inactividad habilitado (cuelga de hyprland-session.target)")" || mal "$(t "aunori-inactividad no está habilitado")"
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-    systemctl --user --quiet is-active aunori-inactividad.service && ok "hypridle en marcha en esta sesión" || mal "hypridle no está en marcha"
+    systemctl --user --quiet is-active aunori-inactividad.service && ok "$(t "hypridle en marcha en esta sesión")" || mal "$(t "hypridle no está en marcha")"
 fi
-[ $fallos -eq 0 ] && echo "  módulo reposo: todo bien" || echo "  módulo reposo: $fallos falla(s)"
+[ $fallos -eq 0 ] && decir "$(t "módulo reposo: todo bien")" || decir "$(tn "$fallos" "módulo reposo: {n} falla" "módulo reposo: {n} fallas")"
 exit $((fallos > 0))

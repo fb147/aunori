@@ -23,6 +23,57 @@ Rectangle {
     function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     readonly property real s: height / 1100
 
+    // Idioma de la pantalla de entrada: lo escribe el instalador o aunori-raiz en theme.conf.user
+    readonly property var _textos: ({
+        es: {
+            sesion: "Sesión", clave: "Contraseña", mal: "Contraseña incorrecta",
+            mayus: "Bloq Mayús está activado", respaldo: "Respaldo", respaldoPar: "(respaldo)",
+            reiniciar: "Reiniciar", apagar: "Apagar",
+            dias: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
+            meses: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+            fmt: "{dia} {d} de {mes}"
+        },
+        en: {
+            sesion: "Session", clave: "Password", mal: "Incorrect password",
+            mayus: "Caps Lock is on", respaldo: "Fallback", respaldoPar: "(fallback)",
+            reiniciar: "Restart", apagar: "Shut down",
+            dias: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+            meses: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+            fmt: "{dia}, {mes} {d}"
+        },
+        pt: {
+            sesion: "Sessão", clave: "Senha", mal: "Senha incorreta",
+            mayus: "Caps Lock está ativado", respaldo: "Alternativa", respaldoPar: "(alternativa)",
+            reiniciar: "Reiniciar", apagar: "Desligar",
+            dias: ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"],
+            meses: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+            fmt: "{dia}, {d} de {mes}"
+        },
+        it: {
+            sesion: "Sessione", clave: "Password", mal: "Password errata",
+            mayus: "Bloc Maiusc è attivo", respaldo: "Ripiego", respaldoPar: "(ripiego)",
+            reiniciar: "Riavvia", apagar: "Spegni",
+            dias: ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"],
+            meses: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
+            fmt: "{dia} {d} {mes}"
+        },
+        ru: {
+            sesion: "Сессия", clave: "Пароль", mal: "Неверный пароль",
+            mayus: "Включён Caps Lock", respaldo: "Резерв", respaldoPar: "(резерв)",
+            reiniciar: "Перезагрузить", apagar: "Выключить",
+            dias: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
+            meses: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+            fmt: "{dia}, {d} {mes}"
+        }
+    })
+    readonly property string idioma: {
+        const c = String(config.idioma || "").trim().toLowerCase()
+        if (_textos[c]) return c
+        const loc = String(Qt.locale().name || "").toLowerCase().split("_")[0]
+        return _textos[loc] ? loc : "en"
+    }
+    readonly property var txt: _textos[idioma] || _textos.en
+
     // Curvas y tiempos de tema.json (04 §2–3)
     readonly property var cEntra: [0.16, 1, 0.3, 1, 1, 1]
     readonly property var cCalma: [0.4, 0, 0.2, 1, 1, 1]
@@ -163,8 +214,8 @@ Rectangle {
 
     // ── Reloj y fecha (cascada 60 ms / 120 ms) ──
     function formatearFecha(d) {
-        const t = d.toLocaleDateString(Qt.locale(), "dddd d 'de' MMMM")
-        return t ? (t.charAt(0).toUpperCase() + t.slice(1)) : ""
+        const dia = raiz.txt.dias[d.getDay()], mes = raiz.txt.meses[d.getMonth()]
+        return raiz.txt.fmt.replace("{dia}", dia).replace("{d}", d.getDate()).replace("{mes}", mes)
     }
     Text {
         id: reloj
@@ -326,7 +377,7 @@ Rectangle {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: raiz.usuario || "Sesión"
+                text: raiz.usuario || raiz.txt.sesion
                 font.family: "Nunito"; font.weight: Font.DemiBold; font.pixelSize: 20
                 color: raiz.cTexto
             }
@@ -374,7 +425,7 @@ Rectangle {
                         Text {
                             visible: !clave.text
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "Contraseña"
+                            text: raiz.txt.clave
                             font.family: "Nunito"; font.pixelSize: 18; color: raiz.cSec
                         }
                     }
@@ -428,8 +479,8 @@ Rectangle {
                 Behavior on opacity { NumberAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
                 font.family: "Nunito"; font.pixelSize: 14
                 color: raiz.fallo ? raiz.cError : raiz.cAviso
-                text: raiz.fallo ? "Contraseña incorrecta" + (keyboard.capsLock ? " · Bloq Mayús está activado" : "")
-                    : keyboard.capsLock ? "Bloq Mayús está activado" : ""
+                text: raiz.fallo ? raiz.txt.mal + (keyboard.capsLock ? " · " + raiz.txt.mayus : "")
+                    : keyboard.capsLock ? raiz.txt.mayus : ""
             }
 
             // Píldora de sesión con ▾ giratorio
@@ -453,7 +504,7 @@ Rectangle {
                     spacing: 6
                     Text {
                         font.family: "Nunito"; font.pixelSize: 14; color: raiz.cTexto
-                        text: (raiz.nombreSesion(raiz.sesion) || "Sesión") + (raiz.respaldo ? " · Respaldo" : "")
+                        text: (raiz.nombreSesion(raiz.sesion) || raiz.txt.sesion) + (raiz.respaldo ? " · " + raiz.txt.respaldo : "")
                     }
                     Text {
                         font.family: "Nunito"; font.pixelSize: 14; color: raiz.cSec
@@ -529,7 +580,7 @@ Rectangle {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter; x: 14
-                        text: filaSesion.name + (filaSesion.name.toLowerCase().indexOf("plasma") >= 0 ? " (respaldo)" : "")
+                        text: filaSesion.name + (filaSesion.name.toLowerCase().indexOf("plasma") >= 0 ? " " + raiz.txt.respaldoPar : "")
                         font.family: "Nunito"; font.pixelSize: 15; color: raiz.cTexto
                     }
                     MouseArea {
@@ -564,7 +615,7 @@ Rectangle {
             }
         }
         Repeater {
-            model: [{ t: "Reiniciar", f: () => sddm.reboot() }, { t: "Apagar", f: () => sddm.powerOff() }]
+            model: [{ t: raiz.txt.reiniciar, f: () => sddm.reboot() }, { t: raiz.txt.apagar, f: () => sddm.powerOff() }]
             Rectangle {
                 id: btnEnergia
                 required property var modelData

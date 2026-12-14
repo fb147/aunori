@@ -3,7 +3,7 @@
 # Quita lo que puso el módulo «nvidia». Al reiniciar vuelven las opciones de fábrica del controlador.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
-decir "Se piden permisos de administrador para quitar /etc/modprobe.d/90-aunori-nvidia.conf y apagar los servicios de reposo de NVIDIA."
+decir "$(t "Se piden permisos de administrador para quitar /etc/modprobe.d/90-aunori-nvidia.conf y apagar los servicios de reposo de NVIDIA.")"
 root systemctl disable nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service nvidia-suspend-then-hibernate.service
 root rm -f /etc/modprobe.d/90-aunori-nvidia.conf
-decir "Módulo nvidia quitado; se nota al reiniciar."
+decir "$(t "Módulo nvidia quitado; se nota al reiniciar.")"

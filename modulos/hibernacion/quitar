@@ -3,6 +3,6 @@
 # Quita lo que puso el módulo «hibernacion»: vuelven los valores de fábrica de systemd.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
-decir "Se piden permisos de administrador para quitar /etc/systemd/sleep.conf.d/90-aunori.conf"
+decir "$(t "Se piden permisos de administrador para quitar /etc/systemd/sleep.conf.d/90-aunori.conf")"
 root rm -f /etc/systemd/sleep.conf.d/90-aunori.conf
-[ "$SIMULAR" = 1 ] && decir "[simular] módulo hibernacion quedaría quitado." || decir "Módulo hibernacion quitado."
+[ "$SIMULAR" = 1 ] && decir "$(t "[simular] módulo hibernacion quedaría quitado.")" || decir "$(t "Módulo hibernacion quitado.")"

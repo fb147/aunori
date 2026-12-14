@@ -7,7 +7,7 @@
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 if ! command -v nvidia-smi >/dev/null; then
-    aviso "No está nvidia-smi (paquete nvidia-utils): el controlador de NVIDIA no está instalado."
+    aviso "$(t "No está nvidia-smi (paquete nvidia-utils): el controlador de NVIDIA no está instalado.")"
     exit 1
 fi
 CONF=/etc/modprobe.d/90-aunori-nvidia.conf
@@ -15,14 +15,14 @@ SERVICIOS=(nvidia-suspend.service nvidia-hibernate.service nvidia-resume.service
 faltan=0
 for s in "${SERVICIOS[@]}"; do systemctl --quiet is-enabled "$s" 2>/dev/null || faltan=1; done
 if igual "$AUNORI_DIR/sistema/nvidia-modprobe.conf" "$CONF" && [ "$faltan" = 0 ]; then
-    decir "NVIDIA: servicios de reposo y opciones del controlador al día."
+    decir "$(t "NVIDIA: servicios de reposo y opciones del controlador al día.")"
 else
-    decir "Se piden permisos de administrador para crear $CONF y activar los servicios de reposo de NVIDIA."
+    decir "$(t "Se piden permisos de administrador para crear {ruta} y activar los servicios de reposo de NVIDIA." ruta="$CONF")"
     root install -D -m 0644 -o root -g root "$AUNORI_DIR/sistema/nvidia-modprobe.conf" "$CONF"
     root systemctl enable "${SERVICIOS[@]}"
 fi
 if ! grep -q '^PreserveVideoMemoryAllocations: 1' /proc/driver/nvidia/params 2>/dev/null \
     || ! grep -q '^UseKernelSuspendNotifiers: 0' /proc/driver/nvidia/params 2>/dev/null; then
-    aviso "NVIDIA: las opciones nuevas del controlador se aplican al reiniciar. No suspendas ni hibernes antes."
+    aviso "$(t "NVIDIA: las opciones nuevas del controlador se aplican al reiniciar. No suspendas ni hibernes antes.")"
 fi
-decir "NVIDIA: las variables de video y GLX se ponen al entrar a Hyprland."
+decir "$(t "NVIDIA: las variables de video y GLX se ponen al entrar a Hyprland.")"

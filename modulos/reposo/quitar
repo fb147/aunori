@@ -14,11 +14,11 @@ if [ -f "$UNIDAD" ]; then
 fi
 [ -f "$CACHE/hypridle.base.conf" ] && hacer gio trash "$CACHE/hypridle.base.conf"
 [ -f "$AQUI/hypridle.generado.conf" ] && hacer gio trash "$AQUI/hypridle.generado.conf"
-decir "Se piden permisos de administrador para quitar:"
+decir "$(t "Se piden permisos de administrador para quitar:")"
 sed 's/^/    /' "$AQUI/archivos"
 # shellcheck disable=SC2046
 root rm -f $(cat "$AQUI/archivos")
 root systemctl reload systemd-logind.service
 root systemctl try-restart upower.service
 root udevadm control --reload
-[ "$SIMULAR" = 1 ] && decir "[simular] módulo reposo quedaría quitado." || decir "Módulo reposo quitado (el USB vuelve a despertar el equipo tras reiniciar)."
+[ "$SIMULAR" = 1 ] && decir "$(t "[simular] módulo reposo quedaría quitado.")" || decir "$(t "Módulo reposo quitado (el USB vuelve a despertar el equipo tras reiniciar).")"

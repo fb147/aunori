@@ -4,18 +4,18 @@
 set -uo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 fallos=0
-ok()  { printf '  OK    %s\n' "$1"; }
-mal() { printf '  FALLA %s\n' "$1"; fallos=$((fallos + 1)); }
-cmp -s "$AUNORI_DIR/sistema/sddm/aunori/Main.qml" /usr/share/sddm/themes/aunori/Main.qml && ok "tema de SDDM al día" || mal "tema de SDDM ausente o viejo"
-grep -qs '^Current=aunori' /etc/sddm.conf.d/10-aunori.conf && ok "SDDM usa el tema Aunori" || mal "SDDM no usa el tema Aunori"
+ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
+mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
+cmp -s "$AUNORI_DIR/sistema/sddm/aunori/Main.qml" /usr/share/sddm/themes/aunori/Main.qml && ok "$(t "tema de SDDM al día")" || mal "$(t "tema de SDDM ausente o viejo")"
+grep -qs '^Current=aunori' /etc/sddm.conf.d/10-aunori.conf && ok "$(t "SDDM usa el tema Aunori")" || mal "$(t "SDDM no usa el tema Aunori")"
 [ "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" = /usr/lib/systemd/system/sddm.service ] &&
-    ok "SDDM es la pantalla de entrada" || mal "SDDM no es la pantalla de entrada: corre «instalar --modulos arranque»"
+    ok "$(t "SDDM es la pantalla de entrada")" || mal "$(t "SDDM no es la pantalla de entrada: corre «instalar --modulos arranque»")"
 if [ -f /var/lib/aunori/entrada/fondo.png ]; then
-    ok "fondo de la entrada presente"
+    ok "$(t "fondo de la entrada presente")"
 elif systemctl --user -q is-active aunori-sesion 2>/dev/null; then
-    mal "aún no hay fondo de la entrada (lo manda aunori-sesion cada hora)"
+    mal "$(t "aún no hay fondo de la entrada (lo manda aunori-sesion cada hora)")"
 else
-    printf '  —     el fondo de la entrada se crea al entrar por primera vez a Aunori\n'
+    printf '  —     %s\n' "$(t "el fondo de la entrada se crea al entrar por primera vez a Aunori")"
 fi
-[ "$(plymouth-set-default-theme 2>/dev/null)" = aunori ] && ok "Plymouth usa el tema Aunori" || mal "Plymouth no usa el tema Aunori"
-[ $fallos -eq 0 ] && decir "arranque: todo bien." || { decir "arranque: $fallos fallas."; exit 1; }
+[ "$(plymouth-set-default-theme 2>/dev/null)" = aunori ] && ok "$(t "Plymouth usa el tema Aunori")" || mal "$(t "Plymouth no usa el tema Aunori")"
+[ $fallos -eq 0 ] && decir "$(t "arranque: todo bien.")" || { decir "$(tn "$fallos" "arranque: {n} falla." "arranque: {n} fallas.")"; exit 1; }

@@ -3,7 +3,7 @@
 # Quita lo que puso el módulo «arranque» y vuelve a los temas de antes (Breeze y el de la distribución).
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
-decir "Se piden permisos de administrador para quitar:"
+decir "$(t "Se piden permisos de administrador para quitar:")"
 sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
 root rm -f /etc/sddm.conf.d/10-aunori.conf /etc/systemd/system/sddm.service.d/aunori-llavero.conf
 root rm -rf /usr/share/sddm/themes/aunori /var/lib/aunori/entrada
@@ -13,7 +13,7 @@ fi
 root systemctl daemon-reload
 if [ -f /var/lib/aunori/pantalla-anterior ]; then
     dm="$(cat /var/lib/aunori/pantalla-anterior)"
-    root systemctl enable -f "$dm.service" && decir "La pantalla de entrada vuelve a ser «$dm»."
+    root systemctl enable -f "$dm.service" && decir "$(t "La pantalla de entrada vuelve a ser «{dm}»." dm="$dm")"
     root rm -f /var/lib/aunori/pantalla-anterior
 fi
 anterior="$(ls /usr/share/plymouth/themes | grep -v '^aunori$' | grep -m1 -E '^(cachyos|bgrt|spinner)$' || echo bgrt)"
@@ -24,4 +24,4 @@ else
     root plymouth-set-default-theme -R "$anterior"
 fi
 root rm -rf /usr/share/plymouth/themes/aunori
-[ "$SIMULAR" = 1 ] && decir "[simular] arranque quedaría quitado." || decir "Arranque quitado (Plymouth: $anterior)."
+[ "$SIMULAR" = 1 ] && decir "$(t "[simular] arranque quedaría quitado.")" || decir "$(t "Arranque quitado (Plymouth: {tema})." tema="$anterior")"

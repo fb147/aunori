@@ -4,27 +4,27 @@
 set -uo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 fallos=0
-ok()  { printf '  OK    %s\n' "$1"; }
-mal() { printf '  FALLA %s\n' "$1"; fallos=$((fallos + 1)); }
+ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
+mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
 command -v nvidia-smi >/dev/null && nvidia-smi -L >/dev/null 2>&1 \
-    && ok "nvidia-smi ve la GPU" || mal "nvidia-smi no ve la GPU"
+    && ok "$(t "nvidia-smi ve la GPU")" || mal "$(t "nvidia-smi no ve la GPU")"
 motor_aunori instalacion modulos --json 2>/dev/null | jq -e '.datos.modulos | index("nvidia")' >/dev/null \
-    && ok "módulo registrado en instalacion.json" || mal "el módulo no está en instalacion.json"
+    && ok "$(t "módulo registrado en instalacion.json")" || mal "$(t "el módulo no está en instalacion.json")"
 for s in nvidia-suspend nvidia-hibernate nvidia-resume nvidia-suspend-then-hibernate; do
-    systemctl --quiet is-enabled "$s.service" && ok "$s activo" || mal "$s no está activo"
+    systemctl --quiet is-enabled "$s.service" && ok "$(t "{servicio} activo" servicio="$s")" || mal "$(t "{servicio} no está activo" servicio="$s")"
 done
 if grep -q '^PreserveVideoMemoryAllocations: 1' /proc/driver/nvidia/params 2>/dev/null \
     && grep -q '^UseKernelSuspendNotifiers: 0' /proc/driver/nvidia/params 2>/dev/null; then
-    ok "el controlador guarda la memoria de video con los servicios (08 §5.6)"
+    ok "$(t "el controlador guarda la memoria de video con los servicios (08 §5.6)")"
 elif cmp -s "$AUNORI_DIR/sistema/nvidia-modprobe.conf" /etc/modprobe.d/90-aunori-nvidia.conf; then
-    printf '  —     aviso: reinicia para que el controlador tome /etc/modprobe.d/90-aunori-nvidia.conf\n'
+    printf '  —     %s\n' "$(t "aviso: reinicia para que el controlador tome /etc/modprobe.d/90-aunori-nvidia.conf")"
 else
-    mal "falta /etc/modprobe.d/90-aunori-nvidia.conf o no coincide con el repositorio"
+    mal "$(t "falta /etc/modprobe.d/90-aunori-nvidia.conf o no coincide con el repositorio")"
 fi
 # Las variables las pone la configuración de Hyprland de Aunori; con la de fábrica no aplica.
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ "$(readlink -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr")" = "$AUNORI_DIR/hypr" ]; then
     [ "$(systemctl --user show-environment | sed -n 's/^__GLX_VENDOR_LIBRARY_NAME=//p')" = "nvidia" ] \
-        && ok "variables de NVIDIA en la sesión" || printf '  —     aviso: entra de nuevo a Hyprland para cargar las variables de NVIDIA\n'
+        && ok "$(t "variables de NVIDIA en la sesión")" || printf '  —     %s\n' "$(t "aviso: entra de nuevo a Hyprland para cargar las variables de NVIDIA")"
 fi
-[ $fallos -eq 0 ] && echo "  módulo nvidia: todo bien" || echo "  módulo nvidia: $fallos falla(s)"
+[ $fallos -eq 0 ] && decir "$(t "módulo nvidia: todo bien")" || decir "$(tn "$fallos" "módulo nvidia: {n} falla" "módulo nvidia: {n} fallas")"
 exit $((fallos > 0))

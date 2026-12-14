@@ -7,13 +7,14 @@ set -uo pipefail
 B=/usr/lib/aunori/aunori-raiz
 R=/usr/share/polkit-1/rules.d/90-aunori.rules
 fallos=0
-ok()  { printf '  OK    %s\n' "$1"; }
-mal() { printf '  FALLA %s\n' "$1"; fallos=$((fallos + 1)); }
+ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
+mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
 
-[ -x "$B" ] && [ "$(stat -c '%U:%a' "$B")" = "root:755" ] && ok "aunori-raiz en $B (root, 755)" || mal "aunori-raiz no está en $B como root 755"
-cmp -s "$B" "$AUNORI_DIR/sistema/aunori-raiz" && ok "aunori-raiz igual al del repositorio" || mal "aunori-raiz distinto del repositorio: corre «instalar --modulos raiz»"
-[ -r "$R" ] && grep -q "subject.user === \"$(id -un)\"" "$R" && ok "regla de polkit para $(id -un)" || mal "falta la regla $R para $(id -un)"
-[ -d /run/aunori ] && ok "/run/aunori existe" || mal "falta /run/aunori"
+[ -x "$B" ] && [ "$(stat -c '%U:%a' "$B")" = "root:755" ] && ok "$(t "aunori-raiz en {ruta} (root, 755)" ruta="$B")" || mal "$(t "aunori-raiz no está en {ruta} como root 755" ruta="$B")"
+cmp -s "$B" "$AUNORI_DIR/sistema/aunori-raiz" && ok "$(t "aunori-raiz igual al del repositorio")" || mal "$(t "aunori-raiz distinto del repositorio: corre «instalar --modulos raiz»")"
+_usuario="$(id -un)"
+[ -r "$R" ] && grep -q "subject.user === \"$_usuario\"" "$R" && ok "$(t "regla de polkit para {usuario}" usuario="$_usuario")" || mal "$(t "falta la regla {ruta} para {usuario}" ruta="$R" usuario="$_usuario")"
+[ -d /run/aunori ] && ok "$(t "/run/aunori existe")" || mal "$(t "falta /run/aunori")"
 
 # Sin contraseña solo en la sesión local activa (la regla lo exige): desde SSH o sin sesión no se puede probar.
 local_activa=0
@@ -22,31 +23,31 @@ if [ -n "${XDG_SESSION_ID:-}" ] && [ "$(loginctl show-session "$XDG_SESSION_ID" 
     local_activa=1
 fi
 if [ $local_activa = 0 ]; then
-    printf '  —     sin contraseña: se comprueba desde la sesión local (esta es remota o no tiene sesión)\n'
-    [ $fallos -eq 0 ] && echo "  módulo raiz: todo bien" || echo "  módulo raiz: $fallos falla(s)"
+    printf '  —     %s\n' "$(t "sin contraseña: se comprueba desde la sesión local (esta es remota o no tiene sesión)")"
+    [ $fallos -eq 0 ] && decir "$(t "módulo raiz: todo bien")" || decir "$(tn "$fallos" "módulo raiz: {n} falla" "módulo raiz: {n} fallas")"
     exit $((fallos > 0))
 fi
 
 # «snapper -c root list» pide permiso a una cuenta normal: basta ver que exista la configuración
 if ! command -v snapper >/dev/null || [ ! -e /etc/snapper/configs/root ]; then
-    printf '  —     sin configuración snapper «root» (ext4 o sin snapper): se omite instantanea-listar\n'
+    printf '  —     %s\n' "$(t "sin configuración snapper «root» (ext4 o sin snapper): se omite instantanea-listar")"
 else
     salida="$(pkexec --disable-internal-agent "$B" instantanea-listar 2>&1)"; c=$?
     if [ $c -eq 0 ] && printf '%s' "$salida" | python3 -I -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null; then
-        ok "sin contraseña: instantanea-listar responde JSON"
+        ok "$(t "sin contraseña: instantanea-listar responde JSON")"
     elif grep -qiE 'unknown config|config.*not found|not found|no btrfs' <<<"$salida"; then
-        printf '  —     sin configuración snapper «root»: se omite instantanea-listar\n'
+        printf '  —     %s\n' "$(t "sin configuración snapper «root»: se omite instantanea-listar")"
     else
-        mal "pkexec instantanea-listar (código $c): ${salida:0:120}"
+        mal "$(t "pkexec instantanea-listar (código {c}): {salida}" c="$c" salida="${salida:0:120}")"
     fi
 fi
 pkexec --disable-internal-agent "$B" accion-inventada >/dev/null 2>&1; c=$?
-[ $c -eq 2 ] && ok "una acción fuera de la lista se rechaza (código 2)" || mal "la acción inventada devolvió $c (se esperaba 2)"
+[ $c -eq 2 ] && ok "$(t "una acción fuera de la lista se rechaza (código 2)")" || mal "$(t "la acción inventada devolvió {c} (se esperaba 2)" c="$c")"
 pkexec --disable-internal-agent "$B" cpu-turbo quizas >/dev/null 2>&1; c=$?
-[ $c -eq 2 ] && ok "un argumento inválido se rechaza (código 2)" || mal "el argumento inválido devolvió $c (se esperaba 2)"
+[ $c -eq 2 ] && ok "$(t "un argumento inválido se rechaza (código 2)")" || mal "$(t "el argumento inválido devolvió {c} (se esperaba 2)" c="$c")"
 
 pkexec --disable-internal-agent "$B" arranque windows >/dev/null 2>&1; c=$?
-[ $c -eq 2 ] && ok "arranque solo acepta juegos o trabajo (código 2)" || mal "arranque con «windows» devolvió $c (se esperaba 2)"
+[ $c -eq 2 ] && ok "$(t "arranque solo acepta juegos o trabajo (código 2)")" || mal "$(t "arranque con «windows» devolvió {c} (se esperaba 2)" c="$c")"
 
-[ $fallos -eq 0 ] && echo "  módulo raiz: todo bien" || echo "  módulo raiz: $fallos falla(s)"
+[ $fallos -eq 0 ] && decir "$(t "módulo raiz: todo bien")" || decir "$(tn "$fallos" "módulo raiz: {n} falla" "módulo raiz: {n} fallas")"
 exit $((fallos > 0))

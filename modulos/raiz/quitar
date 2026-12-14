@@ -4,10 +4,10 @@
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 
-decir "Se piden permisos de administrador para quitar:"
+decir "$(t "Se piden permisos de administrador para quitar:")"
 sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
 root rm -f /usr/lib/aunori/aunori-raiz \
     /usr/share/polkit-1/rules.d/90-aunori.rules \
     /usr/lib/tmpfiles.d/aunori.conf
 root rmdir --ignore-fail-on-non-empty /usr/lib/aunori 2>/dev/null || true
-[ "$SIMULAR" = 1 ] && decir "[simular] aunori-raiz quedaría quitado." || decir "aunori-raiz quitado."
+[ "$SIMULAR" = 1 ] && decir "$(t "[simular] aunori-raiz quedaría quitado.")" || decir "$(t "aunori-raiz quitado.")"

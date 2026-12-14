@@ -18,13 +18,13 @@ UNIDAD="$CFG/systemd/user/aunori-inactividad.service"
 # hibernar (el de Easy Anti-Cheat); «sleep» prueba hibernar y, si no se puede, suspende. aunori-raiz
 # la reescribe y conserva el botón.
 if [ -f "$LOGIND" ] && grep -q '^HandleLidSwitch=suspend-then-hibernate' "$LOGIND" && [ -x /usr/lib/aunori/aunori-raiz ]; then
-    decir "La tapa pasa a «sleep» (suspende si el núcleo no deja hibernar)."
+    decir "$(t "La tapa pasa a «sleep» (suspende si el núcleo no deja hibernar).")"
     root /usr/lib/aunori/aunori-raiz logind-tapa suspender-hibernar >/dev/null
 fi
 if [ -f "$LOGIND" ] && igual "$SIS/upower.conf" "$UPOWER" && igual "$SIS/usb.rules" "$USB"; then
-    decir "logind, UPower y udev ya están al día."
+    decir "$(t "logind, UPower y udev ya están al día.")"
 else
-    decir "Se piden permisos de administrador para crear o poner al día:"
+    decir "$(t "Se piden permisos de administrador para crear o poner al día:")"
     sed 's/^/    /' "$AQUI/archivos"
     # La tapa y el botón solo se escriben la primera vez: después los cambia aunori-raiz (Ajustes).
     if [ ! -f "$LOGIND" ]; then
@@ -49,8 +49,8 @@ generar() {  # plantilla → destino, con la ruta real del repositorio
     { printf '# GENERADO por aunori — no editar: lo escribe el módulo «reposo» desde %s\n' "${1#"$AUNORI_DIR"/}"
       sed "s|@AUNORI_DIR@|$AUNORI_DIR|g" "$1"; } >"$tmp"
     if [ -f "$2" ] && cmp -s "$tmp" "$2"; then rm -f "$tmp"; return 1; fi
-    if [ "$SIMULAR" = 1 ]; then rm -f "$tmp"; decir "[simular] escribir ${2/#$HOME/\~}"; return 0; fi
-    mkdir -p "$(dirname "$2")"; chmod 0644 "$tmp"; mv "$tmp" "$2"; decir "escrito: ${2/#$HOME/\~}"
+    if [ "$SIMULAR" = 1 ]; then rm -f "$tmp"; decir "$(t "[simular] escribir {ruta}" ruta="${2/#$HOME/\~}")"; return 0; fi
+    mkdir -p "$(dirname "$2")"; chmod 0644 "$tmp"; mv "$tmp" "$2"; decir "$(t "escrito: {ruta}" ruta="${2/#$HOME/\~}")"
 }
 cambio=0
 generar "$AQUI/hypridle.conf" "$CACHE/hypridle.base.conf" && cambio=1
@@ -61,8 +61,8 @@ if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     if [ "$cambio" = 1 ] || ! systemctl --user --quiet is-active aunori-inactividad.service; then
         hacer systemctl --user restart aunori-inactividad.service
     fi
-    decir "Inactividad en marcha (atenúa a los 9 min, bloquea a los 10)."
+    decir "$(t "Inactividad en marcha (atenúa a los 9 min, bloquea a los 10).")"
 else
-    decir "Inactividad: arranca al entrar a Hyprland."
+    decir "$(t "Inactividad: arranca al entrar a Hyprland.")"
 fi
-[ "$SIMULAR" = 1 ] && decir "[simular] módulo reposo quedaría instalado." || decir "Módulo reposo instalado."
+[ "$SIMULAR" = 1 ] && decir "$(t "[simular] módulo reposo quedaría instalado.")" || decir "$(t "Módulo reposo instalado.")"

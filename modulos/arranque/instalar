@@ -7,7 +7,7 @@ set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 
 usuario="$(id -un)"
-[[ "$usuario" =~ ^[a-z_][a-z0-9_-]*$ ]] || { aviso "El nombre de la cuenta «$usuario» no se puede usar."; exit 1; }
+[[ "$usuario" =~ ^[a-z_][a-z0-9_-]*$ ]] || { aviso "$(t "El nombre de la cuenta «{usuario}» no se puede usar." usuario="$usuario")"; exit 1; }
 directa=1
 [ "${1:-}" = "--sin-entrada-directa" ] && directa=0
 raiz_dev="$(findmnt -no SOURCE / 2>/dev/null || true)"
@@ -16,28 +16,40 @@ if [ -n "$raiz_dev" ] && lsblk -s -no FSTYPE "$raiz_dev" 2>/dev/null | grep -qx 
     :
 else
     directa=0
-    decir "El disco raíz no está cifrado con LUKS: SDDM pedirá la contraseña siempre."
+    decir "$(t "El disco raíz no está cifrado con LUKS: SDDM pedirá la contraseña siempre.")"
 fi
 
 paisaje="$(python3 -I -c 'import json,os,pathlib;p=pathlib.Path(os.environ.get("XDG_CONFIG_HOME",pathlib.Path.home()/".config"))/"aunori/ajustes.json";print(json.loads(p.read_text())["apariencia"]["paisaje"])' 2>/dev/null || echo tierra)"
+idioma_cod="${AUNORI_IDIOMA:-$(PYTHONPATH="$AUNORI_DIR/motor" python3 -B -m aunori.idioma activo 2>/dev/null || echo es)}"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
-# Plymouth: imágenes del paisaje y el color de fondo en el guion
+# Plymouth: imágenes del paisaje, idioma y el color de fondo en el guion
 python3 -I "$AUNORI_DIR/sistema/plymouth/aunori/generar.py" "$tmp/plymouth" "$paisaje" >/dev/null
 fondo="$(head -1 "$tmp/plymouth/colores.txt")"
 read -r r g b < <(python3 -I -c "h='$fondo'.lstrip('#');print(*[round(int(h[i:i+2],16)/255,3) for i in (0,2,4)])")
 # la distribución con la que se escribe la contraseña del disco (la de /etc/vconsole.conf)
-teclado="$(python3 -I -c 'import sys; sys.path.insert(0,sys.argv[1]); from aunori.bloqueo import nombre_xkb; from aunori.preferencias import teclado_disco
+teclado="$(AUNORI_IDIOMA="$idioma_cod" python3 -I -c 'import sys; sys.path.insert(0,sys.argv[1]); from aunori.bloqueo import nombre_xkb; from aunori.preferencias import teclado_disco
 print(nombre_xkb(teclado_disco() or "us"))' "$AUNORI_DIR/motor")"
-python3 -I - "$AUNORI_DIR/sistema/plymouth/aunori/aunori.script" "$tmp/plymouth/aunori.script" "$r" "$g" "$b" "$paisaje" "$teclado" <<'PY'
+python3 -I - "$AUNORI_DIR/sistema/plymouth/aunori/aunori.script" "$tmp/plymouth/aunori.script" "$r" "$g" "$b" "$paisaje" "$teclado" "$idioma_cod" <<'PY'
 import json, pathlib, re, sys
-src, dst, r, g, b, paisaje, teclado = sys.argv[1:]
+src, dst, r, g, b, paisaje, teclado, cod = sys.argv[1:]
+textos = {
+    "es": ("Contraseña incorrecta", "⌨  Teclado: ", "Se cambia en Ajustes › Teclado › Al desbloquear el disco", "Reiniciando", "Apagando"),
+    "en": ("Incorrect password", "⌨  Keyboard: ", "Change in Settings › Keyboard › Disk unlock keyboard", "Restarting", "Shutting down"),
+    "pt": ("Senha incorreta", "⌨  Teclado: ", "Altere em Configurações › Teclado › Ao desbloquear o disco", "Reiniciando", "Desligando"),
+    "it": ("Password errata", "⌨  Tastiera: ", "Modifica in Impostazioni › Tastiera › Allo sblocco del disco", "Riavvio in corso", "Spegnimento"),
+    "ru": ("Неверный пароль", "⌨  Раскладка: ", "Изменить: Настройки › Клавиатура › При разблокировке диска", "Перезагрузка", "Выключение"),
+}
+err, tec, ayu, rei, apa = textos.get(cod, textos["en"])
 txt = pathlib.Path(src).read_text(encoding="utf-8")
 txt = re.sub(r"^FONDO_R = .*$", lambda _: f"FONDO_R = {r}; FONDO_G = {g}; FONDO_B = {b};   # {paisaje}", txt, flags=re.M)
 txt = re.sub(r"^TECLADO = .*$", lambda _: f"TECLADO = {json.dumps(teclado, ensure_ascii=False)};   # /etc/vconsole.conf", txt, flags=re.M)
+for k, v in (("MSG_ERROR", err), ("MSG_TECLADO", tec), ("MSG_AYUDA", ayu), ("MSG_REINICIANDO", rei), ("MSG_APAGANDO", apa)):
+    txt = re.sub(rf"^{k} = .*$", lambda _, k=k, v=v: f"{k} = {json.dumps(v, ensure_ascii=False)};   # {cod}", txt, flags=re.M)
 pathlib.Path(dst).write_text(txt, encoding="utf-8")
 PY
 cp "$AUNORI_DIR/sistema/plymouth/aunori/aunori.plymouth" "$tmp/plymouth/"
+sed -E "s/^idioma=.*/idioma=$idioma_cod/" "$AUNORI_DIR/sistema/sddm/aunori/theme.conf" > "$tmp/theme.conf"
 
 # El tema está pensado para 1920×1080: en pantallas más grandes (2560×1600, 4K) SDDM lo dibujaría
 # diminuto. Qt lo escala entero (texto, vidrio y sombras nítidos) con la proporción de la pantalla
@@ -82,11 +94,28 @@ PY
     fi
 } > "$tmp/10-aunori.conf"
 
-decir "Se piden permisos de administrador para crear:"
+decir "$(t "Se piden permisos de administrador para crear:")"
 sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
 root install -d -m 0755 /usr/share/sddm/themes/aunori /var/lib/aunori/entrada /usr/share/plymouth/themes/aunori
-root install -m 0644 "$AUNORI_DIR"/sistema/sddm/aunori/{Main.qml,metadata.desktop,theme.conf,grano.png} /usr/share/sddm/themes/aunori/
+root install -m 0644 "$AUNORI_DIR"/sistema/sddm/aunori/{Main.qml,metadata.desktop,grano.png} "$tmp/theme.conf" /usr/share/sddm/themes/aunori/
 root ln -sfn /var/lib/aunori/entrada/theme.conf.user /usr/share/sddm/themes/aunori/theme.conf.user
+if [ -f /var/lib/aunori/entrada/theme.conf.user ]; then
+    python3 -I - /var/lib/aunori/entrada/theme.conf.user "$tmp/theme.conf.user" "$idioma_cod" <<'PY'
+import pathlib, re, sys
+src, dst, cod = sys.argv[1:]
+txt = pathlib.Path(src).read_text(encoding="utf-8")
+if re.search(r"^idioma=", txt, flags=re.M):
+    txt = re.sub(r"^idioma=.*$", f"idioma={cod}", txt, flags=re.M)
+else:
+    if txt and not txt.endswith("\n"):
+        txt += "\n"
+    txt += f"idioma={cod}\n"
+pathlib.Path(dst).write_text(txt, encoding="utf-8")
+PY
+    if ! igual "$tmp/theme.conf.user" /var/lib/aunori/entrada/theme.conf.user; then
+        root install -m 0644 "$tmp/theme.conf.user" /var/lib/aunori/entrada/theme.conf.user
+    fi
+fi
 root install -D -m 0644 "$tmp/10-aunori.conf" /etc/sddm.conf.d/10-aunori.conf
 root install -m 0644 "$tmp"/plymouth/* /usr/share/plymouth/themes/aunori/
 # SDDM tiene que ser la pantalla de entrada: en un sistema sin escritorio no hay ninguna activa, y
@@ -95,11 +124,11 @@ dm=""
 [ -e /etc/systemd/system/display-manager.service ] && dm="$(basename "$(readlink -f /etc/systemd/system/display-manager.service)" .service)"
 if [ "$dm" != sddm ]; then
     if [ -n "$dm" ]; then
-        decir "La pantalla de entrada era «$dm»: pasa a SDDM con el tema de Aunori (al quitar el módulo vuelve)."
+        decir "$(t "La pantalla de entrada era «{dm}»: pasa a SDDM con el tema de Aunori (al quitar el módulo vuelve)." dm="$dm")"
         printf '%s\n' "$dm" > "$tmp/pantalla-anterior"
         root install -D -m 0644 "$tmp/pantalla-anterior" /var/lib/aunori/pantalla-anterior
     else
-        decir "No había pantalla de entrada activa: se activa SDDM con el tema de Aunori."
+        decir "$(t "No había pantalla de entrada activa: se activa SDDM con el tema de Aunori.")"
     fi
     root systemctl enable -f sddm.service
 fi
@@ -109,7 +138,7 @@ fi
 # sesión» tiene la misma contraseña que el disco.
 if [ $directa = 1 ] && [ -f /etc/pam.d/sddm-autologin ] && ! grep -q pam_systemd_loadkey /etc/pam.d/sddm-autologin; then
     root sed -i '/^-auth.*pam_gnome_keyring.so/i -auth       optional    pam_systemd_loadkey.so' /etc/pam.d/sddm-autologin
-    decir "Llavero: se abrirá con la contraseña del disco (si es la misma que la del llavero)."
+    decir "$(t "Llavero: se abrirá con la contraseña del disco (si es la misma que la del llavero).")"
 fi
 # Y SDDM debe heredar el llavero del kernel (KeyringMode=inherit, como GDM): con «private» no ve la clave
 if [ $directa = 1 ] && [ ! -f /etc/systemd/system/sddm.service.d/aunori-llavero.conf ]; then
@@ -117,11 +146,17 @@ if [ $directa = 1 ] && [ ! -f /etc/systemd/system/sddm.service.d/aunori-llavero.
     root install -D -m 0644 "$tmp/aunori-llavero.conf" /etc/systemd/system/sddm.service.d/aunori-llavero.conf
     root systemctl daemon-reload
 fi
-decir "Regenerando el arranque con el tema de Aunori (tarda un poco)…"
+decir "$(t "Regenerando el arranque con el tema de Aunori (tarda un poco)…")"
 if command -v limine-mkinitcpio >/dev/null; then
     root plymouth-set-default-theme aunori
     root limine-mkinitcpio
 else
     root plymouth-set-default-theme -R aunori
 fi
-[ "$SIMULAR" = 1 ] && decir "[simular] arranque quedaría instalado." || decir "Arranque instalado: Plymouth y SDDM de Aunori$( [ $directa = 1 ] && echo ', con entrada directa a Hyprland')."
+if [ "$SIMULAR" = 1 ]; then
+    decir "$(t "[simular] arranque quedaría instalado.")"
+elif [ "$directa" = 1 ]; then
+    decir "$(t "Arranque instalado: Plymouth y SDDM de Aunori, con entrada directa a Hyprland.")"
+else
+    decir "$(t "Arranque instalado: Plymouth y SDDM de Aunori.")"
+fi

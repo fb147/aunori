@@ -385,9 +385,44 @@ def entrada_fondo(args: list[str]) -> str:
         raise Rechazo("la imagen tiene un tamaño fuera de lo razonable.")
     _escribir_bytes_atomico(ENTRADA / "fondo.png", datos, 0o644)
     nombres = ("fondo", "vidrio", "acento", "acento2", "texto_fuerte", "texto_secundario", "error", "aviso")
+    prev = _valores_ini(ENTRADA / "theme.conf.user")
+    idioma_actual = prev.get("idioma", "")
+    extra = f"idioma={idioma_actual}\n" if idioma_actual in ("es", "en", "pt", "it", "ru") else ""
     _escribir_root(ENTRADA / "theme.conf.user", "# Aunori: lo escribe aunori-raiz (entrada-fondo) con el paisaje del día.\n[General]\n"
-                   f"fondoImagen={ENTRADA / 'fondo.png'}\n" + "".join(f"{n}={c}\n" for n, c in zip(nombres, args[0].split(","))))
+                   f"fondoImagen={ENTRADA / 'fondo.png'}\n" + "".join(f"{n}={c}\n" for n, c in zip(nombres, args[0].split(","))) + extra)
     return f"Pantalla de entrada: fondo de {ancho}×{alto} y colores del día."
+
+
+IDIOMAS_VALIDOS = ("es", "en", "pt", "it", "ru")
+PLYMOUTH_TEXTOS = {
+    "es": ("Contraseña incorrecta", "⌨  Teclado: ", "Se cambia en Ajustes › Teclado › Al desbloquear el disco", "Reiniciando", "Apagando"),
+    "en": ("Incorrect password", "⌨  Keyboard: ", "Change in Settings › Keyboard › Disk unlock keyboard", "Restarting", "Shutting down"),
+    "pt": ("Senha incorreta", "⌨  Teclado: ", "Altere em Configurações › Teclado › Ao desbloquear o disco", "Reiniciando", "Desligando"),
+    "it": ("Password errata", "⌨  Tastiera: ", "Modifica in Impostazioni › Tastiera › Allo sblocco del disco", "Riavvio in corso", "Spegnimento"),
+    "ru": ("Неверный пароль", "⌨  Раскладка: ", "Изменить: Настройки › Клавиатура › При разблокировке диска", "Перезагрузка", "Выключение"),
+}
+
+
+def entrada_idioma(args: list[str]) -> str:
+    """Idioma de la pantalla de entrada (SDDM) y del arranque (Plymouth)."""
+    if len(args) != 1 or args[0] not in IDIOMAS_VALIDOS:
+        raise Rechazo("entrada-idioma requiere uno de: " + ", ".join(IDIOMAS_VALIDOS) + ".")
+    cod = args[0]
+    actual = _valores_ini(ENTRADA / "theme.conf.user")
+    actual["idioma"] = cod
+    lineas = ["# Aunori: lo escribe aunori-raiz (entrada-idioma).", "[General]"] + [f"{k}={v}" for k, v in actual.items()]
+    _escribir_root(ENTRADA / "theme.conf.user", "\n".join(lineas) + "\n")
+    if TEMA_ARRANQUE.exists():
+        err, tec, ayu, rei, apa = PLYMOUTH_TEXTOS[cod]
+        antes = guion = TEMA_ARRANQUE.read_text(encoding="utf-8")
+        for clave, val in (("MSG_ERROR", err), ("MSG_TECLADO", tec), ("MSG_AYUDA", ayu),
+                           ("MSG_REINICIANDO", rei), ("MSG_APAGANDO", apa)):
+            guion = re.sub(rf'^{clave} = .*$', lambda _m, c=clave, v=val: f'{c} = {json.dumps(v, ensure_ascii=False)};   # aunori-raiz',
+                           guion, flags=re.M)
+        if guion != antes:   # la pantalla de la contraseña del disco viaja en el initramfs
+            _escribir_root(TEMA_ARRANQUE, guion)
+            _rehacer_initramfs()
+    return f"Idioma de entrada y arranque: {cod}."
 
 
 VCONSOLE = Path("/etc/vconsole.conf")
@@ -395,9 +430,25 @@ TEMA_ARRANQUE = Path("/usr/share/plymouth/themes/aunori/aunori.script")
 RE_XKB = re.compile(r"[a-z]{2,10}(,[a-z]{2,10}){0,3}")
 RE_VARIANTE = re.compile(r"[a-z0-9_-]{0,20}")
 CONSOLA = {"latam": "la-latin1", "es": "es", "us": "us", "gb": "uk", "br": "br-abnt2", "pt": "pt-latin1",
-           "fr": "fr-latin1", "de": "de-latin1", "it": "it"}
+           "fr": "fr-latin1", "de": "de-latin1", "it": "it", "ru": "ru"}
 NOMBRES_XKB = {"latam": "Español (Latinoamérica)", "es": "Español (España)", "us": "Inglés (EE. UU.)", "gb": "Inglés (Reino Unido)",
-               "br": "Portugués (Brasil)", "pt": "Portugués", "fr": "Francés", "de": "Alemán", "it": "Italiano"}
+               "br": "Portugués (Brasil)", "pt": "Portugués", "fr": "Francés", "de": "Alemán", "it": "Italiano", "ru": "Ruso"}
+
+
+def _rehacer_initramfs() -> None:
+    """Rehace el initramfs en segundo plano (tarda; su salida queda en /var/log/aunori/initramfs.log):
+    el tema de arranque y vconsole.conf viajan dentro, para la contraseña del disco."""
+    REGISTRO.parent.mkdir(parents=True, exist_ok=True)
+    initramfs_log = REGISTRO.parent / "initramfs.log"
+    _rotar_log(initramfs_log)
+    # una sola reconstrucción a la vez: flock la sostiene mientras corre mkinitcpio (si ya hay una, se
+    # salta: la que corre toma los archivos ya escritos)
+    with open(initramfs_log, "ab") as log:
+        # con Limine (CachyOS), limine-mkinitcpio rehace las imágenes y actualiza sus entradas y hashes:
+        # con Secure Boot, un initramfs nuevo sin su hash no arrancaría; sin él, mkinitcpio -P
+        rehacer = ["limine-mkinitcpio"] if shutil.which("limine-mkinitcpio") else ["mkinitcpio", "-P"]
+        subprocess.Popen(["flock", "-n", "/run/aunori-initramfs.lock", *rehacer], stdout=log, stderr=log,
+                         stdin=subprocess.DEVNULL, start_new_session=True)
 
 
 def teclado_arranque(args: list[str]) -> str:
@@ -420,17 +471,7 @@ def teclado_arranque(args: list[str]) -> str:
         guion = TEMA_ARRANQUE.read_text()
         guion = re.sub(r'^TECLADO = .*$', f'TECLADO = "{NOMBRES_XKB.get(primero, primero)}";   # aunori-raiz', guion, flags=re.M)
         _escribir_root(TEMA_ARRANQUE, guion)
-    REGISTRO.parent.mkdir(parents=True, exist_ok=True)
-    initramfs_log = REGISTRO.parent / "initramfs.log"
-    _rotar_log(initramfs_log)
-    # una sola reconstrucción a la vez: flock la sostiene mientras corre mkinitcpio (si ya hay una, se
-    # salta: la que corre toma vconsole.conf ya escrito)
-    with open(initramfs_log, "ab") as log:
-        # con Limine (CachyOS), limine-mkinitcpio rehace las imágenes y actualiza sus entradas y hashes:
-        # con Secure Boot, un initramfs nuevo sin su hash no arrancaría; sin él, mkinitcpio -P
-        rehacer = ["limine-mkinitcpio"] if shutil.which("limine-mkinitcpio") else ["mkinitcpio", "-P"]
-        subprocess.Popen(["flock", "-n", "/run/aunori-initramfs.lock", *rehacer], stdout=log, stderr=log,
-                         stdin=subprocess.DEVNULL, start_new_session=True)
+    _rehacer_initramfs()
     return f"El disco pedirá la contraseña con «{NOMBRES_XKB.get(primero, primero)}» desde el próximo arranque (el arranque se rehace en segundo plano)."
 
 
@@ -492,6 +533,7 @@ ACCIONES = {
     "logind-boton": logind_boton,
     "reposo-config": reposo_config,
     "entrada-fondo": entrada_fondo,
+    "entrada-idioma": entrada_idioma,
     "teclado-arranque": teclado_arranque,
     "cortafuegos-activar": cortafuegos_activar,
 }

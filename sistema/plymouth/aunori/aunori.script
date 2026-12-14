@@ -8,6 +8,11 @@ TEXTO_R = 0.969; TEXTO_G = 0.945; TEXTO_B = 0.929;   # texto_fuerte (generar.py)
 SEC_R = 0.698; SEC_G = 0.655; SEC_B = 0.624;         # texto_secundario (generar.py)
 ERROR_R = 0.941; ERROR_G = 0.424; ERROR_B = 0.396;   # error (generar.py)
 TECLADO = "Español (Latinoamérica)";                     # lo reescriben el instalador y aunori-raiz
+MSG_ERROR = "Contraseña incorrecta";                       # lo reescriben el instalador y aunori-raiz
+MSG_TECLADO = "⌨  Teclado: ";                              # lo reescriben el instalador y aunori-raiz
+MSG_AYUDA = "Se cambia en Ajustes › Teclado › Al desbloquear el disco";
+MSG_REINICIANDO = "Reiniciando";
+MSG_APAGANDO = "Apagando";
 
 Window.SetBackgroundTopColor(FONDO_R, FONDO_G, FONDO_B);
 Window.SetBackgroundBottomColor(FONDO_R, FONDO_G, FONDO_B);
@@ -63,7 +68,7 @@ campo.sprite = Sprite(campo.image);
 campo.sprite.SetOpacity(0);
 punto.image = Image("punto.png");
 puntos = [];
-mensaje.image = Image.Text("Contraseña incorrecta", ERROR_R, ERROR_G, ERROR_B, 1, "Nunito 13");
+mensaje.image = Image.Text(MSG_ERROR, ERROR_R, ERROR_G, ERROR_B, 1, "Nunito 13");
 mensaje.sprite = Sprite(mensaje.image);
 mensaje.sprite.SetOpacity(0);
 mensaje_activo = 0;
@@ -73,10 +78,10 @@ campo_op = 0;
 campo_x = cx - campo.image.GetWidth() / 2;
 campo_y = cy + 80;
 
-teclado.image = Image.Text("⌨  Teclado: " + TECLADO, TEXTO_R, TEXTO_G, TEXTO_B, 1, "Nunito 11");
+teclado.image = Image.Text(MSG_TECLADO + TECLADO, TEXTO_R, TEXTO_G, TEXTO_B, 1, "Nunito 11");
 teclado.sprite = Sprite(teclado.image);
 teclado.sprite.SetOpacity(0);
-ayuda.image = Image.Text("Se cambia en Ajustes › Teclado › Al desbloquear el disco", SEC_R, SEC_G, SEC_B, 1, "Nunito 10");
+ayuda.image = Image.Text(MSG_AYUDA, SEC_R, SEC_G, SEC_B, 1, "Nunito 10");
 ayuda.sprite = Sprite(ayuda.image);
 ayuda.sprite.SetOpacity(0);
 
@@ -155,7 +160,7 @@ Plymouth.SetMessageFunction(decir);
 modo = Plymouth.GetMode();
 es_salida = (modo == "shutdown" || modo == "reboot");
 if (es_salida) {
-    if (modo == "reboot") palabra = "Reiniciando"; else palabra = "Apagando";
+    if (modo == "reboot") palabra = MSG_REINICIANDO; else palabra = MSG_APAGANDO;
     p.image = Image.Text(palabra, TEXTO_R, TEXTO_G, TEXTO_B, 1, "Nunito 16");
     p.sprite = Sprite(p.image);
     p.sprite.SetPosition(cx - p.image.GetWidth() / 2, cy + 50, 10);
