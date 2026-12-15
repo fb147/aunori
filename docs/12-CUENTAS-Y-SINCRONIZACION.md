@@ -35,7 +35,7 @@ Google pide que cada programa que usa sus servicios esté registrado. Aunori es 
 Pasos con enlaces directos, capturas y un campo para pegar al final:
 1. Entrar a la consola de Google Cloud y crear un proyecto («Aunori»).
 2. Activar las API de Calendar, Tasks, Drive y Gmail (las que se vayan a usar).
-3. Configurar la pantalla de permiso como «Externa» y **publicarla** (si se queda «En pruebas», Google corta el permiso a los 7 días).
+3. Configurar la pantalla de permiso como «Externa» y **publicarla** (si se queda «En pruebas», Google corta el permiso a los 7 días). Para publicarla, Google pide página principal (`https://github.com/fb147/aunori`), política de privacidad (`PRIVACY.md` del repositorio) y `github.com` en «Dominios autorizados».
 4. Crear un «ID de cliente de OAuth» de tipo **App de escritorio**.
 5. Pegar el ID y el secreto en Aunori.
 6. **Conectar:** se abre el navegador; Google avisará que la app «no está verificada» (es la propia); se elige «Avanzado › Ir a Aunori» y se dan los permisos.

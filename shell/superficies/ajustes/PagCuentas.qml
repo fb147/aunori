@@ -142,12 +142,12 @@ Pagina {
                                 color: index < p.paso ? Tema.acento : Tema.mezcla(Tema.textoSecundario, Tema.fondo, 0.7) } }
             }
             Texto {
-                width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoFuerte
+                width: parent.width; wrapMode: Text.Wrap; estilo: "base"; color: Tema.textoFuerte   // Wrap: los enlaces largos se parten si no caben
                 text: [
                     "",
                     Idioma.t("1 · Entra a la consola de Google Cloud y crea un proyecto llamado «Aunori»."),
                     Idioma.t("2 · En «API y servicios › Biblioteca», activa Google Calendar API, Google Tasks API, Google Drive API y Gmail API (solo las que vayas a usar)."),
-                    Idioma.t("3 · En «Google Auth Platform», elige «Externa». En «Información de la marca» llena el nombre, el correo de asistencia y el de contacto del desarrollador (sin logotipo: con logotipo Google pide verificarla). Luego, en «Público», pulsa «Publicar app». Si se queda «En pruebas», Google dice «Acceso bloqueado… Error 403: access_denied» salvo que agregues tu correo en «Usuarios de prueba», y corta el permiso a los 7 días."),
+                    Idioma.t("3 · En «Google Auth Platform», elige «Externa». En «Información de la marca» llena el nombre, el correo de asistencia y el de contacto del desarrollador (sin logotipo: con logotipo Google pide verificarla). Para publicarla, Google pide además dos enlaces: página principal https://github.com/fb147/aunori y política de privacidad https://github.com/fb147/aunori/blob/main/PRIVACY.md; agrega github.com en «Dominios autorizados». Luego, en «Público», pulsa «Publicar app». Si se queda «En pruebas», Google dice «Acceso bloqueado… Error 403: access_denied» salvo que agregues tu correo en «Usuarios de prueba», y corta el permiso a los 7 días."),
                     Idioma.t("4 · En «Credenciales › Crear credenciales › ID de cliente de OAuth», elige el tipo «App de escritorio»."),
                     Idioma.t("5 · Copia el ID del cliente y el secreto, y pégalos aquí. Se guardan en el llavero del sistema, nunca en un archivo."),
                     Idioma.t("6 · Pulsa «Conectar». Google dirá que la app «no está verificada»: es la tuya. Elige «Avanzado › Ir a Aunori» y da los permisos.")

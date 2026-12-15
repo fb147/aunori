@@ -1,5 +1,9 @@
 # Cambios
 
+## Sin publicar
+
+- **Política de privacidad** ([PRIVACY.md](PRIVACY.md)), en inglés y español; el paso 3 del asistente de Google ahora dice los dos enlaces y el dominio que Google pide para publicar la app.
+
 ## 0.1.0
 
 Primera versión pública de Aunori.
