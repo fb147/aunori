@@ -1,6 +1,6 @@
 # Aunori
 
-*[Read in English](README.md)* · [YouTube](https://www.youtube.com/@FreddyBarrera-x3q) · [Ko-fi](https://ko-fi.com/fb147)
+*[Read in English](README.md)* · [YouTube](https://www.youtube.com/@fb147-v) · [Ko-fi](https://ko-fi.com/fb147)
 
 Aunori es un escritorio para Linux hecho sobre **Hyprland** y **Quickshell**. Organiza el trabajo por **entornos** (estudiar, trabajar, descansar, jugar), con superficies de vidrio traslúcido, luz viva, y cinco paisajes que siguen la hora y el clima.
 
@@ -177,7 +177,7 @@ Aunori va en la **0.1**: completo para el día a día, y con ideas en camino.
 Si Aunori te resulta útil o te inspira para personalizar tu escritorio, puedes apoyar su desarrollo o seguir los videos del proyecto:
 
 - **Ko-fi:** https://ko-fi.com/fb147
-- **YouTube:** https://www.youtube.com/@FreddyBarrera-x3q
+- **YouTube:** https://www.youtube.com/@fb147-v
 
 ---
 

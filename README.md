@@ -1,6 +1,6 @@
 # Aunori
 
-*[Leer en español](README.es.md)* · [YouTube](https://www.youtube.com/@FreddyBarrera-x3q) · [Ko-fi](https://ko-fi.com/fb147)
+*[Leer en español](README.es.md)* · [YouTube](https://www.youtube.com/@fb147-v) · [Ko-fi](https://ko-fi.com/fb147)
 
 **Aunori** is a Linux desktop built on **Hyprland** (≥ 0.57, Lua config) and **Quickshell**. It organizes your work into dedicated **environments** (studying, working, relaxing, gaming), with translucent glass surfaces, living light, and five landscapes that follow the time of day and weather.
 
@@ -177,7 +177,7 @@ Aunori is at **0.1**: ready for daily driving, with more ideas on the way.
 If Aunori is useful to you or inspires your Linux desktop setup, you can support its development or follow the project videos:
 
 - **Ko-fi:** https://ko-fi.com/fb147
-- **YouTube:** https://www.youtube.com/@FreddyBarrera-x3q
+- **YouTube:** https://www.youtube.com/@fb147-v
 
 ---
 

@@ -184,7 +184,7 @@ Singleton {
     // XDG_RUNTIME_DIR, que se borra al apagar, así que reiniciar el shell no lo repite.
     readonly property string urlKofi: "https://ko-fi.com/fb147"
     readonly property string urlRepo: "https://github.com/fb147/aunori"
-    readonly property string urlVideos: "https://www.youtube.com/@FreddyBarrera-x3q"
+    readonly property string urlVideos: "https://www.youtube.com/@fb147-v"
     property bool ofrecerApoyo: false
     property bool _apoyoListo: false; property bool _apoyoHecho: false
     FileView { id: fApoyo; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/apoyo-visto"; printErrors: false }
