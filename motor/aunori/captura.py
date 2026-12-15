@@ -13,7 +13,7 @@ graba, la isla muestra «Grabando» con Detener.
                                                sonido del sistema y, con «micro», también el micrófono.
                                                Con gpu-screen-recorder graba con la GPU a 60 fps; si no
                                                está, con wf-recorder
-  aunori captura texto                         QR o texto (OCR en español) de una zona, al portapapeles
+  aunori captura texto                         QR o texto (OCR en el idioma de Aunori) de una zona, al portapapeles
   aunori captura qr                            lee un código QR de una zona
   aunori captura color                         el color bajo el puntero, en #rrggbb
 """

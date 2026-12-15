@@ -2789,8 +2789,14 @@
   "↑/↓: elegir · suelta Super o Intro: abrir · Esc: nada": "↑/↓: select · release Super or press Enter: open · Esc: cancel",
   "↔ Drive: {carpeta}": "↔ Drive: {carpeta}",
   "✓ En Inicio": "✓ On Home",
-  "{n} íconos en {destino}": ["1 icon in {destino}", "{n} icons in {destino}"],
-  "{n} archivos en {destino}": ["1 file in {destino}", "{n} files in {destino}"],
+  "{n} íconos en {destino}": [
+    "1 icon in {destino}",
+    "{n} icons in {destino}"
+  ],
+  "{n} archivos en {destino}": [
+    "1 file in {destino}",
+    "{n} files in {destino}"
+  ],
   "Sonidos: {n} en {destino}.": "Sounds: {n} in {destino}.",
   "en caché: {ruta}": "cached: {ruta}",
   "GTK: gtk.css escrito (las apps lo toman al volver a abrirse)": "GTK: gtk.css written (apps pick it up when reopened)",

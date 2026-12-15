@@ -11,7 +11,6 @@ Qué perfil manda lo decide el árbitro (arbitro.py, 08 §3.2); aquí solo se pi
 from __future__ import annotations
 
 import datetime as dt
-import os
 import re
 import shutil
 from pathlib import Path

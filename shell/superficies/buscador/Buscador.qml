@@ -50,7 +50,7 @@ PanelWindow {
             .map(j => ({ id: "juego:" + j.id, name: j.nombre, genericName: Idioma.t("Juego de {origen}", { origen: j.origen }), categories: ["Game"], keywords: [], juego: j }))
         return apps.concat(juegos).sort((x, y) => x.name.localeCompare(y.name))
     }
-    // un juego dice de qué tienda es y cuándo lo jugaste, en español, no el «Play this game on Steam»
+    // un juego dice de qué tienda es y cuándo lo jugaste, en el idioma de Aunori, no el «Play this game on Steam»
     // de su acceso
     function subJuego(a) {
         const n = a.name.toLowerCase(), j = a.juego || Estado.juegos.find(x => x.nombre.toLowerCase() === n)

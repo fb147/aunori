@@ -323,7 +323,7 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 
 ## 14. Diálogos del sistema
 
-- **Permisos (polkit):** agente propio, en español. Dice qué app lo pide y para qué. La contraseña va directo a polkit; Aunori no la guarda. Avisa Bloq Mayús y, al tercer error, lo dice. Solo se cierra con sus botones o Esc.
+- **Permisos (polkit):** agente propio, en el idioma de Aunori. Dice qué app lo pide y para qué. La contraseña va directo a polkit; Aunori no la guarda. Avisa Bloq Mayús y, al tercer error, lo dice. Solo se cierra con sus botones o Esc.
 - **Confirmar pantallas:** «¿Conservar esta configuración?» con cuenta atrás de 15 s visible, Conservar y Revertir. El temporizador corre en `systemd --user`: revierte aunque el shell falle.
 
 ---

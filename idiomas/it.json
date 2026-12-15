@@ -2790,8 +2790,14 @@
     "«{nombre}» ha solo 1 app propria: aggiungine altre modificando l'elemento.",
     "«{nombre}» ha solo {n} app proprie: aggiungile modificando l'elemento."
   ],
-  "{n} íconos en {destino}": ["1 icona in {destino}", "{n} icone in {destino}"],
-  "{n} archivos en {destino}": ["1 file in {destino}", "{n} file in {destino}"],
+  "{n} íconos en {destino}": [
+    "1 icona in {destino}",
+    "{n} icone in {destino}"
+  ],
+  "{n} archivos en {destino}": [
+    "1 file in {destino}",
+    "{n} file in {destino}"
+  ],
   "Sonidos: {n} en {destino}.": "Suoni: {n} in {destino}.",
   "en caché: {ruta}": "in cache: {ruta}",
   "GTK: gtk.css escrito (las apps lo toman al volver a abrirse)": "GTK: gtk.css scritto (le app lo usano alla riapertura)",
