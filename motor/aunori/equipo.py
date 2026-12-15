@@ -452,11 +452,13 @@ TEMP_NOCHE = 4300   # sin ajuste guardado (intensidad 53)
 
 
 # Luz nocturna: intensidad, horario (manual, con el sol o de hora a hora) y «apagar en…».
-# ajustes.pantalla.noche = {intensidad 10–100, horario manual|sol|fijo, desde, hasta, apagar (ISO o «»)}
+# ajustes.pantalla.noche = {intensidad 10–100, horario manual|sol|fijo, desde, hasta, apagar (ISO o «»),
+# encendida (cómo quedó: al entrar a la sesión vuelve así si el horario es a mano)}
 def _noche() -> dict:
     n = ((_ajustes().get("pantalla") or {}).get("noche")) or {}
     return {"intensidad": int(n.get("intensidad", 53)), "horario": n.get("horario", "manual"),
-            "desde": n.get("desde", "21:00"), "hasta": n.get("hasta", "07:00"), "apagar": n.get("apagar", "")}
+            "desde": n.get("desde", "21:00"), "hasta": n.get("hasta", "07:00"), "apagar": n.get("apagar", ""),
+            "encendida": bool(n.get("encendida", False))}
 
 
 def _guardar_noche(**cambios) -> None:
@@ -483,8 +485,9 @@ def _poner_luz(v: bool, *, apagar: str = "") -> None:
                          stderr=subprocess.DEVNULL, start_new_session=True)
     elif not v:
         ejecutar(["pkill", "-x", "hyprsunset"], timeout=2)
-    if (_noche()["apagar"] or "") != apagar:
-        _guardar_noche(apagar=apagar)
+    n = _noche()
+    if (n["apagar"] or "") != apagar or n["encendida"] != v:   # se recuerda para la próxima sesión
+        _guardar_noche(apagar=apagar, encendida=v)
 
 
 def _hasta(t: str) -> str:
@@ -570,7 +573,7 @@ accion(id="pan.luz_horario", area="pantalla", orden="luz-horario", resumen="Hora
                             else idioma.t("de {desde} a {hasta}", desde=v["desde"], hasta=v["hasta"])))
 
 
-_NOCHE: dict = {"previo": None}
+_NOCHE: dict = {"previo": None, "repuesta": False}
 
 
 def noche_toca(n: dict, ahora: dt.datetime, sol: float | None) -> bool | None:
@@ -586,7 +589,8 @@ def noche_toca(n: dict, ahora: dt.datetime, sol: float | None) -> bool | None:
 
 def luz_paso(sol: float | None) -> None:
     """Cada vuelta de la sesión: el «apagar en…» y el horario. El horario solo actúa al cambiar
-    (de día a noche o al revés): encender o apagar a mano entre medio se respeta."""
+    (de día a noche o al revés): encender o apagar a mano entre medio se respeta. Al entrar,
+    a mano, la luz vuelve como quedó en la sesión anterior."""
     n = _noche()
     ahora = dt.datetime.now()
     if n["apagar"]:
@@ -595,7 +599,12 @@ def luz_paso(sol: float | None) -> None:
                 _poner_luz(False)
         except ValueError:
             _guardar_noche(apagar="")
+        n = _noche()
     toca = noche_toca(n, ahora, sol)
+    if not _NOCHE["repuesta"]:
+        _NOCHE["repuesta"] = True
+        if toca is None and n["encendida"] and not _luz_nocturna():   # con horario, manda el horario
+            _poner_luz(True, apagar=n["apagar"])
     if toca is not None and toca != _NOCHE["previo"]:
         if _NOCHE["previo"] is not None or toca:   # al arrancar solo enciende si toca
             if toca != _luz_nocturna():

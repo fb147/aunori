@@ -88,6 +88,35 @@ _f = {"horario": "fijo", "desde": "21:00", "hasta": "07:00"}
 es("horario que cruza la medianoche", [_eq.noche_toca(_f, _dt.datetime(2026, 1, 1, h), None) for h in (20, 22, 3, 8)] == [False, True, True, False])
 es("con el sol", _eq.noche_toca({"horario": "sol"}, _dt.datetime.now(), -4) and not _eq.noche_toca({"horario": "sol"}, _dt.datetime.now(), 20))
 es("a mano no decide", _eq.noche_toca({"horario": "manual"}, _dt.datetime.now(), -4) is None)
+# la luz nocturna vuelve como quedó al entrar (sin lanzar hyprsunset: se simula)
+_viva = {"si": False}
+_eq._luz_nocturna = lambda: _viva["si"]
+_popen_real, _ejecutar_real = _eq.subprocess.Popen, _eq.ejecutar
+_eq.subprocess.Popen = lambda *a, **k: _viva.update(si=True)
+_eq.ejecutar = lambda cmd, **k: _viva.update(si=_viva["si"] and cmd[:1] != ["pkill"]) or _eq.subprocess.CompletedProcess(cmd, 0, "", "")
+_eq._poner_luz(True)
+es("encenderla se recuerda", _eq._noche()["encendida"] is True)
+_viva["si"] = False   # fin de la sesión: hyprsunset se va sin pasar por _poner_luz
+_eq._NOCHE.update(previo=None, repuesta=False)
+_eq.luz_paso(None)
+es("al entrar, a mano, vuelve encendida", _viva["si"])
+_eq._poner_luz(False)
+_eq._NOCHE.update(previo=None, repuesta=False)
+_eq.luz_paso(None)
+es("apagada se queda apagada", not _viva["si"] and _eq._noche()["encendida"] is False)
+_eq._poner_luz(True, apagar="2000-01-01T00:00")   # «hasta…» que venció con el equipo apagado
+_viva["si"] = False
+_eq._NOCHE.update(previo=None, repuesta=False)
+_eq.luz_paso(None)
+es("su «hasta…» vencido no la vuelve a encender", not _viva["si"] and _eq._noche()["encendida"] is False)
+_eq._poner_luz(True)
+_viva["si"] = False
+_eq._guardar_noche(horario="fijo", desde="21:00", hasta="07:00")
+_eq._NOCHE.update(previo=None, repuesta=False)
+_eq.luz_paso(None)
+es("con horario manda el horario", _viva["si"] == _eq.noche_toca(_eq._noche(), _dt.datetime.now(), None))
+_eq._guardar_noche(horario="manual")
+_eq.subprocess.Popen, _eq.ejecutar = _popen_real, _ejecutar_real
 # horario de No molestar
 es("No molestar: su final es hoy o mañana", _eq.nm_fin("07:00", _dt.datetime(2026, 1, 1, 23, 30)) == _dt.datetime(2026, 1, 2, 7, 0)
    and _eq.nm_fin("23:00", _dt.datetime(2026, 1, 1, 22, 0)) == _dt.datetime(2026, 1, 1, 23, 0))
