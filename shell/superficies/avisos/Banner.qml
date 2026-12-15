@@ -25,7 +25,7 @@ Item {
 
     property real entra: enCentro ? 1 : 0
     property bool saliendo: false
-    Component.onCompleted: if (!enCentro) animEntra.start()
+    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) entra = 1; else animEntra.start() }
     NumberAnimation { id: animEntra; target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos")
                       easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
     SequentialAnimation {
@@ -106,8 +106,21 @@ Item {
                     width: parent.width - b.ladoIcono - 10 - 34
                     anchors.verticalCenter: b.recordatorio ? parent.verticalCenter : undefined
                     spacing: 2
-                    Texto { width: parent.width; text: b.aviso.titulo || b.aviso.app; estilo: "control"; font.weight: 700
-                            color: Tema.textoFuerte; elide: Text.ElideRight; textFormat: Text.PlainText }
+                    Row {   // repetido: «×N» junto al título
+                        width: parent.width; spacing: 6
+                        Texto { id: tit; width: parent.width - (veces.visible ? veces.width + 6 : 0); text: b.aviso.titulo || b.aviso.app; estilo: "control"; font.weight: 700
+                                color: Tema.textoFuerte; elide: Text.ElideRight; textFormat: Text.PlainText }
+                        Rectangle {
+                            id: veces
+                            visible: (b.aviso.veces || 1) > 1
+                            anchors.verticalCenter: tit.verticalCenter
+                            width: nVeces.implicitWidth + 12; height: nVeces.implicitHeight + 2; radius: height / 2
+                            color: Tema.alfa(Tema.tinte, 0.16)
+                            border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, 0.18)
+                            Texto { id: nVeces; anchors.centerIn: parent; text: "×" + (b.aviso.veces || 1); estilo: "meta"; font.weight: 700
+                                    color: Tema.textoFuerte; textFormat: Text.PlainText }
+                        }
+                    }
                     Texto { width: parent.width; visible: text !== ""; text: b.aviso.texto || ""; estilo: "meta"; color: Tema.texto
                             wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; textFormat: Text.PlainText }
                 }

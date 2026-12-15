@@ -6,6 +6,7 @@ Primera versión pública de Aunori.
 
 - **Entornos** (Personal, Escuela, Trabajo, Medios, Juegos y Vacía) con su Inicio, su muelle, su barra lateral de elementos y grupos de escritorios propios; **Libre** común a todos y un entorno por pantalla.
 - **Shell de vidrio** en Quickshell: barra con isla dinámica y cápsula de rendimiento (perfil, CPU, RAM, temperatura y consumo, con su panel de detalle), muelle con lupa, Centro de control, avisos, calendario, portapapeles, atajos y menú de apagado.
+- **Avisos que no saturan**: el mismo aviso repetido es una tarjeta con «×N» (banner y sonido hasta 10 veces), una app en ráfaga va al centro sin banner, la cola de banners tiene tope y los avisos que ya no se ven se sueltan de la memoria.
 - **Cinco paisajes vivos** (Ámbar, Flor, Bosque, Mar y Cielo) dibujados en GPU según la hora y el clima; de su paleta salen los colores de GTK, Qt/KDE, kitty y el cursor.
 - **Ajustes** en 18 páginas con buscador, deshacer con cuenta atrás y errores en su fila.
 - **Los juegos, a pantalla completa**, con tus avisos y recordatorios encima (ni el perfil Juego ni las plantillas Juegos y Medios encienden No molestar).

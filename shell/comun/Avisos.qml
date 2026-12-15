@@ -5,6 +5,13 @@
 //   noLeidos   llegados desde la última vez que se abrió el centro (el número de la campana)
 // No molestar sale de ajustes.json (lo escribe el motor: aunori avisos no-molestar); los críticos
 // pasan siempre. Los avisos propios de Aunori llevan su acción (Deshacer, Reintentar…).
+// Una app que insiste no satura la pantalla ni la memoria:
+//   repetidos  el mismo aviso (app, título y texto) es una sola tarjeta con «×N»; banner y sonido
+//              hasta la 10.ª vez, después solo crece el contador
+//   ráfaga     más de 10 avisos de una app en un minuto: el resto va al centro, sin banner ni sonido
+//   cola       10 banners esperando como máximo; los que sobran quedan solo en el centro
+//   sonido     uno por segundo como máximo
+//   memoria    el aviso que sale de todas partes (banner ido, fuera de los 200 del centro) se suelta
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -22,6 +29,7 @@ Singleton {
     property int _vistoHasta: 0
     readonly property int noLeidos: lista.filter(x => x.id > _vistoHasta && !x.antes).length
     property bool pausa: false               // el puntero sobre un banner detiene el reloj de todos
+    readonly property int retenidos: servidor.trackedNotifications.values.length   // avisos de apps en memoria
     property int _sig: 1
 
     readonly property var _nm: (Estado.ajustes || {}).avisos || ({})
@@ -71,31 +79,86 @@ Singleton {
     }
 
     readonly property var silenciadas: ((Estado.ajustes.apps || {}).silenciadas) || []
-    function _llega(x) {
-        if (!x.efimero || x.acciones.length) lista = [x].concat(lista).slice(0, 200)
-        if (x.antes) return
-        if (noMolestar && x.urgencia < 2) return            // al centro, sin banner
-        if (silenciadas.indexOf(x.app) >= 0 && x.urgencia < 2) return   // app silenciada en Ajustes › Notificaciones
-        if (x.app !== "Aunori") sonar(x.urgencia === 2 ? "dialog-error" : "message-new-instant")
-        if (banners.length < 3) banners = banners.concat([x])
-        else cola = cola.concat([x])
+    readonly property int maxRepetidos: 10
+    readonly property int maxRafaga: 10       // avisos de una app por minuto con banner
+    readonly property int maxCola: 10
+    readonly property int maxLista: 200
+    property var _llegadas: ({})              // app → horas (ms) de sus últimos avisos, para ver ráfagas
+    property real _ultimoSonido: 0
+    function _rafaga(app) {
+        const ahora = Date.now()
+        const l = (_llegadas[app] || []).filter(t => ahora - t < 60000)
+        const en = l.length >= maxRafaga
+        l.push(ahora)
+        _llegadas[app] = l.slice(-maxRafaga)
+        return en
     }
-    function descartar(x) {                                  // del banner (sigue en el centro)
+    function _llega(x) {
+        x.clave = x.app + "\n" + (x.titulo || "") + "\n" + (x.texto || "")
+        x.veces = 1
+        // repetido: toma el lugar del anterior (mismo banner, misma cola, arriba en el centro)
+        const previo = lista.find(b => b.clave === x.clave) || banners.find(b => b.clave === x.clave) || cola.find(b => b.clave === x.clave)
+        const iBanner = previo ? banners.indexOf(previo) : -1
+        const iCola = previo ? cola.indexOf(previo) : -1
+        if (previo) x.veces = (previo.veces || 1) + 1
+        if (!x.efimero || x.acciones.length || (previo && lista.indexOf(previo) >= 0)) {
+            const nueva = [x].concat(lista.filter(b => b !== previo))
+            lista = nueva.slice(0, maxLista)
+            nueva.slice(maxLista).forEach(y => _soltar(y))   // fuera de los 200 del centro
+        }
+        if (iBanner >= 0) { const nb = banners.slice(); nb[iBanner] = x; banners = nb }
+        if (iCola >= 0) { const nc = cola.slice(); nc[iCola] = x; cola = nc }
+        if (previo && previo.n && previo.n !== x.n) previo.n.dismiss()   // el aviso viejo ya no se ve: se suelta
+        if (!_banner(x, iBanner >= 0 || iCola >= 0)) _soltar(x)   // sin banner ni centro, no queda en memoria
+    }
+    // ¿Va al banner? (ya visto: «×N» en el suyo; si no, uno nuevo o a la cola)
+    function _banner(x, yaVisto) {
+        if (x.antes) return false                            // venía de antes de recargar: solo al centro
+        const rafaga = _rafaga(x.app)
+        if (noMolestar && x.urgencia < 2) return false       // al centro, sin banner
+        if (silenciadas.indexOf(x.app) >= 0 && x.urgencia < 2) return false   // app silenciada en Ajustes › Notificaciones
+        if (x.urgencia < 2 && (x.veces > maxRepetidos || rafaga)) return yaVisto   // insiste: solo el contador o el centro
+        const ahora = Date.now()
+        if (x.app !== "Aunori" && ahora - _ultimoSonido >= 1000) {
+            _ultimoSonido = ahora
+            sonar(x.urgencia === 2 ? "dialog-error" : "message-new-instant")
+        }
+        if (yaVisto) return true
+        if (banners.length < 3) { banners = banners.concat([x]); return true }
+        const nc = cola.concat([x])
+        cola = nc.slice(-maxCola)
+        nc.slice(0, nc.length - cola.length).forEach(y => _soltar(y))   // los más viejos de la cola: solo en el centro
+        return true
+    }
+    // Suelta el aviso de la app si ya no está en ninguna parte (así no queda en memoria sin verse)
+    function _soltar(y) {
+        if (!y.n || lista.indexOf(y) >= 0 || banners.indexOf(y) >= 0 || cola.indexOf(y) >= 0) return
+        y.n.expire()
+    }
+    // La pila de banners se rehace en cada cambio: el que ya había entrado no vuelve a deslizarse
+    property var _entraron: ({})
+    function entro(x) { const ya = _entraron[x.clave] === true; _entraron[x.clave] = true; return ya }
+    function _sacarBanner(x) {
+        delete _entraron[x.clave]
         banners = banners.filter(b => b.id !== x.id)
         if (cola.length && banners.length < 3) { banners = banners.concat([cola[0]]); cola = cola.slice(1) }
     }
+    function descartar(x) {                                  // del banner (sigue en el centro)
+        _sacarBanner(x)
+        _soltar(x)                                           // efímero sin centro: se suelta
+    }
     function borrar(x) {                                     // del centro: se va del todo
-        descartar(x)
+        _sacarBanner(x)
         cola = cola.filter(b => b.id !== x.id)
         lista = lista.filter(b => b.id !== x.id)
         if (x.n) x.n.dismiss()
     }
-    function _quitarDe(n) {
+    function _quitarDe(n) {                                  // la app lo cerró: fuera de todas partes
         const x = lista.find(b => b.n === n) || banners.find(b => b.n === n) || cola.find(b => b.n === n)
         if (!x) return
         lista = lista.filter(b => b.id !== x.id)
         cola = cola.filter(b => b.id !== x.id)
-        descartar(x)
+        _sacarBanner(x)
     }
     function actuar(x, i) {
         const ac = x.acciones[i]
@@ -108,7 +171,7 @@ Singleton {
         _borrados = lista.map(x => Object.assign({}, x, { n: null }))
         const vistos = []
         lista.concat(banners, cola).forEach(x => { if (x.n && vistos.indexOf(x.n) < 0) { vistos.push(x.n); x.n.dismiss() } })
-        lista = []; banners = []; cola = []
+        lista = []; banners = []; cola = []; _entraron = ({})
         propio(Idioma.t("Avisos borrados."), Idioma.t("Deshacer"), () => { a.lista = a._borrados.concat(a.lista); a._borrados = [] })
         visto()
     }

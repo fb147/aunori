@@ -126,6 +126,7 @@ ShellRoot {
         function breve(texto: string): void { Estado.aviso(texto) }
         function descartar(): void { Avisos.banners.slice().forEach(x => Avisos.descartar(x)) }   // quitar los banners (siguen en el centro)
         function borrarDe(app: string): void { Avisos.lista.filter(x => x.app === app).forEach(x => Avisos.borrar(x)) }   // los avisos de una app, del todo (pruebas)
+        function estado(): string { return JSON.stringify({ banners: Avisos.banners.length, cola: Avisos.cola.length, centro: Avisos.lista.length, retenidos: Avisos.retenidos }) }   // cuántos hay en cada sitio
     }
     IpcHandler {   // Super + Tab (submapa de Hyprland): la vista solo muestra y marca
         target: "vista"

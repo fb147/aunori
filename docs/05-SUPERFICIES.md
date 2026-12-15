@@ -150,6 +150,12 @@ Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo
   - Gestos: deslizar a la derecha descarta (con partículas), hacia arriba guarda sin descartar (`04` §7.5).
   - Llevan ícono de la app, título, texto (3 líneas como máximo) y hasta 3 botones.
 - **Urgencia:** baja (sin sonido), normal (campanita), crítica (se queda y suena aun con No molestar).
+- **Una app que insiste no satura la pantalla ni la memoria:**
+  - el mismo aviso (misma app, título y texto) es una sola tarjeta con «×N», arriba con la hora nueva; tiene banner y sonido hasta la 10.ª vez, después solo crece el contador;
+  - más de 10 avisos de una app en un minuto: el resto va al centro, sin banner ni sonido (los críticos pasan siempre);
+  - esperan 10 banners como máximo; los que sobran quedan solo en el centro;
+  - suena una vez por segundo como máximo;
+  - el centro guarda los 200 más nuevos, y el aviso que ya no está en ninguna parte (banner ido, fuera de esos 200) se suelta de la memoria.
 - **Centro de avisos** (`Super + N` o la campana), desde la esquina derecha:
   - agrupados por app, con los más recientes arriba;
   - los avisos con botones se guardan 7 días y sus botones siguen funcionando;
