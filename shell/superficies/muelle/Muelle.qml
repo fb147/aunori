@@ -19,6 +19,7 @@ PanelWindow {
     screen: modelData
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "aunori-muelle"
+    contentItem.opacity: Llegada.vela   // «¿Qué haremos hoy?» (05 §19): escondida mientras se elige
     anchors { bottom: true }
     // ancho en reposo: 12 + (apps + el (+)) × 44 + separaciones de 8 + 17 por cada línea + 12
     readonly property real anchoReposo: 24 + (todoEstable.length + 1) * 44 + todoEstable.length * 8 + 17 * cortes.length

@@ -17,6 +17,7 @@ PanelWindow {
     screen: modelData
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "aunori-lateral"
+    contentItem.opacity: Llegada.vela   // «¿Qué haremos hoy?» (05 §19): escondida mientras se elige
     anchors { top: true; bottom: true; left: true }
     margins { top: 6; bottom: 6 }
     implicitWidth: 260

@@ -781,6 +781,51 @@ accion(id="grupo.ir", area="grupo", orden="ir", resumen="Grupo", uso="<elemento>
        describir=lambda v: v.get("nombre") or (idioma.t("Inicio") if v.get("tipo") == "inicio" else idioma.t("el lugar anterior")))
 
 
+def _rol(nombre: str, fabrica: str) -> str:
+    """La app de un rol (archivos, navegador) tal como la tiene el usuario; si no, la de fábrica."""
+    from .atajos import exportados
+    a = next((a for a in exportados() if a.get("id") == f"rol-{nombre}"), None)
+    return (a.get("app") or "").strip() if a and a.get("activo", True) and a.get("app") else fabrica
+
+
+def arranque_al_empezar(x: dict[str, Any], plantilla: str) -> list[str]:
+    """Lo que abre un elemento cuando se empieza el día en él (el selector «¿Qué haremos hoy?», 05 §19):
+    su arranque si lo tiene; si no, sus apps; si no, su carpeta y el navegador. En Juegos, nada:
+    la tienda abre su lanzador (lo hace «grupo ir»)."""
+    if plantilla == "juegos":
+        return []
+    if x.get("arranque"):
+        return list(x["arranque"])
+    if x.get("apps"):
+        return [str(a) for a in x["apps"] if str(a).strip()]
+    cmds = []
+    if x.get("carpeta"):
+        arch = _rol("archivos", "dolphin")
+        base = Path(arch.split()[0]).name if arch.split() else ""
+        cmds.append(f"{arch} --new-window {{carpeta}}" if base == "dolphin" else f"{arch} {{carpeta}}")
+    nav = _rol("navegador", "")
+    if nav:
+        cmds.append(nav)
+    return cmds
+
+
+def _validar_empezar(args: list[str]) -> dict[str, Any]:
+    v = _validar_ir(args)
+    if not v.get("tienda"):
+        f = foto()
+        x = elemento(f, " ".join(args))
+        e = next(e for e in f["entornos"]["entornos"] if e["id"] == x["entorno"])
+        v["arranque"] = arranque_al_empezar(x, e.get("plantilla", ""))
+        if v.get("carpeta"):
+            v["carpeta"] = str(Path(v["carpeta"]).expanduser())
+    return v
+
+
+accion(id="grupo.empezar", area="grupo", orden="empezar", resumen="Grupo", uso="<elemento>",
+       validar=_validar_empezar, leer=_lugar_corto, aplicar=_ir, verificar=_llegue,
+       describir=lambda v: v.get("nombre") or (idioma.t("Inicio") if v.get("tipo") == "inicio" else idioma.t("el lugar anterior")))
+
+
 def _validar_cerrar(args: list[str]) -> dict[str, Any]:
     f = foto()
     x = elemento(f, " ".join(args)) if args else activo(f)

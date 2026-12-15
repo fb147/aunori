@@ -16,7 +16,7 @@ PanelWindow {
     Connections { target: Estado; function onOfrecerRecorridoChanged() {
         o.pantallaFijada = Estado.ofrecerRecorrido ? (Estado.pantallaFoco || (Quickshell.screens[0] ? Quickshell.screens[0].name : "")) : ""
     } }
-    readonly property bool abierto: Estado.ofrecerRecorrido && modelData.name === o.pantallaFijada
+    readonly property bool abierto: Estado.ofrecerRecorrido && !Llegada.activa && modelData.name === o.pantallaFijada
     visible: abierto || em.visible
     mask: abierto ? null : sinPuntero
     Region { id: sinPuntero }

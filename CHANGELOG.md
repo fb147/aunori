@@ -5,6 +5,7 @@
 - **Política de privacidad** ([PRIVACY.md](PRIVACY.md)), en inglés y español; el paso 3 del asistente de Google ahora dice los dos enlaces y el dominio que Google pide para publicar la app.
 - **Plasma de respaldo:** Super+Shift+Q cierra la sesión aunque el escritorio no cargue, y en la pantalla de entrada la lista de sesiones se abre hacia arriba si abajo no cabe (antes, en pantallas bajas, no se podía elegir Plasma).
 - **La luz nocturna se recuerda:** si la dejas encendida, al volver a entrar sigue encendida (con horario a mano; con horario, manda el horario). El brillo y el volumen ya los guarda el sistema.
+- **«¿Qué haremos hoy?» al entrar:** al iniciar sesión aparece un selector sereno sobre el fondo con chispas de luz, tus entornos (con el último marcado) y Escritorio libre; al elegir un entorno muestra su menú (Inicio y elementos) y abre sus apps, su carpeta con el navegador o la tienda en Juegos. Se apaga o se prueba en Ajustes › Entornos.
 
 ## 0.1.0
 

@@ -120,10 +120,30 @@ es("las carpetas siguen", carpeta.is_dir())
 es("deshacer devuelve todo", aunori("accion", "deshacer")["ok"]
    and len(datos("entornos")["entornos"]) == 2 and len(datos("elementos")["elementos"]) == 5)
 
+# «¿Qué haremos hoy?» (05 §19): lo que abre un elemento al empezar el día en él
+def empezar(x, plantilla):
+    r = subprocess.run(["python3", "-I", "-c", "import sys, json; sys.path.insert(0, sys.argv[1]); from aunori.entornos import arranque_al_empezar as a; "
+                        "print(json.dumps(a(json.loads(sys.argv[2]), sys.argv[3])))", str(REPO / "motor"), json.dumps(x), plantilla],
+                       env=ENV, capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 else r.stderr
+
+
+(T / "cache/aunori").mkdir(parents=True, exist_ok=True)
+(T / "cache/aunori/atajos.json").write_text(json.dumps({"atajos": [
+    {"id": "rol-archivos", "app": "dolphin", "activo": True}, {"id": "rol-navegador", "app": "zen-browser", "activo": True}]}))
+es("al empezar: su carpeta (Dolphin en ventana nueva) y el navegador",
+   empezar({"carpeta": "/x/Mate", "arranque": [], "apps": []}, "escuela") == ["dolphin --new-window {carpeta}", "zen-browser"])
+es("al empezar: su arranque manda", empezar({"carpeta": "/x", "arranque": ["obsidian"], "apps": ["code"]}, "trabajo") == ["obsidian"])
+es("al empezar: si no, sus apps", empezar({"carpeta": "/x", "arranque": [], "apps": ["code", "kitty"]}, "trabajo") == ["code", "kitty"])
+es("al empezar en Juegos: nada (la tienda abre su lanzador)", empezar({"carpeta": "/x", "arranque": [], "apps": []}, "juegos") == [])
+(T / "cache/aunori/atajos.json").write_text(json.dumps({"atajos": [
+    {"id": "rol-archivos", "app": "nautilus", "activo": True}, {"id": "rol-navegador", "app": "", "activo": False}]}))
+es("al empezar: otro administrador de archivos y sin navegador", empezar({"carpeta": "/x", "arranque": [], "apps": []}, "personal") == ["nautilus {carpeta}"])
+
 lua = (T / "cache/aunori/hypr/datos.lua").read_text()
 es("Hyprland recibe el mapa (siglas y entornos)", 'sigla = "ALG"' in lua and 'nombre = "Escuela"' in lua)
-es("el catálogo lista las 22 acciones (07; ordenar y widget desde F10; sembrar y calificaciones)",
-   sum(1 for a in aunori("accion", "catalogo")["datos"]["acciones"] if a["id"].split(".")[0] in ("entorno", "elemento", "grupo")) == 22)
+es("el catálogo lista las 23 acciones (07; ordenar y widget desde F10; sembrar y calificaciones; empezar)",
+   sum(1 for a in aunori("accion", "catalogo")["datos"]["acciones"] if a["id"].split(".")[0] in ("entorno", "elemento", "grupo")) == 23)
 
 print(f"Motor de entornos: {bien} de {total}.")
 raise SystemExit(0 if bien == total else 1)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ajustes › Entornos: cada entorno con editar, pausar o activar, y el administrador completo.
 import QtQuick
+import Quickshell
 import qs.comun
 import qs.controles
 
@@ -36,5 +37,14 @@ Pagina {
         }
         Fila { aj: p.aj; clave: "nuevo"; titulo: Idioma.t("Entorno nuevo"); detalle: Idioma.t("Escuela, trabajo, personal, medios, juegos o vacío")
             Boton { mini: true; texto: Idioma.t("+ Entorno nuevo"); onPulsado: Estado.formulario = { tipo: "entorno", pantalla: Estado.pantallaFoco } } }
+    }
+    Grupo {
+        titulo: Idioma.t("Al entrar")
+        Fila { aj: p.aj; clave: "llegada"; titulo: Idioma.t("Elegir entorno al entrar")
+               detalle: Idioma.t("Antes del escritorio, «¿Qué haremos hoy?»: tus entornos con el último ya elegido, y lo que abre cada uno")
+            Interruptor { encendido: (Estado.ajustes.primer_uso || {}).llegada !== false
+                          onCambiado: x => p.hacer(["ajustes", "llegada", x ? "sí" : "no"], "llegada") } }
+        Fila { aj: p.aj; clave: "llegada-ver"; titulo: Idioma.t("Verlo ahora"); detalle: Idioma.t("Una vista previa: se ve igual, pero no abre nada")
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Ver"); onPulsado: { Estado.ajustesVentana = null; if (!Llegada.activa) Llegada.empezar(true) } } }
     }
 }

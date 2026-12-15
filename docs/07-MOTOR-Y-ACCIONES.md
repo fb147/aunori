@@ -35,7 +35,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [
 | `alm` | expulsar, limpiar |
 | `entorno` | archivar, borrar, crear, desarchivar, editar, entrar, inicio, pausar, sembrar, widget |
 | `elemento` | agregar, arranque, calificar, descalificar, editar, horario, ordenar, quitar |
-| `grupo` | cerrar, ir, mover, nuevo |
+| `grupo` | cerrar, empezar, ir, mover, nuevo |
 | `agenda` | agregar, borrar |
 | `tareas` | agregar, borrar, hecha |
 | `recordatorios` | activos, clases, entregas, eventos (lectura: proximos) |
@@ -46,7 +46,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [
 | `fecha` | formato, ntp, zona |
 | `acc` | ajustar |
 | `sis` | actualizar, instalar |
-| `ajustes` | apoyo, bienvenida, idioma, recorrido |
+| `ajustes` | apoyo, bienvenida, idioma, llegada, recorrido |
 | `clima` | olvidar, ubicar |
 | `respaldo` | activar, carpetas, cuando, destino |
 | `juegos` | instalar, jugar, modo, sincronizar |

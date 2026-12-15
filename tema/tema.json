@@ -111,10 +111,40 @@
   "lupa": 160,
   "respirar": 2000
  },
+ "llegada_ms": {
+  "_": "«¿Qué haremos hoy?» (05 §19, 04 §6.4): todo despacio, como un mar en calma. Con movimiento reducido, los «_paso» y «_pausa» son 0 y lo demás 150.",
+  "negro": 1500,
+  "fondo": 2400,
+  "meta": 1500,
+  "meta_pausa": 400,
+  "letra": 1500,
+  "letra_pausa": 600,
+  "letra_paso": 48,
+  "tarjeta": 1100,
+  "tarjeta_pausa": 1500,
+  "tarjeta_paso": 120,
+  "lista_pausa": 2000,
+  "viva_pausa": 3400,
+  "estado": 600,
+  "submenu": 900,
+  "opcion": 800,
+  "opcion_pausa": 200,
+  "opcion_paso": 110,
+  "salir": 1000,
+  "velo": 2200,
+  "escritorio": 1300,
+  "escritorio_pausa": 900,
+  "chispas_fin_pausa": 3600,
+  "pistas": 1400
+ },
  "letra": {
   "reloj_bloqueo": {
    "px": 92,
    "peso": 700
+  },
+  "llegada": {
+   "px": 48,
+   "peso": 800
   },
   "saludo": {
    "px": 30,

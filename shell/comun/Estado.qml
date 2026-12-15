@@ -39,6 +39,7 @@ Singleton {
 
     // ── Entornos y elementos (06) · sin entornos.json todavía (nadie cambió nada): los de fábrica, solo «Personal»
     readonly property var entornos: ((_json(fEnt) || _json(fEntF) || { entornos: [] }).entornos || [])
+    readonly property string entornoUltimo: (_json(fEnt) || {}).ultimo || ""   // el último al que se entró (06 §6.1)
     readonly property var activos: entornos.filter(x => x.estado === "activo")
     readonly property var elementos: ((_json(fEle) || { elementos: [] }).elementos || [])
     readonly property var eventos: ((_json(fAge) || { eventos: [] }).eventos || [])
@@ -173,7 +174,8 @@ Singleton {
     FileView { id: fVista; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/bienvenida-vista"; printErrors: false }
     Timer {
         interval: 2500; running: true
-        onTriggered: if ((fAju.loaded || e._ajuListo) && !fVista.loaded) {
+        onTriggered: if (Llegada.fase !== "") restart()   // primero se elige qué hacer hoy (05 §19)
+                     else if ((fAju.loaded || e._ajuListo) && !fVista.loaded) {
             const pu = Estado.ajustes.primer_uso || {}; if (!pu.hecho) Estado.bienvenida = Estado.pantallaFoco; else if (pu.recorrido !== false) Estado.ofrecerRecorrido = true
             Quickshell.execDetached(["sh", "-c", "mkdir -p \"$XDG_RUNTIME_DIR/aunori\" && touch \"$XDG_RUNTIME_DIR/aunori/bienvenida-vista\""])
         }
@@ -194,7 +196,7 @@ Singleton {
         running: e._apoyoListo && !e._apoyoHecho && !fApoyo.loaded && (e.ajustes.primer_uso || {}).apoyo !== false
         onTriggered: {
             const w = ToplevelManager.activeToplevel
-            if (e.bienvenida !== "" || e.recorrido !== 0 || e.ofrecerRecorrido || e.editando !== "" || Avisos.noMolestar
+            if (e.bienvenida !== "" || e.recorrido !== 0 || e.ofrecerRecorrido || e.editando !== "" || Avisos.noMolestar || Llegada.fase !== ""
                 || Jugando.id !== "" || (w && w.fullscreen) || vBloqueo.running) return
             vBloqueo.running = true
         }
@@ -211,7 +213,7 @@ Singleton {
     FileView { id: fPistas; path: Estado._pistasRuta; printErrors: false; watchChanges: true; onFileChanged: reload() }
     readonly property var pistasVistas: (fPistas.text() || "").split("\n").filter(x => x)
     property var _pistasLocal: []
-    readonly property bool pistasLibres: bienvenida === "" && recorrido === 0 && !ofrecerRecorrido && !ofrecerApoyo && editando === ""
+    readonly property bool pistasLibres: bienvenida === "" && recorrido === 0 && !ofrecerRecorrido && !ofrecerApoyo && editando === "" && Llegada.fase === ""
     property string pistaTurno: ""
     function pistaPendiente(clave) { return pistasLibres && pistasVistas.indexOf(clave) < 0 && _pistasLocal.indexOf(clave) < 0 }
     function pistaVista(clave) {
@@ -326,7 +328,6 @@ Singleton {
     property string ventanas: ""             // pantalla con el cambiador de ventanas (Alt + Tab)
     property var ventanasLista: []           // direcciones, en el orden de Hyprland
     property string ventanaElegida: ""
-
     // ── Pedir ─────────────────────────────────────────────────────────────────────────
     function hypr(lua) { Quickshell.execDetached(["hyprctl", "eval", lua]) }
     function ir(numero) { hypr("AUNORI.escritorios.ir(" + numero + ")") }

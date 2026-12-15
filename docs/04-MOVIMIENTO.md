@@ -103,6 +103,23 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `lupa` | 160 | La lupa del muelle sigue al puntero (`05` §8) |
 | `respirar` | 2000 | Media respiración de la luz detrás del emblema al apagar |
 
+### 3.4 Llegada (`llegada_ms`)
+
+Tiempos pausados de la pantalla de llegada «¿Qué haremos hoy?» (`05` §19, §6.4), todos en `tema.json` › `llegada_ms`. Con movimiento reducido, las claves `*_paso` y `*_pausa` pasan a `0` y todas las demás a `reducido` (150 ms).
+
+| Clave | ms | Qué |
+|---|---|---|
+| `negro` · `fondo` | 1500 · 2400 | Velo inicial y asentado suave del fondo |
+| `meta` · `meta_pausa` | 1500 · 400 | Saludo y fecha |
+| `letra` · `letra_pausa` · `letra_paso` | 1500 · 600 · 48 | Pregunta «¿Qué haremos hoy?» letra por letra |
+| `tarjeta` · `tarjeta_pausa` · `tarjeta_paso` | 1100 · 1500 · 120 | Cascada de tarjetas de entornos |
+| `lista_pausa` · `viva_pausa` | 2000 · 3400 | Teclado listo · lupa activa |
+| `estado` · `submenu` | 600 · 900 | Tarjeta elegida/apagada · despliegue del menú pequeño |
+| `opcion` · `opcion_pausa` · `opcion_paso` | 800 · 200 · 110 | Opciones del menú en cascada |
+| `salir` · `velo` | 1000 · 2200 | Salida del selector y aclarado del velo al entrar |
+| `escritorio` · `escritorio_pausa` | 1300 · 900 | Entrada del escritorio tras elegir |
+| `chispas_fin_pausa` · `pistas` | 3600 · 1400 | Apagado final de la onda de chispas · pistas de teclas |
+
 ---
 
 ## 4. Dirección
@@ -207,10 +224,14 @@ Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`
 ### 6.4 Entrada al escritorio
 
 1. Velo `fondo` a opacidad 1 (continúa el de SDDM o el de Plymouth).
-2. **Fondo:** escala 1.04 → 1 y velo 1 → 0, en 680 ms con `aunori-entra`.
-3. **Barras y muelle**, a la vez que el fondo: entran desde su borde (la barra baja 12 px, el muelle sube 12 px, la lateral entra 12 px desde la izquierda), en 480 ms, empezando a los 200 ms.
-4. **Inicio:** cascada de §5.2, empezando a los 320 ms.
-5. Todo termina antes de 1.3 s. Al terminar, CPU en reposo.
+2. **Entrada directa** (si «Elegir entorno al entrar» está apagado o en la bienvenida):
+   - **Fondo:** escala 1.04 → 1 y velo 1 → 0, en 680 ms con `aunori-entra`.
+   - **Barras y muelle**, a la vez que el fondo: entran desde su borde (la barra baja 12 px, el muelle sube 12 px, la lateral entra 12 px desde la izquierda), en 480 ms, empezando a los 200 ms.
+   - **Inicio:** cascada de §5.2, empezando a los 320 ms. Todo termina antes de 1.3 s.
+3. **Con pantalla de llegada («¿Qué haremos hoy?», `05` §19):**
+   - El velo inicial se retira en `negro` (1.5 s) y el fondo se asienta en `fondo` (2.4 s) con el velo oscuro y las chispas del shader (`Chispas.qml`), que se mecen despacio y responden al puntero y a la tarjeta elegida.
+   - Al elegir: una onda serena se abre desde el punto elegido mientras el velo se aclara (`velo`, 2.2 s), el escritorio aparece en `escritorio` (1.3 s tras `escritorio_pausa`) y el fondo vuelve a su posición sin paralaje.
+4. Al terminar, CPU en reposo.
 
 ### 6.5 Volver de suspender o hibernar
 

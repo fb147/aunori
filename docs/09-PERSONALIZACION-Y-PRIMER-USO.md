@@ -384,7 +384,8 @@ Aunori es gratis; quien quiera apoyarlo lo hace en Ko-fi. Se recuerda **sin insi
 | Widgets, orden y tamaños por entorno | `entornos.json` |
 | Muelle y orden de la barra lateral por entorno | `entornos.json` |
 | Botones de la barra, mosaicos del Centro de control, apariencia, primer uso | `ajustes.json` |
-| Oferta del recorrido o recuerdo del apoyo ya visto en este encendido | `$XDG_RUNTIME_DIR/aunori/` |
+| Oferta del recorrido, recuerdo del apoyo o llegada ya vistos en esta sesión | `$XDG_RUNTIME_DIR/aunori/` |
+| Última elección de la pantalla de llegada (si fue Escritorio libre) | `~/.local/state/aunori/llegada` |
 | Elementos | `elementos.json` |
 | Atajos | `personal/atajos.json` (y su `atajos.lua` generado) |
 | Notas rápidas | `notas/<entorno>.md` |

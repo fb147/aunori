@@ -389,7 +389,28 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 
 ---
 
-## 19. En resumen
+## 19. Pantalla de llegada («¿Qué haremos hoy?»)
+
+Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desbloquear ni al reiniciar el shell: la marca vive en `$XDG_RUNTIME_DIR/aunori/llegada-<firma>`), siempre que la bienvenida ya esté hecha y **Ajustes › Entornos › Elegir entorno al entrar** esté encendido (`primer_uso.llegada`, de fábrica sí; con vista previa en vivo «Verlo ahora» y por IPC `llegada probar` / `cerrar` / `estado`).
+
+- **Pantallas:** el selector sale en la pantalla con el foco (`WlrLayer.Overlay`); las demás pantallas muestran solo el velo y las chispas sobre su fondo. Mientras se elige, barra, muelle, barra lateral e Inicio permanecen ocultos (`Llegada.vela = 0`) y la oferta del recorrido, las pistas y el recuerdo de apoyo esperan.
+- **Contenido:** saludo con fecha, la pregunta «¿Qué haremos hoy?» letra por letra y una fila de tarjetas de vidrio con los entornos activos más **Escritorio libre**. El último entorno usado (o Libre, si fue lo último elegido ahí sin cambiar después) viene ya enfocado y marcado **Último**.
+- **Menú pequeño y apertura:** al elegir un entorno se abre bajo su tarjeta (o encima si no cabe) un menú con **Inicio** y sus elementos, mostrando los íconos de lo que abrirá cada opción:
+  - **Inicio:** entra sin abrir apps.
+  - **Elemento (fuera de Juegos):** `aunori grupo empezar` abre su lista de arranque si la tiene; si no, sus apps; si no, su carpeta y el navegador.
+  - **Juegos:** una tienda abre su lanzador (Steam, Epic); otro elemento entra solo a su escritorio.
+  - **Escritorio libre:** entra directo, sin menú.
+- **Teclado y puntero:** `←`/`→` eligen, `Enter` abre o entra (dos veces seguidas entra al último), `1`–`9` abren directo, `Esc` o `↑` cierran el menú. Con el puntero, las tarjetas y opciones responden con lupa como el muelle e inclinación suave; las chispas del fondo se apartan y rodean la tarjeta elegida en su color, y el fondo tiene paralaje leve solo mientras se elige.
+- **Plasma:** si Plasma está instalado, un botón discreto abajo a la derecha cierra la sesión para elegirlo en la pantalla de entrada (en la vista previa solo muestra un aviso).
+- **Movimiento reducido / efectos `ninguno` / perfil de ahorro:** sin chispas, lupa ni paralaje; solo fundidos breves de 150 ms.
+
+**Criterios:**
+- Al entrar a una sesión nueva, elegir un entorno o elemento lleva a ese lugar y abre lo que corresponde; reiniciar el shell no vuelve a mostrar la pantalla.
+- Apagar «Elegir entorno al entrar» entra directo al escritorio.
+
+---
+
+## 20. En resumen
 
 - **Medidas:** barra flotante de 40 px, lateral de 56, muelle de 64.
 - **`Super + B`** pone el foco en la barra superior; «Segundo navegador» va en `Super + Shift + B`.

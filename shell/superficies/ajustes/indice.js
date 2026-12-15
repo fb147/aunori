@@ -64,6 +64,8 @@ var FILAS = [
     ["apariencia", "Botones de la barra", "barra superior atajos apagado portapapeles botón"],
     ["entornos", "Tus entornos", "entorno escuela trabajo personal pausar archivar editar borrar"],
     ["entornos", "Entorno nuevo", "crear agregar entorno"],
+    ["entornos", "Elegir entorno al entrar", "qué haremos hoy selector inicio sesión entrar arranque último entorno pantalla de llegada"],
+    ["entornos", "Verlo ahora", "vista previa qué haremos hoy selector probar"],
     ["avisos", "No molestar", "silencio no molestar notificaciones concentración"],
     ["avisos", "Programar", "no molestar horario noche dormir silencio automático cada día"],
     ["avisos", "Horas de silencio", "no molestar horas noche desde hasta"],

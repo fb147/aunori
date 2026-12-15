@@ -18,6 +18,7 @@ PanelWindow {
     screen: modelData
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "aunori-inicio"
+    contentItem.opacity: Llegada.vela   // «¿Qué haremos hoy?» (05 §19): escondida mientras se elige
     anchors { top: true; bottom: true; left: true; right: true }
     // toda la pantalla: los márgenes de adentro (48 de la barra, 78 del muelle) ya dejan su lugar; sin esto
     // se restaban dos veces y a escala 2.0 los widgets no cabían

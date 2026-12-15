@@ -29,7 +29,7 @@ FABRICA: dict[str, dict[str, Any]] = {
     "accesibilidad": {"zoom": 1.0, "texto": 100, "cursor": 24, "contraste": False},
     "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15},
     "apps": {"silenciadas": []},
-    "primer_uso": {"hecho": False, "nombre": "", "recorrido": True, "apoyo": True},
+    "primer_uso": {"hecho": False, "nombre": "", "recorrido": True, "apoyo": True, "llegada": True},
     "idioma": {"codigo": ""},
 }
 CATEGORIAS = {   # apps predeterminadas: tipo → tipos MIME (10, 07 «apps.predeterminada»)
@@ -1130,6 +1130,18 @@ def _v_apoyo(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 _cambio_seccion("aj.apoyo", "ajustes", "apoyo", "Recordar el apoyo", "<sí|no>", "primer_uso", _v_apoyo,
                 describir=lambda v: (idioma.t("se recuerda una vez por encendido") if v.get("apoyo") else idioma.t("no se recuerda")) if isinstance(v, dict) else str(v))
+
+
+def _v_llegada(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
+    """Si al entrar a la sesión se pregunta «¿Qué haremos hoy?» antes del escritorio (05 §19)."""
+    if len(args) != 1:
+        raise ValueError(idioma.t("Uso: aunori ajustes llegada <sí|no>."))
+    antes["llegada"] = _si(args[0])
+    return antes
+
+
+_cambio_seccion("aj.llegada", "ajustes", "llegada", "Elegir entorno al entrar", "<sí|no>", "primer_uso", _v_llegada,
+                describir=lambda v: (idioma.t("se pregunta al entrar") if v.get("llegada") else idioma.t("se entra directo")) if isinstance(v, dict) else str(v))
 
 
 def _v_idioma(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
