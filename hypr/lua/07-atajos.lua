@@ -365,7 +365,7 @@ local SISTEMA = {
     { "panel-atajos", "Shell", S .. " + F8", nil, "Panel de Atajos", shell("shell alternar atajos") },
     { "misiones", "Shell", S .. " + SHIFT + G", nil, "Misiones del juego", shell("shell alternar misiones") },
     { "apagado", "Shell", S .. " + Escape", "Super + Esc", "Menú de apagado", shell("shell alternar apagado") },
-    { "salir", "Shell", S .. " + SHIFT + Q", nil, "Cerrar sesión", shell("shell abrir apagado", "hyprctl dispatch exit") },
+    { "salir", "Shell", S .. " + SHIFT + Q", nil, "Cerrar sesión", shell("shell abrir apagado", 'hyprctl dispatch "hl.dsp.exit()"') },   -- sin el shell, cierra la sesión igual (en Lua, «dispatch exit» a secas falla)
     { "bloquear", "Shell", S .. " + L", nil, "Bloquear", aunori("sesion bloquear", LOCK) },
     -- Capturas
     { "captura-zona", "Capturas", { "Print", S .. " + SHIFT + S", S .. " + X" }, "Impr Pant · Super + Shift + S · Super + X", "Captura de zona", aunori("captura zona", CAP .. 'g="$(slurp)" && grim -g "$g" "$f" && wl-copy < "$f"') },

@@ -31,7 +31,7 @@ PanelWindow {
         { o: "bloquear", t: Idioma.t("Bloquear"), i: "candado", d: Idioma.t("Bloquea la pantalla; todo sigue abierto.") },
         { o: "suspender", t: Idioma.t("Suspender"), i: "luna", d: Idioma.t("Duerme gastando muy poco; vuelve al instante.") },
         { o: "hibernar", t: Idioma.t("Hibernar"), i: "hibernar", d: Idioma.t("Guarda todo y apaga del todo; vuelve como estaba.") },
-        { o: "salir", t: Idioma.t("Cerrar sesión"), i: "salir", d: Idioma.t("Cierra tus apps con cuidado y vuelve a la pantalla de entrada."), w: Idioma.t("Cerrando sesión") },
+        { o: "salir", t: Idioma.t("Cerrar sesión"), i: "salir", d: Idioma.t("Cierra tus apps con cuidado y vuelve a la pantalla de entrada, donde también puedes elegir Plasma."), w: Idioma.t("Cerrando sesión") },
         { o: "reiniciar", t: Idioma.t("Reiniciar"), i: "reiniciar", d: Idioma.t("Cierra tus apps con cuidado y vuelve a encender."), w: Idioma.t("Reiniciando") },
         { o: "apagar", t: Idioma.t("Apagar"), i: "apagado", d: Idioma.t("Cierra tus apps con cuidado y apaga el equipo."), w: Idioma.t("Apagando") }]
     property int elegido: -1                     // nada marcado hasta que el puntero o el teclado eligen

@@ -464,7 +464,7 @@ end
 estado.execs = {}; AUNORI.atajos.correr("red"); ex_all = table.concat(estado.execs, "\n")
 es("07-atajos: Super+F6 -> shell ajustes red ''", contiene_cmd(ex_all, "ipc call shell ajustes red ''"))
 estado.execs = {}; AUNORI.atajos.correr("salir"); ex_all = table.concat(estado.execs, "\n")
-es("07-atajos: Super+Shift+Q fallback hyprctl dispatch exit", contiene_cmd(ex_all, "hyprctl dispatch exit"))
+es("07-atajos: Super+Shift+Q fallback hyprctl dispatch \"hl.dsp.exit()\"", contiene_cmd(ex_all, 'hyprctl dispatch "hl.dsp.exit()"'))
 estado.execs = {}; AUNORI.atajos.correr("bloquear"); ex_all = table.concat(estado.execs, "\n")
 es("07-atajos: bloquear referencia cache/aunori/hyprlock.conf", contiene_cmd(ex_all, "hyprlock -c '" .. T .. "/cache/aunori/hyprlock.conf'"))
 estado.execs = {}; AUNORI.atajos.correr("bajar-vol"); ex_all = table.concat(estado.execs, "\n")
