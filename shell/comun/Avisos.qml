@@ -7,8 +7,9 @@
 // pasan siempre. Los avisos propios de Aunori llevan su acción (Deshacer, Reintentar…).
 // Una app que insiste no satura la pantalla ni la memoria:
 //   repetidos  el mismo aviso (app, título y texto) es una sola tarjeta con «×N»; banner y sonido
-//              hasta la 10.ª vez, después solo crece el contador
+//              hasta la 10.ª vez (también los críticos), después solo crece el contador
 //   ráfaga     más de 10 avisos de una app en un minuto: el resto va al centro, sin banner ni sonido
+//              (los críticos distintos pasan siempre)
 //   cola       10 banners esperando como máximo; los que sobran quedan solo en el centro
 //   sonido     uno por segundo como máximo
 //   memoria    el aviso que sale de todas partes (banner ido, fuera de los 200 del centro) se suelta
@@ -95,12 +96,12 @@ Singleton {
     }
     function _llega(x) {
         x.clave = x.app + "\n" + (x.titulo || "") + "\n" + (x.texto || "")
-        x.veces = 1
-        // repetido: toma el lugar del anterior (mismo banner, misma cola, arriba en el centro)
+        // repetido: toma el lugar del anterior (arriba en el centro; hasta la 10.ª vez, también en su banner o en la cola)
         const previo = lista.find(b => b.clave === x.clave) || banners.find(b => b.clave === x.clave) || cola.find(b => b.clave === x.clave)
-        const iBanner = previo ? banners.indexOf(previo) : -1
-        const iCola = previo ? cola.indexOf(previo) : -1
-        if (previo) x.veces = (previo.veces || 1) + 1
+        x.veces = previo ? (previo.veces || 1) + 1 : 1
+        const aVista = x.veces <= maxRepetidos
+        const iBanner = previo && aVista ? banners.indexOf(previo) : -1
+        const iCola = previo && aVista ? cola.indexOf(previo) : -1
         if (!x.efimero || x.acciones.length || (previo && lista.indexOf(previo) >= 0)) {
             const nueva = [x].concat(lista.filter(b => b !== previo))
             lista = nueva.slice(0, maxLista)
@@ -108,7 +109,7 @@ Singleton {
         }
         if (iBanner >= 0) { const nb = banners.slice(); nb[iBanner] = x; banners = nb }
         if (iCola >= 0) { const nc = cola.slice(); nc[iCola] = x; cola = nc }
-        if (previo && previo.n && previo.n !== x.n) previo.n.dismiss()   // el aviso viejo ya no se ve: se suelta
+        if (previo && previo.n !== x.n) _soltar(previo)      // el viejo, si ya no se ve en ninguna parte
         if (!_banner(x, iBanner >= 0 || iCola >= 0)) _soltar(x)   // sin banner ni centro, no queda en memoria
     }
     // ¿Va al banner? (ya visto: «×N» en el suyo; si no, uno nuevo o a la cola)
@@ -117,7 +118,8 @@ Singleton {
         const rafaga = _rafaga(x.app)
         if (noMolestar && x.urgencia < 2) return false       // al centro, sin banner
         if (silenciadas.indexOf(x.app) >= 0 && x.urgencia < 2) return false   // app silenciada en Ajustes › Notificaciones
-        if (x.urgencia < 2 && (x.veces > maxRepetidos || rafaga)) return yaVisto   // insiste: solo el contador o el centro
+        if (x.veces > maxRepetidos) return false             // ya avisó 10 veces (aunque sea crítico): solo el contador
+        if (rafaga && x.urgencia < 2) return yaVisto         // ráfaga de una app: al centro (los críticos pasan)
         const ahora = Date.now()
         if (x.app !== "Aunori" && ahora - _ultimoSonido >= 1000) {
             _ultimoSonido = ahora
