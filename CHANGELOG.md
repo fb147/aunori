@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **Política de privacidad** ([PRIVACY.md](PRIVACY.md)), en inglés y español; el paso 3 del asistente de Google ahora dice los dos enlaces y el dominio que Google pide para publicar la app.
+- **Plasma de respaldo:** Super+Shift+Q cierra la sesión aunque el escritorio no cargue, y en la pantalla de entrada la lista de sesiones se abre hacia arriba si abajo no cabe (antes, en pantallas bajas, no se podía elegir Plasma).
 
 ## 0.1.0
 

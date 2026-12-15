@@ -88,6 +88,7 @@ Rectangle {
 
     property bool iniciado: false
     property bool listaAbierta: false
+    property real pildoraY: 0              // dónde está la píldora de sesión al abrir la lista
     property bool saliendo: false
     Component.onCompleted: { iniciado = true; clave.forceActiveFocus() }
 
@@ -518,7 +519,7 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: raiz.listaAbierta = !raiz.listaAbierta
+                    onClicked: { raiz.pildoraY = pildoraSesion.mapToItem(raiz, 0, 0).y; raiz.listaAbierta = !raiz.listaAbierta }
                 }
             }
         }
@@ -530,9 +531,11 @@ Rectangle {
         visible: opacity > 0.01
         opacity: raiz.listaAbierta ? 1 : 0
         scale: raiz.listaAbierta ? 1 : 0.94
-        transformOrigin: Item.Top
+        // debajo de la tarjeta; en una pantalla baja, donde no cabe, se abre hacia arriba sobre la píldora
+        readonly property bool abajoCabe: tarjeta.y + tarjeta.height + 10 + height <= raiz.height - 8
+        transformOrigin: abajoCabe ? Item.Top : Item.Bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        y: tarjeta.y + tarjeta.height + 10
+        y: abajoCabe ? tarjeta.y + tarjeta.height + 10 : Math.max(8, raiz.pildoraY - height - 10)
         width: 260; height: col.implicitHeight + 16
         Behavior on opacity { NumberAnimation { duration: raiz.listaAbierta ? 200 : 150; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.listaAbierta ? raiz.cEntra : raiz.cSale } }
         Behavior on scale { NumberAnimation { duration: raiz.listaAbierta ? 200 : 150; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.listaAbierta ? raiz.cEntra : raiz.cSale } }
