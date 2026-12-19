@@ -135,6 +135,8 @@ hay_nvidia() {
 }
 
 hay_logitech() { grep -qsx 046d /sys/bus/usb/devices/*/idVendor; }
+# Teclado MSI MysticLight (el único que necesita regla udev para seguir al tema)
+hay_teclado_rgb() { python3 -IB "$AUNORI_DIR/tema/teclado_rgb.py" --detectar 2>/dev/null | grep -q '"tipo": "msi"'; }
 # Programas que solo se ofrecen si el equipo los usa
 programa_viene() { case "$1" in logitech) hay_logitech ;; *) return 0 ;; esac; }
 
@@ -252,6 +254,7 @@ elif [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
     ofrecer arranque "$(t "¿Instalar «arranque»: Plymouth y pantalla de entrada de Aunori; con el disco cifrado, entrada directa a Hyprland?")"
     ofrecer juegos "$(t "¿Instalar «juegos»: Steam y Epic Games Launcher para el entorno Juegos (sus juegos aparecen solos en el muelle)?")"
     hay_nvidia && ofrecer nvidia "$(t "¿Instalar «nvidia»: hay una GPU NVIDIA (aceleración de video y GLX en Hyprland)?")"
+    hay_teclado_rgb && ofrecer teclado-rgb "$(t "¿Instalar «teclado-rgb»: hay un teclado MSI con luz RGB (su color sigue al tema)?")"
     if es_portatil; then
         if hay_swap_disco; then
             ofrecer hibernacion "$(t "¿Instalar «hibernacion»: hibernar como apagado real; suspender pasa a hibernar a los 10 min?")"

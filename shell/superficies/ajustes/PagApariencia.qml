@@ -74,7 +74,7 @@ Pagina {
                                      : Idioma.t("Sigue el clima real cuando hay ubicación configurada"))
                 : Tema.climaFondo === "ninguno"
                 ? Idioma.t("Desactivada: el fondo se mantiene intacto sin cambios por clima")
-                : Idioma.t("Bruma, luz solar o lluvia fina orgánica sobre el fondo")
+                : Idioma.t("Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo")
             Segmentado {
                 readonly property var c: ["auto", "ninguno", "despejado", "nublado", "lluvia"]
                 opciones: [Idioma.t("Automático"), Idioma.t("Sin reactividad"), Idioma.t("Soleado"), Idioma.t("Nublado"), Idioma.t("Lluvioso")]

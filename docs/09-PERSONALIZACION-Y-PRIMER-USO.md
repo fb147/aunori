@@ -28,6 +28,8 @@ Cómo se cambia Aunori **a la vista, sin archivos**: el modo editar, los (+) y (
 | Barra lateral | Pestaña Barra lateral | (+) al final; clic derecho en una ficha; arrastrar | Entornos |
 | Barra superior | Pestaña Barra superior | Clic derecho en su fondo › «Editar la barra superior…» | Apariencia |
 | Paisaje, variante, luz, fondo vivo | Pestaña Paisaje y fondo | — | Apariencia |
+| Estilo del fondo, imagen propia, clima, atmósfera por entorno, cambio automático (`03` §6.5 y §11) | — | — | Apariencia |
+| Luz del teclado RGB (solo si hay uno compatible, `10` §6) | — | — | Teclado y atajos |
 | Atajos | Pestaña Atajos (resumen) | Panel de Atajos (`Super + F8` o su botón) | Teclado y atajos |
 | Centro de control | — | Lápiz al pie del Centro de control | — |
 | Entornos | — | Pie del selector: «Entorno nuevo», «Editar entornos» | Entornos |
@@ -272,7 +274,10 @@ Un rol sin app instalada no registra su tecla y su fila ofrece «Elegir app…»
 | `Super + W` | Foco en el muelle: flechas eligen, Intro abre, Esc sale (Mensajes pasa a `Super + U`) |
 | `Super + Alt + ←/→` | Grupo abierto anterior o siguiente (Inicio, lo abierto, Libre) |
 | `Super + Alt + ↑/↓` | Recorrer la barra lateral; al soltar Super abre el marcado |
-| `Super + Ctrl + Q` | Cerrar el grupo donde estás (o Libre) y sus ventanas |
+| `Super + Ctrl + Q` | Cerrar el grupo donde estás (o Libre) y sus ventanas (con ventanas, pulsar otra vez en 4 s) |
+| `Super + Ctrl + Shift + Q` | Cerrar todo: ventanas y grupos de todos los entornos y pantallas (pulsar otra vez en 4 s) |
+| `Super + Alt + Shift + ←/→` | Pasar el grupo entero a la otra pantalla |
+| `Super + Shift + P` | Pasar el entorno a la otra pantalla (o intercambiarlas) |
 | `Super + Ctrl + ↑/↓` | Elegir entorno (al soltar Super) |
 | `Super + Tab` · `Super + Shift + Tab` | Vista de grupos (Supr cierra el marcado) |
 | `Super + M` · `Super + Shift + M` | Escritorio especial · llevar la ventana ahí |

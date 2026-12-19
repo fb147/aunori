@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Módulo «teclado-rgb» (10 §6): regla udev para que el color del teclado MSI MysticLight siga al
+# tema sin root. «uaccess» da el permiso solo a quien está sentado en el equipo (sesión local).
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+REGLA_REPO="$AUNORI_DIR/sistema/teclado-rgb/60-aunori-teclado-rgb.rules"
+REGLA=/etc/udev/rules.d/60-aunori-teclado-rgb.rules
+if igual "$REGLA_REPO" "$REGLA"; then
+    decir "$(t "La regla del teclado RGB ya está al día.")"
+else
+    decir "$(t "Se piden permisos de administrador para crear o poner al día:")"
+    sed 's/^/    /' "$AUNORI_DIR/modulos/teclado-rgb/archivos"
+    root install -D -m 0644 -o root -g root "$REGLA_REPO" "$REGLA"
+    root udevadm control --reload
+    root udevadm trigger --action=change --subsystem-match=hidraw
+    [ "$SIMULAR" = 1 ] || udevadm settle --timeout=5 2>/dev/null || true
+fi
+# hardware.json dice a Ajustes si ya hay permiso; luego el color del tema actual
+hacer motor_aunori hardware detectar >/dev/null
+hacer python3 -IB "$AUNORI_DIR/tema/teclado_rgb.py" --forzar >/dev/null || true
+[ "$SIMULAR" = 1 ] && decir "$(t "[simular] módulo teclado-rgb quedaría instalado.")" || decir "$(t "Módulo teclado-rgb instalado: el teclado toma el color del tema.")"

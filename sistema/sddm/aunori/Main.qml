@@ -74,7 +74,7 @@ Rectangle {
     }
     readonly property var txt: _textos[idioma] || _textos.en
 
-    // Curvas fluidas HarmonyOS × Slime Rancher 2
+    // Curvas de Aunori: entrada amplia que se posa, calma y salida suave
     readonly property var cEntra: [0.14, 1, 0.28, 1, 1, 1]
     readonly property var cCalma: [0.16, 1, 0.30, 1, 1, 1]
     readonly property var cSale: [0.30, 0, 0.70, 1, 1, 1]
@@ -203,7 +203,7 @@ Rectangle {
         }
     }
 
-    // Partículas pastel flotando muy despacio en el cielo de entrada (estilo Slime Rancher 2)
+    // Partículas pastel flotando muy despacio en el cielo de entrada
     Repeater {
         model: [
             { x: 0.12, y: 0.18, r: 6, c: 0, d: 5200 }, { x: 0.24, y: 0.34, r: 4, c: 1, d: 6400 },

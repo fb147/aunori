@@ -93,14 +93,15 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 |---|---|---|---|
 | `raiz` (recomendado) | Siempre | `aunori-raiz` y su regla de polkit (`08` §2) | Existe |
 | `nvidia` | Hay GPU NVIDIA | Variables solo en Hyprland; memoria de video al hibernar | Existe |
-| `reposo` | Es portátil | `logind`, `hypridle`, batería al 5 %, USB sin despertar (`08` §5.6) | F2 |
-| `hibernacion` | Portátil con swap suficiente | Modo `platform`, suspender → hibernar; comprueba que el equipo puede hibernar (`08` §5.6) | F2 |
-| `guardian` | Es portátil | Guardián de la funda, diario del reposo y comprobación al volver (`08` §5.6) | F2 |
-| `arranque` | Se pregunta (recomendado) | Temas de SDDM y Plymouth generados desde la paleta; **entrada directa a Hyprland** tras la contraseña del disco (inicio automático de SDDM); Plasma queda en el selector al cerrar sesión | Por hacer |
-| `juego` | Se pregunta | `gamemode` y el perfil Juego (`08` §3) | Por hacer |
+| `reposo` | Es portátil | `logind`, `hypridle`, batería al 5 %, USB sin despertar (`08` §5.6) | Existe |
+| `hibernacion` | Portátil con swap suficiente | Modo `platform`, suspender → hibernar; comprueba que el equipo puede hibernar (`08` §5.6) | Existe |
+| `guardian` | Es portátil | Guardián de la funda, diario del reposo y comprobación al volver (`08` §5.6) | Existe |
+| `arranque` | Se pregunta (recomendado) | Temas de SDDM y Plymouth generados desde la paleta; **entrada directa a Hyprland** tras la contraseña del disco (inicio automático de SDDM); Plasma queda en el selector al cerrar sesión | Existe |
+| `juegos` | Se pregunta | Steam y Epic Games Launcher para el entorno Juegos: cada tienda aparece en su barra lateral y sus juegos en el muelle (`06`) | Existe |
 | `cuentas` | Se pregunta | Lo necesario para sincronizar con Google (`12`) y el servicio `aunori-sincronizar` | Por hacer |
 | `respaldo` | Se pregunta | `restic` y su temporizador, apagado hasta que se configure (`08` §9) | Por hacer |
-| De fabricante | Si coincide el fabricante y el controlador lo admite | Por ejemplo, luz del teclado | Por hacer |
+| `teclado-rgb` | Hay un teclado MSI MysticLight | Regla udev con `uaccess` (solo quien está sentado en el equipo) para que el color del teclado siga al tema; su brillo está en Ajustes › Teclado (`08` §1) | Existe |
+| De otros fabricantes | Si el controlador lo admite | Por ejemplo, luz de otros teclados | Por hacer |
 
 ---
 

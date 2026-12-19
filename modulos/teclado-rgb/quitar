@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Quita lo que puso el módulo «teclado-rgb». El teclado conserva el último color grabado.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+decir "$(t "Se piden permisos de administrador para quitar:")"
+sed 's/^/    /' "$AUNORI_DIR/modulos/teclado-rgb/archivos"
+# shellcheck disable=SC2046
+root rm -f $(cat "$AUNORI_DIR/modulos/teclado-rgb/archivos")
+root udevadm control --reload
+root udevadm trigger --action=change --subsystem-match=hidraw
+hacer motor_aunori hardware detectar >/dev/null
+[ "$SIMULAR" = 1 ] && decir "$(t "[simular] módulo teclado-rgb quedaría quitado.")" || decir "$(t "Módulo teclado-rgb quitado (el teclado se queda con su último color).")"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ajustes › Teclado y atajos: distribución (con cuenta atrás: un teclado mal puesto no deja
-// escribir), repetición, Bloq Num y el panel de Atajos.
+// escribir), repetición, Bloq Num, la luz del teclado RGB (si lo hay) y el panel de Atajos.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -24,6 +24,9 @@ Pagina {
     }
     readonly property string actual: (p.e.teclado || {}).layout || p.detectada   // marcada aunque no se haya elegido
     readonly property string detectada: { try { return (JSON.parse(fHw.text() || "{}").teclado || {}).layout || "us" } catch (e) { return "us" } }
+    // teclado RGB que sigue al tema (hardware.json, lo rehace aunori-sesion al entrar)
+    readonly property var rgb: { try { return JSON.parse(fHw.text() || "{}").teclado_rgb || ({}) } catch (e) { return ({}) } }
+    readonly property int brilloRgb: (p.est.apariencia || {}).teclado_brillo ?? 10
     readonly property var nombres: ({ latam: Idioma.t("Español (Latinoamérica)"), es: Idioma.t("Español (España)"), us: Idioma.t("Inglés (EE. UU.)"), gb: Idioma.t("Inglés (Reino Unido)"),
                                       br: Idioma.t("Portugués (Brasil)"), pt: Idioma.t("Portugués"), fr: Idioma.t("Francés"), de: Idioma.t("Alemán"), it: Idioma.t("Italiano") })
     function nombreXkb(l) { const x = String(l || "us").split(",")[0]; return p.nombres[x] || x }
@@ -59,6 +62,14 @@ Pagina {
                              formato: v => Idioma.t("Espera {n} ms", { n: Math.round(v) })
                              onSoltado: v => p.hacer(["entrada", "repeticion", String(Math.round(slTasa.visto)), String(Math.round(v))], "repeticion") }
             } }
+        Fila { aj: p.aj; clave: "teclado_rgb"; titulo: Idioma.t("Luz del teclado"); visible: p.rgb.hay === true
+               detalle: !p.rgb.acceso ? Idioma.t("Falta el permiso para cambiar su color: instala el módulo con «./instalar --modulos teclado-rgb»")
+                      : slRgb.visto < 1 ? Idioma.t("Apagada") : Idioma.t("Toma el color del tema · {n} %", { n: Math.round(slRgb.visto) })
+            Deslizador { id: slRgb; width: 260; tipo: "brillo"; icono: "teclado"; enabled: p.rgb.acceso === true
+                         minimo: 0; maximo: 100; paso: 5; conRueda: false
+                         valor: p.brilloRgb
+                         formato: v => v < 1 ? Idioma.t("Apagada") : Math.round(v) + " %"
+                         onSoltado: v => p.hacer(["apariencia", "teclado_brillo", String(Math.round(v))], "teclado_rgb") } }
         Fila { aj: p.aj; clave: "numlock"; titulo: Idioma.t("Bloq Num al iniciar")
             Interruptor { encendido: p.e.numlock !== false; onCambiado: x => p.hacer(["entrada", "numlock", x ? "sí" : "no"], "numlock") } }
     }

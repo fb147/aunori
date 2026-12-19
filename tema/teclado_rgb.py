@@ -8,6 +8,9 @@ Si el equipo no tiene teclado RGB compatible o faltan permisos udev, no falla.
 
 Uso directo:
   python3 -IB tema/teclado_rgb.py [--brillo 12] [--color #rrggbb] [--forzar]
+  python3 -IB tema/teclado_rgb.py --detectar   (JSON; sale con 0 si hay teclado compatible)
+
+Los teclados MSI necesitan la regla udev del módulo «teclado-rgb» (./instalar --modulos teclado-rgb).
 """
 
 from __future__ import annotations
@@ -124,6 +127,18 @@ def detectar_msi() -> list[tuple[str, str]]:
         if os.path.exists(nodo):
             hallados.append((nodo, ident))
     return hallados
+
+
+def estado() -> dict[str, object]:
+    """¿Hay teclado RGB compatible y se puede escribir en él? (hardware.json y Ajustes › Teclado)."""
+    devs = detectar_msi()
+    if devs:
+        return {"hay": True, "tipo": "msi", "acceso": os.access(devs[0][0], os.R_OK | os.W_OK)}
+    for led in sorted(Path("/sys/class/leds").glob("*kbd_backlight*")):
+        multi = led / "multi_intensity"
+        if multi.is_file():
+            return {"hay": True, "tipo": "sysfs", "acceso": os.access(multi, os.W_OK)}
+    return {"hay": False, "tipo": "", "acceso": False}
 
 
 def _enviar_paquete(fd: int, datos: bytes) -> None:
@@ -255,6 +270,11 @@ def main(argv: list[str]) -> int:
         elif a == "--sin-guardar":
             guardar = False
             i += 1
+        elif a == "--detectar":
+            import json
+            e = estado()
+            print(json.dumps(e))
+            return 0 if e["hay"] else 1
         else:
             print(__doc__)
             return 2

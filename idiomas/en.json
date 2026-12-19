@@ -2829,12 +2829,8 @@
   "Di el brillo del teclado: 0 (apagado) a 100 (%).": "Enter keyboard brightness: 0 (off) to 100 (%).",
   "Libre (comodín, sin carpeta fija).": "Free space (wildcard, no fixed folder).",
   "Sin entorno": "No environment",
-  "Uso: aunori entorno recordar <resumen> [--ia nombre] [--id id].": "Usage: aunori entorno recordar <summary> [--ia name] [--id id].",
-  "En Libre no se guardan conversaciones por entorno.": "Conversations are not saved per environment in Free space.",
-  "Conversación anotada en {proyecto}.": "Conversation logged in {proyecto}.",
   "Terminal en {carpeta}.": "Terminal in {carpeta}.",
   "Editor en {carpeta}.": "Editor in {carpeta}.",
-  "IA en {carpeta}.": "AI in {carpeta}.",
   "Pasar a la otra pantalla": "Move to the other screen",
   "Pasar el grupo entero a la otra pantalla": "Move the whole group to the other screen",
   "Pasar el entorno a la otra pantalla": "Move the environment to the other screen",
@@ -2889,7 +2885,6 @@
   "Sigue el clima real cuando hay ubicación configurada": "Follows real weather when a location is configured",
   "Activa: {nombre}": "Active: {nombre}",
   "Bruma": "Mist",
-  "Bruma, luz solar o lluvia fina orgánica sobre el fondo": "Organic mist, sunlight, or fine rain over the background",
   "Cintas trenzadas y polvo de luz": "Braided ribbons and stardust",
   "Corrientes diagonales de seda líquida": "Diagonal streams of liquid silk",
   "Desactivada: el fondo se mantiene intacto sin cambios por clima": "Off: the background stays untouched regardless of weather",
@@ -2924,5 +2919,50 @@
   "Día esmeralda": "Emerald midday",
   "Menta luminosa y miel sobre pino-turquesa hondo. Fresco y vivo.": "Luminous mint and honey over deep pine-teal. Fresh and alive.",
   "Cielo cobalto": "Cobalt sky",
-  "Cian cielo y espuma sobre cobalto hondo. Limpio y sereno.": "Sky cyan and seafoam over deep cobalt. Clean and serene."
+  "Cian cielo y espuma sobre cobalto hondo. Limpio y sereno.": "Sky cyan and seafoam over deep cobalt. Clean and serene.",
+  "De vuelta en {lugar}": "Back in {lugar}",
+  "De vuelta en {lugar} (la otra pantalla)": "Back in {lugar} (the other display)",
+  "En Libre {n}: {nombre} · Super + Shift + 0 la regresa": "In Free {n}: {nombre} · Super + Shift + 0 brings it back",
+  "Entra a un grupo o usa Super + Shift + P para pasar todo el entorno": "Enter a group, or use Super + Shift + P to move the whole environment",
+  "Esa app no tiene ventana en este escritorio": "That app has no window on this desktop",
+  "Esa ventana no está a la vista en esta pantalla": "That window isn't visible on this display",
+  "No hay grupos abiertos en este entorno para pasar": "There are no open groups in this environment to move",
+  "Pantallas intercambiadas": "Displays swapped",
+  "Todo limpio": "All clear",
+  "Ya está en Libre: entra a un elemento y tráela con Super + Shift + número": "It's already in Free: enter an item and bring it with Super + Shift + number",
+  "{lugar} → {pantalla}": "{lugar} → {pantalla}",
+  "¿Cerrar Libre y sus {n} ventanas? Pulsa otra vez": [
+    "Close Free and its window? Press again",
+    "Close Free and its {n} windows? Press again"
+  ],
+  "¿Cerrar todo ({n} ventanas)? Pulsa otra vez": [
+    "Close everything (1 window)? Press again",
+    "Close everything ({n} windows)? Press again"
+  ],
+  "¿Cerrar {nombre} y sus {n} ventanas? Pulsa otra vez": [
+    "Close {nombre} and its window? Press again",
+    "Close {nombre} and its {n} windows? Press again"
+  ],
+  "Falta el permiso para cambiar su color: instala el módulo con «./instalar --modulos teclado-rgb»": "Missing permission to change its color: install the module with “./instalar --modulos teclado-rgb”",
+  "La regla del teclado RGB ya está al día.": "The RGB keyboard rule is already up to date.",
+  "Luz del teclado": "Keyboard light",
+  "Módulo teclado-rgb instalado: el teclado toma el color del tema.": "teclado-rgb module installed: the keyboard takes the theme color.",
+  "Módulo teclado-rgb quitado (el teclado se queda con su último color).": "teclado-rgb module removed (the keyboard keeps its last color).",
+  "Toma el color del tema · {n} %": "Takes the theme color · {n} %",
+  "[simular] módulo teclado-rgb quedaría instalado.": "[simulate] teclado-rgb module would be installed.",
+  "[simular] módulo teclado-rgb quedaría quitado.": "[simulate] teclado-rgb module would be removed.",
+  "falta {ruta} o no coincide con el repositorio": "{ruta} is missing or doesn't match the repository",
+  "módulo teclado-rgb: todo bien": "teclado-rgb module: all good",
+  "no se ve un teclado RGB compatible": "no compatible RGB keyboard found",
+  "permiso para cambiar su color": "permission to change its color",
+  "regla udev igual a la del repositorio": "udev rule matches the repository",
+  "rgb luz color retroiluminación brillo teclado tema": "rgb light color backlight brightness keyboard theme",
+  "sin permiso: vuelve a entrar a la sesión o reconecta el teclado": "no permission: log in again or reconnect the keyboard",
+  "teclado RGB detectado": "RGB keyboard detected",
+  "¿Instalar «teclado-rgb»: hay un teclado MSI con luz RGB (su color sigue al tema)?": "Install “teclado-rgb”: there's an MSI keyboard with RGB light (its color follows the theme)?",
+  "módulo teclado-rgb: {n} fallas": [
+    "teclado-rgb module: {n} failure",
+    "teclado-rgb module: {n} failures"
+  ],
+  "Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo": "Only light: more light with sun; with clouds or rain, a haze veils the sky"
 }

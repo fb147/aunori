@@ -286,6 +286,11 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
     for m in re.finditer(r'local PROPUESTOS = \{(.+?)\n\}', lua_txt, re.S):
         for r in re.findall(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"', m.group(1)):
             sing.add(r)
+    # Píldoras de Hyprland (B.pildora / B.pildora_n en hypr/lua): la frase en español es la clave
+    for f in sorted((raiz / "hypr/lua").glob("*.lua")):
+        txt = f.read_text(encoding="utf-8")
+        sing.update(re.findall(r'\bB\.pildora\(\s*"((?:[^"\\]|\\.)*)"', txt))
+        plur.update(m.group(1) for m in re.finditer(r'\bB\.pildora_n\(\s*[^,]+,\s*"(?:[^"\\]|\\.)*"\s*,\s*"((?:[^"\\]|\\.)*)"', txt))
 
     return sing - {""}, plur - {""}, sin_t
 

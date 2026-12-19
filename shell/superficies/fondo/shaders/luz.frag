@@ -21,7 +21,7 @@ layout(std140, binding = 0) uniform buf {
     float solY;         // 0 arriba, 1 abajo
     float noche;        // 0 día · 1 noche
     float crep;         // 0 · 1 en el amanecer y el atardecer
-    float gris;         // nubes: matiza la saturación del cielo
+    float gris;         // clima: matiza la saturación del cielo
     float semilla;
     float fuerza;       // intensidad según nivel de efectos
     float estilo;       // 0 seda · 1 velo · 2 flujo · 3 bruma
@@ -29,7 +29,7 @@ layout(std140, binding = 0) uniform buf {
     float estiloAnt;    // estilo anterior durante una transición en vivo
     float trans;        // 0..1 progreso de la transición orgánica dibujada
     float sereno;       // 1 atmósfera serena (cielo limpio + partículas pastel)
-    float manana;       // 0..1 solo por las mañanas (5:30–10:30) para neblina/nubes matutinas
+    float manana;       // 0..1 por las mañanas (5:30–10:30); hoy sin uso en el shader
     vec4 cielo0;        // arriba
     vec4 cielo1;        // en medio
     vec4 cielo2;        // abajo
@@ -191,14 +191,6 @@ vec3 capaEstilo(int est, vec2 uv, vec2 p, float asp, float T, float dia, float f
     return outC;
 }
 
-// Prototipo Atardecer (estilo Slime Rancher 2): nubes pintadas, grandes, redondas y mullidas (cero grano)
-float nubeRedonda(vec2 q) {
-    vec2 w = vec2(ruido(q * 0.75 + vec2(1.3, 4.1)), ruido(q * 0.75 + vec2(5.2, 2.3)));
-    vec2 p = q + (w - 0.5) * 1.15;
-    float base = ruido(p) * 0.72 + ruido(p * 1.85 + vec2(3.1, 1.7)) * 0.28;
-    return smoothstep(0.49, 0.56, base);
-}
-
 // Partículas y estrellas suaves en tonos pastel (cian, perla, rosa y miel) con halo sereno
 vec3 particulasPastel(vec2 uv, float asp, float T, float escala, float tam, float fuerza_, vec3 cA, vec3 cB, vec3 cC, float sem) {
     vec2 q = vec2(uv.x * asp, uv.y) * escala + vec2(0.012, -0.008) * T;
@@ -224,30 +216,7 @@ vec3 particulasPastel(vec2 uv, float asp, float T, float escala, float tam, floa
     return acum * fuerza_;
 }
 
-// Estela luminosa muy suave cruzando el cielo de vez en cuando (como estrella fugaz pastel)
-vec3 estelaCielo(vec2 uv, float asp, float T, vec3 cA, vec3 cB, float fu) {
-    float periodo = 22.0;
-    float ciclo = floor(T / periodo);
-    float fase = fract(T / periodo);
-    if (fase > 0.16) return vec3(0.0);
-    float u = fase / 0.16;
-    float y0 = 0.10 + 0.22 * hash(vec2(ciclo, 3.1));
-    vec2 ini = vec2(0.05 * asp, y0);
-    vec2 fin = vec2(0.75 * asp, y0 + 0.08 + 0.06 * hash(vec2(ciclo, 7.4)));
-    vec2 dir = normalize(fin - ini);
-    vec2 cabeza = mix(ini, fin, smoothstep(0.0, 1.0, u));
-    vec2 p = vec2(uv.x * asp, uv.y);
-    float proj = dot(p - cabeza, -dir);
-    float perp = length((p - cabeza) + dir * clamp(proj, 0.0, 0.32));
-    float cola = smoothstep(0.32, 0.0, proj) * smoothstep(-0.004, 0.008, proj);
-    float grosor = mix(2.8e-3, 7.0e-4, clamp(proj / 0.32, 0.0, 1.0));
-    float trazo = exp(-pow(perp / grosor, 2.0)) * cola;
-    float aura = exp(-pow(perp / (grosor * 4.2), 2.0)) * cola * 0.35;
-    float env = smoothstep(0.0, 0.20, u) * smoothstep(1.0, 0.55, u);
-    return mix(cA, cB, clamp(proj / 0.32, 0.0, 1.0)) * (trazo + aura) * env * fu;
-}
-
-// Clima: nubes sedosas y neblina volumétrica orgánica
+// Clima: bruma de luz que vela el cielo (nada figurativo: solo luz y color)
 vec3 neblinaClima(vec2 uv, float asp, float T, vec3 cA, vec3 cB, float dens) {
     vec2 q = vec2(uv.x * asp * 1.25 - T * 0.020, uv.y * 2.1);
     vec2 warp = vec2(fbm(q + vec2(1.4, 2.8)), fbm(q + vec2(5.7, 1.2) - T * 0.012));
@@ -256,86 +225,6 @@ vec3 neblinaClima(vec2 uv, float asp, float T, vec3 cA, vec3 cB, float dens) {
     float cielo = smoothstep(0.92, 0.05, uv.y);
     vec3 c = mix(cA, cB, n2);
     return c * (n1 * 0.30 + n2 * 0.20) * cielo * dens;
-}
-
-// Clima: una capa de gotas de agua orgánicas escurriendo por el cristal con su rastro húmedo
-// Devuelve vec4(refraccionX, refraccionY, brilloEspecular, rastroLimpio)
-vec4 capaGotas(vec2 uv, float asp, float T, vec2 rejilla, float vel, float sem) {
-    vec2 st = vec2(uv.x * asp, uv.y) * rejilla;
-    float colId = floor(st.x);
-    float despl = hash(vec2(colId, sem)) * 5.3;
-    float tCol = T * vel * (0.75 + 0.50 * hash(vec2(colId, sem + 2.7))) + despl * 4.0;
-    st.y -= tCol * 0.14;
-    vec2 id = floor(st);
-    vec2 gv = fract(st) - 0.5;
-    float h = hash(id + sem);
-    if (h < 0.34) return vec4(0.0);
-
-    // avance orgánico con pequeñas pausas y resbalones por gravedad hacia abajo (+y)
-    float ciclo = fract(tCol * 0.22 + h * 7.1);
-    float resbala = ciclo + 0.065 * sin(ciclo * 12.56637);
-    float y = mix(-0.40, 0.40, clamp(resbala, 0.0, 1.0));
-
-    // zigzag suave natural al escurrir (nunca una línea recta rígida)
-    float xBase = (hash(id + sem + 3.7) - 0.5) * 0.56;
-    float wiggle = 0.34 * sin(uv.y * 12.0 + h * 23.0) * sin(uv.y * 4.5 + h * 9.0);
-    float x = clamp(xBase + (0.44 - abs(xBase)) * wiggle, -0.39, 0.39);
-
-    float escalaX = rejilla.y / rejilla.x;
-    vec2 rel = gv - vec2(x, y);
-    rel.x *= escalaX * 1.18;
-
-    // forma de lágrima orgánica (más pesada y redonda abajo, más fina arriba)
-    float afinado = 1.0 - 0.32 * clamp(-rel.y * 6.5, -0.35, 0.72);
-    vec2 forma = vec2(rel.x / afinado, rel.y * 0.74);
-    float dGota = length(forma);
-    float rGota = 0.072 * (0.72 + 0.58 * hash(id + sem + 6.1));
-    // se desvanece suavemente al nacer arriba y al salir abajo de la celda
-    float vida = smoothstep(0.0, 0.12, ciclo) * smoothstep(1.0, 0.84, ciclo);
-    float mGota = smoothstep(rGota, rGota * 0.30, dGota) * vida;
-
-    // estela húmeda que limpia la condensación detrás de la gota (arriba: gv.y < y)
-    float dxTrail = abs(gv.x - x) * escalaX * 1.18;
-    float detras = smoothstep(y + 0.02, y - 0.05, gv.y) * smoothstep(-0.48, min(y, -0.10) + 0.35, gv.y);
-    float rastro = smoothstep(rGota * 0.54, rGota * 0.10, dxTrail) * detras * vida;
-
-    // micro-gotitas residuales colgadas a lo largo del caminito húmedo
-    float subY = fract(gv.y * 7.5 + h * 5.0) - 0.5;
-    vec2 relMicro = vec2((gv.x - x) * escalaX * 1.18, subY * 0.13);
-    float dMicro = length(relMicro);
-    float cercaGota = clamp((gv.y + 0.48) / max(y + 0.48, 0.08), 0.0, 1.0);
-    float rMicro = rGota * 0.38 * (0.30 + 0.70 * cercaGota);
-    float mMicro = smoothstep(rMicro, rMicro * 0.24, dMicro) * detras * vida;
-
-    // refracción óptica (dobla la luz de seda detrás de cada gota)
-    vec2 refr = -forma * mGota * 0.56 - relMicro * mMicro * 0.24;
-
-    // brillo especular 3D: puntito luminoso arriba-izq + cáustica suave en la panza inferior de la gota
-    float destelloSup = exp(-pow(length(forma - vec2(-rGota * 0.24, -rGota * 0.28)) / (rGota * 0.26), 2.0)) * mGota;
-    float causticaInf = smoothstep(-0.02, rGota * 0.74, forma.y) * smoothstep(rGota, rGota * 0.42, dGota) * mGota;
-    float borde = smoothstep(rGota * 0.54, rGota * 0.92, dGota) * mGota * 0.42;
-    float brilloMicro = (exp(-pow(length(relMicro - vec2(-rMicro * 0.2, -rMicro * 0.2)) / (rMicro * 0.35), 2.0)) * 0.70
-                        + smoothstep(0.0, rMicro * 0.7, relMicro.y) * 0.35) * mMicro;
-    float brillo = destelloSup * 0.90 + causticaInf * 0.58 + borde * 0.32 + brilloMicro * 0.45 + rastro * 0.025;
-
-    return vec4(refr, brillo, max(rastro, max(mGota, mMicro)));
-}
-
-// Micro-gotitas quietas de condensación sobre el cristal (se borran donde resbaló una gota grande)
-vec3 gotasCondensacion(vec2 uv, float asp, float T, float sem) {
-    vec2 q = vec2(uv.x * asp, uv.y) * vec2(22.0, 22.0);
-    vec2 id = floor(q);
-    vec2 f = fract(q) - 0.5;
-    float h = hash(id + sem);
-    if (h < 0.68) return vec3(0.0);
-    vec2 o = vec2(hash(id + sem + 2.1), hash(id + sem + 8.3)) - 0.5;
-    vec2 rel = f - o * 0.55;
-    float r = 0.07 + 0.09 * hash(id + sem + 4.9);
-    float d = length(vec2(rel.x, rel.y * 0.86));
-    float m = smoothstep(r, r * 0.30, d);
-    float brillo = (exp(-pow(length(rel - vec2(-r * 0.25, -r * 0.25)) / (r * 0.32), 2.0)) * 0.65
-                   + smoothstep(0.0, r * 0.7, rel.y) * 0.35) * m;
-    return vec3(-rel * m * 0.08, brillo);
 }
 
 void main() {
@@ -348,22 +237,7 @@ void main() {
     float dia = 1.0 - noche;
     float fo = fuerza * (0.55 + 0.45 * dia);
 
-    // En modo lluvioso / tormenta: gotas de agua escurriendo sobre el cristal con refracción real
-    vec2 refrGota = vec2(0.0);
-    float brilloGota = 0.0;
-    float rastroLimpio = 0.0;
-    if (cli >= 2) {
-        float vel = (cli == 3) ? 0.95 : 0.55;
-        vec4 g1 = capaGotas(uvBase, asp, T, vec2(6.5, 2.3), vel, 1.3);
-        vec4 g2 = capaGotas(uvBase + vec2(0.17, 0.31), asp, T, vec2(11.5, 4.1), vel * 0.72, 7.9);
-        vec3 gc = gotasCondensacion(uvBase, asp, T, 19.4);
-        rastroLimpio = clamp(max(g1.w, g2.w), 0.0, 1.0);
-        float condVis = 1.0 - smoothstep(0.05, 0.55, rastroLimpio);
-        refrGota = (g1.xy + g2.xy * 0.75 + gc.xy * condVis) * fuerza;
-        brilloGota = (g1.z + g2.z * 0.72 + gc.z * 0.48 * condVis) * fuerza;
-    }
-
-    vec2 uv = clamp(uvBase + refrGota, vec2(0.0), vec2(1.0));
+    vec2 uv = uvBase;
     vec2 p = vec2(uv.x * asp, uv.y);
 
     // cielo en degradado hondo con atmósfera serena (válida para los 4 temas)
@@ -418,21 +292,6 @@ void main() {
     col += calido.rgb * crep * (sereno > 0.5 ? 0.13 : 0.22) * smoothstep(0.35, 1.0, uv.y) * (0.6 + 0.4 * gauss(p, vec2(s.x, 1.0), 0.9));
 
     if (sereno > 0.5) {
-        // Nubes pintadas / neblina suave SOLO por las mañanas o cuando el clima lo pide (nublado/lluvia/tormenta)
-        float visNube = max(manana * 0.65, (cli == 1) ? 0.92 : ((cli >= 2) ? 0.68 : 0.0));
-        if (visNube > 0.01) {
-            float nLejos = nubeRedonda(vec2(uv.x * asp * 1.35 - T * 0.012, uv.y * 1.75 + 0.3));
-            float nCerca = nubeRedonda(vec2(uv.x * asp * 2.05 - T * 0.020 + 3.7, uv.y * 2.35 + 1.1));
-            float zonaNube = smoothstep(0.0, 0.14, uv.y) * smoothstep(0.98, 0.38, uv.y);
-            vec3 nubeDiaA = mix(o4.rgb, o1.rgb, 0.45) * 0.72;
-            vec3 nubeDiaB = mix(cinta1.rgb, o1.rgb, 0.48) * 0.80;
-            vec3 nubeNocA = mix(o3.rgb, vec3(0.24, 0.48, 0.78), 0.45) * 0.72;
-            vec3 nubeNocB = mix(o3.rgb, cinta1.rgb, 0.35) * 0.82;
-            vec3 colNubeA = mix(nubeDiaA, nubeNocA, noche * 0.75);
-            vec3 colNubeB = mix(nubeDiaB, nubeNocB, noche * 0.75);
-            col = mix(col, mix(col, colNubeA, 0.52), nLejos * zonaNube * 0.62 * visNube * fuerza);
-            col = mix(col, mix(col, colNubeB, 0.40), nCerca * zonaNube * 0.45 * visNube * fuerza);
-        }
         // Constelación de partículas pastel redondas de distintos tamaños en armonía con el tema
         vec3 cContraste = mix(o3.rgb, vec3(0.42, 0.94, 1.0), 0.42);
         vec3 cPerla = mix(sol_.rgb, vec3(1.0), 0.50);
@@ -440,7 +299,6 @@ void main() {
         col += particulasPastel(uv, asp, T, 7.8, 0.0062, fuerza * 0.74, cContraste, cPerla, cTema, 12.4);
         col += particulasPastel(uv, asp, T, 14.5, 0.0036, fuerza * 0.60, cPerla, cContraste, cinta1.rgb, 29.8);
         col += particulasPastel(uv, asp, T, 24.0, 0.0020, fuerza * 0.33, cContraste, cPerla, cTema, 47.2);
-        col += estelaCielo(uv, asp, T, cPerla, o1.rgb, fuerza * 0.75);
     }
 
     vec3 bc1 = mix(cinta1.rgb, vec3(1.0), 0.45);
@@ -494,23 +352,15 @@ void main() {
     if (cli >= 1) {
         vec3 nA = mix(cielo1.rgb, vec3(0.76), 0.24);
         vec3 nB = mix(cinta1.rgb, vec3(0.84), 0.42);
-        // En lluvia, el vaho del cristal se aclara donde las gotas acaban de escurrir
-        float vaho = (cli >= 2) ? (1.0 - rastroLimpio * 0.72) : 1.0;
-        float dens = ((cli == 1) ? 0.52 : (cli == 2) ? 0.58 : 0.85) * vaho;
-        col = mix(col, col * 0.92 + nA * 0.12, ((cli == 3 ? 0.28 : 0.14) * vaho));
+        float dens = (cli == 1) ? 0.52 : (cli == 2) ? 0.58 : 0.85;
+        col = mix(col, col * 0.92 + nA * 0.12, (cli == 3 ? 0.28 : 0.14));
         col += neblinaClima(uvBase, asp, T, nA, nB, dens * fuerza);
     }
-    if (cli >= 2) {
-        // Realce óptico de las gotas escurriendo: luz atrapada del tema y brillo cristalino suave
-        vec3 luzGota = mix(mix(cinta1.rgb, luna.rgb, 0.55), vec3(1.0), 0.28);
-        col += luzGota * brilloGota * 0.58;
-        // leve contraste húmedo en el rastro recién limpiado por cada gota
-        col = mix(col, col * 1.12, rastroLimpio * 0.24);
-    }
     if (cli == 3) {
+        // tormenta: un pulso de luz lento dentro de la bruma, sin rayos dibujados
         float pulso = pow(0.5 + 0.5 * sin(T * 0.45 + sin(T * 0.21) * 2.2), 20.0);
-        float zonaNube = smoothstep(0.70, 0.05, uv.y) * (0.35 + 0.65 * fbm(vec2(uv.x * 2.2 - T * 0.035, uv.y * 2.8)));
-        col += mix(luna.rgb, o3.rgb, 0.35) * pulso * zonaNube * 0.40 * fuerza;
+        float zonaBruma = smoothstep(0.70, 0.05, uv.y) * (0.35 + 0.65 * fbm(vec2(uv.x * 2.2 - T * 0.035, uv.y * 2.8)));
+        col += mix(luna.rgb, o3.rgb, 0.35) * pulso * zonaBruma * 0.40 * fuerza;
     }
 
     if (cli >= 1) {

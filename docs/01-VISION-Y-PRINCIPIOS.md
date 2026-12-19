@@ -30,7 +30,7 @@
 ## 4. Lo que hace distinto a Aunori
 
 1. **Entornos, no carpetas sueltas.** Aunori empieza con uno solo, **Personal**, y cada quien agrega los suyos desde plantillas que son cascarones con sugerencias: **Escuela**, **Trabajo**, **Medios**, **Juegos** o **Vacía**. Cada entorno se crea, se renombra, se edita, se pausa, se archiva y se borra desde la interfaz. Cada entorno trae sus escritorios, sus apps en el muelle, sus materias o proyectos en la barra lateral, su perfil de energía y sus avisos. Cambiar de entorno es cambiar de contexto completo, en un fundido de 300 ms (`06`).
-2. **Vidrio con luz.** Las superficies dejan ver el fondo desenfocado y se iluminan en los bordes, al estilo de HarmonyOS 7, pintadas con la paleta de Aunori (`03`).
+2. **Vidrio con luz.** Las superficies dejan ver el fondo desenfocado y se iluminan en los bordes, pintadas con la paleta de Aunori (`03`).
 3. **Un fondo vivo.** Luz, color y forma que dibuja el propio sistema: orbes, cintas de seda y el sol, que cruza el cielo con la hora real y cambia con el clima (`03` §6.5, `05` §18).
 4. **Todo se personaliza a la vista.** Modo editar, (+) transparentes al final de lo que se puede llenar, menús «Editar…» y panel de Atajos. Cada cambio se guarda al momento y se puede deshacer (`09`).
 5. **Solo el escritorio.** Todo se hace con un clic, un atajo o una fila de Ajustes, y cada cambio pasa por la orden `aunori`, con registro y Deshacer.
@@ -94,7 +94,7 @@ Cada pieza nueva se revisa contra esta lista antes de construirse.
 ## 7. Lo que Aunori no es
 
 - **No es un escritorio genérico** con íconos en una cuadrícula. Su unidad es el entorno, no la carpeta.
-- **No es una copia de HarmonyOS.** Toma su lenguaje visual (luz, vidrio, profundidad, respuesta); no copia marcas, logotipos, fuentes, imágenes ni sonidos de Huawei.
+- **No imita a otro sistema.** Su lenguaje visual (luz, vidrio, profundidad, respuesta) es propio; no usa marcas, logotipos, imágenes ni sonidos ajenos.
 - **No depende de la nube.** Google sincroniza; si falta, todo sigue funcionando con los datos locales.
 - **No es un tablero de control del hardware.** Lo del equipo (energía, ventiladores, reposo) se decide solo, con un árbitro, y se explica; no se pide micro-gestionarlo.
 - **No es para una sola persona.** La primera instalación es de quien lo construye, pero todo lo personal vive fuera del repositorio.

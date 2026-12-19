@@ -57,9 +57,9 @@ es("juegos por su clase", all(a.RE_JUEGO.match(c) for c in ("steam_app_1145360",
    and not a.RE_JUEGO.match("firefox") and not a.RE_JUEGO.match("steam")
    and not a.RE_JUEGO.match("setup.exe") and not a.RE_JUEGO.match("notepad.exe"))
 # un juego nativo o Wine por su título; nunca un navegador, reproductor o terminal con ese título
-a._NOMBRES.update(hora=__import__("time").monotonic(), lista=["hollow knight", "slime rancher 2", "hades"])
+a._NOMBRES.update(hora=__import__("time").monotonic(), lista=["hollow knight", "granja estelar 2", "hades"])
 es("juego por su título", a.es_juego("hollow_knight.x86_64", "Hollow Knight") and a.es_juego("Hades.exe", "Hades")
-   and a.es_juego("x", "Slime Rancher 2 (Vulkan)") and not a.es_juego("zen", "Hollow Knight Wiki — Zen")
+   and a.es_juego("x", "Granja Estelar 2 (Vulkan)") and not a.es_juego("zen", "Hollow Knight Wiki — Zen")
    and not a.es_juego("kitty", "Hollow Knight") and not a.es_juego("vlc", "Hollow Knight")
    and not a.es_juego("mpv", "Hollow Knight") and not a.es_juego("spotify", "Hollow Knight")
    and not a.es_juego("x", "Hollow"))
@@ -159,10 +159,10 @@ es("histéresis térmica mantiene enfriamiento hasta bajar de 88 °C",
    a.decidir({"juego": J("2026-12-07T11:00"), "termica": {"activa": True}}, cpu=91.0, gpu=60.0, bat=enchufado, juego_abierto="Hades", techo="", entorno="")[0] == "equilibrado")
 es("al enfriar por debajo de 88/80 °C vuelve a juego",
    a.decidir({"juego": J("2026-12-07T11:00"), "termica": {"activa": True}}, cpu=84.0, gpu=75.0, bat=enchufado, juego_abierto="Hades", techo="", entorno="")[0] == "juego")
-a._NOMBRES.update(hora=__import__("time").monotonic(), lista=["fortnite", "hollow knight", "slime rancher 2"])
-es("Fortnite y SlimeRancher2 detectados; Antigravity y lanzador Epic ignorados",
+a._NOMBRES.update(hora=__import__("time").monotonic(), lista=["fortnite", "hollow knight", "granja estelar 2"])
+es("Fortnite y GranjaEstelar2 detectados; Antigravity y lanzador Epic ignorados",
    a.es_juego("fortniteclient-win64-shipping.exe", "Fortnite  ")
-   and a.es_juego("slimerancher2.exe", "SlimeRancher2")
+   and a.es_juego("granjaestelar2.exe", "GranjaEstelar2")
    and not a.es_juego("antigravity", "Fortnite Connection Troub...")
    and not a.es_juego("com.epicgames.eglv2", "Fortnite"))
 

@@ -618,7 +618,7 @@ AUNORI.datos.mapa = {
 }
 AUNORI.escritorios.aplicar()
 es("06-escritorios: es_juego detecta .exe de juegos (con su tienda) y excluye ayudantes e instaladores",
-   AUNORI.escritorios.es_juego({ class = "slimerancher2.exe", _tienda = "epic" })
+   AUNORI.escritorios.es_juego({ class = "granjaestelar2.exe", _tienda = "epic" })
    and not AUNORI.escritorios.es_juego({ class = "setup.exe" })
    and AUNORI.escritorios.es_juego({ class = "steam_app_12345" })
    and not AUNORI.escritorios.es_juego({ class = "explorer.exe" })
@@ -641,9 +641,9 @@ es("06-escritorios: juego de Steam abierto desde Libre se mueve en silencio a ST
    mov1 == true and dmv1 ~= nil and dmv1.workspace == 3022 and dmv1.follow == false
    and AUNORI.escritorios.abiertos["0:3:2"] == true)
 
--- Juego de Epic (Slime Rancher 2) abierto mientras estas en Libre -> va en silencio a EPI-2 (3012), NO a Steam
+-- Juego de Epic (Granja Estelar 2) abierto mientras estas en Libre -> va en silencio a EPI-2 (3012), NO a Steam
 estado.dispatches = {}
-local mov_epi = AUNORI.escritorios.ubicar_juego({ address = "0xsr", class = "slimerancher2.exe", _tienda = "epic", workspace = { id = 1999991 } })
+local mov_epi = AUNORI.escritorios.ubicar_juego({ address = "0xsr", class = "granjaestelar2.exe", _tienda = "epic", workspace = { id = 1999991 } })
 local dmv_epi
 for _, d in ipairs(estado.dispatches) do if d.kind == "wmove" then dmv_epi = d.t end end
 es("06-escritorios: juego de Epic abierto desde Libre va a EPI-2 y no a Steam",
@@ -665,7 +665,7 @@ estado.monitors[2].active_workspace = { id = 203021 }
 AUNORI.escritorios.entorno[estado.monitors[1].name] = 3
 AUNORI.escritorios.entorno[estado.monitors[2].name] = 3
 estado.dispatches = {}
-local mov3 = AUNORI.escritorios.ubicar_juego({ address = "0xjg3", class = "slimerancher2.exe", _tienda = "epic", workspace = { id = 203021 } })
+local mov3 = AUNORI.escritorios.ubicar_juego({ address = "0xjg3", class = "granjaestelar2.exe", _tienda = "epic", workspace = { id = 203021 } })
 local dmv3
 for _, d in ipairs(estado.dispatches) do if d.kind == "wmove" then dmv3 = d.t end end
 es("06-escritorios: juego de Epic en monitor externo se queda en EPI del monitor externo (203011)",

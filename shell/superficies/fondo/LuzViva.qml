@@ -47,7 +47,7 @@ ShaderEffect {
     property real estiloAnt: 0
     property real trans: 1.0
     property real sereno: serenoActivo ? 1.0 : 0.0
-    // Bruma/nubes matutinas suaves (solo de 5:30 a 10:30, 0 el resto del día y de noche)
+    // Franja de la mañana (5:30–10:30, 0 el resto del día); el shader la recibe pero hoy no la usa
     property real manana: {
         const h = minuto / 60
         if (h <= 5.5 || h >= 10.5) return 0

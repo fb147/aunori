@@ -78,6 +78,7 @@ var FILAS = [
     ["teclado", "Distribución", "idioma teclado latam español us layout"],
     ["teclado", "Al desbloquear el disco", "cifrado disco luks arranque contraseña teclado distribución"],
     ["teclado", "Repetición de teclas", "repetir velocidad retardo tecla"],
+    ["teclado", "Luz del teclado", "rgb luz color retroiluminación brillo teclado tema"],
     ["teclado", "Bloq Num al iniciar", "numlock números teclado numérico"],
     ["teclado", "Atajos", "atajos teclas combinaciones super"],
     ["raton", "Sensibilidad", "velocidad puntero ratón mouse"],

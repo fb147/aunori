@@ -6,7 +6,7 @@ Lo que Aunori hace con el equipo: root, energía, gráficos, reposo, cifrado, in
 
 ## 1. Límites que no se cruzan
 
-1. **Root solo por `aunori-raiz`** (§2). Ninguna otra pieza usa `sudo` ni `pkexec`.
+1. **Root solo por `aunori-raiz`** (§2). Ninguna otra pieza usa `sudo` ni `pkexec`. Los teclados RGB no necesitan root: la regla udev del módulo `teclado-rgb` da acceso con `uaccess`, solo a quien está sentado en el equipo, y solo a los modelos de su lista.
 2. **Nunca se escriben registros del controlador embebido (EC).** Sin control de ventiladores ni límite de carga por esa vía.
 3. **Sin límite de carga de la batería**. La página de Energía lo marca «No disponible» con el motivo.
 4. **Nada de entornos virtuales, `pip` ni Flatpak** para piezas de Aunori: solo paquetes de pacman y del AUR (con `paru`).
@@ -58,6 +58,17 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 3. **Entorno:** su perfil de techo (`06` §2).
 4. **Fuente:** con batería, Ahorro; enchufado, Equilibrado.
 
+- **Qué cambia cada perfil en el equipo** (lo aplica el árbitro con `aunori-raiz` y solo si cambió; lo revisa cada minuto por si otra herramienta lo movió):
+
+| Perfil | power-profiles-daemon | Turbo de la CPU | `nvidia-powerd` | Hyprland |
+|---|---|---|---|---|
+| Ahorro | `power-saver` | Apagado | Apagado | Normal |
+| Equilibrado | `balanced` | Encendido | Encendido enchufado, apagado con batería | Normal |
+| Rendimiento | `performance` | Encendido | Encendido | Normal |
+| Juego | `performance` | Encendido | Encendido | Modo juego |
+
+- **Modo juego de Hyprland:** sin desenfoque, sombras ni animaciones, y el foco no salta de pantalla con el puntero, **solo mientras el juego está a la vista** en alguna pantalla. Al pasar a otro escritorio vuelven los efectos; al regresar al juego se apagan otra vez. Sobrevive a una recarga de Hyprland.
+- **Enfriar:** pasado el límite (CPU 95 °C, 97 °C jugando; GPU 87 °C) baja el perfil; no vuelve a subir hasta que la CPU baja de 88 °C y la GPU de 80 °C. Mientras tanto el motivo dice «enfriando CPU (91 °C)».
 - **El motivo siempre se ve** en el Centro de control: «Rendimiento: lo pidió Steam», «Ahorro: batería al 18 %».
 - **Automático** devuelve el control al árbitro.
 - Cambiar de entorno nunca pisa una elección manual.
@@ -128,6 +139,7 @@ Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, audio, pantalla exter
 | Guardián de la funda (§5.2, regla 6) | `guardian` | `/usr/lib/aunori/aunori-guardian`, servicio root que revisa cada 15 s; modo `--prueba` con tapa, pantallas y temperatura falsas |
 | Diario del reposo (§5.3) y comprobación al volver (§5.5) | `guardian` | Gancho `/usr/lib/systemd/system-sleep/aunori-diario`; escribe `/var/log/aunori/reposo.jsonl`, legible sin `sudo` (lo escribe root al dormir y al despertar) |
 
+- **Antes de dormir y al volver** (`modulos/reposo/antes-de-dormir` y `al-despertar`, desde `hypridle`): antes, el fondo vivo se pausa para no disputar la GPU mientras NVIDIA guarda la memoria de video, los avisos de USB, cargador y micrófono se callan, y la sesión se bloquea. Al volver, espera a `nvidia-resume`, despierta las pantallas externas con un ciclo de DPMS, reinicia el shell si dejó de responder y devuelve los avisos 8 s después (o a los 60 s, si el gancho no llegó).
 - **«No dormir»** es un bloqueo de logind (`idle` y tapa, nunca `sleep`) a nombre de `aunori`, que se quita solo. Desde F2 lo respetan el guardián y logind; la orden `aunori reposo no-dormir` llega en F4 y su botón en F8.
 - **Los avisos con sonido y mensaje** (§5.2, regla 7; §5.5) llegan con el shell. Hasta entonces, lo que falle queda en el diario y en el registro del sistema.
 - **NVIDIA:** la memoria de video la guardan los servicios del controlador (`nvidia-suspend`, `nvidia-hibernate`, `nvidia-resume`, `nvidia-suspend-then-hibernate`) en `/var/tmp`, con `/etc/modprobe.d/90-aunori-nvidia.conf` (`PreserveVideoMemoryAllocations=1`, `UseKernelSuspendNotifiers=0`). Lo pone el módulo `nvidia` y pide reiniciar una vez. *Con los notificadores del kernel, en las dos primeras hibernaciones (6 de diciembre) la GPU volvió con errores de sincronización (`nv_drm_semsurf_fence_wait_ioctl`) y kitty se congeló.*

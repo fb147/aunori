@@ -28,19 +28,19 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [
 | `sonido` | entrada, microfono, salida, silenciar, vol, vol-entrada |
 | `pantalla` | ajustar, brillo, interna, luz-horario, luz-intensidad, luz-nocturna, modo |
 | `energia` | automatico, boton, hibernar-tras, inactividad, no-dormir, perfil, siguiente, tapa |
-| `sesion` | apagar, bloquear, hibernar, reiniciar, salir, suspender |
+| `sesion` | apagar, bloquear, hibernar, reiniciar, salir, suspender (salir, reiniciar y apagar aceptan `reabrir` o `limpio`; lectura: retomar, descartar) |
 | `avisos` | no-molestar, no-molestar-horario |
 | `entrada` | arranque, numlock, raton, repeticion, teclado, touchpad |
 | `atajos` | activar, agregar, quitar, restaurar, tecla |
 | `alm` | expulsar, limpiar |
-| `entorno` | archivar, borrar, crear, desarchivar, editar, entrar, inicio, pausar, sembrar, widget |
+| `entorno` | archivar, borrar, crear, desarchivar, editar, entrar, inicio, pausar, sembrar, widget (lectura: aqui, archivos, editor, listar, terminal) |
 | `elemento` | agregar, arranque, calificar, descalificar, editar, horario, ordenar, quitar |
 | `grupo` | cerrar, empezar, ir, mover, nuevo |
 | `agenda` | agregar, borrar |
 | `tareas` | agregar, borrar, hecha |
 | `recordatorios` | activos, clases, entregas, eventos (lectura: proximos) |
 | `cuentas` | cliente, conectar, conflicto-descartar, desconectar, ical, servicio, vincular |
-| `apariencia` | bloqueo, boton, diario, hora, luz, mosaicos, paisaje, profundidad, reducido, sonidos, transparencia, variante |
+| `apariencia` | atmosfera, bloqueo, boton, clima, diario, fondo, hora, imagen, imagen-paleta, luz, mosaicos, paisaje, profundidad, reducido, ritmo, sonidos, teclado_brillo, transparencia, variante |
 | `apps` | avisos, inicio, predeterminada |
 | `priv` | cortafuegos-activar, recientes |
 | `fecha` | formato, ntp, zona |
@@ -52,6 +52,8 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [
 | `juegos` | instalar, jugar, modo, sincronizar |
 | `captura` | color, editar, grabar, pantalla, qr, texto, ventana, zona |
 | `accion` | El registro: listar, deshacer, catálogo |
+
+**El lugar de ahora, para scripts y apps.** `aunori entorno aqui --json` dice el entorno, el elemento, su carpeta, su `CONTEXTO.md` y sus pendientes; en Libre, `libre: true` y la carpeta personal. `aunori entorno terminal|editor|archivos [app]` abre esa app en esa carpeta con las variables `AUNORI_ENTORNO`, `AUNORI_ELEMENTO`, `AUNORI_CARPETA`, `AUNORI_PROYECTO` y `AUNORI_CONTEXTO_MD` (en Libre, solo `AUNORI_LIBRE=1`). El muelle y los atajos las usan para que la terminal, el editor y el administrador de archivos nazcan en la carpeta del lugar. El editor recibe `--profile <entorno>` solo si ese perfil ya existe en él: un perfil nuevo vendría vacío, sin extensiones ni ajustes.
 
 ---
 

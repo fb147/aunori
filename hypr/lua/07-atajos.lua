@@ -57,7 +57,7 @@ local CONTEXTO_APP = {
     kitty = "terminal", alacritty = "terminal", foot = "terminal", wezterm = "terminal",
     ghostty = "terminal", konsole = "terminal",
     code = "editor", codium = "editor", ["code-oss"] = "editor", cursor = "editor",
-    antigravity = "ia",
+    antigravity = "editor",
 }
 -- Escritorio destino donde se lanzó la app: fija la ventana en la pantalla actual (y si estás en
 -- Inicio o portada, entra al escritorio real de esta pantalla antes de lanzar para no dejarla oculta).

@@ -1,6 +1,6 @@
 # 00 — Léeme: qué es Aunori y cómo leer estos documentos
 
-**Aunori** es un escritorio para Linux (CachyOS o Arch) hecho sobre **Hyprland** y **Quickshell**. Organiza la vida de quien lo usa por **entornos** (estudiar, trabajar, descansar), con un aspecto de vidrio, luz y calidez inspirado en HarmonyOS 7. Se instala con una sola línea y funciona sin cuentas ni red.
+**Aunori** es un escritorio para Linux (CachyOS o Arch) hecho sobre **Hyprland** y **Quickshell**. Organiza la vida de quien lo usa por **entornos** (estudiar, trabajar, descansar), con un aspecto propio de vidrio, luz y calidez. Se instala con una sola línea y funciona sin cuentas ni red.
 
 Se reparte como **dotfile**: un repositorio con instalador que cualquiera puede usar en su equipo. Nada de lo que hay aquí es de una persona concreta.
 

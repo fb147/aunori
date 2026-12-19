@@ -118,6 +118,18 @@ function B.shell(args)
     hl.exec_cmd("qs -c aunori ipc call " .. args)
 end
 
+-- Una píldora en la isla. La frase en español es la clave: el shell la traduce (Idioma.t) y pone
+-- los datos en sus {huecos}. Nunca armar la frase pegando pedazos: así no se puede traducir.
+function B.pildora(clave, datos)
+    B.shell("isla pildoraCon " .. B.q(clave) .. " " .. B.q(B.json(datos or {})))
+end
+
+-- Igual, con singular y plural según n (Idioma.n; {n} queda puesto solo).
+function B.pildora_n(n, singular, plural, datos)
+    B.shell("isla pildoraN " .. tostring(math.floor(n)) .. " " .. B.q(singular) .. " " .. B.q(plural) .. " "
+            .. B.q(B.json(datos or {})))
+end
+
 -- Un aviso breve de Hyprland (sin color propio: el de Hyprland), para lo que aún no existe.
 function B.aviso(texto)
     hl.exec_cmd("hyprctl notify 1 3500 0 " .. B.q(texto))

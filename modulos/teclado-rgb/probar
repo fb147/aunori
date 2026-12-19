@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Prueba del módulo «teclado-rgb»: regla instalada, teclado visto y con permiso. Sin sudo; no
+# cambia el color.
+set -uo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+fallos=0
+ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
+mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
+REGLA=/etc/udev/rules.d/60-aunori-teclado-rgb.rules
+cmp -s "$AUNORI_DIR/sistema/teclado-rgb/60-aunori-teclado-rgb.rules" "$REGLA" \
+    && ok "$(t "regla udev igual a la del repositorio")" || mal "$(t "falta {ruta} o no coincide con el repositorio" ruta="$REGLA")"
+estado="$(python3 -IB "$AUNORI_DIR/tema/teclado_rgb.py" --detectar 2>/dev/null)"
+if jq -e '.hay' >/dev/null 2>&1 <<<"$estado"; then
+    ok "$(t "teclado RGB detectado")"
+    jq -e '.acceso' >/dev/null 2>&1 <<<"$estado" \
+        && ok "$(t "permiso para cambiar su color")" || mal "$(t "sin permiso: vuelve a entrar a la sesión o reconecta el teclado")"
+else
+    mal "$(t "no se ve un teclado RGB compatible")"
+fi
+[ $fallos -eq 0 ] && decir "$(t "módulo teclado-rgb: todo bien")" || decir "$(tn "$fallos" "módulo teclado-rgb: {n} falla" "módulo teclado-rgb: {n} fallas")"
+exit $((fallos > 0))

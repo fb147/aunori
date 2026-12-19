@@ -57,7 +57,7 @@ Cada pieza que se ve en pantalla, en una ficha: **qué es, cómo se abre, qué t
 - **Siempre:** la hora (cifras tabulares) y el clima (ícono y temperatura). Clic en la hora: **Calendario** (§9).
 - **Una cápsula viva**, solo la de mayor prioridad: Compartiendo pantalla > Grabando (con Detener) > Temporizador > Probando un tema.
 - **Cápsula de medios** (§3) cuando algo suena o está en pausa, venga de donde venga.
-- **Desde la isla bajan** las píldoras breves de estado: micrófono, copiado, la cuenta atrás de una captura, «Hoy: Bosque».
+- **Desde la isla bajan** las píldoras breves de estado: micrófono, Bloq Mayús, cargador conectado o desconectado, dispositivo USB conectado, copiado, la cuenta atrás de una captura, «Hoy: Bosque», y las de los escritorios («Todo limpio», «ALG → HDMI-A-1»). Llegan por eventos, con un sonido suave si los sonidos están encendidos; con un juego enfrente se callan, y también al entrar a la sesión y alrededor del reposo, para no encadenar avisos de USB al despertar. Las que manda Hyprland van con la frase en español como clave y sus datos aparte, y el shell las traduce al idioma de Aunori.
 - ** Barra contextual:** al copiar un enlace, una fecha o una dirección, la isla ofrece durante 6 s una píldora con la acción que toca («Abrir enlace», «Agendar el 12 de marzo», «Ver en el mapa»). Ignorarla no hace nada.
 
 ### 2.3 Derecha: cómo está el equipo
@@ -313,6 +313,7 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 - Seis botones circulares de 82 px en vidrio, con ícono de 30 px: Bloquear, Suspender, **Hibernar** (elegido al abrir), Cerrar sesión, Reiniciar, Apagar.
 - El elegido crece a 1.07, se tiñe de su tono al 0.34 y lleva aura. ←/→ eligen, Intro ejecuta, Esc cancela.
 - Debajo del elegido, una línea que explica qué hará («Guarda todo y apaga del todo; vuelve como estaba»).
+- **«Volver a abrir las ventanas al volver a entrar»:** una casilla debajo de los botones (encendida de fábrica; la tecla `R` la cambia). Con Cerrar sesión, Reiniciar o Apagar, Aunori anota qué apps había y en qué grupo y escritorio vivían antes de pedirles cerrarse (`~/.local/state/aunori/sesion-guardada.json`; nunca diálogos, portales ni juegos). Al volver, «¿Qué haremos hoy?» ofrece la tarjeta **Retomar sesión** (§19), o la sesión vuelve sola si esa pantalla está apagada. La sesión guardada se reemplaza en la siguiente salida.
 - **Animación de salida** de `04` §6.6.
 
 **Criterios:**
@@ -353,6 +354,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
   4. lo que puede dejar la pantalla inservible se aplica con cuenta atrás de 15 s;
   5. el buscador encuentra cada fila (también por sinónimos);
   6. lo que el equipo no soporta dice «No disponible» con el motivo.
+- **Teclado y atajos:** si hay un teclado RGB compatible, la fila **Luz del teclado** cambia su brillo (0 la apaga); el color lo da el tema. Sin el permiso del módulo `teclado-rgb`, la fila lo dice y cómo instalarlo.
 - **Fecha e idioma:** selector en vivo de los cinco idiomas (`English`, `Español`, `Português`, `Italiano`, `Русский`) mediante `aunori ajustes idioma <código>`, con botón **Cerrar sesión ahora** para aplicar `LANG`/`LANGUAGE` a las apps en la siguiente sesión (nunca cierra la sesión sola).
 - El contenido de cada página se detalla en `07` (acciones), `08` (sistema), `09` (apariencia y atajos) y `12` (cuentas).
 
@@ -377,11 +379,12 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 
 ## 18. Fondo dinámico
 
-- **Fondo de luz** (`03` §6.5): orbes de color, cintas de seda y el sol que cruza el cielo con la hora (de noche, la luna y pocas estrellas), con los colores del tema. Sin dibujos figurativos.
-- **Cambios:** fundido de 4 s al cambiar la hora, el clima o el tema; quieto cuando no se ve.
-- **Clima:** de Open-Meteo con la ubicación elegida en el asistente; con nubes o lluvia el cielo pierde color y el sol se apaga un poco; sin red, el último dato; sin ubicación, el fondo solo sigue la hora.
+- **Fondo de luz** (`03` §6.5): orbes de color, cintas de seda y el sol que cruza el cielo con la hora (de noche, la luna y pocas estrellas), con los colores del tema. Cuatro estilos de luz (Seda, Velo, Flujo, Bruma) o una imagen propia. Sin dibujos figurativos.
+- **Cambios:** fundido de 4 s al cambiar la hora, el clima o el tema; una ola de luz de 1.85 s al cambiar de estilo; quieto cuando no se ve.
+- **Clima:** de Open-Meteo con la ubicación elegida en el asistente; con nubes o lluvia una bruma de luz vela el cielo, que pierde color, y el sol se apaga un poco; sin red, el último dato; sin ubicación, el fondo solo sigue la hora. Se puede fijar o apagar en Ajustes › Apariencia.
+- **Atmósfera por entorno:** un matiz suave del color del entorno o elemento activo.
 - **Para el bloqueo y SDDM:** la pantalla principal guarda la escena en `~/.cache/aunori/fondo-actual.png`.
-- **Resolución:** la de cada pantalla (es un shader: no hay imágenes que generar).
+- **Resolución:** la de cada pantalla con el cargador; con batería, al 75 % y ampliada con suavizado (es un shader: no hay imágenes que generar).
 
 **Criterios:**
 - Cambiar la hora del sistema a mano mueve el sol con su fundido.
@@ -394,7 +397,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desbloquear ni al reiniciar el shell: la marca vive en `$XDG_RUNTIME_DIR/aunori/llegada-<firma>`), siempre que la bienvenida ya esté hecha y **Ajustes › Entornos › Elegir entorno al entrar** esté encendido (`primer_uso.llegada`, de fábrica sí; con vista previa en vivo «Verlo ahora» y por IPC `llegada probar` / `cerrar` / `estado`).
 
 - **Pantallas:** el selector sale en la pantalla con el foco (`WlrLayer.Overlay`); las demás pantallas muestran solo el velo y las chispas sobre su fondo. Mientras se elige, barra, muelle, barra lateral e Inicio permanecen ocultos (`Llegada.vela = 0`) y la oferta del recorrido, las pistas y el recuerdo de apoyo esperan.
-- **Contenido:** saludo con fecha, la pregunta «¿Qué haremos hoy?» letra por letra y una fila de tarjetas de vidrio con los entornos activos más **Escritorio libre**. El último entorno usado (o Libre, si fue lo último elegido ahí sin cambiar después) viene ya enfocado y marcado **Último**.
+- **Contenido:** saludo con fecha, la pregunta «¿Qué haremos hoy?» letra por letra y una fila de tarjetas de vidrio con los entornos activos más **Escritorio libre**. El último entorno usado (o Libre, si fue lo último elegido ahí sin cambiar después) viene ya enfocado y marcado **Último**. Si al salir se guardó la sesión (§13), la primera tarjeta es **Retomar sesión**, marcada **Guardada**, con un resumen de lo que volverá a abrir; elegirla reabre cada app en su grupo y escritorio. Elegir otra tarjeta no borra la sesión guardada.
 - **Menú pequeño y apertura:** al elegir un entorno se abre bajo su tarjeta (o encima si no cabe) un menú con **Inicio** y sus elementos, mostrando los íconos de lo que abrirá cada opción:
   - **Inicio:** entra sin abrir apps.
   - **Elemento (fuera de Juegos):** `aunori grupo empezar` abre su lista de arranque si la tiene; si no, sus apps; si no, su carpeta y el navegador.

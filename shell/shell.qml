@@ -96,6 +96,10 @@ ShellRoot {
         function onVolumeChanged() { avisarVolumen() }
         function onMutedChanged() { avisarVolumen() }
     }
+    function huecosPildora(json) {   // los {huecos} de una píldora de Hyprland; {} si no hay o no se entiende
+        try { const d = JSON.parse(json || "{}"); return (d && typeof d === "object" && !Array.isArray(d)) ? d : {} }
+        catch (e) { return {} }
+    }
     function avisarVolumen() {
         const a = Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
         if (!a || arranque.running || (Estado.panel && Estado.panel.nombre === "centro")) return
@@ -122,7 +126,12 @@ ShellRoot {
     }
     IpcHandler {
         target: "isla"
-        function pildora(texto: string): void { Estado.pildora(texto) }
+        function pildora(texto: string): void { Estado.pildora(texto) }   // ya traducida (motor)
+        // desde Hyprland: la frase en español es la clave y los datos van aparte, en JSON
+        function pildoraCon(clave: string, datos: string): void { Estado.pildora(Idioma.t(clave, raiz.huecosPildora(datos))) }
+        function pildoraN(n: int, singular: string, plural: string, datos: string): void {
+            Estado.pildora(Idioma.n(n, singular, plural, raiz.huecosPildora(datos)))
+        }
         function mayus(): void { Latido.revisarMayus() }
         function dormir(): void { Latido.dormir() }          // lo llaman los ganchos del módulo «reposo»
         function despertar(): void { Latido.despertar() }

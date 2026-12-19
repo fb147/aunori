@@ -6,29 +6,27 @@ Cómo se ve Aunori: color, material, luz, letra, formas, controles, íconos y so
 
 ---
 
-## 1. Referencia: HarmonyOS 7 con los colores de Aunori
+## 1. El lenguaje visual de Aunori
 
-Fuente: la página oficial de HarmonyOS 7, revisada el 5 de diciembre de 2026. Se toma su **lenguaje** (luz, vidrio, profundidad, respuesta); no se copian marcas, logotipos, fuentes, imágenes ni sonidos.
+Aunori se ve como **luz que vive detrás de vidrio**: superficies que dejan ver el fondo, brillan en los bordes, tienen profundidad y responden a cada gesto. Los tiempos, colores y medidas de este documento son propios.
 
-| HarmonyOS 7 | Qué es allí | Qué hace Aunori | Sección |
-|---|---|---|---|
-| Luz inmersiva | Superficies de vidrio que dejan ver el fondo y brillan en los bordes | **Vidrio con luz** en toda superficie del shell | §5 |
-| La luz sigue al dedo | Brillo que sigue al toque | **Luz del puntero** sobre barras, paneles, muelle y tarjetas | §6.1 |
-| Partículas de luz | Partículas al borrar o soltar | **Partículas** al quitar y agregar en el modo editar | `04` §6 |
-| Gravedad del halo | Lo arrastrado se atrae a su lugar | **Atracción** al ordenar | `04` §6 |
-| Tarjetas espaciales | Tarjetas con profundidad | **Inclinación** de los widgets de Inicio, hasta 4° | §6.3 |
-| Fondo espacial | Fondo por capas que se mueve | **Fondo de luz** que vive con la hora y el clima | §6.5 |
-| Tarjeta que gira | El reverso muestra ajustes | **Voltear** un widget en el modo editar | `09` |
-| Cinta iridiscente | Cinta de luz multicolor | **Línea iridiscente** en el borde del vidrio elevado | §5.1 |
-| Todo gesto responde | Tocar, pulsar, arrastrar, deslizar | **Respuesta a cada gesto** | §2, regla 5 |
-| Estela de luz al arrastrar | Al arrastrar un ícono, la luz traza una estela tras el dedo | Estela breve tras la pieza arrastrada | §6.1 |
-| Notificación que se disuelve | Al descartarla se vuelve partículas de luz | El aviso descartado con un gesto se deshace en partículas | `04` §6 |
-| Reloj del bloqueo con estilos | Se desliza para cambiar el estilo del reloj y el fondo | El bloqueo ofrece varios estilos de reloj espacial; se eligen en Apariencia | `05` |
-| Calendario con detalles de temporada | Muñecos de nieve, hojas caídas | El calendario y el fondo muestran la estación (hojas en otoño, lluvia en temporada de lluvias, flores en primavera) | `05` |
+| Qué hace Aunori | Sección |
+|---|---|
+| **Vidrio con luz** en toda superficie del shell | §5 |
+| **Luz del puntero** sobre barras, paneles, muelle y tarjetas | §6.1 |
+| **Partículas** al quitar y agregar en el modo editar | `04` §6 |
+| **Atracción** al ordenar | `04` §6 |
+| **Inclinación** de los widgets de Inicio, hasta 4° | §6.3 |
+| **Fondo de luz** que vive con la hora y el clima | §6.5 |
+| **Voltear** un widget en el modo editar | `09` |
+| **Línea iridiscente** en el borde del vidrio elevado | §5.1 |
+| **Respuesta a cada gesto** | §2, regla 5 |
+| Estela breve tras la pieza arrastrada | §6.1 |
+| El aviso descartado con un gesto se deshace en partículas | `04` §6 |
+| El bloqueo ofrece varios estilos de reloj espacial; se eligen en Apariencia | `05` |
+| El calendario y el fondo muestran la estación (hojas en otoño, lluvia en temporada de lluvias, flores en primavera) | `05` |
 
-La página describe estas funciones, pero no da tiempos, colores ni medidas: los valores de este documento son propios.
-
-No se toman: la cámara espacial de la galería ni los temas que se generan al momento (en su lugar, cinco paisajes medidos que siguen la hora).
+Los temas son paisajes medidos que siguen la hora. La paleta que sale de una imagen propia (§11) gira solo los matices y conserva las luminosidades y los contrastes medidos.
 
 ---
 
@@ -338,9 +336,25 @@ No hay reloj grande en Inicio: la hora la da la isla de la barra y el fondo qued
 
 ### 6.5 Fondo de luz
 
-El fondo es **luz, color y forma**, nada figurativo: un cielo en degradado del tema sobre un fondo hondo; cuatro **orbes** de luz difusa (acento, acento2, enlace y una mezcla con visitado) que derivan con periodos de 3 a 8 minutos; dos **cintas de seda** que se tuercen a lo largo (cara iluminada de frente, filo brillante de canto, una trama finísima dentro) y se mecen como una **marea en calma** (la ola viaja de izquierda a derecha, su amplitud respira y la cinta sube y baja, con periodos de uno a tres minutos); detrás, dos **láminas** traslúcidas como agua vista de lado, con un filo de luz en la cresta; **brillos** que flotan (polvo fino y unos pocos grandes y desenfocados, en tres capas a distinta velocidad para dar profundidad), más juntos cerca de la onda, que derivan despacio, se mecen y aparecen y se desvanecen cada uno a su ritmo; y **el sol**, que cruza el cielo con la hora: sale a la izquierda a las 7:00 y se pone a la derecha a las 19:00, con su altura según el sol real; de noche lo sustituye la luna, con unas pocas estrellas que apenas titilan. En el amanecer y el atardecer sube del horizonte una luz tibia; con nubes, el cielo pierde color. Viñeta suave y un grano fijo contra el bandeado. Todo en un shader (`shell/superficies/fondo/shaders/luz.frag`).
+El fondo es **luz, color y forma**, nada figurativo: un cielo en degradado del tema sobre un fondo hondo; cuatro **orbes** de luz difusa (acento, acento2, enlace y una mezcla con visitado) que derivan con periodos de 3 a 8 minutos; dos **cintas de seda** que se tuercen a lo largo (cara iluminada de frente, filo brillante de canto, una trama finísima dentro) y se mecen como una **marea en calma** (la ola viaja de izquierda a derecha, su amplitud respira y la cinta sube y baja, con periodos de uno a tres minutos); detrás, dos **láminas** traslúcidas como agua vista de lado, con un filo de luz en la cresta; **brillos** que flotan (polvo fino y unos pocos grandes y desenfocados, en tres capas a distinta velocidad para dar profundidad), más juntos cerca de la onda, que derivan despacio, se mecen y aparecen y se desvanecen cada uno a su ritmo; y **el sol**, que cruza el cielo con la hora: sale a la izquierda a las 7:00 y se pone a la derecha a las 19:00, con su altura según el sol real; de noche lo sustituye la luna, con unas pocas estrellas que apenas titilan. En el amanecer y el atardecer sube del horizonte una luz tibia. Sobre el cielo flota una constelación de partículas suaves en tres tamaños, en los colores del tema. Viñeta suave y un grano fijo contra el bandeado. Todo en un shader (`shell/superficies/fondo/shaders/luz.frag`).
 
-No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tiempo avanza 30 veces por segundo según el reloj real y se pinta a media resolución, ampliado con suavizado; con ventanas encima, con el perfil Ahorro, con movimiento reducido o sin efectos, se queda quieto. Interruptor: «Fondo vivo» (clave `profundidad`). Las miniaturas de los temas son este mismo fondo, quieto, a mediodía.
+**Estilos** (Ajustes › Apariencia › Estilo del fondo, clave `estilo_fondo`): la forma de la luz; el tema pone los colores.
+
+| Estilo | Forma |
+|---|---|
+| **Seda** (de fábrica) | Láminas de luz, cintas trenzadas y polvo de brillos: lo descrito arriba |
+| **Velo** | Velos verticales de seda translúcida, con pliegues finos y brillos que ascienden |
+| **Flujo** | Cintas en corriente diagonal, con estelas líquidas y brillos a favor de la corriente |
+| **Bruma** | Una nebulosa de luz aterciopelada, hilos finísimos y una constelación de brillos |
+| **Imagen propia** | Una imagen elegida por la persona, con un velo oscuro suave para que el vidrio se lea |
+
+Al cambiar de estilo, una ola de luz cruza la pantalla en 1.85 s: disuelve el estilo anterior mientras dibuja el nuevo. Con **imagen propia**, «Sacar colores de la imagen» (`imagen_paleta`) gira los matices del tema hacia los de la imagen y conserva sus luminosidades y contrastes medidos (siempre oscuro); alcanza a las apps y al teclado RGB.
+
+**Clima** (`clima_fondo`): automático (el clima real, si hay ubicación), sin reactividad, o fijo en soleado, nublado o lluvioso. Es solo luz: con sol, más luz alrededor del sol; con nubes, lluvia o tormenta, una bruma de luz vela el cielo, el sol se apaga un poco y el cielo pierde color; la tormenta añade un pulso lento de luz dentro de la bruma. Nunca se dibujan nubes, gotas ni rayos.
+
+**Atmósfera por entorno** (`atmosfera_entorno`, de fábrica sí): el fondo toma un matiz suave del color del entorno o elemento activo.
+
+No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tiempo avanza 30 veces por segundo según el reloj real. Con el cargador se pinta a resolución completa; con batería, al 75 % y ampliado con suavizado (la imagen para el bloqueo siempre sale completa). Con ventanas encima, con el perfil Ahorro, con movimiento reducido o sin efectos, se queda quieto. Interruptor: «Fondo vivo» (clave `profundidad`). Las miniaturas de los temas son este mismo fondo, quieto, a mediodía.
 
 ---
 
@@ -472,7 +486,17 @@ Se apagan en Ajustes › Apariencia y callan con No molestar. Las pruebas nunca 
 
 ## 11. Cambiar de tema
 
-Desde Editar Inicio › Tema y fondo, Ajustes › Apariencia, el cambio diario (§3.2.1) o `aunori apariencia tema <id> [--variante 0|1|2]`. Todas llaman a la misma acción.
+Desde Editar Inicio › Tema y fondo, Ajustes › Apariencia, el cambio automático o `aunori apariencia tema <id> [--variante 0|1|2]`. Todas llaman a la misma acción.
+
+**Cambio automático** (Ajustes › Apariencia › Cambio automático, clave `ritmo`):
+
+| Modo | Qué hace |
+|---|---|
+| **Manual** (de fábrica) | Conserva el tema y el estilo elegidos; con «Cambia cada día» encendido, el cambio diario de §3.2.1 |
+| **Ciclo del día** | Mañana (6–11 h) Mar con Velo · Día (11–15 h) Bosque con Flujo · Tarde (15–18 h) Ámbar con Seda · Atardecer (18–21 h) Flor con Seda · Noche (21–6 h) Mar con Bruma |
+| **Cada hora** | Al empezar cada hora, otro tema y otro estilo, en orden y sin repetir el de la hora anterior |
+
+Cada cambio automático usa el mismo fundido que un cambio a mano.
 
 1. El motor valida, guarda el tema anterior y escribe `ajustes.json → apariencia`.
 2. **Shell:** toma una imagen de la pantalla, cambia los tokens debajo y la desvanece en 600 ms con `aunori-calma`.
@@ -482,6 +506,7 @@ Desde Editar Inicio › Tema y fondo, Ajustes › Apariencia, el cambio diario (
 6. **Sistema** (con el módulo `raiz`, en segundo plano): carpetas de Papirus, SDDM y Plymouth.
 7. **Bloqueo:** se regenera la configuración de `hyprlock`.
 8. **Aviso** «Tema Mar aplicado», con Deshacer.
+9. **Teclado RGB** (si lo hay, con el módulo `teclado-rgb`): toma el color del tema con el brillo de Ajustes › Teclado. Solo se graba en la memoria del teclado si el color cambió, porque esa memoria aguanta un número limitado de escrituras.
 
 De 1 a 7, menos de 1 s (sin contar lo de segundo plano).
 

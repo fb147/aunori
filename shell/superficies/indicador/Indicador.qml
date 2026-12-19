@@ -37,7 +37,7 @@ PanelWindow {
     property real _antes: -1
     onDatoChanged: {
         if (!dato || !aqui) return
-        // brillitos (como en HarmonyOS 7): salen de la punta hacia donde va el valor, más si el cambio es grande
+        // brillitos: salen de la punta hacia donde va el valor, más si el cambio es grande
         const sube = _antes < 0 || valor >= _antes, salto = _antes < 0 ? 5 : Math.abs(valor - _antes)
         _antes = valor
         const py = pista.y + pista.height * (1 - valor / 100)

@@ -8,16 +8,18 @@ Las pantallas van aparte, en pantallas.json (`aunori pantalla detectar`).
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 from . import idioma
-from .base import Resultado, ahora_iso, ejecutar, hay_nvidia, xdg_dir
+from .base import Resultado, ahora_iso, ejecutar, hay_nvidia, ruta_repo, xdg_dir
 
 VERSION = 1
 SYS = Path("/sys")
@@ -133,6 +135,18 @@ def _touchpad() -> bool | None:
     return any("touchpad" in str(m.get("name", "")).lower() for m in ratones)
 
 
+def _teclado_rgb() -> dict[str, Any]:
+    """Teclado RGB que sigue al tema (tema/teclado_rgb.py): si lo hay y si hay permiso para escribirle."""
+    try:
+        sys.dont_write_bytecode = True
+        d = str(ruta_repo() / "tema")
+        if d not in sys.path:
+            sys.path.insert(0, d)
+        return dict(importlib.import_module("teclado_rgb").estado())
+    except Exception:  # noqa: BLE001 — sin el generador o sin /sys: como si no hubiera
+        return {"hay": False, "tipo": "", "acceso": False}
+
+
 def detectar() -> dict[str, Any]:
     """Escribe hardware.json. Un dato que no se pudo leer conserva el que ya había."""
     anterior = cargar_hardware()
@@ -151,6 +165,7 @@ def detectar() -> dict[str, Any]:
         "portatil": _portatil(),
         "retroiluminacion": _retroiluminacion(),
         "teclado": teclado,
+        "teclado_rgb": _teclado_rgb(),
         "touchpad": touchpad,
         "fabricante": {
             "sys_vendor": _leer(SYS / "class" / "dmi" / "id" / "sys_vendor"),

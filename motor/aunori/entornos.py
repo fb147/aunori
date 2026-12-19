@@ -953,35 +953,8 @@ def archivos(args: list[str]) -> Resultado:
     return Resultado(True, idioma.t("Archivos en {carpeta}.", carpeta=c))
 
 
-def _ruta_conversaciones(carpeta_p: str, proyecto_id: str) -> Path | None:
-    if carpeta_p:
-        return Path(carpeta_p) / ".aunori" / "conversaciones.jsonl"
-    if proyecto_id:
-        from .base import state_dir
-        return state_dir() / "ia" / f"{proyecto_id}.jsonl"
-    return None
-
-
-def _leer_conversaciones(ruta: Path | None, limite: int = 8) -> list[dict[str, Any]]:
-    if not ruta or not ruta.is_file():
-        return []
-    out: list[dict[str, Any]] = []
-    try:
-        for linea in ruta.read_text(encoding="utf-8", errors="replace").splitlines():
-            linea = linea.strip()
-            if not linea:
-                continue
-            try:
-                out.append(json.loads(linea))
-            except ValueError:
-                continue
-    except OSError:
-        return []
-    return out[-limite:]
-
-
 def contexto_aqui(f: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Contexto vivo del entorno y elemento activo para terminales, editores e IAs.
+    """Contexto vivo del entorno y elemento activo para terminales, editores y scripts.
 
     En «Libre» actúa como comodín: no fija carpeta de proyecto ni perfil (trabaja desde $HOME).
     """
@@ -1004,8 +977,6 @@ def contexto_aqui(f: dict[str, Any] | None = None) -> dict[str, Any]:
             "proyecto": "",
             "proyecto_id": "",
             "perfil": "",
-            "conversaciones_archivo": "",
-            "conversaciones": [],
             "pendientes": [],
         }
         return ctx
@@ -1047,7 +1018,6 @@ def contexto_aqui(f: dict[str, Any] | None = None) -> dict[str, Any]:
     else:
         proyecto, proyecto_id = "", ""
 
-    conv_ruta = _ruta_conversaciones(carpeta_p, proyecto_id)
     pendientes: list[str] = []
     try:
         ts = datos.cargar("tareas")[0].get("tareas") or []
@@ -1071,8 +1041,6 @@ def contexto_aqui(f: dict[str, Any] | None = None) -> dict[str, Any]:
         "proyecto": proyecto,
         "proyecto_id": proyecto_id,
         "perfil": e["nombre"] if e else "",
-        "conversaciones_archivo": str(conv_ruta) if conv_ruta else "",
-        "conversaciones": _leer_conversaciones(conv_ruta),
         "pendientes": pendientes,
     }
 
@@ -1089,7 +1057,7 @@ def _env_contexto(ctx: dict[str, Any]) -> dict[str, str]:
     env = _env_app()
     for k in ("AUNORI_ENTORNO", "AUNORI_ENTORNO_ID", "AUNORI_ELEMENTO", "AUNORI_ELEMENTO_ID",
               "AUNORI_CARPETA", "AUNORI_PROYECTO", "AUNORI_PROYECTO_ID", "AUNORI_PERFIL",
-              "AUNORI_CONTEXTO_MD", "AUNORI_CONVERSACIONES", "AUNORI_LIBRE"):
+              "AUNORI_CONTEXTO_MD", "AUNORI_LIBRE"):
         env.pop(k, None)
     if ctx["libre"]:
         env["AUNORI_LIBRE"] = "1"
@@ -1110,13 +1078,11 @@ def _env_contexto(ctx: dict[str, Any]) -> dict[str, str]:
         env["AUNORI_PERFIL"] = ctx["perfil"]
     if ctx["contexto_md"]:
         env["AUNORI_CONTEXTO_MD"] = ctx["contexto_md"]
-    if ctx["conversaciones_archivo"]:
-        env["AUNORI_CONVERSACIONES"] = ctx["conversaciones_archivo"]
     return env
 
 
 def entorno_contexto(args: list[str]) -> Resultado:
-    """Devuelve el entorno, elemento y carpeta activos (pensado para scripts e IAs)."""
+    """Devuelve el entorno, elemento y carpeta activos (pensado para scripts)."""
     ctx = contexto_aqui()
     _guardar_contexto_vivo(ctx)
     if ctx["libre"]:
@@ -1124,45 +1090,6 @@ def entorno_contexto(args: list[str]) -> Resultado:
     donde = ctx["proyecto"] or idioma.t("Sin entorno")
     carp = ctx["carpeta"] or ctx["carpeta_trabajo"]
     return Resultado(True, f"{donde} → {carp}", ctx)
-
-
-def recordar(args: list[str]) -> Resultado:
-    """Guarda un apunte de conversación vinculado al entorno/elemento actual."""
-    ia_nombre = ""
-    conv_id = ""
-    partes: list[str] = []
-    i = 0
-    while i < len(args):
-        if args[i] == "--ia" and i + 1 < len(args):
-            ia_nombre = args[i + 1].strip()
-            i += 2
-        elif args[i] == "--id" and i + 1 < len(args):
-            conv_id = args[i + 1].strip()
-            i += 2
-        else:
-            partes.append(args[i])
-            i += 1
-    resumen = " ".join(partes).strip()
-    if not resumen:
-        return Resultado(False, idioma.t("Uso: aunori entorno recordar <resumen> [--ia nombre] [--id id]."))
-    ctx = contexto_aqui()
-    if ctx["libre"] or not ctx["conversaciones_archivo"]:
-        return Resultado(False, idioma.t("En Libre no se guardan conversaciones por entorno."), {"sin_reintento": True})
-    ruta = Path(ctx["conversaciones_archivo"])
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    entrada = {
-        "fecha": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "entorno": ctx["entorno"]["id"] if ctx["entorno"] else "",
-        "elemento": ctx["elemento"]["id"] if ctx["elemento"] else "",
-        "proyecto": ctx["proyecto"],
-        "ia": ia_nombre or "ia",
-        "id": conv_id,
-        "resumen": resumen,
-    }
-    with ruta.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entrada, ensure_ascii=False) + "\n")
-    return Resultado(True, idioma.t("Conversación anotada en {proyecto}.", proyecto=ctx["proyecto"]),
-                     {"archivo": str(ruta), "entrada": entrada})
 
 
 def terminal(args: list[str]) -> Resultado:
@@ -1230,17 +1157,6 @@ def editor(args: list[str]) -> Resultado:
     return Resultado(True, idioma.t("Editor en {carpeta}.", carpeta=cwd), ctx)
 
 
-def ia(args: list[str]) -> Resultado:
-    """Abre una app de IA (Antigravity, etc.) con el contexto y carpeta del entorno activo."""
-    ctx = contexto_aqui()
-    _guardar_contexto_vivo(ctx)
-    app = args[0] if args else "antigravity"
-    cwd = ctx["carpeta_trabajo"]
-    orden = [app]
-    _lanzar_contextual(orden, cwd, _env_contexto(ctx))
-    return Resultado(True, idioma.t("IA en {carpeta}.", carpeta=cwd), ctx)
-
-
 def tarjeta(args: list[str]) -> Resultado:
     """La tarjeta del elemento activo (o del nombrado) en el shell (Super + Shift + E)"""
     f = foto()
@@ -1294,10 +1210,8 @@ LECTURAS_ENTORNO = {
     "listar": listar,
     "archivos": archivos,
     "aqui": entorno_contexto,
-    "recordar": recordar,
     "terminal": terminal,
     "editor": editor,
-    "ia": ia,
 }
 LECTURAS_ELEMENTO = {"carpeta": carpeta, "contexto": contexto, "app": app, "listar": listar, "tarjeta": tarjeta}
 LECTURAS = {**LECTURAS_ENTORNO, **LECTURAS_ELEMENTO}

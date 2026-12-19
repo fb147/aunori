@@ -105,9 +105,10 @@ La dirección del deslizamiento la decide Hyprland comparando números de escrit
 5. **`Super + ←/→` va en bucle** entre los escritorios que existen y **nunca crea** uno. Para crear: «+» en la barra, `Super + Ctrl + Alt + →`, o `Super + N` con N mayor que el último (crea uno al final, así que los números siguen seguidos).
 6. **Inicio nunca tiene ventanas.** Lo que se abre desde Inicio va a Libre (a la ventana que esa app ya tenga ahí, o a una nueva) y la vista lo sigue. Si una ventana cae en Inicio por cualquier vía, una red de seguridad la manda a Libre.
 7. **Abrir aquí.** El muelle y las teclas de rol abren la app en el escritorio actual; si ya tiene una ventana en ese escritorio, la enfocan. El clic medio abre otra.
-8. **Cerrar un grupo** cierra sus ventanas (las apps piden guardar si hace falta); el elemento sigue en la barra lateral. Si un grupo se queda sin ventanas, se cierra solo y vuelve a Inicio.
+8. **Cerrar un grupo** cierra sus ventanas (las apps piden guardar si hace falta); el elemento sigue en la barra lateral. Si un grupo se queda sin ventanas, se cierra solo y vuelve a Inicio. Con ventanas abiertas, la isla pregunta «¿Cerrar Álgebra y sus 3 ventanas? Pulsa otra vez» y espera la segunda pulsación 4 s.
+   **Cerrar todo** (`Super + Ctrl + Shift + Q`) cierra las ventanas y grupos de todos los entornos y pantallas, con la misma confirmación de dos pulsaciones, y deja cada pantalla en su Inicio con «Todo limpio».
 9. **Mover una ventana:** `Super + Shift + N` (la sigue la vista), `Super + Alt + N` (sin mover la vista), o arrastrándola en la vista de grupos.
-10. **Los juegos van a pantalla completa.** Una ventana de juego (Steam y Proton, gamescope, Heroic, Lutris o un juego nativo `.x86_64`) pasa a pantalla completa al aparecer, aunque el juego arranque en ventana; nunca queda debajo del muelle ni de las barras. Los avisos y recordatorios se ven encima. `Super + F` la devuelve al mosaico.
+10. **Los juegos van a pantalla completa y a su tienda.** Una ventana de juego (Steam y Proton, gamescope, Heroic, Lutris o un juego nativo `.x86_64`) pasa a pantalla completa al aparecer, aunque el juego arranque en ventana; nunca queda debajo del muelle ni de las barras. Los avisos y recordatorios se ven encima. `Super + F` la devuelve al mosaico. Además va, en silencio, al grupo de **su tienda** en el entorno Juegos de esa pantalla (Epic, Steam, Heroic, Lutris; la tienda se lee de la clase y de la orden con la que se lanzó), aunque se haya abierto desde otro lugar. Un programa de Windows (`.exe`) cuenta como juego solo si se sabe de qué tienda salió: instaladores, lanzadores y apps de Wine se quedan donde están. Las ventanas flotantes (diálogos) nunca se fuerzan a pantalla completa.
 
 ---
 
@@ -120,6 +121,9 @@ La dirección del deslizamiento la decide Hyprland comparando números de escrit
 - **Al desconectarla**, sus escritorios pasan a la principal detrás de los del mismo grupo, con un fundido, y se recuerda de dónde venían. **Al reconectarla**, vuelven.
 - **`Super + P`:** Solo laptop · Duplicar · Extender · Solo externa, con Confirmar pantallas (15 s).
 - **`Super + Ctrl + Shift + ←/→`** manda la ventana a la otra pantalla (al mismo grupo, o a Libre si allá no está).
+- **`Super + Alt + Shift + ←/→`** (o clic derecho en la cápsula del grupo) pasa **el grupo entero**, con todos sus escritorios y ventanas, a la otra pantalla; la isla dice «ALG → HDMI-A-1».
+- **`Super + Shift + P`** pasa **el entorno entero** (todos sus grupos abiertos) a la otra pantalla. Si la otra ya tenía ventanas, las dos pantallas se intercambian.
+- **Al conectar una pantalla externa vacía** con trabajo abierto en la laptop, un aviso discreto ofrece pasarlo, con un botón; nunca una ventana que interrumpa.
 
 ---
 

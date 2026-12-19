@@ -2830,12 +2830,8 @@
   "Di el brillo del teclado: 0 (apagado) a 100 (%).": "Informe o brilho do teclado: 0 (desligado) a 100 (%).",
   "Libre (comodín, sin carpeta fija).": "Livre (curinga, sem pasta fixa).",
   "Sin entorno": "Sem ambiente",
-  "Uso: aunori entorno recordar <resumen> [--ia nombre] [--id id].": "Uso: aunori entorno recordar <resumo> [--ia nome] [--id id].",
-  "En Libre no se guardan conversaciones por entorno.": "Em Livre não se salvam conversas por ambiente.",
-  "Conversación anotada en {proyecto}.": "Conversa registrada em {proyecto}.",
   "Terminal en {carpeta}.": "Terminal em {carpeta}.",
   "Editor en {carpeta}.": "Editor em {carpeta}.",
-  "IA en {carpeta}.": "IA em {carpeta}.",
   "Pasar a la otra pantalla": "Mover para a outra tela",
   "Pasar el grupo entero a la otra pantalla": "Mover o grupo inteiro para a outra tela",
   "Pasar el entorno a la otra pantalla": "Mover o ambiente para a outra tela",
@@ -2890,7 +2886,6 @@
   "Sigue el clima real cuando hay ubicación configurada": "Segue o clima real quando há localização configurada",
   "Activa: {nombre}": "Ativa: {nombre}",
   "Bruma": "Bruma",
-  "Bruma, luz solar o lluvia fina orgánica sobre el fondo": "Bruma, luz solar ou chuva fina orgânica sobre o fundo",
   "Cintas trenzadas y polvo de luz": "Fitas trançadas e poeira de luz",
   "Corrientes diagonales de seda líquida": "Correntes diagonais de seda líquida",
   "Desactivada: el fondo se mantiene intacto sin cambios por clima": "Desativada: o fundo permanece intacto sem mudanças climáticas",
@@ -2925,5 +2920,50 @@
   "Día esmeralda": "Dia esmeralda",
   "Menta luminosa y miel sobre pino-turquesa hondo. Fresco y vivo.": "Menta luminosa e mel sobre pinho-turquesa profundo. Fresco e vivo.",
   "Cielo cobalto": "Céu cobalto",
-  "Cian cielo y espuma sobre cobalto hondo. Limpio y sereno.": "Ciano celeste e espuma sobre cobalto profundo. Limpo e sereno."
+  "Cian cielo y espuma sobre cobalto hondo. Limpio y sereno.": "Ciano celeste e espuma sobre cobalto profundo. Limpo e sereno.",
+  "De vuelta en {lugar}": "De volta em {lugar}",
+  "De vuelta en {lugar} (la otra pantalla)": "De volta em {lugar} (a outra tela)",
+  "En Libre {n}: {nombre} · Super + Shift + 0 la regresa": "No Livre {n}: {nombre} · Super + Shift + 0 traz de volta",
+  "Entra a un grupo o usa Super + Shift + P para pasar todo el entorno": "Entre em um grupo ou use Super + Shift + P para passar o ambiente inteiro",
+  "Esa app no tiene ventana en este escritorio": "Esse app não tem janela nesta área de trabalho",
+  "Esa ventana no está a la vista en esta pantalla": "Essa janela não está visível nesta tela",
+  "No hay grupos abiertos en este entorno para pasar": "Não há grupos abertos neste ambiente para passar",
+  "Pantallas intercambiadas": "Telas trocadas",
+  "Todo limpio": "Tudo limpo",
+  "Ya está en Libre: entra a un elemento y tráela con Super + Shift + número": "Já está no Livre: entre em um item e traga-a com Super + Shift + número",
+  "{lugar} → {pantalla}": "{lugar} → {pantalla}",
+  "¿Cerrar Libre y sus {n} ventanas? Pulsa otra vez": [
+    "Fechar o Livre e a janela dele? Pressione de novo",
+    "Fechar o Livre e as {n} janelas dele? Pressione de novo"
+  ],
+  "¿Cerrar todo ({n} ventanas)? Pulsa otra vez": [
+    "Fechar tudo (1 janela)? Pressione de novo",
+    "Fechar tudo ({n} janelas)? Pressione de novo"
+  ],
+  "¿Cerrar {nombre} y sus {n} ventanas? Pulsa otra vez": [
+    "Fechar {nombre} e a janela dele? Pressione de novo",
+    "Fechar {nombre} e as {n} janelas dele? Pressione de novo"
+  ],
+  "Falta el permiso para cambiar su color: instala el módulo con «./instalar --modulos teclado-rgb»": "Falta permissão para mudar a cor: instale o módulo com «./instalar --modulos teclado-rgb»",
+  "La regla del teclado RGB ya está al día.": "A regra do teclado RGB já está atualizada.",
+  "Luz del teclado": "Luz do teclado",
+  "Módulo teclado-rgb instalado: el teclado toma el color del tema.": "Módulo teclado-rgb instalado: o teclado assume a cor do tema.",
+  "Módulo teclado-rgb quitado (el teclado se queda con su último color).": "Módulo teclado-rgb removido (o teclado fica com a última cor).",
+  "Toma el color del tema · {n} %": "Assume a cor do tema · {n} %",
+  "[simular] módulo teclado-rgb quedaría instalado.": "[simular] o módulo teclado-rgb ficaria instalado.",
+  "[simular] módulo teclado-rgb quedaría quitado.": "[simular] o módulo teclado-rgb seria removido.",
+  "falta {ruta} o no coincide con el repositorio": "{ruta} está faltando ou não coincide com o repositório",
+  "módulo teclado-rgb: todo bien": "módulo teclado-rgb: tudo certo",
+  "no se ve un teclado RGB compatible": "nenhum teclado RGB compatível encontrado",
+  "permiso para cambiar su color": "permissão para mudar a cor",
+  "regla udev igual a la del repositorio": "regra udev igual à do repositório",
+  "rgb luz color retroiluminación brillo teclado tema": "rgb luz cor retroiluminação brilho teclado tema",
+  "sin permiso: vuelve a entrar a la sesión o reconecta el teclado": "sem permissão: entre de novo na sessão ou reconecte o teclado",
+  "teclado RGB detectado": "teclado RGB detectado",
+  "¿Instalar «teclado-rgb»: hay un teclado MSI con luz RGB (su color sigue al tema)?": "Instalar «teclado-rgb»: há um teclado MSI com luz RGB (a cor segue o tema)?",
+  "módulo teclado-rgb: {n} fallas": [
+    "módulo teclado-rgb: {n} falha",
+    "módulo teclado-rgb: {n} falhas"
+  ],
+  "Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo": "Só luz: mais luz com sol; com nuvens ou chuva, uma bruma vela o céu"
 }

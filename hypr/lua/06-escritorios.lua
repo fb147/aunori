@@ -461,7 +461,7 @@ function E.a_libre(direccion, en)
         if en then   -- pedida desde la barra de esa pantalla: tiene que estar a la vista ahí
             for _, x in ipairs(hl.get_monitors() or {}) do if x.name == en then m_en = x end end
             if not m_en or not m_en.active_workspace or m_en.active_workspace.id ~= w.workspace.id then
-                B.shell("isla pildora " .. B.q("Esa ventana no está a la vista en esta pantalla"))
+                B.pildora("Esa ventana no está a la vista en esta pantalla")
                 return
             end
         end
@@ -473,7 +473,7 @@ function E.a_libre(direccion, en)
         local o = origen[w.address] or (a.m and E.previo[a.m.name])
         local od = o and E.leer(o)
         if not od or od.tipo == "libre" or od.tipo == "inicio" or od.viejo then
-            B.shell("isla pildora " .. B.q("Ya está en Libre: entra a un elemento y tráela con Super + Shift + número"))
+            B.pildora("Ya está en Libre: entra a un elemento y tráela con Super + Shift + número")
             return
         end
         if od.tipo == "portada" then o = E.id(od.k, od.e, od.p, 1) end
@@ -483,7 +483,9 @@ function E.a_libre(direccion, en)
         local x = E.leer(o)
         local m_ref = a.m or pantalla()
         local k_aqui = m_ref and AUNORI.pantallas.indice(m_ref.name)
-        B.shell("isla pildora " .. B.q("De vuelta en " .. sigla(x.e, x.p) .. " " .. x.n .. (k_aqui and x.k ~= k_aqui and " (la otra pantalla)" or "")))
+        local lugar = { lugar = sigla(x.e, x.p) .. " " .. x.n }
+        if k_aqui and x.k ~= k_aqui then B.pildora("De vuelta en {lugar} (la otra pantalla)", lugar)
+        else B.pildora("De vuelta en {lugar}", lugar) end
         return
     end
     origen[w.address] = a.id
@@ -493,7 +495,7 @@ function E.a_libre(direccion, en)
     local id = E.id(0, 0, LIBRE, n)
     E.asegurar(id)
     hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = id, follow = false }))
-    B.shell("isla pildora " .. B.q("En Libre " .. n .. ": " .. nombre .. " · Super + Shift + 0 la regresa"))
+    B.pildora("En Libre {n}: {nombre} · Super + Shift + 0 la regresa", { n = n, nombre = nombre })
 end
 
 -- Clic derecho en un ícono del muelle: su ventana a la vista en esa pantalla
@@ -507,7 +509,7 @@ function E.a_libre_app(clase, inicial, en)
             return E.a_libre(w.address, en)
         end
     end
-    B.shell("isla pildora " .. B.q("Esa app no tiene ventana en este escritorio"))
+    B.pildora("Esa app no tiene ventana en este escritorio")
 end
 
 -- Super + Shift + ←/→: mueve la ventana en el mosaico; si ya está en el borde, la lleva
@@ -730,7 +732,7 @@ function E.pasar_grupo(lado, e_arg, p_arg, k_arg)
     if not m_dest or k_dest == nil or k_dest == k_orig then return false end
 
     if not p then
-        B.shell("isla pildora " .. B.q("Entra a un grupo o usa Super + Shift + P para pasar todo el entorno"))
+        B.pildora("Entra a un grupo o usa Super + Shift + P para pasar todo el entorno")
         return false
     end
     if p == LIBRE then
@@ -770,7 +772,7 @@ function E.pasar_grupo(lado, e_arg, p_arg, k_arg)
         E.exportar()
     end
     if cambiar_ent then AUNORI.animaciones.con_fundido(aplicar_vista) else aplicar_vista() end
-    B.shell("isla pildora " .. B.q(sigla(e, p) .. " → " .. m_dest.name))
+    B.pildora("{lugar} → {pantalla}", { lugar = sigla(e, p), pantalla = m_dest.name })
     return true
 end
 
@@ -803,7 +805,7 @@ function E.pasar_entorno(lado, k_orig_arg, k_dest_arg)
     local hay_en_dest = _ventanas_en_entorno(k_dest, e_dest) > 0
 
     if #grupos_orig == 0 and not hay_en_dest then
-        B.shell("isla pildora " .. B.q("No hay grupos abiertos en este entorno para pasar"))
+        B.pildora("No hay grupos abiertos en este entorno para pasar")
         return false
     end
 
@@ -847,7 +849,7 @@ function E.pasar_entorno(lado, k_orig_arg, k_dest_arg)
             else
                 E.ir(E.id(k_dest, e_orig), m_dest)
             end
-            B.shell("isla pildora " .. B.q("Pantallas intercambiadas"))
+            B.pildora("Pantallas intercambiadas")
         else
             -- Destino vacío: traslada todo el entorno origen al destino y deja origen en Inicio
             local fotos_orig, nombres = {}, {}
@@ -872,7 +874,7 @@ function E.pasar_entorno(lado, k_orig_arg, k_dest_arg)
             else
                 E.ir(E.id(k_dest, e_orig), m_dest)
             end
-            B.shell("isla pildora " .. B.q(table.concat(nombres, ", ") .. " → " .. m_dest.name))
+            B.pildora("{lugar} → {pantalla}", { lugar = table.concat(nombres, ", "), pantalla = m_dest.name })
         end
         E.recordar()
         if E.borde then E.borde() end
@@ -959,8 +961,12 @@ function E.cerrar_aqui()
     local clave_c = (p == LIBRE and "0:" .. FRANJA_LIBRE .. ":0" or (a.k .. ":" .. a.e .. ":" .. p))
     if n > 0 and not (pedido_cerrar and pedido_cerrar.c == clave_c and os.time() - pedido_cerrar.t <= 4) then
         pedido_cerrar = { c = clave_c, t = os.time() }
-        local nombre = p == LIBRE and "Libre" or (sigla(a.e, p) or "el grupo")
-        B.shell("isla pildora " .. B.q("¿Cerrar " .. nombre .. " y " .. (n == 1 and "su ventana" or ("sus " .. n .. " ventanas")) .. "? Pulsa otra vez"))
+        if p == LIBRE then
+            B.pildora_n(n, "¿Cerrar Libre y su ventana? Pulsa otra vez", "¿Cerrar Libre y sus {n} ventanas? Pulsa otra vez")
+        else
+            B.pildora_n(n, "¿Cerrar {nombre} y su ventana? Pulsa otra vez", "¿Cerrar {nombre} y sus {n} ventanas? Pulsa otra vez",
+                        { nombre = sigla(a.e, p) })
+        end
         return
     end
     pedido_cerrar = nil
@@ -976,7 +982,7 @@ function E.cerrar_todo(forzar)
     local grupos_hay = 0
     for _ in pairs(E.abiertos or {}) do grupos_hay = grupos_hay + 1 end
     if n == 0 and grupos_hay == 0 then
-        B.shell("isla pildora " .. B.q("Todo limpio"))
+        B.pildora("Todo limpio")
         for _, m in ipairs(hl.get_monitors() or {}) do
             E.ir(E.id(AUNORI.pantallas.indice(m.name), entorno_de(m)), m)
         end
@@ -984,7 +990,7 @@ function E.cerrar_todo(forzar)
     end
     if not forzar and n > 0 and not (pedido_cerrar_todo and os.time() - pedido_cerrar_todo <= 4) then
         pedido_cerrar_todo = os.time()
-        B.shell("isla pildora " .. B.q("¿Cerrar todo (" .. (n == 1 and "1 ventana" or (n .. " ventanas")) .. ")? Pulsa otra vez"))
+        B.pildora_n(n, "¿Cerrar todo (1 ventana)? Pulsa otra vez", "¿Cerrar todo ({n} ventanas)? Pulsa otra vez")
         return false
     end
     pedido_cerrar_todo = nil
@@ -1004,7 +1010,7 @@ function E.cerrar_todo(forzar)
     end
     if foco_nom then pcall(hl.dispatch, hl.dsp.focus({ monitor = foco_nom })) end
     B.shell("isla sonido workspace-clean")
-    B.shell("isla pildora " .. B.q("Todo limpio"))
+    B.pildora("Todo limpio")
     E.exportar()
     return true
 end
