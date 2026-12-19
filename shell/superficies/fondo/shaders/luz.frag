@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // El fondo de luz de Aunori: nada figurativo, nunca formas geométricas exactas.
 // Todo gira en torno a la luz sedosa, las curvas orgánicas, el color hondo y los brillos vivos:
-//   0 = Seda  (original de Aunori: láminas de luz, cintas trenzadas y polvo de brillos)
+//   0 = Seda  (original de Aunori: dos cintas de luz finas con filos brillantes y polvo de brillos)
 //   1 = Velo  (velos verticales de seda translúcida con pliegues finos y brillos que ascienden)
 //   2 = Flujo (cintas de seda en corriente diagonal con estelas líquidas y brillos a favor del flujo)
 //   3 = Bruma (nebulosa aterciopelada de luz, hilos de seda finísimos y constelación de brillos)
@@ -64,27 +64,16 @@ const float HORIZONTE = 0.66;   // la línea del mar (0 arriba, 1 abajo)
 
 float gauss(vec2 p, vec2 c, float r) { vec2 d = p - c; return exp(-dot(d, d) / (r * r)); }
 
-// Cinta de seda original de Aunori: banda que se tuerce suavemente con cara iluminada,
-// filo luminoso donde gira de canto e hilos finos en su trama.
-vec3 cinta(vec2 p, float asp, float base, float amp, float k, float fase, float ancho, float giro, vec3 ca, vec3 cb, float fu) {
-    float x = p.x / asp;
-    float respira = 0.80 + 0.20 * sin(t * 0.045 + fase);
-    float mece = 0.012 * sin(t * 0.035 + fase * 2.0);
-    float centro = base + mece + amp * respira * (sin(k * x - t * 0.055 + fase) + 0.4 * sin(k * 2.1 * x - t * 0.083 + fase * 1.2 + 1.3));
-    float tw = giro * x * 6.2832 + fase * 0.7;
-    float abre = abs(cos(tw));
-    float punta = smoothstep(0.0, 0.35, x) * smoothstep(1.12, 0.62, x);
-    float w = ancho * (0.08 + 0.92 * abre) * punta;
-    float d = (p.y - centro) / max(w, 0.0005);
-    float dentro = smoothstep(1.0, 0.76, abs(d)) * smoothstep(0.0, 0.25, punta);
-    float cara = 0.35 + 0.65 * abre;
-    float sombreado = 0.55 + 0.45 * (1.0 - d * d) * cara;
-    float canto = pow(1.0 - abre, 6.0) * 1.4 * punta;
-    float hilos = 0.5 + 0.5 * cos(d * 22.0 + x * 3.0);
-    vec3 c = mix(ca, cb, smoothstep(0.0, 1.0, x + 0.15 * sin(tw)));
-    float a = dentro * (sombreado * (0.94 + 0.06 * hilos) + canto) * (0.30 + 0.70 * abre + canto);
-    float halo = exp(-pow((p.y - centro) / (ancho * 2.8), 2.0)) * 0.10 * smoothstep(0.0, 0.4, x) * smoothstep(1.1, 0.6, x);
-    return c * (a * 0.55 + halo) * fu;
+// Cinta de luz de Aunori: una banda fina de lado a lado que ondula despacio y se tuerce a lo
+// largo; cuerpo suave y dos filos brillantes, más fina (y con filos más vivos) donde gira de canto
+vec3 cinta(vec2 p, float y0, float amp, float fr, float fase, float gr, vec3 ca, vec3 cb, float fu) {
+    float y = y0 + amp * sin(p.x * fr + fase) + amp * 0.45 * sin(p.x * fr * 2.1 - fase * 1.3);
+    float d = p.y - y;
+    float giro = sin(p.x * fr * 0.62 + fase * 0.7);
+    float w = gr * (0.28 + 0.72 * abs(giro));
+    float cuerpo = exp(-pow(d / w, 2.0));
+    float filo = exp(-pow((abs(d) - w * 0.85) / (w * 0.16 + 0.0015), 2.0)) * (1.0 - abs(giro) * 0.7);
+    return mix(ca, cb, 0.5 + 0.5 * giro) * (cuerpo * 0.30 + filo * 0.42) * fu;
 }
 
 // Lámina traslúcida suave bajo una ola de luz
@@ -173,9 +162,9 @@ vec3 capaEstilo(int est, vec2 uv, vec2 p, float asp, float T, float dia, float f
         mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
         vec2 pr = rot * (p - vec2(asp * 0.5, 0.5)) + vec2(asp * 0.5, 0.5);
         outC += lamina(pr, asp, 0.54, 0.045, 3.2, semilla + 0.8, mix(cinta2.rgb, o3.rgb, 0.55), fuerza * (0.55 + 0.25 * dia));
-        outC += cinta(pr, asp, 0.42, 0.080, 3.8, T * 0.016 + semilla, 0.054, 0.46, cinta1.rgb, o3.rgb, fuerza * (0.68 + 0.28 * dia));
-        outC += cinta(pr, asp, 0.56, 0.068, 4.4, -T * 0.014 + 2.4 + semilla, 0.038, 0.68, cinta2.rgb, cinta1.rgb, fuerza * (0.55 + 0.22 * dia));
-        outC += cinta(pr, asp, 0.67, 0.050, 5.2, T * 0.011 + 4.1 + semilla, 0.022, 0.85, o3.rgb, sol_.rgb, fuerza * (0.38 + 0.18 * dia));
+        outC += cinta(pr, 0.42, 0.05, 1.7, T * 0.05 + semilla, 0.030, o2.rgb, o1.rgb, fuerza * (0.90 + 0.15 * dia));
+        outC += cinta(pr, 0.56, 0.04, 2.2, -T * 0.04 + 2.4 + semilla, 0.024, o1.rgb, o3.rgb, fuerza * (0.66 + 0.12 * dia));
+        outC += cinta(pr, 0.67, 0.03, 2.8, T * 0.035 + 4.1 + semilla, 0.016, o3.rgb, o2.rgb, fuerza * (0.48 + 0.10 * dia));
         outC += brillos(uv, asp, 32.0, vec2(0.095, -0.042), 0.0023, fuerza * 1.18, 0.35, bc1, bc2, 5.0);
         outC += brillos(uv, asp, 17.0, vec2(0.055, -0.025), 0.0034, fuerza * 0.60, 0.25, bc2, bc1, 17.0);
         outC += brillos(uv, asp, 6.0, vec2(0.018, -0.008), 0.0210, fuerza * 0.12, 0.15, o1.rgb, o3.rgb, 31.0);
@@ -197,10 +186,10 @@ vec3 capaEstilo(int est, vec2 uv, vec2 p, float asp, float T, float dia, float f
         outC += brillos(uv, asp, 5.2, vec2(0.008, -0.006), 0.0260, fuerza * 0.18, 0.0, o1.rgb, o3.rgb, 23.0);
     } else {
         // 0 · Seda (original de Aunori)
-        outC += lamina(p, asp, 0.70, 0.050, 3.0, semilla, mix(cinta2.rgb, o3.rgb, 0.5), fuerza * (0.7 + 0.3 * dia));
-        outC += lamina(p, asp, 0.76, 0.035, 4.2, semilla + 2.5, mix(cinta1.rgb, o2.rgb, 0.4), fuerza * (0.5 + 0.2 * dia));
-        outC += cinta(p, asp, 0.64, 0.085, 4.6, T * 0.018 + semilla, 0.055, 0.55, cinta1.rgb, cinta2.rgb, fuerza * (0.75 + 0.35 * dia));
-        outC += cinta(p, asp, 0.72, 0.060, 3.4, -T * 0.013 + 2.0 + semilla, 0.032, 0.8, cinta2.rgb, o3.rgb, fuerza * (0.45 + 0.25 * dia));
+        // dos cintas de luz: acento2 → acento, y acento → enlace (con aliento quedan al 52 % y suben
+        // un 10 %: a 0.44 y 0.53 del alto, como en la maqueta)
+        outC += cinta(p, 0.54, 0.05, 1.6, T * 0.05 + semilla, 0.030, o2.rgb, o1.rgb, fuerza * (0.92 + 0.16 * dia));
+        outC += cinta(p, 0.63, 0.04, 2.1, -T * 0.04 + 2.0 + semilla, 0.022, o1.rgb, o3.rgb, fuerza * (0.64 + 0.11 * dia));
         outC += brillos(uv, asp, 34.0, vec2(0.10, -0.03), 0.0022, fuerza * 1.10, 0.92, bc1, bc2, 1.0);
         outC += brillos(uv, asp, 18.0, vec2(0.05, -0.015), 0.0030, fuerza * 0.55, 0.80, bc2, bc1, 9.0);
         outC += brillos(uv, asp, 6.0, vec2(0.012, -0.005), 0.0200, fuerza * 0.10, 0.20, o2.rgb, o3.rgb, 21.0);
