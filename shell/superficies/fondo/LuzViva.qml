@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // El fondo de luz: shaders/luz.frag. Orbes de color, estelas de seda y el sol que
-// cruza el cielo con la hora (de noche, la luna y unas pocas estrellas). Mientras se ve, el tiempo
+// cruza el cielo con la hora (de noche, la luna y unas pocas estrellas); encima, el aliento del
+// tema (Ámbar brasas, Flor pétalos, Bosque rayos entre las hojas, Mar la marea). Mientras se ve, el tiempo
 // avanza 30 veces por segundo y todo se mueve con periodos de minutos; tapado, quieto.
 import QtQuick
 import qs.comun
@@ -16,6 +17,14 @@ ShaderEffect {
     property bool serenoActivo: Tema.modoSereno
     property color tinteEntorno: Tema.acento
     property real fuerzaTinte: 0
+    // el aliento del tema (03 §6.5). Al cambiar de tema no se funde aquí: el fondo ya cruza
+    // la escena vieja con la nueva (Fondo.qml)
+    property string paisaje: Tema.paisaje
+    readonly property int _aliento: ({ tierra: 0, pradera: 1, bosque: 2, mar: 3 })[paisaje] ?? -1
+    property real pBrasas: _aliento === 0 ? 1 : 0
+    property real pPetalos: _aliento === 1 ? 1 : 0
+    property real pRayos: _aliento === 2 ? 1 : 0
+    property real pMarea: _aliento === 3 ? 1 : 0
 
     property real t: (semillaDia % 13) * 37.0
     // avanza 30 veces por segundo según el reloj real: a 8 por segundo las cintas

@@ -380,6 +380,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 ## 18. Fondo dinámico
 
 - **Fondo de luz** (`03` §6.5): orbes de color, cintas de seda y el sol que cruza el cielo con la hora (de noche, la luna y pocas estrellas), con los colores del tema. Cuatro estilos de luz (Seda, Velo, Flujo, Bruma) o una imagen propia. Sin dibujos figurativos.
+- **El aliento de cada tema** (`03` §6.5): Ámbar, brasas de luz que suben; Flor, destellos que caen como pétalos; Bosque, rayos de luz entre las hojas; Mar, un horizonte con olas de luz y un camino de destellos bajo el sol o la luna. Es lo que da a cada tema su emoción (hogar, ternura, refugio, calma).
 - **Cambios:** fundido de 4 s al cambiar la hora, el clima o el tema; una ola de luz de 1.85 s al cambiar de estilo; quieto cuando no se ve.
 - **Clima:** de Open-Meteo con la ubicación elegida en el asistente; con nubes o lluvia una bruma de luz vela el cielo, que pierde color, y el sol se apaga un poco; sin red, el último dato; sin ubicación, el fondo solo sigue la hora. Se puede fijar o apagar en Ajustes › Apariencia.
 - **Atmósfera por entorno:** un matiz suave del color del entorno o elemento activo.

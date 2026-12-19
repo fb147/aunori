@@ -7,6 +7,11 @@
 //   3 = Bruma (nebulosa aterciopelada de luz, hilos de seda finísimos y constelación de brillos)
 // Transición en tiempo real entre estilos: ola orgánica de luz y brillos que disuelve el estilo
 // anterior mientras dibuja el nuevo sobre el lienzo (estiloAnt -> estilo según trans 0..1).
+// Cada tema respira a su manera (su «aliento», 03 §6.5), encima del estilo:
+//   Ámbar  brasas de luz que suben muy despacio desde un charco de sol
+//   Flor   destellos alargados que caen como pétalos sobre una franja de bruma rosada
+//   Bosque rayos de luz que se mecen, con motas que solo brillan dentro de un rayo
+//   Mar    un horizonte: bajo él, olas largas de luz y un camino de destellos bajo el sol o la luna
 // Reactividad al clima (opcional):
 //  -1 = sin reactividad · 0 = soleado · 1 = nublado · 2 = lluvioso · 3 = tormenta (en automático)
 #version 440
@@ -30,6 +35,10 @@ layout(std140, binding = 0) uniform buf {
     float trans;        // 0..1 progreso de la transición orgánica dibujada
     float sereno;       // 1 atmósfera serena (cielo limpio + partículas pastel)
     float manana;       // 0..1 por las mañanas (5:30–10:30); hoy sin uso en el shader
+    float pBrasas;      // aliento del tema: 1 el suyo, 0 los demás (Ámbar · Flor · Bosque · Mar)
+    float pPetalos;
+    float pRayos;
+    float pMarea;
     vec4 cielo0;        // arriba
     vec4 cielo1;        // en medio
     vec4 cielo2;        // abajo
@@ -44,6 +53,10 @@ layout(std140, binding = 0) uniform buf {
     vec4 calido;
 };
 //INCLUIR
+
+// el polvo de brillos de los estilos baja cuando el tema pone su propio aliento
+float kPolvo = 1.0;
+const float HORIZONTE = 0.60;   // la línea del mar (0 arriba, 1 abajo)
 
 float gauss(vec2 p, vec2 c, float r) { vec2 d = p - c; return exp(-dot(d, d) / (r * r)); }
 
@@ -136,7 +149,7 @@ vec3 brillos(vec2 uv, float asp, float escala, vec2 deriva, float radio, float f
         acum += mix(ca, cb, hash(c + 11.0)) * e * max(vida, 0.0);
     }
     float banda = mix(1.0, exp(-pow((uv.y - 0.68) / 0.20, 2.0)), zona);
-    return acum * banda * fuerza_;
+    return acum * banda * fuerza_ * kPolvo;
 }
 
 // Evalúa la capa de luz y brillos de cualquiera de los 4 estilos
@@ -191,6 +204,143 @@ vec3 capaEstilo(int est, vec2 uv, vec2 p, float asp, float T, float dia, float f
     return outC;
 }
 
+// El cielo a la altura y (0 arriba, 1 abajo), con la atmósfera serena; de noche, el color
+// hondo del propio tema (antes era un azul fijo, y todas las noches se parecían)
+vec3 cieloEn(float y) {
+    vec3 col = mix(cielo0.rgb, cielo1.rgb, smoothstep(0.0, 0.6, y));
+    col = mix(col, cielo2.rgb, smoothstep(0.55, 1.0, y));
+    if (sereno > 0.5) {
+        vec3 topDia = mix(cielo0.rgb * 1.18, o4.rgb * 0.34, 0.26);
+        vec3 midDia = mix(cielo1.rgb * 1.15, mix(o4.rgb, o1.rgb, 0.35) * 0.42, 0.46);
+        vec3 botDia = mix(cielo2.rgb * 1.10, mix(o1.rgb, o2.rgb, 0.35) * 0.52, 0.44 + 0.38 * crep);
+        vec3 cieloDia = mix(topDia, midDia, smoothstep(0.04, 0.58, y));
+        cieloDia = mix(cieloDia, botDia, smoothstep(0.56, 1.0, y));
+
+        vec3 topNoc = cielo0.rgb * 0.80 + luna.rgb * 0.012;
+        vec3 midNoc = mix(cielo1.rgb * 1.04, mix(o1.rgb, o3.rgb, 0.30) * 0.30, 0.20);
+        vec3 botNoc = mix(cielo2.rgb * 1.05, mix(o1.rgb, calido.rgb, 0.35) * 0.34, 0.28 + 0.35 * crep);
+        vec3 cieloNoc = mix(topNoc, midNoc, smoothstep(0.04, 0.66, y));
+        cieloNoc = mix(cieloNoc, botNoc, smoothstep(0.64, 1.0, y));
+
+        col = mix(col, mix(cieloDia, cieloNoc, noche * 0.80), 0.90);
+    } else {
+        col *= mix(1.0, 0.78, noche);
+    }
+    return col;
+}
+
+// ═══════════════════ EL ALIENTO DE CADA TEMA ═══════════════════
+// Ámbar · brasas de luz que suben muy despacio, más juntas abajo, desde un charco de sol
+vec3 brasas(vec2 uv, float asp, float T, vec3 brillo) {
+    vec3 acc = vec3(0.0);
+    for (int l = 0; l < 3; l++) {
+        float fl = float(l), esc = 7.0 + fl * 6.0;
+        vec2 q = vec2(uv.x * asp, uv.y) * esc + vec2(0.0, T * (0.10 + 0.05 * fl));
+        vec2 i = floor(q), f = fract(q);
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++) {
+            vec2 c = i + vec2(float(dx), float(dy));
+            float h = hash(c + fl * 7.1 + semilla);
+            if (h < 0.88) continue;
+            vec2 o = vec2(hash(c + 3.1), hash(c + 8.3));
+            o.x += 0.22 * sin(T * 0.35 + h * 40.0);
+            float d = length((vec2(float(dx), float(dy)) + o - f) / esc * vec2(1.0, 0.6));
+            float r = (0.0028 + 0.0022 * fract(h * 9.1)) * (1.4 - fl * 0.25);
+            float vida = 0.55 + 0.45 * sin(T * (0.5 + h) + h * 60.0);
+            acc += mix(o1.rgb, o2.rgb, fract(h * 5.7)) * (exp(-pow(d / r, 2.0)) * 0.9 + exp(-pow(d / (r * 3.5), 2.0)) * 0.30) * vida * (0.45 + 0.2 * fl);
+        }
+    }
+    float pozo = gauss(vec2(uv.x * asp, uv.y), vec2(0.12 * asp, 1.05), 0.75);
+    return acc * smoothstep(-0.05, 0.85, uv.y) + brillo * pozo * 0.20;
+}
+
+// Flor · destellos alargados que caen como pétalos, sin prisa, y una franja de bruma rosada
+vec3 petalos(vec2 uv, float asp, float T, vec3 brillo) {
+    vec3 acc = vec3(0.0);
+    for (int l = 0; l < 2; l++) {
+        float fl = float(l), esc = 5.0 + fl * 4.0;
+        vec2 q = vec2(uv.x * asp, uv.y) * esc - vec2(0.018, 0.027) * (1.0 + 0.3 * fl) * T * esc;
+        vec2 i = floor(q), f = fract(q);
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++) {
+            vec2 c = i + vec2(float(dx), float(dy));
+            float h = hash(c + 4.4 + fl * 3.3 + semilla);
+            if (h < 0.80) continue;
+            vec2 o = vec2(hash(c + 1.9), hash(c + 5.2)) + 0.10 * vec2(sin(T * 0.3 + h * 20.0), 0.0);
+            vec2 d = (vec2(float(dx), float(dy)) + o - f) / esc;
+            float a = h * 6.2831 + T * 0.15 * (h - 0.5);
+            d = mat2(cos(a), -sin(a), sin(a), cos(a)) * d;
+            float r = 0.010 + 0.010 * fract(h * 3.7);
+            float e = length(d / vec2(r, r * 0.42));
+            float luzP = exp(-e * e) * 0.55 + exp(-e * e * 0.12) * 0.10;
+            vec3 colP = mix(mix(o1.rgb, o2.rgb, fract(h * 7.0)), o3.rgb, step(0.92, fract(h * 11.0)));
+            acc += colP * luzP * (0.65 + 0.35 * sin(T * 0.4 + h * 30.0));
+        }
+    }
+    float franja = exp(-pow((uv.y - 0.74) / 0.16, 2.0)) * (0.55 + 0.45 * fbm(vec2(uv.x * asp * 1.6 - T * 0.02, uv.y * 3.0)));
+    return acc + brillo * franja * 0.20;
+}
+
+// Bosque · rayos de luz entre las hojas que se mecen despacio (llegan de donde está el sol),
+// motas doradas que solo brillan dentro de un rayo y luz moteada abajo
+vec3 rayos(vec2 uv, float asp, float T, vec3 luz) {
+    vec2 p = vec2(uv.x * asp, uv.y);
+    vec2 d = p - vec2(mix(0.22, solX, 0.6) * asp, -0.35);
+    float ang = atan(d.x, d.y);
+    float mece = 0.035 * sin(T * 0.11) + 0.015 * sin(T * 0.07 + 1.0);
+    float r = smoothstep(0.62, 1.0, 0.5 + 0.5 * sin((ang + mece) * 19.0 + 1.3)) * 0.55
+            + smoothstep(0.70, 1.0, 0.5 + 0.5 * sin((ang + mece * 1.5) * 31.0 + 4.1)) * 0.40
+            + smoothstep(0.75, 1.0, 0.5 + 0.5 * sin((ang - mece) * 47.0 + 2.2)) * 0.25;
+    r *= 0.55 + 0.45 * ruido(vec2(ang * 9.0, T * 0.04));
+    r *= smoothstep(1.7, 0.25, length(d)) * smoothstep(-0.1, 0.5, 1.2 - uv.y);
+    vec3 acc = mix(o2.rgb, luz, 0.45) * r * 0.27;
+    vec2 q = p * 16.0 + vec2(T * 0.05, T * 0.035);
+    vec2 i = floor(q), f = fract(q);
+    vec3 m = vec3(0.0);
+    for (int dy = -1; dy <= 1; dy++)
+    for (int dx = -1; dx <= 1; dx++) {
+        vec2 c = i + vec2(float(dx), float(dy));
+        float h = hash(c + 9.9 + semilla);
+        if (h < 0.70) continue;
+        vec2 o = vec2(hash(c + 2.2), hash(c + 7.7)) + 0.15 * vec2(sin(T * 0.25 + h * 17.0), cos(T * 0.2 + h * 23.0));
+        float dd = length((vec2(float(dx), float(dy)) + o - f) / 16.0);
+        m += mix(o2.rgb, luz, 0.6) * exp(-pow(dd / 0.0022, 2.0)) * (0.6 + 0.4 * sin(T * 0.6 + h * 50.0));
+    }
+    float moteado = smoothstep(0.55, 0.85, fbm(vec2(p.x * 3.0 + 0.4 * sin(T * 0.08), p.y * 5.0 - T * 0.01))) * smoothstep(0.55, 1.0, uv.y);
+    return acc + m * (0.15 + r * 3.2) + o1.rgb * moteado * 0.10;
+}
+
+// Mar · bajo el horizonte el agua toma el cielo (más honda abajo); olas largas de luz que respiran,
+// espuma en trozos y un camino de destellos bajo el sol o la luna. Devuelve el color ya mezclado.
+vec3 marea(vec2 uv, float asp, float T, vec3 col, float peso, vec3 luz, vec3 brillo) {
+    float hz = HORIZONTE;
+    vec3 acc = vec3(0.0);
+    if (uv.y > hz) {
+        float prof = (uv.y - hz) / (1.0 - hz);
+        vec3 agua = mix(cieloEn(hz) * 0.78, cieloEn(0.05) * 0.62, smoothstep(0.0, 1.0, prof));
+        col = mix(col, agua, 0.62 * peso);
+        for (int k = 0; k < 7; k++) {
+            float fk = float(k);
+            float yb = hz + 0.016 * fk + 0.0058 * fk * fk;
+            float amp = 0.002 + 0.0020 * fk;
+            float y = yb + amp * sin(uv.x * asp * (3.2 - fk * 0.25) + T * (0.22 + 0.03 * fk) + fk * 1.7)
+                         + amp * 0.5 * sin(uv.x * asp * 7.3 - T * 0.27 + fk * 2.1);
+            float dd = uv.y - y;
+            float cresta = exp(-pow(dd / (0.0016 + 0.0010 * fk), 2.0));
+            float trozos = smoothstep(0.45, 0.85, ruido(vec2(uv.x * asp * (6.0 + fk * 1.5) - T * 0.05 * (1.0 + fk * 0.2), fk * 7.3)));
+            acc += mix(o2.rgb, luz, 0.4) * cresta * trozos * (0.035 + 0.018 * fk);
+            float g = ruido(vec2(uv.x * asp * (90.0 - fk * 8.0) + T * 0.7, fk * 13.0 + T * 0.35));
+            float camino = exp(-pow((uv.x - solX) * asp / (0.07 + 0.05 * prof), 2.0));
+            acc += luz * cresta * pow(g, 9.0) * (0.15 + 1.6 * camino);
+        }
+        float b = ruido(vec2(uv.x * asp * 140.0, uv.y * 600.0 - T * 1.4));
+        acc += luz * pow(b, 14.0) * exp(-pow((uv.x - solX) * asp / 0.06, 2.0)) * 1.1 * (1.0 - prof * 0.6);
+        acc += brillo * exp(-pow((uv.x - solX) * asp / (0.10 + 0.10 * prof), 2.0)) * (1.0 - prof) * 0.10;
+    }
+    acc += brillo * (exp(-pow((uv.y - hz) / 0.008, 2.0)) * 0.18 + exp(-pow((uv.y - hz) / 0.07, 2.0)) * 0.09);
+    return col + acc * peso * fuerza;
+}
+
 // Partículas y estrellas suaves en tonos pastel (cian, perla, rosa y miel) con halo sereno
 vec3 particulasPastel(vec2 uv, float asp, float T, float escala, float tam, float fuerza_, vec3 cA, vec3 cB, vec3 cC, float sem) {
     vec2 q = vec2(uv.x * asp, uv.y) * escala + vec2(0.012, -0.008) * T;
@@ -240,26 +390,13 @@ void main() {
     vec2 uv = uvBase;
     vec2 p = vec2(uv.x * asp, uv.y);
 
-    // cielo en degradado hondo con atmósfera serena (válida para los 4 temas)
-    vec3 col = mix(cielo0.rgb, cielo1.rgb, smoothstep(0.0, 0.6, uv.y));
-    col = mix(col, cielo2.rgb, smoothstep(0.55, 1.0, uv.y));
-    if (sereno > 0.5) {
-        vec3 topDia = mix(cielo0.rgb * 1.18, o4.rgb * 0.34, 0.26);
-        vec3 midDia = mix(cielo1.rgb * 1.15, mix(o4.rgb, o1.rgb, 0.35) * 0.42, 0.46);
-        vec3 botDia = mix(cielo2.rgb * 1.10, mix(o1.rgb, o2.rgb, 0.35) * 0.52, 0.44 + 0.38 * crep);
-        vec3 cieloDia = mix(topDia, midDia, smoothstep(0.04, 0.58, uv.y));
-        cieloDia = mix(cieloDia, botDia, smoothstep(0.56, 1.0, uv.y));
+    // el aliento del tema y, en el Mar, lo que queda bajo el horizonte
+    float pesoAliento = clamp(pBrasas + pPetalos + pRayos + pMarea, 0.0, 1.0);
+    kPolvo = mix(1.0, 0.55, pesoAliento);
+    float bajoMar = pMarea * smoothstep(HORIZONTE - 0.006, HORIZONTE + 0.006, uv.y);
 
-        vec3 topNoc = mix(cielo0.rgb * 0.90, vec3(0.055, 0.115, 0.255), 0.36);
-        vec3 midNoc = mix(cielo1.rgb * 1.05, mix(vec3(0.085, 0.185, 0.365), o3.rgb * 0.36, 0.35), 0.48);
-        vec3 botNoc = mix(cielo2.rgb * 1.05, mix(o1.rgb, calido.rgb, 0.35) * 0.34, 0.28 + 0.35 * crep);
-        vec3 cieloNoc = mix(topNoc, midNoc, smoothstep(0.04, 0.66, uv.y));
-        cieloNoc = mix(cieloNoc, botNoc, smoothstep(0.64, 1.0, uv.y));
-
-        col = mix(col, mix(cieloDia, cieloNoc, noche * 0.80), 0.90);
-    } else {
-        col *= mix(1.0, 0.78, noche);
-    }
+    // cielo en degradado hondo con atmósfera serena, en la familia de color del tema
+    vec3 col = cieloEn(uv.y);
 
     // orbes de luz difusa que derivan muy despacio
     vec2 a1 = vec2(asp * (0.18 + 0.07 * sin(T * 0.021)), 0.28 + 0.08 * cos(T * 0.017));
@@ -277,28 +414,38 @@ void main() {
     // el sol o la luna: halo amplio y disco suave
     float velado = (cli == -1) ? 0.0 : (cli == 1) ? 0.52 : (cli >= 2) ? 0.76 : 0.0;
     float soleadoExtra = (cli == 0) ? 0.10 : 0.0;
-    vec2 s = vec2(solX * asp, solY);
-    float halo = (gauss(p, s, 0.30) * 0.6 + gauss(p, s, 0.09) * 0.4) * (0.22 + 0.18 * crep + soleadoExtra) * (1.0 - velado * 0.62);
+    // en el Mar el astro baja hasta tocar el horizonte (no hasta el borde de abajo): al salir y al
+    // ponerse se ve sobre la línea del agua, con su camino de destellos
+    float solYv = mix(solY, 0.22 + (solY - 0.22) * ((HORIZONTE - 0.022 - 0.22) / 0.56), pMarea);
+    vec2 s = vec2(solX * asp, solYv);
+    float halo = (gauss(p, s, 0.30) * 0.6 + gauss(p, s, 0.09) * 0.4) * (0.22 + 0.18 * crep + soleadoExtra) * (1.0 - velado * 0.62) * (1.0 - bajoMar * 0.6);
     vec3 cs = mix(sol_.rgb, calido.rgb, crep * 0.7);
     vec3 astro = mix(cs, luna.rgb, noche);
     col += astro * halo * mix(1.0, 0.35, noche);
     float r = mix(0.052, 0.036, noche);
-    float disco = smoothstep(r, r * 0.52, length(p - s));
+    float disco = smoothstep(r, r * 0.52, length(p - s)) * (1.0 - bajoMar);   // en el Mar, el astro se esconde tras el horizonte
     float corona = exp(-pow(max(length(p - s) - r * 0.6, 0.0) / (r * 0.9), 2.0));
     col = mix(col, astro, disco * (1.0 - velado * 0.70) * 0.90);
-    col += astro * corona * (0.16 + soleadoExtra * 0.30) * (1.0 - velado * 0.60);
+    col += astro * corona * (0.16 + soleadoExtra * 0.30) * (1.0 - velado * 0.60) * (1.0 - bajoMar);
 
     // atardecer y amanecer
     col += calido.rgb * crep * (sereno > 0.5 ? 0.13 : 0.22) * smoothstep(0.35, 1.0, uv.y) * (0.6 + 0.4 * gauss(p, vec2(s.x, 1.0), 0.9));
 
-    if (sereno > 0.5) {
+    // el aliento del tema; solo un tema sin aliento propio (Cielo) conserva la constelación pastel
+    vec3 resplandor = mix(mix(o1.rgb, o2.rgb, 0.5), calido.rgb, crep * 0.6) * mix(1.0, 0.45, noche);
+    if (pMarea > 0.01) col = marea(uv, asp, T, col, pMarea, astro, resplandor);
+    if (pBrasas > 0.01) col += brasas(uv, asp, T, resplandor) * pBrasas * fuerza * (0.75 + 0.25 * dia);
+    if (pPetalos > 0.01) col += petalos(uv, asp, T, resplandor) * pPetalos * fuerza * (0.70 + 0.30 * dia);
+    if (pRayos > 0.01) col += rayos(uv, asp, T, astro) * pRayos * fo;
+    if (sereno > 0.5 && pesoAliento < 0.99) {
         // Constelación de partículas pastel redondas de distintos tamaños en armonía con el tema
+        float sinAliento = 1.0 - pesoAliento;
         vec3 cContraste = mix(o3.rgb, vec3(0.42, 0.94, 1.0), 0.42);
         vec3 cPerla = mix(sol_.rgb, vec3(1.0), 0.50);
         vec3 cTema = mix(o1.rgb, cinta1.rgb, 0.45);
-        col += particulasPastel(uv, asp, T, 7.8, 0.0062, fuerza * 0.74, cContraste, cPerla, cTema, 12.4);
-        col += particulasPastel(uv, asp, T, 14.5, 0.0036, fuerza * 0.60, cPerla, cContraste, cinta1.rgb, 29.8);
-        col += particulasPastel(uv, asp, T, 24.0, 0.0020, fuerza * 0.33, cContraste, cPerla, cTema, 47.2);
+        col += particulasPastel(uv, asp, T, 7.8, 0.0062, fuerza * 0.74 * sinAliento, cContraste, cPerla, cTema, 12.4);
+        col += particulasPastel(uv, asp, T, 14.5, 0.0036, fuerza * 0.60 * sinAliento, cPerla, cContraste, cinta1.rgb, 29.8);
+        col += particulasPastel(uv, asp, T, 24.0, 0.0020, fuerza * 0.33 * sinAliento, cContraste, cPerla, cTema, 47.2);
     }
 
     vec3 bc1 = mix(cinta1.rgb, vec3(1.0), 0.45);
@@ -340,7 +487,7 @@ void main() {
             vec2 o = vec2(hash(i + 1.3), hash(i + 5.1)) - 0.5;
             float e = exp(-dot(f - o * 0.7, f - o * 0.7) * 260.0);
             float tit = 0.65 + 0.35 * sin(T * (0.25 + h) + h * 40.0);
-            col += luna.rgb * e * tit * noche * visEst * smoothstep(0.88, 0.12, uv.y) * 0.85;
+            col += luna.rgb * e * tit * noche * visEst * smoothstep(0.88, 0.12, uv.y) * 0.85 * (1.0 - bajoMar);
         }
     }
 

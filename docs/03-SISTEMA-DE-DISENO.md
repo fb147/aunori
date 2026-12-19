@@ -86,52 +86,54 @@ Ningún archivo del shell escribe un color: todo sale de un token de `Tema.qml`.
 
 **Un solo estilo:** no hay tema claro, ni siquiera de día. Hay un solo estilo, el de Aunori, que se ve en **cuatro temas** (Ámbar, Flor, Bosque y Mar; en el código siguen sus ids de antes: `tierra`, `pradera`, `bosque`, `mar`, y en la interfaz a veces se les dice «paisaje»). Hubo un quinto, **Cielo** (`montana`), que ya no se ofrece ni entra en la vuelta diaria ni en el ritmo automático: sus tablas siguen en este documento (y en `fuente.json`) para que quien ya lo tenía elegido lo conserve hasta que cambie de tema. Cada tema cambia **con la hora**: día, atardecer, noche y amanecer, en degradado continuo (§3.2.2). Puede quedarse fijo o **cambiar cada día** (§3.2.1).
 
-Todo es siempre oscuro: las paletas comparten una misma escalera de luminosidad OKLCH (neutros casi grises con un matiz leve, sin tonos de barro; acentos limpios y vivos), y ni el tema ni la hora la tocan. Por eso cambiar de tema o de hora nunca cambia la legibilidad. **Ámbar es el de fábrica.** La paleta se genera en OKLCH (luminosidad, croma, matiz por tema) y se acepta solo con «fallos de contraste: 0».
+**Cada tema es un momento con su emoción** y su propia familia de color, para que nunca se parezcan entre sí: **Ámbar** es hogar (la última hora de sol: madera tibia, miel y brasa), **Flor** es ternura (un amanecer de primavera: malva rosado, rosa de alba y durazno), **Bosque** es refugio (luz entre las hojas: verde hondo, esmeralda y luz dorada) y **Mar** es calma (un horizonte abierto: azul océano, turquesa y espuma, con coral en el horizonte). El fondo de cada uno respira a su manera (§6.5).
+
+Todo es siempre oscuro: las paletas comparten una misma escalera de luminosidad OKLCH (neutros oscuros con el matiz de su tema, sin tonos de barro; acentos limpios y vivos), y ni el tema ni la hora la tocan. Por eso cambiar de tema o de hora nunca cambia la legibilidad. **Ámbar es el de fábrica.** La paleta se genera en OKLCH (luminosidad, croma, matiz por tema) y se acepta solo con «fallos de contraste: 0».
 
 En la tabla, cada columna es la paleta **de día** de su paisaje. La columna **Noche** no es un paisaje: es el color de destino de la fase de noche (§3.2.2). Generador: `tema/generar_paletas.py`.
 
 | Token | Ámbar | Flor | Bosque | Noche (fase) | Mar | Cielo |
 |---|---|---|---|---|---|---|
-| `fondo` | `#16101b` | `#121329` | `#0c181b` | `#0e0f16` | `#0d162a` | `#0c0f16` |
-| `ventana` | `#201727` | `#1a1c38` | `#132327` | `#161721` | `#14213c` | `#141820` |
-| `boton` | `#2d2136` | `#25284c` | `#1d3136` | `#222330` | `#1e3052` | `#1f252f` |
-| `boton_hover` | `#3a2b45` | `#323663` | `#274046` | `#2c2e3c` | `#283e68` | `#292f3b` |
-| `encabezado` | `#492c3e` | `#3e2858` | `#1a413b` | `#282a4a` | `#1b3d69` | `#202e47` |
-| `borde_sutil` | `#4b3b54` | `#433e6b` | `#2f4d52` | `#363849` | `#324970` | `#323947` |
-| `vidrio` | `#1c1423` | `#171835` | `#101e22` | `#12131b` | `#111c34` | `#10131a` |
-| `vidrio_elevado` | `#271d30` | `#23234a` | `#182b30` | `#1a1b26` | `#192848` | `#181d25` |
-| `velo` | `#0d0912` | `#0b0c1e` | `#060e10` | `#07080e` | `#070d1b` | `#06080d` |
-| `sombra` | `#07040a` | `#060613` | `#030709` | `#04040a` | `#040711` | `#030409` |
-| `tinte` | `#fff3eb` | `#f6ecff` | `#ecfcf6` | `#f1f2ff` | `#ecf6ff` | `#edf4ff` |
-| `texto_vivo` | `#fff8f2` | `#fff7fb` | `#f3fef9` | `#f5f6ff` | `#f3faff` | `#f2f7ff` |
-| `texto_fuerte` | `#faf1ec` | `#faf1f7` | `#eef8f4` | `#f1f2fa` | `#eef6fd` | `#eff3f9` |
-| `texto` | `#ede2dd` | `#ede4f3` | `#dcebe6` | `#e0e2ee` | `#dde8f5` | `#dee3ed` |
-| `texto_secundario` | `#baaab5` | `#b8add0` | `#a0bbb6` | `#a6a8b8` | `#a2b5d1` | `#a3aab6` |
-| `texto_tenue` | `#887986` | `#867b9f` | `#708a86` | `#767884` | `#7286a5` | `#737983` |
-| `acento` | `#f59256` | `#f06c96` | `#52da95` | `#9798f9` | `#52c7fa` | `#5c9eff` |
-| `acento_hover` | `#ffaa74` | `#ff87ad` | `#72e8ab` | `#acaeff` | `#78d7ff` | `#7fb3ff` |
-| `acento_pulsado` | `#de7a3d` | `#d95580` | `#36c07b` | `#8382e2` | `#32b0e6` | `#4688e8` |
-| `acento2` | `#ffda7e` | `#ffcf86` | `#d8f082` | `#d4d8fc` | `#8bf0de` | `#cbbbff` |
-| `sobre_acento` | `#16101b` | `#121329` | `#0c181b` | `#0e0f16` | `#0d162a` | `#0c0f16` |
-| `enlace` | `#5ad2eb` | `#56cbf5` | `#62d6f5` | `#64d1d7` | `#f592ba` | `#67d2cc` |
-| `visitado` | `#df8cc4` | `#c98bf2` | `#cfa0e8` | `#d297cc` | `#c49bf5` | `#d993ca` |
+| `fondo` | `#1a100b` | `#1e1119` | `#0e1912` | `#0e0f16` | `#091824` | `#0c0f16` |
+| `ventana` | `#261710` | `#2a1923` | `#15241b` | `#161721` | `#0e2434` | `#141820` |
+| `boton` | `#352217` | `#392531` | `#203227` | `#222330` | `#183448` | `#1f252f` |
+| `boton_hover` | `#442c1f` | `#4c3242` | `#2b4234` | `#2c2e3c` | `#20435b` | `#292f3b` |
+| `encabezado` | `#4d2d23` | `#4a2839` | `#25402f` | `#282a4a` | `#0e415f` | `#202e47` |
+| `borde_sutil` | `#543c30` | `#563c4c` | `#344e3f` | `#363849` | `#2d4d64` | `#323947` |
+| `vidrio` | `#22140d` | `#261620` | `#121f17` | `#12131b` | `#0c1f2d` | `#10131a` |
+| `vidrio_elevado` | `#2f1d14` | `#36202e` | `#1b2c22` | `#1a1b26` | `#122c3e` | `#181d25` |
+| `velo` | `#110906` | `#150a11` | `#070f0a` | `#07080e` | `#050f17` | `#06080d` |
+| `sombra` | `#0a0402` | `#0c0509` | `#030705` | `#04040a` | `#03080e` | `#030409` |
+| `tinte` | `#fff3eb` | `#fdebf3` | `#effbf1` | `#f1f2ff` | `#ebf7fd` | `#edf4ff` |
+| `texto_vivo` | `#fff8f3` | `#fef7fa` | `#f5fef6` | `#f5f6ff` | `#f3fafe` | `#f2f7ff` |
+| `texto_fuerte` | `#faf1eb` | `#faf1f5` | `#f0f8f1` | `#f1f2fa` | `#edf6fb` | `#eff3f9` |
+| `texto` | `#ece3dc` | `#f2e3ea` | `#dfeae1` | `#e0e2ee` | `#dbe9f1` | `#dee3ed` |
+| `texto_secundario` | `#bcaca1` | `#c9aab7` | `#a7baaa` | `#a6a8b8` | `#9ab9c9` | `#a3aab6` |
+| `texto_tenue` | `#8b7b6f` | `#977786` | `#77897a` | `#767884` | `#688b9c` | `#737983` |
+| `acento` | `#f49353` | `#f06c97` | `#57da92` | `#9798f9` | `#42cde5` | `#5c9eff` |
+| `acento_hover` | `#feab72` | `#ff87ae` | `#76e8a8` | `#acaeff` | `#72dbec` | `#7fb3ff` |
+| `acento_pulsado` | `#dd7b3a` | `#d95581` | `#3dc078` | `#8382e2` | `#07b6d1` | `#4688e8` |
+| `acento2` | `#ffd98c` | `#ffcca1` | `#e5ec7a` | `#d4d8fc` | `#8df0da` | `#cbbbff` |
+| `sobre_acento` | `#1a100b` | `#1e1119` | `#0e1912` | `#0e0f16` | `#091824` | `#0c0f16` |
+| `enlace` | `#59d2e9` | `#c7a9fd` | `#62d6f5` | `#64d1d7` | `#fb9685` | `#67d2cc` |
+| `visitado` | `#ee8b8f` | `#d88bd1` | `#cfa0e8` | `#d297cc` | `#be9df9` | `#d993ca` |
 | `exito` | `#68d89b` | `#68d89b` | `#68d89b` | `#6ccd83` | `#68d89b` | `#6ccd83` |
 | `aviso` | `#ffca6a` | `#ffca6a` | `#ffca6a` | `#f9b64f` | `#ffca6a` | `#f9b64f` |
 | `error` | `#f26b7a` | `#f26b7a` | `#f26b7a` | `#f06c65` | `#f26b7a` | `#f06c65` |
-| `brillo_fin` | `#ffeed0` | `#ffe9c7` | `#ecfac8` | `#e7eaff` | `#d6f7ff` | `#ece7ff` |
-| `osd_inicio` | `#fffaf5` | `#fff6f9` | `#f6fefa` | `#f9faff` | `#f5fbff` | `#f7faff` |
-| `osd_fin` | `#ebdfd9` | `#e4d8ee` | `#d8eae4` | `#dcdeef` | `#d7e6f5` | `#d9e0ed` |
-| `especular` | `#fff6ef` | `#fff4fa` | `#f3fef9` | `#f5f6ff` | `#f3faff` | `#f2f7ff` |
-| `borde_vidrio` | `#fcefe8` | `#f3e6ff` | `#e9fbf4` | `#f1f2ff` | `#eaf5ff` | `#edf4ff` |
-| `isla` | `#100b15` | `#0e1024` | `#081214` | `#090911` | `#091020` | `#070a10` |
-| `chip_tablero` | `#150f1b` | `#13152e` | `#0c181b` | `#0c0d14` | `#0d162a` | `#0a0d13` |
+| `brillo_fin` | `#ffeed2` | `#ffe7d5` | `#f9f6c2` | `#e7eaff` | `#d6f8f8` | `#ece7ff` |
+| `osd_inicio` | `#fffaf6` | `#fdf7f9` | `#f7fef8` | `#f9faff` | `#f5fbfe` | `#f7faff` |
+| `osd_fin` | `#eae0d8` | `#ecd7e0` | `#dce9de` | `#dcdeef` | `#d5e7f1` | `#d9e0ed` |
+| `especular` | `#fff6ef` | `#fef5f9` | `#f5fef6` | `#f5f6ff` | `#f3fafe` | `#f2f7ff` |
+| `borde_vidrio` | `#fbefe7` | `#fce5ef` | `#edfaef` | `#f1f2ff` | `#e9f6fc` | `#edf4ff` |
+| `isla` | `#140b07` | `#1a0e15` | `#09130d` | `#090911` | `#06121b` | `#070a10` |
+| `chip_tablero` | `#1a0f0a` | `#21131c` | `#0e1912` | `#0c0d14` | `#091824` | `#0a0d13` |
 
 | Paisaje | Lema (se muestra en el selector) | Lo que pone en el fondo (§3.6) |
 |---|---|---|
-| **Ámbar** | Miel dorada y coral sobre ciruela-ámbar hondo. Cálido y sereno. | Tarde dorada |
-| **Flor** | Índigo de atardecer, rosa coral y luz miel. Sereno y vivo. | Atardecer sereno |
-| **Bosque** | Menta luminosa y miel sobre pino-turquesa hondo. Fresco y vivo. | Día esmeralda |
-| **Mar** | Cian cielo y espuma sobre cobalto hondo. Limpio y sereno. | Cielo cobalto |
+| **Ámbar** | Miel y brasa sobre madera tibia. Hogar. | La última hora de sol |
+| **Flor** | Rosa de alba y durazno entre bruma. Ternura. | Amanecer de primavera |
+| **Bosque** | Esmeralda y luz dorada entre las hojas. Refugio. | Luz entre las hojas |
+| **Mar** | Turquesa y espuma sobre azul hondo. Calma. | Horizonte abierto |
 | **Cielo** | Azul y lavanda sobre pizarra nocturna. Alto y claro. | Aurora alta |
 
 La fase **Noche** no tiene lema propio: es índigo y luz de luna sobre cielo de medianoche, y llega a cualquier paisaje al caer el sol, con más estrellas en el cielo.
@@ -152,7 +154,7 @@ Cada token se calcula a partir de la paleta de día del paisaje y de la **altura
 |---|---|---|
 | **Día** | más de 6° | La paleta de día del paisaje, tal cual |
 | **Amanecer y atardecer** | entre −6° y 6° | `acento` y `acento2` **giran su tono** hasta un 35 % hacia ámbar y coral (matiz 50°), conservando su croma: una mezcla directa pasaba por el gris en los paisajes fríos; `tinte`, `especular` y `borde_vidrio` se entibian hacia el matiz 60°. En el atardecer el cielo del fondo se vuelve naranja y rosa |
-| **Noche** | menos de −6° | Los neutros (`fondo`, `ventana`, `vidrio`, `velo`, `isla`…) toman el matiz de la columna Noche al 50 %; los acentos pierden el 15 % de su croma y se mezclan un 25 % hacia los de Noche |
+| **Noche** | menos de −6° | Los neutros (`fondo`, `ventana`, `vidrio`, `velo`, `isla`…) toman el matiz de la columna Noche al 30 %; los acentos pierden el 15 % de su croma y se mezclan un 15 % hacia los de Noche. Así cada tema guarda su color también de noche |
 
 - **Degradado continuo.** Entre fases no hay saltos: la mezcla sigue a la altura del sol. Se recalcula **cada 15 minutos**, y cada paso se aplica con el fundido de 600 ms; un paso es tan pequeño que no se nota. Entre pasos nada se mueve (principio de reposo).
 - **Qué sigue a la hora:** el shell, los bordes de Hyprland y kitty. GTK, Qt, SDDM, Plymouth, el cursor y las carpetas solo cambian con el paisaje, una vez al día.
@@ -336,9 +338,20 @@ No hay reloj grande en Inicio: la hora la da la isla de la barra y el fondo qued
 
 ### 6.5 Fondo de luz
 
-El fondo es **luz, color y forma**, nada figurativo: un cielo en degradado del tema sobre un fondo hondo; cuatro **orbes** de luz difusa (acento, acento2, enlace y una mezcla con visitado) que derivan con periodos de 3 a 8 minutos; dos **cintas de seda** que se tuercen a lo largo (cara iluminada de frente, filo brillante de canto, una trama finísima dentro) y se mecen como una **marea en calma** (la ola viaja de izquierda a derecha, su amplitud respira y la cinta sube y baja, con periodos de uno a tres minutos); detrás, dos **láminas** traslúcidas como agua vista de lado, con un filo de luz en la cresta; **brillos** que flotan (polvo fino y unos pocos grandes y desenfocados, en tres capas a distinta velocidad para dar profundidad), más juntos cerca de la onda, que derivan despacio, se mecen y aparecen y se desvanecen cada uno a su ritmo; y **el sol**, que cruza el cielo con la hora: sale a la izquierda a las 7:00 y se pone a la derecha a las 19:00, con su altura según el sol real; de noche lo sustituye la luna, con unas pocas estrellas que apenas titilan. En el amanecer y el atardecer sube del horizonte una luz tibia. Sobre el cielo flota una constelación de partículas suaves en tres tamaños, en los colores del tema. Viñeta suave y un grano fijo contra el bandeado. Todo en un shader (`shell/superficies/fondo/shaders/luz.frag`).
+El fondo es **luz, color y forma**, nada figurativo: un cielo en degradado del tema sobre un fondo hondo; cuatro **orbes** de luz difusa (acento, acento2, enlace y una mezcla con visitado) que derivan con periodos de 3 a 8 minutos; dos **cintas de seda** que se tuercen a lo largo (cara iluminada de frente, filo brillante de canto, una trama finísima dentro) y se mecen como una **marea en calma** (la ola viaja de izquierda a derecha, su amplitud respira y la cinta sube y baja, con periodos de uno a tres minutos); detrás, dos **láminas** traslúcidas como agua vista de lado, con un filo de luz en la cresta; **brillos** que flotan (polvo fino y unos pocos grandes y desenfocados, en tres capas a distinta velocidad para dar profundidad), más juntos cerca de la onda, que derivan despacio, se mecen y aparecen y se desvanecen cada uno a su ritmo; y **el sol**, que cruza el cielo con la hora: sale a la izquierda a las 7:00 y se pone a la derecha a las 19:00, con su altura según el sol real; de noche lo sustituye la luna, con unas pocas estrellas que apenas titilan. En el amanecer y el atardecer sube del horizonte una luz tibia. De noche el cielo es el color hondo del propio tema, no un azul común a todos. Viñeta suave y un grano fijo contra el bandeado. Todo en un shader (`shell/superficies/fondo/shaders/luz.frag`).
 
-**Estilos** (Ajustes › Apariencia › Estilo del fondo, clave `estilo_fondo`): la forma de la luz; el tema pone los colores.
+**El aliento de cada tema.** Encima del cielo, cada tema respira a su manera, para que transmita su emoción (§3.2) y nunca se parezca a otro:
+
+| Tema | Emoción | Aliento |
+|---|---|---|
+| **Ámbar** | Hogar | Brasas de luz en `acento` y `acento2` que suben muy despacio (más juntas abajo, en tres capas) desde un charco de sol abajo a la izquierda |
+| **Flor** | Ternura | Destellos alargados que caen como pétalos, sin prisa y girando apenas, sobre una franja de bruma rosada cerca del horizonte; alguno lila (`enlace`) |
+| **Bosque** | Refugio | Rayos de luz entre las hojas que bajan desde donde está el sol y se mecen con periodos de uno a dos minutos; motas doradas que solo brillan al cruzar un rayo y luz moteada abajo |
+| **Mar** | Calma | Un horizonte al 60 % del alto: debajo, el agua refleja el cielo (más honda abajo), olas largas de luz con espuma en trozos y un camino de destellos bajo el sol o la luna. El astro baja hasta tocar el horizonte y se esconde tras él |
+
+El polvo de brillos de los estilos baja a la mitad cuando hay aliento. Cielo, que ya no se ofrece, conserva la constelación de partículas suaves de antes. Al cambiar de tema, la escena vieja se funde con la nueva (como cualquier cambio del fondo).
+
+**Estilos** (Ajustes › Apariencia › Estilo del fondo, clave `estilo_fondo`): la forma de la luz; el tema pone los colores y su aliento.
 
 | Estilo | Forma |
 |---|---|

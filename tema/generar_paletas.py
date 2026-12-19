@@ -8,8 +8,8 @@ la cambia según la altura del sol, siempre en OKLCH y sin tocar la luminosidad 
   Día (sol > 6°)           la paleta de día, tal cual
   Amanecer y atardecer     acento y acento2 hasta un 35 % hacia ámbar y coral (matiz 50°);
   (sol entre −6° y 6°)     tinte, especular y borde_vidrio se entibian hacia el matiz 60°
-  Noche (sol < −6°)        los neutros toman el matiz de Noche al 50 %; los acentos pierden
-                           el 15 % de croma y se mezclan un 25 % hacia los de Noche
+  Noche (sol < −6°)        los neutros toman el matiz de Noche al 30 %; los acentos pierden
+                           el 15 % de croma y se mezclan un 15 % hacia los de Noche
 Entre fases la mezcla es continua (sigue a la altura del sol).
 
 Uso:
@@ -52,9 +52,9 @@ CREPUSCULO_MATIZ = 50.0
 CREPUSCULO_GIRO = True         # gira el tono conservando el croma (no pasa por el gris)
 CREPUSCULO_CALIDOS = 0.35      # cuánto se entibian tinte, especular y borde_vidrio
 CALIDOS_MATIZ = 60.0
-NOCHE_NEUTROS = 0.50           # matiz de Noche al 50 %
+NOCHE_NEUTROS = 0.30           # matiz de Noche al 30 % (cada tema guarda su color de noche)
 NOCHE_PERDIDA_CROMA = 0.15     # los acentos pierden el 15 % de croma
-NOCHE_ACENTOS = 0.25           # y se mezclan un 25 % hacia los de Noche
+NOCHE_ACENTOS = 0.15           # y se mezclan un 15 % hacia los de Noche
 BANDA = 6.0                    # grados: −6° a 6° es amanecer o atardecer
 
 # 03 §3.4: (frente, fondo, mínimo)

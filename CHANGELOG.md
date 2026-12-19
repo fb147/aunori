@@ -6,6 +6,8 @@
 - **Plasma de respaldo:** Super+Shift+Q cierra la sesión aunque el escritorio no cargue, y en la pantalla de entrada la lista de sesiones se abre hacia arriba si abajo no cabe (antes, en pantallas bajas, no se podía elegir Plasma).
 - **La luz nocturna se recuerda:** si la dejas encendida, al volver a entrar sigue encendida (con horario a mano; con horario, manda el horario). El brillo y el volumen ya los guarda el sistema.
 - **«¿Qué haremos hoy?» al entrar:** al iniciar sesión aparece un selector sereno sobre el fondo con chispas de luz, tus entornos (con el último marcado) y Escritorio libre; al elegir un entorno muestra su menú (Inicio y elementos) y abre sus apps, su carpeta con el navegador o la tienda en Juegos. Se apaga o se prueba en Ajustes › Entornos.
+- **Temas con sentimiento:** cada tema es un momento con su emoción y su propia familia de color: Ámbar es hogar (la última hora de sol), Flor es ternura (un amanecer de primavera), Bosque es refugio (luz entre las hojas) y Mar es calma (un horizonte abierto). Su fondo respira a su manera: brasas que suben, pétalos de luz que caen, rayos entre las hojas o un mar con olas de luz y un camino de destellos. De noche cada tema conserva su color.
+- **Luz del teclado:** con un teclado RGB compatible, el módulo `teclado-rgb` da permiso de uso y Ajustes › Teclado tiene «Luz del teclado»; toma el color del tema.
 
 ## 0.1.0
 

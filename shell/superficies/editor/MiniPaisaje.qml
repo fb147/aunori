@@ -14,6 +14,7 @@ Item {
     property string imagenVista: ""
     property bool sinImagen: false
     property string climaVista: ""
+    property string paisajeId: ""          // el tema de la tarjeta (su aliento); vacío: el actual
     signal pulsado()
     activeFocusOnTab: true                 // teclado
     Keys.onReturnPressed: m.pulsado()
@@ -49,6 +50,7 @@ Item {
                 anchors.fill: parent
                 visible: m.imagenVista === "" && !m.sinImagen
                 paleta: m.dia; vivo: false; sol: 45; clima: m.climaVista; minuto: 14 * 60; semillaDia: 5
+                paisaje: m.paisajeId !== "" ? m.paisajeId : Tema.paisaje
                 serenoActivo: true
                 estiloNombre: m.estiloFondo !== "" ? m.estiloFondo : (Tema.estiloFondo === "imagen" ? "seda" : Tema.estiloFondo)
             }

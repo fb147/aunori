@@ -98,7 +98,7 @@ Pagina {
             Repeater {
                 model: ["tierra", "pradera", "bosque", "mar"]
                 MiniPaisaje { required property string modelData; width: tarjetas.ancho
-                              datos: p.paisajes[modelData] || {}; elegido: Tema.paisaje === modelData
+                              datos: p.paisajes[modelData] || {}; paisajeId: modelData; elegido: Tema.paisaje === modelData
                               onPulsado: p.hacer(["apariencia", "paisaje", modelData], "paisaje") }
             }
         }
