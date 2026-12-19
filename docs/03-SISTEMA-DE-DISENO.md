@@ -347,9 +347,9 @@ El fondo es **luz, color y forma**, nada figurativo: un cielo en degradado del t
 | **Ámbar** | Hogar | Brasas de luz en `acento` y `acento2` que suben muy despacio (más juntas abajo, en tres capas) desde un charco de sol abajo a la izquierda |
 | **Flor** | Ternura | Destellos alargados que caen como pétalos, sin prisa y girando apenas, sobre una franja de bruma rosada cerca del horizonte; alguno lila (`enlace`) |
 | **Bosque** | Refugio | Rayos de luz entre las hojas que bajan desde donde está el sol y se mecen con periodos de uno a dos minutos; motas doradas que solo brillan al cruzar un rayo y luz moteada abajo |
-| **Mar** | Calma | Un horizonte al 60 % del alto: debajo, el agua refleja el cielo (más honda abajo), olas largas de luz con espuma en trozos y un camino de destellos bajo el sol o la luna. El astro baja hasta tocar el horizonte y se esconde tras él |
+| **Mar** | Calma | Un horizonte al 66 % del alto: debajo, el agua refleja el cielo (más honda abajo), olas largas de luz con espuma en trozos y un camino de destellos bajo el sol o la luna. El astro baja hasta tocar el horizonte y se esconde tras él |
 
-El polvo de brillos de los estilos baja a la mitad cuando hay aliento. Cielo, que ya no se ofrece, conserva la constelación de partículas suaves de antes. Al cambiar de tema, la escena vieja se funde con la nueva (como cualquier cambio del fondo).
+Con aliento, **el cielo es el del tema**: hondo arriba (`fondo` con un 35 % de `encabezado`), `encabezado` en medio y el horizonte encendido (`encabezado` con un 30 % del acento); al salir y al ponerse el sol, el horizonte se enciende con el color del ocaso (el acento con la luz tibia; en el Mar, su coral) y de noche todo se vuelve hondo. Las cintas y las láminas del estilo quedan discretas (al 52 %) y suben un 10 % del alto, los orbes bajan al 40 % y el polvo de brillos de los estilos a la mitad: el aliento es lo que se ve. Cielo, que ya no se ofrece, conserva la constelación de partículas suaves de antes. Al cambiar de tema, la escena vieja se funde con la nueva (como cualquier cambio del fondo).
 
 **Estilos** (Ajustes › Apariencia › Estilo del fondo, clave `estilo_fondo`): la forma de la luz; el tema pone los colores y su aliento.
 

@@ -118,6 +118,10 @@ ShaderEffect {
     property color sol_: Tema.mezcla(k("brillo_fin", Tema.brilloFin), Tema.blanco, 0.35)
     property color luna: Tema.mezcla(Tema.textoVivo, Tema.enlace, 0.12)
     property color calido: Tema.mezcla(Tema.aviso, Tema.error, 0.35)
+    // cielo de los temas con aliento (03 §6.5): hondo arriba, encendido en el horizonte
+    property color cArriba: Tema.mezcla(_fondo, _enc, 0.35)
+    property color cMedio: _enc
+    property color cHorizonte: Tema.mezcla(_enc, Tema.mezcla(_a, _a2, 0.25), 0.30)
 
     fragmentShader: Qt.resolvedUrl("shaders/luz.frag.qsb")
 }
