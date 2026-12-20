@@ -84,29 +84,29 @@ from aunori import hypr as hypr_mod  # noqa: E402
 orig_aj = hypr_mod.apariencia.ajustes if hasattr(hypr_mod, "apariencia") else None
 es("a_lua maneja booleano", hypr_mod.a_lua(True) == "true")
 
-# Modo rendimiento (03 §6.6): el de Ajustes y el del árbitro (energia.json) llegan a datos.lua
+# Modo lite (03 §6.6): el de Ajustes y el del árbitro (energia.json) llegan a datos.lua
 (T / "run").mkdir(exist_ok=True)
 ENV["XDG_RUNTIME_DIR"] = str(T / "run")
 
 
-def rendimiento_en_datos():
+def lite_en_datos():
     aunori("hypr", "generar")
-    r = subprocess.run(["lua", "-e", f'print(dofile("{datos}").rendimiento)'], capture_output=True, text=True)
+    r = subprocess.run(["lua", "-e", f'print(dofile("{datos}").lite)'], capture_output=True, text=True)
     return r.stdout.strip()
 
 
-es("modo rendimiento apagado de fábrica", rendimiento_en_datos() == "false")
-r = aunori("apariencia", "rendimiento", "sí")
-es("aunori apariencia rendimiento sí lo enciende en datos.lua", r["ok"] and rendimiento_en_datos() == "true")
-aunori("apariencia", "rendimiento", "no")
+es("modo lite apagado de fábrica", lite_en_datos() == "false")
+r = aunori("apariencia", "lite", "sí")
+es("aunori apariencia lite sí lo enciende en datos.lua", r["ok"] and lite_en_datos() == "true")
+aunori("apariencia", "lite", "no")
 (T / "run/aunori").mkdir(parents=True, exist_ok=True)
-(T / "run/aunori/energia.json").write_text('{"perfil": "ahorro", "modo_rendimiento": true}', encoding="utf-8")
-es("el del árbitro (Ahorro, batería baja) también llega a datos.lua", rendimiento_en_datos() == "true")
-(T / "run/aunori/energia.json").write_text('{"perfil": "equilibrado", "modo_rendimiento": false}', encoding="utf-8")
-es("y se va al dejar Ahorro", rendimiento_en_datos() == "false")
+(T / "run/aunori/energia.json").write_text('{"perfil": "ahorro", "modo_lite": true}', encoding="utf-8")
+es("el del árbitro (Ahorro de batería, batería baja) también llega a datos.lua", lite_en_datos() == "true")
+(T / "run/aunori/energia.json").write_text('{"perfil": "equilibrado", "modo_lite": false}', encoding="utf-8")
+es("y se va al dejar Ahorro", lite_en_datos() == "false")
 
-r = aunori("apariencia", "mosaicos", "wifi,rendimiento")
-es("el mosaico «rendimiento» se puede poner en el Centro de control", r["ok"])
+r = aunori("apariencia", "mosaicos", "wifi,lite")
+es("el mosaico «lite» se puede poner en el Centro de control", r["ok"])
 
 # Equipo modesto: la primera detección lo enciende; después manda Ajustes
 from aunori import hardware as hw_mod  # noqa: E402
@@ -115,11 +115,11 @@ es("modesto: 4 GB o 4 hilos sí; 16 GB y 8 hilos no",
 prueba = subprocess.run([sys.executable, "-I", "-c", (
     "import sys, json; sys.path.insert(0, %r)\n"
     "from aunori import hardware, datos\n"
-    "a, _ = datos.cargar('ajustes'); a['apariencia'].pop('rendimiento', None); datos.guardar('ajustes', a)\n"
-    "uno = hardware._modo_rendimiento_de_fabrica(True)\n"
-    "a, _ = datos.cargar('ajustes'); a['apariencia']['rendimiento'] = False; datos.guardar('ajustes', a)\n"
-    "dos = hardware._modo_rendimiento_de_fabrica(True)\n"
-    "print(json.dumps([uno, dos, datos.cargar('ajustes')[0]['apariencia']['rendimiento']]))") % str(REPO / "motor")],
+    "a, _ = datos.cargar('ajustes'); a['apariencia'].pop('lite', None); datos.guardar('ajustes', a)\n"
+    "uno = hardware._modo_lite_de_fabrica(True)\n"
+    "a, _ = datos.cargar('ajustes'); a['apariencia']['lite'] = False; datos.guardar('ajustes', a)\n"
+    "dos = hardware._modo_lite_de_fabrica(True)\n"
+    "print(json.dumps([uno, dos, datos.cargar('ajustes')[0]['apariencia']['lite']]))") % str(REPO / "motor")],
     env=ENV, capture_output=True, text=True)
 es("modesto: se enciende una sola vez y respeta lo que se eligió después",
    prueba.returncode == 0 and json.loads(prueba.stdout.strip().splitlines()[-1]) == [True, False, False])

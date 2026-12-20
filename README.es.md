@@ -40,7 +40,7 @@ Cada idioma vive en un solo archivo JSON al estilo de gettext en [`idiomas/`](id
 - **Ajustes (18 páginas).** Una ventana normal, con buscador por sinónimos en los cinco idiomas, deshacer con cuenta atrás de 15 s en cambios críticos de pantalla o teclado, y errores mostrados en la misma fila donde ocurrieron.
 - **Modo editar (`Super + E`).** Permite agregar, mover, redimensionar o quitar widgets, apps del muelle, barra lateral y cambiar de paisaje, siempre con Deshacer.
 - **Google opcional (con tu propio cliente).** Sincroniza agenda (Google Calendar + iCal de solo lectura) y pendientes (Google Tasks) en dos direcciones, avisa del correo importante sin leer el cuerpo (solo metadatos) y vincula una carpeta de Drive por elemento con `rclone`.
-- **Energía y reposo.** Árbitro de energía automático (`Ahorro`, `Equilibrado`, `Rendimiento` y `Juego`), avisos de batería, modo «No dormir» temporal e hibernación real en portátiles compatibles.
+- **Energía y reposo.** Árbitro de energía automático (`Ahorro de batería`, `Normal`, `Máximo rendimiento` y `Juego`), avisos de batería, modo «No dormir» temporal e hibernación real en portátiles compatibles.
 - **Respaldo opcional** con `restic`: cifrado, con versiones, hacia un disco externo o Drive.
 - **Bienvenida y recorrido.** Bienvenida de 7 pasos (con pantalla inicial de idioma tipo macOS) y recorrido interactivo de 10 pasos para dejar todo listo en dos minutos.
 

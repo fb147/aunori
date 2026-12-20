@@ -28,18 +28,18 @@ Item {
 
     property bool editando: false
     readonly property var visibles: (Estado.ajustes.apariencia || {}).mosaicos || ["wifi", "bt", "nm", "luz"]
-    readonly property var catalogo: ["wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "punto", "ecualizador", "perfil", "desechable", "despierto", "rendimiento"]
+    readonly property var catalogo: ["wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "punto", "ecualizador", "perfil", "desechable", "despierto", "lite"]
     readonly property var ocultos: catalogo.filter(x => visibles.indexOf(x) < 0)
     readonly property var nombres: ({ wifi: "Wi-Fi", bt: "Bluetooth", nm: Idioma.t("No molestar"), luz: Idioma.t("Luz nocturna"), avion: Idioma.t("Modo avión"),
         vpn: "VPN", microfono: Idioma.t("Micrófono"), punto: Idioma.t("Punto de acceso"), ecualizador: Idioma.t("Ecualizador"), perfil: Idioma.t("Perfil"), desechable: Idioma.t("Desechable"), despierto: Idioma.t("No dormir"),
-        rendimiento: Idioma.t("Modo rendimiento") })
+        lite: Idioma.t("Modo lite") })
     function guardarMosaicos(l) { Estado.orden(["apariencia", "mosaicos", l.join(",")]) }
     function mover(i, d) { const l = visibles.slice(); l.splice(i + d, 0, l.splice(i, 1)[0]); guardarMosaicos(l) }
     readonly property var entrada: Pipewire.defaultAudioSource
                                    || Pipewire.nodes.values.find(n => n.audio && !n.isStream && !n.isSink) || null   // sin entrada elegida, la primera
     PwObjectTracker { objects: [c.entrada] }
     readonly property var mosaico: ({ wifi: mWifi, bt: mBt, nm: mNm, luz: mLuz, avion: mAvion, vpn: mVpn, microfono: mMic,
-        punto: mPunto, ecualizador: mEcu, perfil: mPerfil, desechable: mDes, despierto: mDesp, rendimiento: mRend })
+        punto: mPunto, ecualizador: mEcu, perfil: mPerfil, desechable: mDes, despierto: mDesp, lite: mLite })
 
     Component { id: mWifi; Mosaico {
         icono: "wifi"; titulo: "Wi-Fi"; conDetalle: true
@@ -86,18 +86,18 @@ Item {
     Component { id: mPerfil; Mosaico {
         icono: "rayo"; titulo: Idioma.t("Energía"); encendido: c.perfilActual !== 1; espera: !!c.esperando.perfil
         disponible: c.leido.perfil !== undefined && c.leido.perfil !== ""; motivo: Idioma.t("Falta un servicio")
-        estado: [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")][c.perfilActual]
+        estado: [Idioma.t("Ahorro de batería"), Idioma.t("Normal"), Idioma.t("Máximo rendimiento")][c.perfilActual]
         onAlternar: c.pedir("perfil", ["energia", "siguiente"]) } }
     Component { id: mDesp; Mosaico {
         icono: "sol"; titulo: Idioma.t("No dormir"); encendido: !!c.leido.despierto; espera: !!c.esperando.despierto
         estado: c.leido.despierto ? (c.leido.despierto === "sí" ? Idioma.t("Activado") : Idioma.t("Hasta las {hora}", { hora: c.leido.despierto })) : Idioma.t("Apagado")
         onAlternar: c.pedir("despierto", ["energia", "no-dormir", "alternar"]) } }
-    Component { id: mRend; Mosaico {   // Modo rendimiento (03 §6.6): el de Ajustes; el automático se anota
-        readonly property bool pedido: (Estado.ajustes.apariencia || {}).rendimiento === true
-        icono: "velocidad"; titulo: Idioma.t("Modo rendimiento"); encendido: Tema.modoRendimiento
-        estado: pedido ? Idioma.t("Activado") : !Tema.modoRendimiento ? Idioma.t("Apagado")
-              : Estado.energia.efectos_bajos ? Idioma.t("Por la batería") : Idioma.t("Por el perfil Ahorro")
-        onAlternar: c.pedir("rendimiento", ["apariencia", "rendimiento", pedido ? "no" : "sí"]) } }
+    Component { id: mLite; Mosaico {   // Modo lite (03 §6.6): el de Ajustes; el automático se anota
+        readonly property bool pedido: (Estado.ajustes.apariencia || {}).lite === true
+        icono: "velocidad"; titulo: Idioma.t("Modo lite"); encendido: Tema.modoLite
+        estado: pedido ? Idioma.t("Activado") : !Tema.modoLite ? Idioma.t("Apagado")
+              : Estado.energia.efectos_bajos ? Idioma.t("Por la batería") : Idioma.t("Por Ahorro de batería")
+        onAlternar: c.pedir("lite", ["apariencia", "lite", pedido ? "no" : "sí"]) } }
     Component { id: mDes; Mosaico { icono: "desechable"; titulo: Idioma.t("Desechable"); disponible: false; motivo: Idioma.t("Próximamente") } }
     Timer { id: relectura; interval: 1500; onTriggered: lector.running = true }
 
@@ -217,7 +217,7 @@ Item {
             visible: c.leido.perfil !== undefined && c.leido.perfil !== ""
             Segmentado {
                 width: parent.width
-                opciones: Estado.energia.perfil === "juego" ? [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento"), Idioma.t("Juego")] : [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")]
+                opciones: Estado.energia.perfil === "juego" ? [Idioma.t("Ahorro"), Idioma.t("Normal"), Idioma.t("Máximo"), Idioma.t("Juego")] : [Idioma.t("Ahorro"), Idioma.t("Normal"), Idioma.t("Máximo")]
                 actual: Estado.energia.perfil === "juego" ? 3 : c.perfilActual
                 onElegido: i => { if (i < 3) c.pedir("perfil", ["energia", "perfil", c.perfiles[i]]); else _pedido = -1 }   // «Juego» solo se muestra: lo pone el árbitro
             }

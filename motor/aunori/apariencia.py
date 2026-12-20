@@ -51,7 +51,7 @@ def _leer(clave: str):
     fabrica = {"bloqueo": "clasico", "profundidad": True, "sonidos": True, "transparencia": 32,
                "estilo_fondo": "seda", "fondo_imagen": "", "imagen_paleta": True, "atmosfera_entorno": True,
                "clima_fondo": "auto", "ritmo": "manual", "botones": {"atajos": True, "apagado": True},
-               "rendimiento": False}
+               "lite": False}
     return lambda: ajustes()["apariencia"].get(clave, fabrica.get(clave))
 
 
@@ -194,9 +194,9 @@ accion(id="apa.bloqueo", area="apariencia", orden="bloqueo", resumen="Estilo del
        leer=_leer("bloqueo"), aplicar=_poner("bloqueo", True),
        verificar=lambda v: _leer("bloqueo")() == v,
        describir=lambda v: idioma.t({"clasico": "Clásico", "espacial": "Espacial", "minimo": "Mínimo"}.get(v, str(v))))
-accion(id="apa.rendimiento", area="apariencia", orden="rendimiento", resumen="Modo rendimiento",
-       uso="<sí|no>", validar=_si_no, leer=_leer("rendimiento"), aplicar=_poner("rendimiento", False),
-       verificar=lambda v: _leer("rendimiento")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
+accion(id="apa.lite", area="apariencia", orden="lite", resumen="Modo lite",
+       uso="<sí|no>", validar=_si_no, leer=_leer("lite"), aplicar=_poner("lite", False),
+       verificar=lambda v: _leer("lite")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
 accion(id="apa.mov", area="apariencia", orden="reducido", resumen="Movimiento reducido",
        uso="<sí|no>", validar=_si_no, leer=_leer("movimiento_reducido"), aplicar=_poner("movimiento_reducido", False),
        verificar=lambda v: _leer("movimiento_reducido")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
@@ -379,7 +379,7 @@ accion(id="apa.boton", area="apariencia", orden="boton", resumen="Botones de la 
 
 
 MOSAICOS = ("wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "punto", "ecualizador", "perfil", "desechable", "despierto",
-            "rendimiento")
+            "lite")
 MOSAICOS_FABRICA = ["wifi", "bt", "nm", "luz"]
 
 

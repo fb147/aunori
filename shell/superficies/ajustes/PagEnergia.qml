@@ -39,8 +39,8 @@ Pagina {
                detalle: Estado.energia.texto ? Idioma.t("{texto}. Automático: decide según la batería, el entorno y la temperatura.", { texto: Estado.energia.texto }) : Idioma.t("Automático: decide según la batería, el entorno y la temperatura.")
             Segmentado {
                 readonly property bool juego: Estado.energia.perfil === "juego"
-                opciones: juego ? [Idioma.t("Automático"), Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento"), Idioma.t("Juego")]
-                                : [Idioma.t("Automático"), Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")]
+                opciones: juego ? [Idioma.t("Automático"), Idioma.t("Ahorro de batería"), Idioma.t("Normal"), Idioma.t("Máximo rendimiento"), Idioma.t("Juego")]
+                                : [Idioma.t("Automático"), Idioma.t("Ahorro de batería"), Idioma.t("Normal"), Idioma.t("Máximo rendimiento")]
                 actual: juego ? 4 : (!Estado.energia.manual ? 0 : (p.perfiles.indexOf(Estado.energia.perfil) >= 0 ? 1 + p.perfiles.indexOf(Estado.energia.perfil) : -1))
                 onElegido: i => {
                     if (i === 0) p.hacer(["energia", "automatico"], "perfil")

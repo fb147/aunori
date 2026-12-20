@@ -166,10 +166,10 @@ es("Fortnite y GranjaEstelar2 detectados; Antigravity y lanzador Epic ignorados"
    and not a.es_juego("antigravity", "Fortnite Connection Troub...")
    and not a.es_juego("com.epicgames.eglv2", "Fortnite"))
 
-# Modo rendimiento automático (03 §6.6): batería al 20 % o menos, o el perfil Ahorro
-es("modo rendimiento: solo con batería baja o en Ahorro",
-   a.modo_rendimiento_auto(True, "equilibrado") and a.modo_rendimiento_auto(False, "ahorro")
-   and not a.modo_rendimiento_auto(False, "equilibrado") and not a.modo_rendimiento_auto(False, "juego"))
+# Modo lite automático (03 §6.6): batería al 20 % o menos, o el perfil Ahorro de batería
+es("modo lite: solo con batería baja o en Ahorro de batería",
+   a.modo_lite_auto(True, "equilibrado") and a.modo_lite_auto(False, "ahorro")
+   and not a.modo_lite_auto(False, "equilibrado") and not a.modo_lite_auto(False, "juego"))
 
 print(f"F12: {bien} de {total} bien.")
 raise SystemExit(0 if bien == total else 1)

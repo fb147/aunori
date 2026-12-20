@@ -60,7 +60,7 @@
     "movimiento_reducido": {
      "type": "boolean"
     },
-    "rendimiento": {
+    "lite": {
      "type": "boolean"
     },
     "sonidos": {
@@ -115,7 +115,7 @@
        "perfil",
        "desechable",
        "despierto",
-       "rendimiento"
+       "lite"
       ]
      }
     },

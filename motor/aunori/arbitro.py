@@ -7,12 +7,12 @@
   4. Fuente: con batería, Ahorro; enchufado, Equilibrado.
 
 Lo corre aunori-sesion cada 10 s (paso()). Deja el resultado y su motivo en
-$XDG_RUNTIME_DIR/aunori/energia.json («Rendimiento: lo pidió Steam», «Ahorro: batería al 18 %»)
+$XDG_RUNTIME_DIR/aunori/energia.json («Juego: lo pidió Steam», «Ahorro de batería: con batería al 18 %»)
 y guarda lo manual y el juego en $XDG_STATE_HOME/aunori/arbitro.json. «Juego» es el perfil
 Rendimiento con la GPU al máximo, visible solo con un juego abierto (08 §11). No toca No molestar:
 los avisos y recordatorios llegan aunque estés jugando (el juego va a pantalla completa y el banner va encima).
 
-Batería (08 §3.3): aviso al 20 % con «Perfil Ahorro», crítico al 10 %; hibernar al 5 % lo hace
+Batería (08 §3.3): aviso al 20 %, crítico al 10 %; hibernar al 5 % lo hace
 UPower (módulo «reposo»). Con 20 % o menos y sin cargador, los efectos van a «ninguno».
 """
 
@@ -35,7 +35,8 @@ LIMITE_CPU_JUEGO = 97.0
 LIMITE_GPU = 87.0
 HIST_CPU = 88.0
 HIST_GPU = 80.0
-NOMBRES = {"ahorro": "Ahorro", "equilibrado": "Equilibrado", "rendimiento": "Rendimiento", "juego": "Juego"}
+# Nombre completo de cada perfil (en los selectores angostos del shell van cortos: Ahorro · Normal · Máximo · Juego)
+NOMBRES = {"ahorro": "Ahorro de batería", "equilibrado": "Normal", "rendimiento": "Máximo rendimiento", "juego": "Juego"}
 RE_JUEGO = re.compile(
     r"^(steam_app_\d+|gamescope|minecraft.*|retroarch|heroic.*game|lutris-game.*|fortniteclient-win64-shipping\.exe)$",
     re.I,
@@ -442,8 +443,8 @@ def _aplicar_hardware(perfil: str, bat: dict[str, Any] | None, *, juego_abierto:
     return plan
 
 
-def modo_rendimiento_auto(efectos_bajos: bool, perfil: str) -> bool:
-    """Modo rendimiento automático (03 §6.6): con batería al 20 % o menos y en el perfil Ahorro."""
+def modo_lite_auto(efectos_bajos: bool, perfil: str) -> bool:
+    """Modo lite automático (03 §6.6): con batería al 20 % o menos y en el perfil Ahorro de batería."""
     return bool(efectos_bajos) or perfil == "ahorro"
 
 
@@ -493,17 +494,17 @@ def paso() -> dict[str, Any]:
                        idioma.t("Al 5 % el equipo hiberna para no perder nada."), "critical")
             m["avisado"] = nivel
     _guardar(m)
-    modo_rendimiento = modo_rendimiento_auto(efectos_bajos, perfil)
+    modo_lite = modo_lite_auto(efectos_bajos, perfil)
     try:
-        antes_modo = bool(json.loads((runtime_dir() / "energia.json").read_text(encoding="utf-8")).get("modo_rendimiento"))
+        antes_modo = bool(json.loads((runtime_dir() / "energia.json").read_text(encoding="utf-8")).get("modo_lite"))
     except (OSError, ValueError, AttributeError):
         antes_modo = None
     nombre_p = idioma.t(NOMBRES[perfil])
     salida = {"perfil": perfil, "nombre": nombre_p, "motivo": motivo, "texto": f"{nombre_p}: {motivo}",
-              "juego": j, "efectos_bajos": efectos_bajos, "modo_rendimiento": modo_rendimiento,
+              "juego": j, "efectos_bajos": efectos_bajos, "modo_lite": modo_lite,
               "manual": bool(m.get("manual")), "hardware": plan, "hora": _ahora()}
     escribir_json(runtime_dir() / "energia.json", salida)
-    if antes_modo is not None and antes_modo != modo_rendimiento:   # Hyprland lo sigue (el shell lee el archivo)
+    if antes_modo is not None and antes_modo != modo_lite:   # Hyprland lo sigue (el shell lee el archivo)
         try:
             from . import hypr
             hypr.generar(aplicar=True)

@@ -230,13 +230,13 @@ AUNORI.aspecto.aplicar()
 dec = estado.configs[#estado.configs].decoration
 es("03-aspecto: clamp 40 y suave reduce passes", math.abs(dec.inactive_opacity - 0.60) < 1e-6 and dec.blur.enabled == true and dec.blur.passes == 2 and dec.shadow.enabled == true and dec.blur.size == 10)
 
--- Modo rendimiento (03 §6.6): sin desenfoque ni sombras y ventanas opacas
-AUNORI.datos.rendimiento = true
+-- Modo lite (03 §6.6): sin desenfoque ni sombras y ventanas opacas
+AUNORI.datos.lite = true
 AUNORI.aspecto.aplicar()
 dec = estado.configs[#estado.configs].decoration
-es("03-aspecto: modo rendimiento apaga blur y sombra y deja las ventanas opacas",
+es("03-aspecto: modo lite apaga blur y sombra y deja las ventanas opacas",
    dec.blur.enabled == false and dec.shadow.enabled == false and dec.active_opacity == 1 and dec.inactive_opacity == 1)
-AUNORI.datos.rendimiento = nil
+AUNORI.datos.lite = nil
 AUNORI.aspecto.aplicar()
 
 -- 03-aspecto: modo_juego(true/false) y persistencia tras aplicar()
@@ -278,20 +278,20 @@ AUNORI.animaciones.con_fundido(function() end)
 es("04-animaciones: reducido usa duracion reducida", estado.timers[#estado.timers].opts.timeout == 180)
 AUNORI.datos.reducido = false
 
--- Modo rendimiento: sin animaciones (cada cambio, un cuadro); al apagarlo vuelven
+-- Modo lite: sin animaciones (cada cambio, un cuadro); al apagarlo vuelven
 local function animaciones_de_la_ultima()
     for i = #estado.configs, 1, -1 do
         local c = estado.configs[i]
         if c.animations then return c.animations end
     end
 end
-AUNORI.datos.rendimiento = true
+AUNORI.datos.lite = true
 AUNORI.animaciones.aplicar()
 local ar = animaciones_de_la_ultima()
-AUNORI.datos.rendimiento = nil
+AUNORI.datos.lite = nil
 AUNORI.animaciones.aplicar()
 local an = animaciones_de_la_ultima()
-es("04-animaciones: modo rendimiento sin animaciones, y vuelven al apagarlo",
+es("04-animaciones: modo lite sin animaciones, y vuelven al apagarlo",
    ar and ar.enabled == false and an and an.enabled == true)
 
 -- 05-capas

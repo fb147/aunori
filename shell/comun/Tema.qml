@@ -33,13 +33,13 @@ Singleton {
     readonly property bool usaPaletaImagen: estiloFondo === "imagen" && imagenPaleta && fondoImagen !== ""
     property bool sigueHora: _ap.sigue_hora !== false
     property int minutoFijo: -1          // minutos desde las 0:00; −1 = la hora real
-    // Modo rendimiento (03 §6.6): lo mínimo para la gráfica, para cualquier equipo modesto. Sin
+    // Modo lite (03 §6.6): lo mínimo para la gráfica, para cualquier equipo modesto. Sin
     // animaciones (todo tiempo vale 0), sin vidrio esmerilado, sombras ni brillos, y el fondo quieto.
-    // Lo pide Ajustes o el árbitro (batería al 20 % o menos, perfil Ahorro: 08 §3.3)
-    readonly property bool modoRendimiento: _ap.rendimiento === true || Estado.energia.modo_rendimiento === true
+    // Lo pide Ajustes o el árbitro (batería al 20 % o menos, perfil Ahorro de batería: 08 §3.3)
+    readonly property bool modoLite: _ap.lite === true || Estado.energia.modo_lite === true
     // fuerte · equilibrado · suave · ninguno; con batería al 20 % o menos, ninguno (08 §3.3)
-    property string nivel: modoRendimiento || Estado.energia.efectos_bajos ? "ninguno" : (_ap.efectos || "fuerte")
-    property bool reducido: _ap.movimiento_reducido === true || modoRendimiento
+    property string nivel: modoLite || Estado.energia.efectos_bajos ? "ninguno" : (_ap.efectos || "fuerte")
+    property bool reducido: _ap.movimiento_reducido === true || modoLite
     property bool profundidad: _ap.profundidad !== false && !reducido   // 03 §6.5
     // Ajustes › Accesibilidad y Fecha (05 §16)
     readonly property var _acc: (_json(archivoAjustes) || {}).accesibilidad || ({})
@@ -241,8 +241,8 @@ Singleton {
     })
     function tiempo(clave) {
         const t = datos.tiempos_ms || {}
-        // en Modo rendimiento nada se anima; el envío del deslizador no es una animación, es su ritmo
-        if (modoRendimiento && clave !== "deslizador_envio") return 0
+        // en Modo lite nada se anima; el envío del deslizador no es una animación, es su ritmo
+        if (modoLite && clave !== "deslizador_envio") return 0
         if (reducido && clave !== "fondo") return t.reducido || 150
         if (modoSereno && _tiemposSereno[clave] !== undefined) return _tiemposSereno[clave]
         if (t[clave] !== undefined) return t[clave]

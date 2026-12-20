@@ -66,7 +66,7 @@ En este orden:
 1. **Bandeja** de apps (StatusNotifierItem), con sus menús.
 2. **Puntos de privacidad:** rojo si se comparte la pantalla, verde si se usa la cámara, ámbar si se usa el micrófono. Clic: qué app lo usa.
 3. **Distribución del teclado**, solo si la activa no es la principal («US»).
-4. **Rendimiento:** el ícono del perfil de energía (hoja Ahorro, pulso Equilibrado, rayo Rendimiento, mando Juego) y, cada dato con su etiqueta: CPU (con un decimal por debajo de 10 %), RAM, temperatura de la CPU y, con la batería descargándose, lo que gasta en vatios (por ejemplo «CPU 1,8% RAM 20% 68°C»). Se tiñe de `aviso` con la CPU a 90 °C o más, o al 90 % o más. Se mide cada 5 s con un solo `sh` que lee con `read` (sin abrir otros programas). Clic: panel de **Rendimiento**: el perfil (y «Volver a automático» si se eligió a mano); una tarjeta del procesador con su uso grande, frecuencia media y temperatura, la gráfica del último minuto (los últimos 40 datos, línea de luz `acento2 → acento` sobre un área que se desvanece) y una barrita por núcleo; luego memoria (con la de intercambio si pasa de 100 MB), gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla), disco de la raíz y batería con su consumo y lo que le queda a ese ritmo, en barras de datos; la red ahora (↓ y ↑); los cinco programas que más usan la CPU y, abajo, cuánto lleva encendido el equipo. Con el panel abierto se mide cada 2 s.
+4. **Rendimiento:** el ícono del perfil de energía (hoja Ahorro de batería, pulso Normal, rayo Máximo rendimiento, mando Juego) y, cada dato con su etiqueta: CPU (con un decimal por debajo de 10 %), RAM, temperatura de la CPU y, con la batería descargándose, lo que gasta en vatios (por ejemplo «CPU 1,8% RAM 20% 68°C»). Se tiñe de `aviso` con la CPU a 90 °C o más, o al 90 % o más. Se mide cada 5 s con un solo `sh` que lee con `read` (sin abrir otros programas). Clic: panel de **Rendimiento**: el perfil (y «Volver a automático» si se eligió a mano); una tarjeta del procesador con su uso grande, frecuencia media y temperatura, la gráfica del último minuto (los últimos 40 datos, línea de luz `acento2 → acento` sobre un área que se desvanece) y una barrita por núcleo; luego memoria (con la de intercambio si pasa de 100 MB), gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla), disco de la raíz y batería con su consumo y lo que le queda a ese ritmo, en barras de datos; la red ahora (↓ y ↑); los cinco programas que más usan la CPU y, abajo, cuánto lleva encendido el equipo. Con el panel abierto se mide cada 2 s.
 5. **Cápsula de estado:** Wi-Fi, Bluetooth (atenuado si está apagado), volumen y batería, con porcentajes. Clic: Centro de control (§4). Rueda: volumen. Clic medio: silenciar.
 6. **Atajos** (ícono de teclado en degradado): panel de Atajos (`09`).
 7. **Campana** con el número de no leídos: centro de avisos (§5).
@@ -128,9 +128,9 @@ Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo
 
 **Se abre** con `Super + T` o clic en la cápsula de estado; nace de la esquina derecha. Ancho 380 px.
 
-- **Mosaicos** (cuadrícula de 2 columnas): Wi-Fi, Bluetooth, No molestar, Luz nocturna, Modo avión, Perfil de energía, Ecualizador, Desechable, Modo rendimiento (`03` §6.6; dice si está encendido por la batería o por el perfil Ahorro). El círculo del ícono enciende o apaga; el resto del mosaico abre su **detalle** dentro del mismo panel (lista de redes, dispositivos…), con la transición de `04` §5.3 y una flecha para volver.
+- **Mosaicos** (cuadrícula de 2 columnas): Wi-Fi, Bluetooth, No molestar, Luz nocturna, Modo avión, Perfil de energía, Ecualizador, Desechable, Modo lite (`03` §6.6; dice si está encendido por la batería o por Ahorro de batería). El de Perfil de energía dice el nombre completo del perfil. El círculo del ícono enciende o apaga; el resto del mosaico abre su **detalle** dentro del mismo panel (lista de redes, dispositivos…), con la transición de `04` §5.3 y una flecha para volver.
 - **Deslizadores** de volumen y brillo (`03` §8.5), con arrastre en vivo.
-- **Perfil de energía:** control segmentado Ahorro · Equilibrado · Rendimiento · Automático, con el **motivo** del perfil activo debajo («Rendimiento: lo pidió Steam») (`08`).
+- **Perfil de energía:** control segmentado Ahorro · Normal · Máximo · Automático (nombres cortos, para que quepan; el completo va en el motivo), con el **motivo** del perfil activo debajo («Juego: lo pidió Steam») (`08`).
 - **Medios:** tarjeta compacta del reproductor activo.
 - **Pie:** lápiz (editar mosaicos, `09`) y engrane (Ajustes).
 
@@ -286,8 +286,8 @@ Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo
 ## 11. Rendimiento
 
 Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «barra», de 380 px:
-- **Cabecera:** ícono de pulso, «Rendimiento» y el motivo del perfil («Rendimiento: lo elegiste tú»).
-- **Perfil:** segmentado Ahorro · Equilibrado · Rendimiento (y Juego, solo a la vista, cuando lo pone el árbitro); «Volver a automático» si se eligió a mano.
+- **Cabecera:** ícono de pulso, «Rendimiento» y el motivo del perfil («Máximo rendimiento: lo elegiste tú»).
+- **Perfil:** segmentado Ahorro · Normal · Máximo (nombres cortos; y Juego, solo a la vista, cuando lo pone el árbitro); «Volver a automático» si se eligió a mano.
 - **Uso:** procesador con temperatura, memoria, gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla) y batería con su consumo, en barras de datos (03 §8.6) que pasan a `aviso` cerca del límite.
 - **Lo que más usa ahora:** los cuatro programas con más CPU en ese momento (el shell se llama «Shell de Aunori»).
 - **Pie:** engrane a Ajustes › Energía.
@@ -407,7 +407,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
 - **Teclado y puntero:** `←`/`→` eligen, `Enter` abre o entra (dos veces seguidas entra al último), `1`–`9` abren directo, `Esc` o `↑` cierran el menú. Con el puntero, las tarjetas y opciones responden con lupa como el muelle e inclinación suave; las chispas del fondo se apartan y rodean la tarjeta elegida en su color, y el fondo tiene paralaje leve solo mientras se elige.
 - **Plasma:** si Plasma está instalado, un botón discreto abajo a la derecha cierra la sesión para elegirlo en la pantalla de entrada (en la vista previa solo muestra un aviso).
 - **Movimiento reducido / efectos `ninguno` / perfil de ahorro:** sin chispas, lupa ni paralaje; solo fundidos breves de 150 ms.
-- **Modo rendimiento** (`03` §6.6): sin ninguna animación; todo aparece y se va en un cuadro.
+- **Modo lite** (`03` §6.6): sin ninguna animación; todo aparece y se va en un cuadro.
 
 **Criterios:**
 - Al entrar a una sesión nueva, elegir un entorno o elemento lleva a ese lugar y abre lo que corresponde; reiniciar el shell no vuelve a mostrar la pantalla.

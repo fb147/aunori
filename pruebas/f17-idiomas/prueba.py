@@ -193,7 +193,7 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
                 "movimiento reducido", "sonidos", "profundidad", "transparencia", "bloqueo", "diario",
             ))
         elif f.name == "arbitro.py":
-            sing.update(("Ahorro", "Equilibrado", "Rendimiento", "Juego"))
+            sing.update(("Ahorro de batería", "Normal", "Máximo rendimiento", "Juego"))
         elif f.name == "clima.py":
             sing.update(("Despejado", "Nublado", "Lluvia", "Tormenta", "ninguno"))
         elif f.name == "entornos.py":

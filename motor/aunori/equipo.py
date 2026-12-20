@@ -809,7 +809,9 @@ def _leer_perfil() -> str:
 
 
 def _desc_perfil(v: str) -> str:
-    return idioma.t("Automático ({perfil})", perfil=idioma.t(v[5:])) if v.startswith("auto:") else idioma.t(v.capitalize())
+    from .arbitro import NOMBRES
+    nombre = lambda p: idioma.t(NOMBRES.get(p, p.capitalize()))  # noqa: E731
+    return idioma.t("Automático ({perfil})", perfil=nombre(v[5:])) if v.startswith("auto:") else nombre(v)
 
 
 def _automatico(v: bool) -> None:

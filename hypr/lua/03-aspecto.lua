@@ -60,10 +60,10 @@ function A.aplicar()
     -- la activa, en proporción a las inactivas (03 §5.2: 5 de 32 de fábrica); la pasa el motor desde tema.json
     local activa = tonumber(d.proporcion_activa) or (5 / 32)
     local efectos = d.efectos or "fuerte"
-    -- Modo rendimiento (03 §6.6): sin desenfoque ni sombras y ventanas opacas (nada que mezclar)
-    local rendimiento = d.rendimiento == true
-    local con_efectos = efectos ~= "ninguno" and not rendimiento
-    if rendimiento then t = 0 end
+    -- Modo lite (03 §6.6): sin desenfoque ni sombras y ventanas opacas (nada que mezclar)
+    local lite = d.lite == true
+    local con_efectos = efectos ~= "ninguno" and not lite
+    if lite then t = 0 end
     local passes = b.passes
     if type(passes) == "number" and efectos == "suave" then
         passes = math.max(1, passes - 1)

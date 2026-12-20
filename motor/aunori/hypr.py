@@ -173,12 +173,12 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
     efectos = ap.get("efectos")
     if efectos not in ("fuerte", "equilibrado", "suave", "ninguno"):
         efectos = "fuerte"
-    # Modo rendimiento (03 §6.6): el de Ajustes o el del árbitro (batería baja, perfil Ahorro: 08 §3.3)
+    # Modo lite (03 §6.6): el de Ajustes o el del árbitro (batería baja, perfil Ahorro de batería: 08 §3.3)
     try:
-        auto = bool(json.loads((runtime_dir() / "energia.json").read_text(encoding="utf-8")).get("modo_rendimiento"))
+        auto = bool(json.loads((runtime_dir() / "energia.json").read_text(encoding="utf-8")).get("modo_lite"))
     except (OSError, ValueError, AttributeError):
         auto = False
-    rendimiento = ap.get("rendimiento") is True or auto
+    lite = ap.get("lite") is True or auto
     papeles = tema["transparencia"]   # 03 §5.2: la de fábrica de cada papel
     transparencia = papeles["inactiva"] if ap.get("transparencia") is None else ap["transparencia"]
     return {
@@ -197,7 +197,7 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
         "curva_de": tema["curva_de"],
         "reducido": reducido,
         "efectos": efectos,
-        "rendimiento": rendimiento,
+        "lite": lite,
         "desenfoque": tema["desenfoque"],
         "ventanas": v,
         "transparencia": max(0, min(40, int(transparencia))),

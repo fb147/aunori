@@ -21,8 +21,8 @@ end
 
 function M.aplicar()
     curvas()
-    -- Modo rendimiento (03 §6.6): sin animaciones; cada cambio es un solo cuadro
-    hl.config({ animations = { enabled = not (AUNORI.datos or {}).rendimiento, workspace_wraparound = false } })
+    -- Modo lite (03 §6.6): sin animaciones; cada cambio es un solo cuadro
+    hl.config({ animations = { enabled = not (AUNORI.datos or {}).lite, workspace_wraparound = false } })
     anim("global", "capas", "calma")
     -- las ventanas nacen como los paneles (04 §5.1): crecen desde el 86 % y se asientan con un rebote
     -- medido; la luz llega antes. Al cerrarse, todo junto y más rápido

@@ -73,7 +73,7 @@ Column {
 
     Segmentado {
         width: parent.width
-        opciones: p.en.perfil === "juego" ? [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento"), Idioma.t("Juego")] : [Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")]
+        opciones: p.en.perfil === "juego" ? [Idioma.t("Ahorro"), Idioma.t("Normal"), Idioma.t("Máximo"), Idioma.t("Juego")] : [Idioma.t("Ahorro"), Idioma.t("Normal"), Idioma.t("Máximo")]
         actual: p.actual
         onElegido: i => { if (i < 3) { p._pedido = i; p.pedir(["energia", "perfil", p.perfiles[i]]) } }   // «Juego» lo pone el árbitro
     }

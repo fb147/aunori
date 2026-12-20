@@ -40,7 +40,7 @@ Every language lives in a single gettext-style JSON file in [`idiomas/`](idiomas
 - **Settings (18 pages).** A normal tiled or floating window with synonym search in all five languages, 15-second countdown undo on critical display/keyboard changes, and inline errors right on the affected row.
 - **Edit mode (`Super + E`).** Add, move, resize, or remove widgets, Dock apps, Sidebar items, and landscapes — always undoable.
 - **Optional Google integration (with your own OAuth client).** Two-way sync for Calendar (plus read-only iCal) and Tasks, important-mail notifications using metadata only (never reading message bodies), and per-item Drive folders via `rclone`.
-- **Power & sleep.** Automatic power arbiter (`Power Saver`, `Balanced`, `Performance`, and `Gaming`), battery alerts, temporary Keep Awake mode, and real hibernation on supported laptops.
+- **Power & sleep.** Automatic power arbiter (`Battery Saver`, `Normal`, `Maximum Performance`, and `Gaming`), battery alerts, temporary Keep Awake mode, and real hibernation on supported laptops.
 - **Optional encrypted backups** with `restic`, versioned, to an external drive or Google Drive.
 - **First boot & tour.** A 7-step Welcome assistant (starting with a macOS-style language picker) and a 10-step interactive Tour to get everything ready in two minutes.
 

@@ -156,21 +156,21 @@ def _memoria_gb() -> float:
 
 def es_modesto(memoria_gb: float, hilos: int) -> bool:
     """Equipo modesto (03 §6.6): menos de 6 GB de memoria o 4 hilos o menos. Ahí Aunori empieza en
-    Modo rendimiento (sin animaciones ni efectos); se puede apagar en Ajustes › Apariencia."""
+    Modo lite (sin animaciones ni efectos); se puede apagar en Ajustes › Apariencia."""
     return (0 < memoria_gb < 6) or (0 < hilos <= 4)
 
 
-def _modo_rendimiento_de_fabrica(modesto: bool) -> bool:
-    """La primera vez que se ve el equipo (sin «rendimiento» en ajustes.json), un equipo modesto lo
+def _modo_lite_de_fabrica(modesto: bool) -> bool:
+    """La primera vez que se ve el equipo (sin «lite» en ajustes.json), un equipo modesto lo
     empieza encendido. Después manda lo que se elija en Ajustes."""
     if not modesto:
         return False
     from . import datos
     a, _ = datos.cargar("ajustes")
     ap = a.setdefault("apariencia", {})
-    if "rendimiento" in ap:
+    if "lite" in ap:
         return False
-    ap["rendimiento"] = True
+    ap["lite"] = True
     datos.guardar("ajustes", a)
     return True
 
@@ -211,9 +211,9 @@ def detectar() -> dict[str, Any]:
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, p)
     try:
-        d["modo_rendimiento_puesto"] = _modo_rendimiento_de_fabrica(d["modesto"])
+        d["modo_lite_puesto"] = _modo_lite_de_fabrica(d["modesto"])
     except Exception:  # noqa: BLE001 — sin ajustes todavía: lo decide la próxima detección
-        d["modo_rendimiento_puesto"] = False
+        d["modo_lite_puesto"] = False
     return d
 
 
@@ -225,8 +225,8 @@ def despachar(args: list[str], origen: str) -> Resultado:
         tipo = idioma.t("portátil") if d["portatil"]["es_portatil"] else idioma.t("equipo de escritorio")
         texto = idioma.t("Hardware detectado: GPU {gpu}; {tipo}; teclado {teclado}.",
                          gpu=gpu, tipo=tipo, teclado=d["teclado"].get("layout") or idioma.t("sin dato"))
-        if d.get("modo_rendimiento_puesto"):
-            texto += " " + idioma.t("Equipo modesto: Modo rendimiento encendido (se apaga en Ajustes › Apariencia).")
+        if d.get("modo_lite_puesto"):
+            texto += " " + idioma.t("Equipo modesto: Modo lite encendido (se apaga en Ajustes › Apariencia).")
         return Resultado(True, texto, d)
     if sub == "ver":
         d = cargar_hardware()

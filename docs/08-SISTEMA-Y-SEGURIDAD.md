@@ -44,12 +44,14 @@ Lo que Aunori hace con el equipo: root, energía, gráficos, reposo, cifrado, in
 
 ### 3.1 Perfiles
 
+En los selectores angostos (Centro de control, panel de Rendimiento) van cortos: Ahorro · Normal · Máximo · Juego. Los identificadores (`ahorro`, `equilibrado`, `rendimiento`, `juego`) no cambian.
+
 | Perfil | Para qué | Cómo se siente |
 |---|---|---|
-| **Ahorro** | Batería, biblioteca, clase | Silencioso, frío, sin turbo |
-| **Equilibrado** | Casi todo | Silencioso, sin temperaturas dañinas |
-| **Rendimiento** | Compilar, renderizar, simular | Toda la potencia y los ventiladores |
-| **Juego** | Al abrir un juego | Como Rendimiento, con GPU al máximo. No toca No molestar: los avisos y recordatorios llegan encima del juego (que va a pantalla completa) |
+| **Ahorro de batería** | Batería, biblioteca, clase | Silencioso, frío, sin turbo |
+| **Normal** | Casi todo | Silencioso, sin temperaturas dañinas |
+| **Máximo rendimiento** | Compilar, renderizar, simular | Toda la potencia y los ventiladores |
+| **Juego** | Al abrir un juego | Como Máximo rendimiento, con GPU al máximo. No toca No molestar: los avisos y recordatorios llegan encima del juego (que va a pantalla completa) |
 
 ### 3.2 El árbitro
 
@@ -58,20 +60,20 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 1. **Seguridad térmica:** si la CPU o la GPU pasan del límite, baja, diga lo que diga lo demás.
 2. **Elección manual o juego activo:** gana el más reciente.
 3. **Entorno:** su perfil de techo (`06` §2).
-4. **Fuente:** con batería, Ahorro; enchufado, Equilibrado.
+4. **Fuente:** con batería, Ahorro de batería; enchufado, Normal.
 
 - **Qué cambia cada perfil en el equipo** (lo aplica el árbitro con `aunori-raiz` y solo si cambió; lo revisa cada minuto por si otra herramienta lo movió):
 
 | Perfil | power-profiles-daemon | Turbo de la CPU | `nvidia-powerd` | Hyprland |
 |---|---|---|---|---|
-| Ahorro | `power-saver` | Apagado | Apagado | Normal |
-| Equilibrado | `balanced` | Encendido | Encendido enchufado, apagado con batería | Normal |
-| Rendimiento | `performance` | Encendido | Encendido | Normal |
+| Ahorro de batería | `power-saver` | Apagado | Apagado | Normal |
+| Normal | `balanced` | Encendido | Encendido enchufado, apagado con batería | Normal |
+| Máximo rendimiento | `performance` | Encendido | Encendido | Normal |
 | Juego | `performance` | Encendido | Encendido | Modo juego |
 
 - **Modo juego de Hyprland:** sin sombras ni animaciones (el desenfoque se queda: detrás de un juego opaco no cuesta nada, y sin él el vidrio de lo que flota se leía mal), y el foco no salta de pantalla con el puntero, **solo mientras el juego está a la vista** en alguna pantalla. Al pasar a otro escritorio vuelven los efectos; al regresar al juego se apagan otra vez. Sobrevive a una recarga de Hyprland.
 - **Enfriar:** pasado el límite (CPU 95 °C, 97 °C jugando; GPU 87 °C) baja el perfil; no vuelve a subir hasta que la CPU baja de 88 °C y la GPU de 80 °C. Mientras tanto el motivo dice «enfriando CPU (91 °C)».
-- **El motivo siempre se ve** en el Centro de control: «Rendimiento: lo pidió Steam», «Ahorro: batería al 18 %».
+- **El motivo siempre se ve** en el Centro de control: «Juego: lo pidió Steam», «Ahorro de batería: con batería al 18 %».
 - **Automático** devuelve el control al árbitro.
 - Cambiar de entorno nunca pisa una elección manual.
 
@@ -79,7 +81,7 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 
 - Aviso al 20 % (`battery-low`, con «Perfil Ahorro»), aviso crítico al 10 %, **hibernar al 5 %**.
 - Con 20 % o menos y sin cargador, los efectos pasan a `ninguno` (`03` §5.2).
-- Con 20 % o menos y en el perfil Ahorro, el **Modo rendimiento** se pone solo (`03` §6.6): sin animaciones, desenfoque ni sombras; el árbitro lo anota en `energia.json` (`modo_rendimiento`) y, si cambió, regenera los datos de Hyprland.
+- Con 20 % o menos o en el perfil Ahorro de batería, el **Modo lite** se pone solo (`03` §6.6): sin animaciones, desenfoque ni sombras; el árbitro lo anota en `energia.json` (`modo_lite`) y, si cambió, regenera los datos de Hyprland.
 
 ---
 
