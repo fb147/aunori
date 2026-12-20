@@ -380,7 +380,7 @@ No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tie
 | Ventanas de Hyprland | Radio 24, `rounding_power` 4.0, borde 2 px degradado `acento → acento2` a 45°, huecos 7 (dentro) y 12 (fuera), sombra `fondo` alfa `88`, alcance 12, potencia 3 |
 | Barra lateral | Zona reservada 72 px |
 | Muelle | Zona reservada 78 px |
-| Paneles | Radio 26, margen interior 20, separación entre bloques 14 |
+| Paneles | Radio 22 (los de la barra, 26), margen interior 20, separación entre bloques 14 |
 | Editor de Inicio | Radio 26 |
 | Botones | Alto 32 (mini 26), radio = mitad del alto |
 | (+) transparente | Caja 46, radio 27 % |
