@@ -2,10 +2,13 @@
 // Indicadores de volumen y brillo (05 §7, 04 §5.4): píldora vertical en el borde derecho de la
 // pantalla con el foco: una cápsula de vidrio con el valor arriba y, dentro, una pista hundida donde el
 // relleno crece como cápsula: acento → acento2 (volumen)
-// o acento2 → brillo_fin (brillo); el ícono va dentro, abajo. Entra en 480 ms desde +40 px (escala 0.94, desenfoque 6 → 0) y se
-// va a los 1.5 s en 500 ms. En cada pulsación, luz serena y nunca chispas: la punta se enciende, su
-// halo ilumina el vidrio alrededor y una franja suave recorre el relleno; mientras se ve, la luz de la
-// punta respira despacio. El volumen se sigue solo (Pipewire); el brillo lo avisa el motor por IPC.
+// o acento2 → brillo_fin (brillo); el ícono va dentro, abajo. Entra en 480 ms desde +40 px (escala 0.94, desenfoque 6 → 0;
+// se ve desde los primeros 220 ms) y se va a los 1.5 s en 500 ms. El relleno sigue el valor sin escalones
+// (los pasos se empalman aunque la tecla se repita cada 40 ms). En cada pulsación, luz y nunca chispas:
+// «energía» sube al instante y se apaga despacio; enciende la punta, su halo dentro y fuera de la
+// cápsula y el número, y una franja recorre el relleno en el sentido del cambio. Mientras se ve, la luz
+// de la punta respira. Al tope, la cápsula late. El volumen se sigue solo (Pipewire); el brillo lo avisa
+// el motor por IPC.
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
@@ -37,10 +40,17 @@ PanelWindow {
 
     Timer { id: espera; interval: 1500; onTriggered: w.mostrar = false }
     property real _antes: -1
+    property string _tipoAntes: ""
+    property real energia: 0                                // la luz de cada pulsación: sube al instante, se apaga despacio
+    property bool subiendo: true
     onDatoChanged: {
         if (!dato || !aqui) return
-        _antes = valor
-        if (!brillo_corre.running) brillo_corre.restart()
+        const mismo = _tipoAntes === dato.tipo && mostrar
+        if (mismo && valor !== _antes) subiendo = valor > _antes
+        // la franja: en cada cambio, salvo que vaya empezando (con la tecla pulsada, una cada ~0.4 s)
+        if (!corre_luz.running || destello.t > 0.38) corre_luz.restart()
+        if (mismo && valor === _antes && (valor >= 100 || valor <= 0)) toque.latir()   // al tope: late
+        _antes = valor; _tipoAntes = dato.tipo
         mostrar = true; espera.restart()
         aura.restart()
         if (!brillo && !(dato.mudo)) Avisos.sonar("audio-volume-change")
@@ -57,7 +67,7 @@ PanelWindow {
         states: State { name: "dentro"; when: w.mostrar }
         transitions: [
             Transition { to: "dentro"
-                NumberAnimation { target: caja; properties: "opacity"; from: 0; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                NumberAnimation { target: caja; properties: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
                 NumberAnimation { target: caja; property: "scale"; from: 0.94; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
                 NumberAnimation { target: corre; property: "x"; from: 40; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
                 NumberAnimation { target: caja; property: "desenfoque"; from: 6 / 32; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } },
@@ -67,8 +77,9 @@ PanelWindow {
                 NumberAnimation { target: corre; property: "x"; to: 16; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
                 NumberAnimation { target: caja; property: "desenfoque"; to: 8 / 32; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } }
         ]
-        layer.enabled: true
+        layer.enabled: desenfoque > 0.002                   // solo mientras entra o sale: quieta, sin capa extra
         property real desenfoque: 0
+        Toque { id: toque; objetivo: pildora; pulsado: false }
         layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: caja.desenfoque; autoPaddingEnabled: true }
 
         Vidrio {
@@ -76,9 +87,11 @@ PanelWindow {
             anchors.fill: parent
             radio: width / 2; elevado: true; flotante: true
 
-            Texto {   // el valor, arriba
+            Texto {   // el valor, arriba: crece apenas y se aclara con la luz de cada pulsación
                 anchors.horizontalCenter: parent.horizontalCenter; y: 12
-                text: Math.round(w.valor); estilo: "control"; tabular: true; font.weight: 700; color: Tema.textoFuerte
+                text: Math.round(w.valor); estilo: "control"; tabular: true; font.weight: 700
+                color: Tema.mezcla(Tema.textoFuerte, Tema.brilloFin, (Tema.textoFuerte.hslLightness > 0.5 ? 0.35 : 0) * w.energia)   // en temas claros, sin perder contraste
+                scale: 1 + 0.06 * w.energia
             }
             // el halo de la punta: ilumina el vidrio alrededor del valor y respira mientras se ve
             Shape {
@@ -86,10 +99,10 @@ PanelWindow {
                 visible: Tema.conEfectos && opacity > 0.01
                 width: 110; height: 90
                 x: (parent.width - width) / 2
-                y: pista.y + pista.height - relleno.height - height / 2
-                Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
+                y: pista.y + pista.height - relleno.height - height / 2   // sigue al relleno ya animado: sin animación propia (iba detrás)
                 property real respira: 0
-                opacity: (0.30 + 0.20 * respira) * (w.dato && w.dato.mudo ? 0.3 : 1) + 0.45 * punta.opacity
+                opacity: Math.min(1, (0.30 + 0.20 * respira) * (w.dato && w.dato.mudo ? 0.3 : 1) + 0.60 * w.energia)
+                scale: 1 + 0.18 * w.energia
                 SequentialAnimation on respira {
                     running: w.mostrar && !Tema.reducido && Tema.conEfectos; loops: Animation.Infinite
                     NumberAnimation { to: 1; duration: 1600; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
@@ -119,7 +132,8 @@ PanelWindow {
                     anchors.bottom: parent.bottom
                     width: parent.width; radius: width / 2
                     height: w.valor > 0 ? Math.max(width, parent.height * w.valor / 100) : 0
-                    Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
+                    // empalma los pasos: con la tecla pulsada sube parejo, sin arrancar y frenar en cada uno
+                    Behavior on height { SmoothedAnimation { velocity: 900; duration: 240; reversingMode: SmoothedAnimation.Eased } }
                     color: "transparent"
                     opacity: w.dato && w.dato.mudo ? 0.35 : 1
                     Rectangle {
@@ -132,8 +146,8 @@ PanelWindow {
                     // labio de luz en la punta: se enciende con cada cambio
                     Rectangle {
                         id: punta
-                        width: parent.width; height: 26
-                        opacity: 0.25
+                        width: parent.width; height: 26 + 10 * w.energia
+                        opacity: 0.25 + 0.75 * w.energia
                         gradient: Gradient {
                             GradientStop { position: 0; color: Tema.alfa(Tema.blanco, 0.70) }
                             GradientStop { position: 1; color: Tema.alfa(Tema.blanco, 0) }
@@ -164,7 +178,9 @@ PanelWindow {
                         id: destello
                         width: parent.width; height: 90
                         property real t: 1
-                        y: parent.height - (parent.height + height) * t
+                        visible: t < 1
+                        // al subir va hacia la punta; al bajar, desde la punta hacia abajo
+                        y: w.subiendo ? parent.height - (parent.height + height) * t : -height + (parent.height + height) * t
                         gradient: Gradient {
                             GradientStop { position: 0; color: Tema.alfa(Tema.blanco, 0) }
                             GradientStop { position: 0.5; color: Tema.alfa(Tema.blanco, 0.26) }
@@ -184,12 +200,11 @@ PanelWindow {
         }
     }
 
-    NumberAnimation { id: brillo_corre; target: destello; property: "t"; from: 0; to: 1; duration: 1100; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-
     // ── Micromovimientos (excepción de 04 §5.4: tiempos propios) ──
+    NumberAnimation { id: corre_luz; target: destello; property: "t"; from: 0; to: 1; duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     SequentialAnimation {
         id: aura
-        NumberAnimation { target: punta; property: "opacity"; to: 1; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-        NumberAnimation { target: punta; property: "opacity"; to: 0.25; duration: 1100; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        NumberAnimation { target: w; property: "energia"; to: 1; duration: 90; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+        NumberAnimation { target: w; property: "energia"; to: 0; duration: 1200; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     }
 }

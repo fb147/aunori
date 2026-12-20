@@ -16,6 +16,9 @@ Item {
     property bool activo: false       // borde de acento
     property bool conHalo: true
     property real alfa: -1            // ≥ 0: relleno propio (paneles con mucho texto sobre ventanas)
+    // esmerilado (03 §5.1): menos relleno y Hyprland desenfoca lo de atrás; la sombra se pinta solo por
+    // fuera (debajo del vidrio oscurecía y lo volvía sólido) y un velo con los colores del tema lo tiñe
+    property bool traslucido: false
     readonly property bool encima: sobre.hovered
     readonly property bool pulsado: toque.active
     default property alias contenido: interior.data
@@ -32,7 +35,7 @@ Item {
     // fondo y la de contacto, corta y más oscura, la asienta. La de contacto solo pinta sombra: el
     // vidrio no se vuelve más opaco
     Loader {
-        active: vidrio.flotante && Tema.conEfectos
+        active: vidrio.flotante && Tema.conEfectos && !vidrio.traslucido
         anchors.fill: relleno
         sourceComponent: MultiEffect {
             source: relleno
@@ -45,7 +48,7 @@ Item {
         }
     }
     Loader {
-        active: vidrio.flotante && Tema.conEfectos
+        active: vidrio.flotante && Tema.conEfectos && !vidrio.traslucido
         anchors.fill: relleno
         sourceComponent: RectangularShadow {
             radius: vidrio.radio
@@ -54,14 +57,53 @@ Item {
             color: Tema.alfa(Tema.sombra, 0.34)
         }
     }
+    // esmerilado: las dos sombras, recortadas por la forma del vidrio para que no se vean a través de él
+    Loader {
+        active: vidrio.flotante && Tema.conEfectos && vidrio.traslucido
+        x: -48; y: -48; width: vidrio.width + 96; height: vidrio.height + 96
+        sourceComponent: Item {
+            layer.enabled: true
+            layer.effect: MultiEffect { maskEnabled: true; maskInverted: true; maskSource: hueco
+                                        maskThresholdMin: 0.3; maskSpreadAtMin: 0.4 }
+            RectangularShadow {   // la amplia: separa el vidrio del fondo
+                x: 48; y: 48; width: vidrio.width; height: vidrio.height
+                radius: vidrio.radio; blur: 30; offset.y: 10
+                color: Tema.alfa(Tema.sombra, 0.40)
+            }
+            RectangularShadow {   // la de contacto: lo asienta
+                x: 48; y: 48; width: vidrio.width; height: vidrio.height
+                radius: vidrio.radio; blur: 7; offset.y: 2
+                color: Tema.alfa(Tema.sombra, 0.34)
+            }
+            Item {
+                id: hueco
+                visible: false; layer.enabled: true
+                width: parent.width; height: parent.height
+                Rectangle { x: 48; y: 48; width: vidrio.width; height: vidrio.height; radius: vidrio.radio }
+            }
+        }
+    }
     // 1 · relleno
     Rectangle {
         id: relleno
         anchors.fill: parent
         radius: vidrio.radio
         color: vidrio.alfa >= 0 ? Tema.alfa(vidrio.elevado ? Tema.vidrioElevado : Tema.vidrio, Tema.contraste ? 0.97 : vidrio.alfa)
+             : vidrio.traslucido ? Tema.alfa(Tema.vidrioElevado, Tema.contraste ? 0.97 : Tema.alfaTraslucido)
              : vidrio.elevado ? Tema.alfa(Tema.vidrioElevado, Tema.contraste ? 0.97 : Tema.alfaElevado)
                               : Tema.alfa(Tema.vidrio, Tema.contraste ? 0.95 : Tema.alfaVidrio)
+    }
+    // esmerilado: el vidrio toma los colores del tema de un lado a otro, como si dejara pasar la luz del fondo
+    Rectangle {
+        visible: vidrio.traslucido && !Tema.contraste
+        anchors.fill: parent
+        radius: vidrio.radio
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Tema.alfa(Tema.acento, 0.10 * Math.max(0.4, vidrio.ef.luz)) }
+            GradientStop { position: 0.55; color: Tema.alfa(Tema.acento2, 0.05 * Math.max(0.4, vidrio.ef.luz)) }
+            GradientStop { position: 1; color: Tema.alfa(Tema.brilloFin, 0.07 * Math.max(0.4, vidrio.ef.luz)) }
+        }
     }
     // 5 · velo de luz: la luz de la escena entra por arriba, con un toque del acento (03 §5.1)
     Rectangle {

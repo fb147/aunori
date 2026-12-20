@@ -56,7 +56,7 @@ Item {
         y: dragY
         opacity: Math.min(1, b.entra * 1.4) * (1 - Math.min(1, Math.max(0, x - (1 - b.entra) * 32) / 260))
         transform: Scale { origin.x: caja.width; origin.y: caja.height / 2; xScale: 0.97 + 0.03 * b.entra; yScale: xScale }
-        elevado: true; flotante: true
+        elevado: true; flotante: true; traslucido: !b.enCentro
         radio: 20
         activo: b.aviso.urgencia === 2
         Rectangle {
