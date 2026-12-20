@@ -288,27 +288,27 @@
  ],
  "familias": {
   "barra": {
-   "escala_min": 0.96,
-   "desplazamiento": -8,
+   "escala_min": 0.9,
+   "desplazamiento": -14,
    "origen": "Borde superior, bajo su botón"
   },
   "banner": {
-   "escala_min": 0.97,
-   "desplazamiento": -6,
+   "escala_min": 0.92,
+   "desplazamiento": -12,
    "origen": "Bajo la zona que se señala"
   },
   "centrada": {
-   "escala_min": 0.96,
+   "escala_min": 0.92,
    "desplazamiento": 0,
    "origen": "Centro"
   },
   "muelle": {
-   "escala_min": 0.96,
-   "desplazamiento": 8,
+   "escala_min": 0.9,
+   "desplazamiento": 14,
    "origen": "Borde inferior, sobre su ícono"
   },
   "lateral": {
-   "escala_min": 0.96,
+   "escala_min": 0.92,
    "desplazamiento": 0,
    "origen": "Borde izquierdo, junto a la ficha"
   },
@@ -318,14 +318,14 @@
    "origen": "La ficha pulsada"
   },
   "puntero": {
-   "escala_min": 0.96,
+   "escala_min": 0.92,
    "desplazamiento": 0,
    "origen": "El punto del clic"
   }
  },
  "desenfoque": {
   "enabled": true,
-  "size": 4,
+  "size": 5,
   "passes": 2,
   "new_optimizations": true,
   "ignore_opacity": true,

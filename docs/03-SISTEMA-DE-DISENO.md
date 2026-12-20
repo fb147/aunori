@@ -279,13 +279,13 @@ Se eligen en Ajustes › Apariencia («Luz y movimiento»). `fuerte` es el prefe
 ### 5.3 Desenfoque de Hyprland
 
 ```lua
-blur = { enabled = true, size = 4, passes = 2, new_optimizations = true, ignore_opacity = true,
+blur = { enabled = true, size = 5, passes = 2, new_optimizations = true, ignore_opacity = true,
          xray = false, noise = 0.015, contrast = 1.04, brightness = 0.96, vibrancy = 0.16 }
 ```
 
-Ligero a propósito: con 8 × 3, a través de una ventana al 70–80 % el paisaje se volvía un tinte liso y la transparencia no se notaba; con 4 × 2 se ven el sol, las cintas y las ventanas de atrás, y el texto sigue nítido.
+Ligero a propósito: con 8 × 3, a través de una ventana al 70–80 % el paisaje se volvía un tinte liso y la transparencia no se notaba; con 5 × 2 se ven el sol, las cintas y las ventanas de atrás, el texto sigue nítido y el vidrio esmerilado de lo que flota se siente esmerilado (con 4 × 2 quedaba algo claro).
 
-Cada capa del shell lleva `blur = true` e `ignore_alpha = 0.20`, y `no_anim = true` (las anima QML, para no animar dos veces). Excepciones: los avisos entran con `slide top` y la vista de grupos con `fade`.
+Cada capa del shell lleva `blur = true` e `ignore_alpha = 0.20`, y `no_anim = true` (las anima QML, para no animar dos veces). Excepción: la vista de grupos entra con `fade`. Los avisos también los anima QML (bajan desde la barra, 04 §5.1).
 
 ### 5.4 Qué superficie lleva qué
 

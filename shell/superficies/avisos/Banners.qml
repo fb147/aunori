@@ -23,7 +23,12 @@ PanelWindow {
     // sitio alrededor para la sombra amplia (03 §5.1): sin él, se cortaba contra el borde de la ventana
     margins { top: 50; right: 0 }
     implicitWidth: Tema.ancho(360) + 44
-    implicitHeight: Math.max(1, pila.implicitHeight + 40)
+    // al crecer, en seguida; al achicarse, cuando los de abajo terminaron de subir (si no, se cortaban)
+    property real alto: pila.implicitHeight
+    Connections { target: pila; function onImplicitHeightChanged() {
+        if (pila.implicitHeight >= v.alto) { achicar.stop(); v.alto = pila.implicitHeight } else achicar.restart() } }
+    Timer { id: achicar; interval: Tema.tiempo("avisos") * 2; onTriggered: v.alto = pila.implicitHeight }
+    implicitHeight: Math.max(1, v.alto + 40)
     color: "transparent"
 
     Particulas { id: chispas; anchors.fill: parent }
@@ -31,6 +36,9 @@ PanelWindow {
         id: pila
         x: 22; y: 8
         spacing: 12
+        // al llegar o irse uno, los demás se reacomodan deslizándose, sin saltar
+        move: Transition { NumberAnimation { properties: "y"; duration: Tema.tiempo("avisos") * 1.6
+                                             easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
         Repeater {
             model: Avisos.banners
             Banner { required property var modelData; aviso: modelData; width: Tema.ancho(360)

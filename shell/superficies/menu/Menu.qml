@@ -66,11 +66,13 @@ PanelWindow {
         x: Math.max(8, Math.min(v.width - width - 8, lado === "derecha" ? ix + iw + 8 : ix + (iw - width) / 2))
         y: Math.max(8, Math.min(v.height - height - 8, lado === "derecha" ? iy : lado === "abajo" ? iy + ih + 8 : iy - height - 8))
         radio: 16; elevado: true; flotante: true
+        // nace de lo que se pulsó (04 §5.1, «desde el puntero»): crece de 0.92 y se asienta con un rebote
+        // medido; la luz llega antes. Al cerrarse, todo junto
         opacity: v.abierto ? 1 : 0
-        scale: v.abierto ? 1 : 0.97   // se abre en su sitio, sin saltar (04 §5.1, «desde el puntero»)
+        scale: v.abierto ? 1 : 0.92
         transformOrigin: lado === "derecha" ? Item.Left : (lado === "abajo" ? Item.Top : Item.Bottom)
-        Behavior on opacity { Mov { clave: "capas"; curvaNombre: v.abierto ? "entra" : "sale" } }
-        Behavior on scale { Mov { clave: "capas"; curvaNombre: v.abierto ? "entra" : "sale" } }
+        Behavior on opacity { Mov { clave: v.abierto ? "contenido" : "capas"; curvaNombre: v.abierto ? "entra" : "sale" } }
+        Behavior on scale { Mov { clave: v.abierto ? "paneles" : "capas"; curvaNombre: v.abierto ? "rebote" : "sale" } }
         MouseArea { anchors.fill: parent; hoverEnabled: false }   // un clic en el vidrio, entre opciones, no lo cierra
         focus: v.abierto
         Keys.onEscapePressed: v.cerrar()

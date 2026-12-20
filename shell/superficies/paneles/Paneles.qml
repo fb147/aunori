@@ -86,6 +86,8 @@ PanelWindow {
                 MouseArea { anchors.fill: parent; hoverEnabled: false }   // un clic dentro no cierra sin robar Halo
                 Flickable {
                     anchors { fill: parent; margins: 20 }   // aire alrededor (03 §7)
+                    opacity: caja.contenido                 // lo de dentro llega un instante después del vidrio (04 §5.1)
+                    transform: Translate { y: 6 * (1 - caja.contenido) }
                     contentHeight: carga.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Un aviso: ícono de la app, título, texto (3 líneas como máximo) y hasta 3 botones. Entra desde la
-// derecha, se acerca apenas y un reflejo de luz cruza su filo de arriba (como la luz de las cintas
-// del fondo); arrastrado a la derecha se descarta y deja partículas; hacia arriba se guarda.
+// Un aviso: ícono de la app, título, texto (3 líneas como máximo) y hasta 3 botones. Baja desde la
+// barra creciendo (de 0.88 a 1, 26 px) y se asienta con un rebote medido; su vidrio llega primero y lo
+// de dentro un instante después; un reflejo de luz cruza su filo de arriba (como la luz de las cintas
+// del fondo). Se va subiendo y achicándose. Arrastrado a la derecha se descarta y deja partículas;
+// hacia arriba se guarda (04 §5.1).
 // «enCentro»: la misma tarjeta dentro del centro de avisos (sin reloj ni gestos; × lo borra).
 // Un recordatorio lleva el color de su elemento: un velo sobre el vidrio, el filo y su ficha con la
 // insignia de su entorno (CaraAviso), para saber de dónde es sin leerlo.
@@ -24,15 +26,26 @@ Item {
     implicitHeight: caja.height
     height: caja.height
 
-    property real entra: enCentro ? 1 : 0
+    property real entra: enCentro ? 1 : 0       // el recorrido: baja y crece (pasa apenas de 1 al asentarse)
+    property real luzB: enCentro ? 1 : 0        // la opacidad del vidrio, que llega antes
+    readonly property real contenido: Math.max(0, Math.min(1, luzB * 1.7 - 0.7))   // lo de dentro, después
     property bool saliendo: false
-    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) entra = 1; else { animEntra.start(); if (Tema.conEfectos && !Tema.reducido) reflejoAnim.restart() } }
-    NumberAnimation { id: animEntra; target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos") * 1.6
-                      easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }   // llega y se asienta
+    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) { entra = 1; luzB = 1 } else { animEntra.start(); if (Tema.conEfectos && !Tema.reducido) reflejoAnim.restart() } }
+    ParallelAnimation {
+        id: animEntra
+        NumberAnimation { target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos") * 2.2
+                          easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }   // llega y se asienta
+        NumberAnimation { target: b; property: "luzB"; from: 0; to: 1; duration: Tema.tiempo("contenido")
+                          easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+    }
     SequentialAnimation {
         id: animSale
-        NumberAnimation { target: b; property: "entra"; to: 0; duration: Tema.tiempo("avisos")
-                          easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+        ParallelAnimation {
+            NumberAnimation { target: b; property: "entra"; to: 0; duration: Tema.tiempo("avisos") * 1.2
+                              easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+            NumberAnimation { target: b; property: "luzB"; to: 0; duration: Tema.tiempo("avisos") * 1.2
+                              easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+        }
         ScriptAction { script: Avisos.descartar(b.aviso) }
     }
     function salir() { if (b.enCentro) Avisos.borrar(b.aviso); else if (!b.saliendo) { b.saliendo = true; animEntra.stop(); animSale.start() } }
@@ -52,10 +65,10 @@ Item {
         property real dragY: arrastre.active ? Math.min(0, arrastre.translation.y) : 0
         Behavior on dragX { enabled: !arrastre.active; Mov { clave: "avisos"; curvaNombre: "entra" } }
         Behavior on dragY { enabled: !arrastre.active; Mov { clave: "avisos"; curvaNombre: "entra" } }
-        x: dragX + (1 - b.entra) * 32
-        y: dragY
-        opacity: Math.min(1, b.entra * 1.4) * (1 - Math.min(1, Math.max(0, x - (1 - b.entra) * 32) / 260))
-        transform: Scale { origin.x: caja.width; origin.y: caja.height / 2; xScale: 0.97 + 0.03 * b.entra; yScale: xScale }
+        x: dragX
+        y: dragY - (1 - b.entra) * 26
+        opacity: b.luzB * (1 - Math.min(1, Math.max(0, x) / 260))
+        transform: Scale { origin.x: caja.width / 2; origin.y: 0; xScale: 0.88 + 0.12 * b.entra; yScale: xScale }
         elevado: true; flotante: true
         radio: 20
         activo: b.aviso.urgencia === 2
@@ -137,6 +150,8 @@ Item {
         Column {
             id: col
             x: 14; y: 14
+            opacity: b.contenido
+            transform: Translate { y: 5 * (1 - b.contenido) }
             width: parent.width - 28
             spacing: 8
             Row {

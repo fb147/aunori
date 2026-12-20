@@ -189,20 +189,23 @@ En el mismo sentido y con el mismo tiempo:
 
 ### 5.1 Familias de apertura
 
-Una pieza común (`Emergente.qml`) anima todos los paneles: crece de `escala_min` a 1 y se traslada de `desplazamiento` a 0 desde su **origen**, en `paneles` (300 ms) al abrir y `cerrar_ventana` (200 ms) al cerrar. La opacidad va por delante al abrir (`min(1, progreso × 1.8)`) y acompaña al recorrido al cerrar.
+Una pieza común (`Emergente.qml`) anima todos los paneles: **nace de su origen**. Al abrir, crece de `escala_min` a 1 y se traslada de `desplazamiento` a 0 en `paneles` × 1.3 (520 ms) y se asienta con `aunori-rebote`, un solo sobrepaso medido; la opacidad llega antes, en `contenido` (240 ms), y **lo de dentro aparece un instante después del vidrio** (`contenido = luz × 1.7 − 0.7`). Al cerrar, recorrido y opacidad juntos en `cerrar_ventana` × 1.2 (240 ms) con `aunori-sale`. El desenfoque de Hyprland aparece con la forma todavía pequeña y crece con ella: no se enciende de golpe sobre el panel hecho.
 
 | Familia | `escala_min` | Desplazamiento | Origen | Superficies |
 |---|---|---|---|---|
-| Desde la barra | 0.96 | −8 px (baja) | Borde superior, bajo su botón | Calendario, barra de captura, Centro de control, Notificaciones, Atajos, selector de entorno |
-| Banners de la barra | 0.97 | −6 px | Bajo la zona que se señala | Banner de medios, de estado, de reloj, de la cápsula viva |
-| Centradas | 0.96 | 0 | Centro | Ajustes, Todas las apps, Lanzador, Emoji, Portapapeles, Pantallas, formularios y confirmaciones |
-| Desde el muelle | 0.96 | +8 px (sube) | Borde inferior, sobre su ícono | Pila de carpetas, menú de una app |
-| Desde la barra lateral | 0.96 | 0 | Borde izquierdo, junto a la ficha | Menú de un elemento |
+| Desde la barra | 0.90 | −14 px (baja) | Borde superior, bajo su botón | Calendario, barra de captura, Centro de control, Notificaciones, Atajos, selector de entorno |
+| Banners de la barra | 0.92 | −12 px | Bajo la zona que se señala | Banner de medios, de estado, de reloj, de la cápsula viva |
+| Centradas | 0.92 | 0 | Centro | Ajustes, Todas las apps, Lanzador, Emoji, Portapapeles, Pantallas, formularios y confirmaciones |
+| Desde el muelle | 0.90 | +14 px (sube) | Borde inferior, sobre su ícono | Pila de carpetas, menú de una app |
+| Desde la barra lateral | 0.92 | 0 | Borde izquierdo, junto a la ficha | Menú de un elemento |
 | Desde una ficha | 0.14 | 0 | La ficha pulsada | Tarjeta del elemento |
-| Desde el puntero | 0.96 | 0 | El punto del clic | Menús de clic derecho |
+| Desde el puntero | 0.92 | 0 | El punto del clic | Menús de clic derecho |
 | Transformación del muelle | Del tamaño del muelle al del editor | — | El muelle | Editor de Inicio: 380 ms al entrar, 260 ms al volver |
 
-Las escalas mínimas son cercanas a 1 a propósito: un panel se desliza y se aclara en su sitio, no «salta» desde lejos. Solo la tarjeta de un elemento crece de verdad, porque nace de su ficha.
+Las escalas mínimas dejan ver de dónde nace cada panel sin que «salte» desde lejos: crece un 8–10 % mientras baja (o sube) unos píxeles y se asienta. Solo la tarjeta de un elemento crece de verdad, porque nace de su ficha.
+
+- **Avisos:** bajan 26 px desde la barra creciendo de 0.88 a 1 en `avisos` × 2.2 (550 ms) y se asientan con `aunori-rebote`; el vidrio llega en `contenido` y lo de dentro después. Se van subiendo y achicándose en `avisos` × 1.2 con `aunori-sale`. Al llegar o irse uno, los demás se deslizan a su sitio en `avisos` × 1.6 con `aunori-entra`, sin saltar. Hyprland no anima su capa (03 §5.3).
+- **Menús de clic derecho:** crecen de 0.92 desde lo pulsado en `paneles` con `aunori-rebote`; la luz llega en `contenido`; se cierran juntos en `capas` con `aunori-sale`.
 
 ### 5.2 Cascadas
 

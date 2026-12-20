@@ -273,9 +273,9 @@ AUNORI.datos.reducido = false
 dofile(REPO .. "/hypr/lua/05-capas.lua")
 local capas = {}
 for _, r in ipairs(estado.layer_rules) do capas[r.name] = r end
-es("05-capas: regex acepta guiones y reglas banners/vista",
+es("05-capas: regex acepta guiones y reglas banners/vista (los avisos los anima QML)",
    capas["aunori-qml"].match.namespace == "^aunori-[a-z-]+$"
-   and capas["aunori-banners"] and capas["aunori-banners"].animation == "slide top"
+   and capas["aunori-banners"] and capas["aunori-banners"].no_anim == true and capas["aunori-banners"].animation == nil
    and capas["aunori-vista"] and capas["aunori-vista"].animation == "fade"
    and not capas["aunori-anim-avisos"])
 
