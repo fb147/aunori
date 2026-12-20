@@ -105,6 +105,9 @@ es("el del árbitro (Ahorro, batería baja) también llega a datos.lua", rendimi
 (T / "run/aunori/energia.json").write_text('{"perfil": "equilibrado", "modo_rendimiento": false}', encoding="utf-8")
 es("y se va al dejar Ahorro", rendimiento_en_datos() == "false")
 
+r = aunori("apariencia", "mosaicos", "wifi,rendimiento")
+es("el mosaico «rendimiento» se puede poner en el Centro de control", r["ok"])
+
 # Equipo modesto: la primera detección lo enciende; después manda Ajustes
 from aunori import hardware as hw_mod  # noqa: E402
 es("modesto: 4 GB o 4 hilos sí; 16 GB y 8 hilos no",
