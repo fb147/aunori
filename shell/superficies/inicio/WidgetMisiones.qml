@@ -3,7 +3,10 @@
 // quieres hacer en cada juego («derrotar al jefe del Abismo», «construir la granja de hierro») y tus
 // apuntes (rutas, códigos, dónde dejaste algo). Se guardan solo en este equipo, en
 // ~/.config/aunori/juegos/misiones.json; nunca van a Google. En el Inicio de una tienda, solo sus juegos.
+// La lista tiene un alto fijo (filasVisibles): con más misiones se desplaza y sus bordes se desvanecen,
+// en vez de crecer y encoger todo el Inicio. Una misión nueva baja la lista hasta ella.
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
@@ -13,6 +16,7 @@ import qs.controles
 Column {
     id: m
     property var elemento: null          // la tienda, en su Inicio: solo sus juegos
+    property int filasVisibles: 5        // las que se ven sin desplazar (el panel encima de un juego deja más)
     spacing: 10
 
     // los juegos de aquí: los jugados primero (lo último que jugaste arriba), luego por nombre
@@ -53,6 +57,7 @@ Column {
         if (!m.juego || !t.trim()) return
         volcarNota()
         m.guardar(m.juego.id, { misiones: (m.suyo.misiones || []).concat([{ texto: t.trim(), hecha: false }]) })
+        Qt.callLater(() => lista.positionViewAtEnd())
     }
     function marcar(i) {
         volcarNota()
@@ -102,27 +107,43 @@ Column {
         estilo: "control"; font.weight: 700; color: Tema.textoVivo
     }
 
-    // ── Misiones: casilla para tacharla, × para quitarla ──
-    Repeater {
+    // ── Misiones: casilla para tacharla, × para quitarla; alto fijo, se desplaza ──
+    Item {
+        width: m.width
+        visible: (m.suyo.misiones || []).length > 0
+        height: Math.min(lista.contentHeight, m.filasVisibles * 30 + 12)
+        Behavior on height { Mov { clave: "crecer"; curvaNombre: "entra" } }
+    ListView {
+        id: lista
+        anchors.fill: parent
+        clip: true
         model: m.suyo.misiones || []
-        Item {
+        interactive: contentHeight > height + 1
+        boundsBehavior: Flickable.StopAtBounds
+        layer.enabled: mascaraLista.activa
+        layer.effect: MultiEffect { maskEnabled: true; maskSource: mascaraLista; maskSpreadAtMin: 1 }
+        delegate: Item {
             id: f
             required property var modelData
             required property int index
-            width: m.width; height: 30
+            width: lista.width; height: 30
             Rectangle {
                 id: casilla
                 anchors.verticalCenter: parent.verticalCenter
                 width: 20; height: 20; radius: 6
                 color: f.modelData.hecha ? Tema.alfa(Tema.acento, 0.85) : "transparent"
                 border.width: 1.5; border.color: f.modelData.hecha ? Tema.acento : Tema.alfa(Tema.textoFuerte, 0.4)
-                Icono { anchors.centerIn: parent; visible: !!f.modelData.hecha; nombre: "hecho"; lado: 14; color: Tema.sobreAcento }
-                Particulas { id: chispasM; x: -16; y: -16; width: 52; height: 52; z: 10 }
+                Behavior on color { MovColor { clave: "hover" } }
+                Icono { anchors.centerIn: parent; nombre: "hecho"; lado: 14; color: Tema.sobreAcento
+                        scale: f.modelData.hecha ? 1 : 0; visible: scale > 0.01
+                        Behavior on scale { Mov { clave: "golpe"; curvaNombre: f.modelData.hecha ? "rebote" : "sale" } } }
+                Onda { id: luzM; radio: 6; color: Tema.brilloFin; fuerza: 0.45 }
+                Toque { id: toqueM; pulsado: false }
                 MouseArea {
                     anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (!f.modelData.hecha) {
-                            if (Tema.conEfectos && !Tema.reducido) chispasM.rafaga(26, 26, 10, "punta")
+                            luzM.lanzar(); toqueM.latir(2)   // lograda: se enciende y late una vez, sin chispas
                             Avisos.sonar("task-complete")
                         }
                         m.marcar(f.index)
@@ -144,6 +165,15 @@ Column {
             }
             MouseArea { id: zf; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton; z: -1 }
         }
+    }
+    MascaraBordes { id: mascaraLista; hoja: lista; anchors.fill: lista; arribaPx: 18; abajoPx: 22 }
+    Rectangle {   // dónde va la lista, a la derecha, solo si hay más de las que caben
+        visible: lista.interactive
+        x: parent.width - 3; width: 3; radius: 1.5
+        y: lista.visibleArea.yPosition * parent.height
+        height: Math.max(18, lista.visibleArea.heightRatio * parent.height)
+        color: Tema.alfa(Tema.textoFuerte, 0.22)
+    }
     }
     Texto {
         visible: !!m.juego && (m.suyo.misiones || []).length === 0

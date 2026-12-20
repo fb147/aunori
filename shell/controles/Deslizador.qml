@@ -5,8 +5,10 @@
 // (un envío cada 70 ms), clic en cualquier punto y rueda ±5 % del rango (con «conRueda: false» la
 // rueda pasa a lo que está detrás, para no atrapar el desplazamiento de Ajustes). Rango, paso y
 // texto propios con minimo/maximo/paso/formato (de fábrica 0–100 de 1 en 1, «N %»).
-// Luz (como el indicador): al soltar, un destello recorre el relleno y saltan chispas
-// en la punta. Nada rebota ni se estira (04 §1.8). Todo por evento: en reposo no corre nada.
+// Luz serena (como el indicador), nunca chispas: al cambiar, la punta se enciende y su halo se
+// derrama apenas fuera de la cápsula; mientras se arrastra, ese halo respira despacio y un polvo de
+// luz viaja hacia la punta; al soltar, una franja ancha y suave recorre el relleno una vez y la luz se
+// asienta con un pulso medido (04 §1.8, §5.4). Todo por evento: en reposo no corre nada.
 // Al abrir, el relleno aparece ya en su valor (el brillo llega leído un instante después).
 import QtQuick
 import qs.comun
@@ -45,9 +47,8 @@ Item {
     readonly property real frac: Math.max(0, Math.min(1, (visto - minimo) / _rango))
     readonly property real punta: Math.max(height, frac * width)
     property bool _pendiente: false
-    property real _chispaValor: -1
-    property double _ultimaChispa: 0
     property double _ultimoSonido: 0
+    property real luz: 0                  // 0–1: cuánto brilla la punta tras un cambio (se apaga sola)
     function ajustar(v) { const p = paso > 0 ? paso : 1; return Math.max(minimo, Math.min(maximo, minimo + Math.round((v - minimo) / p) * p)) }
     function desdeX(x) { return minimo + Math.max(0, Math.min(1, x / width)) * _rango }
     readonly property real _salto: Math.max(paso, _rango / 20)
@@ -55,14 +56,7 @@ Item {
         Estado.deslizando()
         const antes = _local, nuevo = ajustar(v)
         _local = nuevo; retiene.restart()
-        if (nuevo !== antes && Tema.conEfectos && !Tema.reducido) {
-            const ahora = Date.now()
-            if (_chispaValor < 0 || Math.abs(nuevo - _chispaValor) >= _rango * 0.03 || ahora - _ultimaChispa >= 110) {
-                _chispaValor = nuevo; _ultimaChispa = ahora
-                chispas.rafaga(punta - height / 2, height / 2, 4, "gesto", nuevo >= antes ? 1 : -1, 0)
-                if (!destelloAnim.running) destelloAnim.restart()
-            }
-        }
+        if (nuevo !== antes && Tema.conEfectos && !Tema.reducido) encender.restart()
         if (envio.running) _pendiente = true; else { cambiado(_local); envio.start() }
     }
     function brillar() {
@@ -72,7 +66,13 @@ Item {
         }
         if (!Tema.conEfectos || Tema.reducido) return
         destelloAnim.restart()
-        chispas.rafaga(punta - height / 2, height / 2, 6, "punta")
+        encender.restart()
+        halo.latir()
+    }
+    SequentialAnimation {   // la punta se enciende enseguida y se apaga despacio
+        id: encender
+        NumberAnimation { target: d; property: "luz"; to: 1; duration: Tema.tiempo("hover"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+        NumberAnimation { target: d; property: "luz"; to: 0; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     }
     Timer { id: envio; interval: Tema.tiempo("deslizador_envio"); onTriggered: if (d._pendiente) { d._pendiente = false; d.cambiado(d._local) } }
 
@@ -89,6 +89,37 @@ Item {
             }
         }
     }
+    // el halo de la punta: se derrama apenas fuera de la cápsula, respira al arrastrar
+    Item {
+        id: halo
+        visible: Tema.conEfectos && opacity > 0.01
+        x: d.punta - width / 2 - 6; y: (d.height - height) / 2
+        width: 96; height: 72
+        property real respira: 0
+        opacity: Math.min(1, 0.55 * d.luz + (zona.pressed ? 0.30 + 0.25 * respira : 0))
+        Behavior on opacity { enabled: !encender.running; Mov { clave: "hover" } }
+        SequentialAnimation on respira {
+            running: zona.pressed && !Tema.reducido; loops: Animation.Infinite
+            NumberAnimation { to: 1; duration: Tema.tiempo("respirar") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            NumberAnimation { to: 0; duration: Tema.tiempo("respirar") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        }
+        Toque { id: toqueHalo; pulsado: false }
+        function latir() { toqueHalo.latir(3) }
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1; strokeColor: "transparent"
+                fillGradient: RadialGradient {
+                    centerX: 48; centerY: 36; focalX: 48; focalY: 36; centerRadius: 48; focalRadius: 0
+                    GradientStop { position: 0; color: Tema.alfa(Tema.brilloFin, 0.55) }
+                    GradientStop { position: 0.45; color: Tema.alfa(d.tipo === "brillo" ? Tema.brilloFin : Tema.acento2, 0.22) }
+                    GradientStop { position: 1; color: Tema.alfa(Tema.acento2, 0) }
+                }
+                PathRectangle { x: 0; y: 0; width: 96; height: 72; radius: 36 }
+            }
+        }
+    }
     // el relleno es una cápsula propia: crece con la punta redonda y recorta su luz
     ClippingRectangle {
         id: lleno
@@ -102,35 +133,35 @@ Item {
             desde: d.tipo === "brillo" ? Tema.acento2 : Tema.acento
             hasta: d.tipo === "brillo" ? Tema.brilloFin : Tema.acento2
         }
-        Rectangle {   // destello que recorre el relleno al arrastrar o soltar
+        Rectangle {   // al soltar, una franja ancha y suave recorre el relleno una vez
             id: destello
             property real t: 0
             visible: destelloAnim.running
-            width: 46; height: d.height
+            width: 120; height: d.height
             x: -width + t * (d.punta + width)
             gradient: Gradient { orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: "transparent" }
-                GradientStop { position: 0.5; color: Tema.alfa(Tema.blanco, 0.45) }
+                GradientStop { position: 0.5; color: Tema.alfa(Tema.blanco, 0.26) }
                 GradientStop { position: 1; color: "transparent" } }
         }
-        // polvo de luz viajando hacia la punta mientras se usa (igual que el indicador lateral)
+        // polvo de luz viajando despacio hacia la punta mientras se arrastra
         Repeater {
-            model: 5
+            model: 4
             Rectangle {
                 id: motaD
                 required property int index
                 readonly property real semilla: (index * 0.6180339) % 1
                 width: 2 + (index % 2); height: width; radius: width / 2
                 y: 8 + semilla * (d.height - 16)
-                color: Tema.alfa(Tema.blanco, 0.72)
+                color: Tema.alfa(Tema.blanco, 0.55)
                 property real t: semilla
                 x: Math.max(0, d.punta - 10) * t
-                visible: (d.encima || d.arrastrando) && !Tema.reducido && Tema.conEfectos
-                opacity: visible ? Math.sin(t * Math.PI) * 0.78 : 0
+                visible: d.arrastrando && !Tema.reducido && Tema.conEfectos
+                opacity: visible ? Math.sin(t * Math.PI) * 0.7 : 0
                 NumberAnimation on t {
                     running: motaD.visible
                     from: 0; to: 1; loops: Animation.Infinite
-                    duration: Tema.tiempo("mota") + motaD.semilla * Tema.tiempo("mota_azar")
+                    duration: (Tema.tiempo("mota") + motaD.semilla * Tema.tiempo("mota_azar")) * 1.5
                 }
             }
         }
@@ -138,7 +169,7 @@ Item {
             visible: Tema.conEfectos
             x: parent.width - 62; y: (d.height - 61) / 2
             width: 70; height: 61
-            opacity: zona.pressed ? 0.95 : (d.encima ? 0.70 : 0.35)
+            opacity: Math.min(1, (zona.pressed ? 0.90 : (d.encima ? 0.62 : 0.35)) + 0.35 * d.luz)
             Behavior on opacity { Mov { clave: "hover" } }
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
@@ -187,9 +218,8 @@ Item {
             color: Tema.sobreAcento
         }
     }
-    Particulas { id: chispas; anchors.fill: parent; z: 10 }
     NumberAnimation { id: destelloAnim; target: destello; property: "t"; from: 0; to: 1
-                      duration: Tema.tiempo("destello"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                      duration: Tema.tiempo("barrido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     AnilloFoco { mostrar: d.activeFocus }
     MouseArea {
         id: zona

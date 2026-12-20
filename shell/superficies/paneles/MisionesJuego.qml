@@ -17,6 +17,7 @@ Column {
     }
     WidgetMisiones {
         width: p.width
+        filasVisibles: 8
         elegido: Jugando.id
     }
     Texto {

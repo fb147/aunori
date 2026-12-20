@@ -54,7 +54,7 @@ Cada pieza que se ve en pantalla, en una ficha: **qué es, cómo se abre, qué t
 
 ### 2.2 Centro: la isla
 
-- **Siempre:** la hora (cifras tabulares) y el clima (ícono y temperatura). Clic en la hora: **Calendario** (§9).
+- **Siempre:** la hora (cifras tabulares) y el clima: el ícono del cielo (sol o luna, nube, lluvia, tormenta) y la temperatura, separados de la hora por un punto. Sin ubicación, o si el último dato tiene más de 6 h, solo el sol o la luna. Clic en la hora: **Calendario** (§9).
 - **Una cápsula viva**, solo la de mayor prioridad: Compartiendo pantalla > Grabando (con Detener) > Temporizador > Probando un tema.
 - **Cápsula de medios** (§3) cuando algo suena o está en pausa, venga de donde venga.
 - **Desde la isla bajan** las píldoras breves de estado: micrófono, Bloq Mayús, cargador conectado o desconectado, dispositivo USB conectado, copiado, la cuenta atrás de una captura, «Hoy: Bosque», y las de los escritorios («Todo limpio», «ALG → HDMI-A-1»). Llegan por eventos, con un sonido suave si los sonidos están encendidos; con un juego enfrente se callan, y también al entrar a la sesión y alrededor del reposo, para no encadenar avisos de USB al despertar. Las que manda Hyprland van con la frase en español como clave y sus datos aparte, y el shell las traduce al idioma de Aunori.
@@ -66,7 +66,7 @@ En este orden:
 1. **Bandeja** de apps (StatusNotifierItem), con sus menús.
 2. **Puntos de privacidad:** rojo si se comparte la pantalla, verde si se usa la cámara, ámbar si se usa el micrófono. Clic: qué app lo usa.
 3. **Distribución del teclado**, solo si la activa no es la principal («US»).
-4. **Rendimiento:** el ícono del perfil de energía (hoja Ahorro, pulso Equilibrado, rayo Rendimiento, mando Juego) y, cada dato con su etiqueta: CPU (con un decimal por debajo de 10 %), RAM, temperatura de la CPU y, con la batería descargándose, lo que gasta en vatios (por ejemplo «CPU 1,8% RAM 20% 68°C»). Se tiñe de `aviso` con la CPU a 90 °C o más, o al 90 % o más. Se mide cada 5 s con un solo `sh` que lee con `read` (sin abrir otros programas). Clic: panel de **Rendimiento**: el perfil (y «Volver a automático» si se eligió a mano); procesador con temperatura, memoria, gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla) y batería con su consumo, en barras de datos; y los cuatro programas que más usan la CPU ahora. Con el panel abierto se mide cada 2 s.
+4. **Rendimiento:** el ícono del perfil de energía (hoja Ahorro, pulso Equilibrado, rayo Rendimiento, mando Juego) y, cada dato con su etiqueta: CPU (con un decimal por debajo de 10 %), RAM, temperatura de la CPU y, con la batería descargándose, lo que gasta en vatios (por ejemplo «CPU 1,8% RAM 20% 68°C»). Se tiñe de `aviso` con la CPU a 90 °C o más, o al 90 % o más. Se mide cada 5 s con un solo `sh` que lee con `read` (sin abrir otros programas). Clic: panel de **Rendimiento**: el perfil (y «Volver a automático» si se eligió a mano); una tarjeta del procesador con su uso grande, frecuencia media y temperatura, la gráfica del último minuto (los últimos 40 datos, línea de luz `acento2 → acento` sobre un área que se desvanece) y una barrita por núcleo; luego memoria (con la de intercambio si pasa de 100 MB), gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla), disco de la raíz y batería con su consumo y lo que le queda a ese ritmo, en barras de datos; la red ahora (↓ y ↑); los cinco programas que más usan la CPU y, abajo, cuánto lleva encendido el equipo. Con el panel abierto se mide cada 2 s.
 5. **Cápsula de estado:** Wi-Fi, Bluetooth (atenuado si está apagado), volumen y batería, con porcentajes. Clic: Centro de control (§4). Rueda: volumen. Clic medio: silenciar.
 6. **Atajos** (ícono de teclado en degradado): panel de Atajos (`09`).
 7. **Campana** con el número de no leídos: centro de avisos (§5).
@@ -300,7 +300,7 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 | Superficie | Se abre con | Qué tiene | Criterios |
 |---|---|---|---|
 | **Todas las apps** | `Super` (toque corto) | Cuadrícula de íconos con búsqueda de foco inmediato; sin escribir, por grupos (Recientes, Todas, Internet…, Ctrl + ←/→); las flechas recorren, Intro abre; clic derecho o Ctrl + Intro: fijar en el muelle | Escribir 3 letras e Intro abre la primera coincidencia en menos de 100 ms |
-| **Portapapeles** | `Super + V` o su botón en la barra | Panel de la barra: historial con búsqueda y miniaturas de imágenes; × o Supr borra uno; vaciar con confirmación | Nunca guarda lo marcado como contraseña |
+| **Portapapeles** | `Super + V` o su botón en la barra | Panel de la barra: historial con búsqueda; cada cosa es una tarjeta con filo de luz y su clase arriba (un enlace con su sitio, un color con su muestra, una imagen con su miniatura, cuántos renglones); llegan en cascada al abrir y la marcada lleva una barrita de luz; al copiar, la tarjeta se enciende y el panel se cierra; × o Supr borra uno; vaciar con confirmación | Nunca guarda lo marcado como contraseña |
 | **Pantallas** | `Super + P` | Solo laptop · Duplicar · Extender · Solo externa | Cada cambio pasa por Confirmar pantallas (§14) |
 | **Ajustes** | `Super + I` | §16 | — |
 

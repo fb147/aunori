@@ -433,7 +433,9 @@ Pista 38 × 22 de `tinte` a 0.12, borde `borde_vidrio` a 0.13. Perilla de 16 px,
 
 ### 8.5 Deslizadores (volumen y brillo)
 
-Cápsula de 38 px de alto (radio 19). El relleno es otra cápsula que crece con la punta redonda y recorta su propia luz. Relleno en degradado: volumen `acento → acento2`, brillo `acento2 → brillo_fin`. Luz radial en la punta (70 × 61 px; 0.35 en reposo, 0.70 con el puntero, 0.95 al arrastrar), filo superior de 1 px. Arrastre en vivo (un envío cada 70 ms), clic en cualquier punto, rueda ±5.
+Cápsula de 38 px de alto (radio 19). El relleno es otra cápsula que crece con la punta redonda y recorta su propia luz. Relleno en degradado: volumen `acento → acento2`, brillo `acento2 → brillo_fin`. Luz radial en la punta (70 × 61 px; 0.35 en reposo, 0.62 con el puntero, 0.90 al arrastrar), filo superior de 1 px. Arrastre en vivo (un envío cada 70 ms), clic en cualquier punto, rueda ±5.
+
+**Su luz es serena, nunca chispas.** Al cambiar el valor, la punta se enciende (`hover`) y se apaga despacio (`onda_larga`, `aunori-calma`), y su **halo** (96 × 72 px, `brillo_fin` 0.55 → `acento2` 0.22 → 0) se derrama apenas fuera de la cápsula. Mientras se arrastra, el halo respira (`respirar`) y cuatro motas de luz viajan despacio hacia la punta. Al soltar, una franja ancha (120 px, blanco 0.26) recorre el relleno una vez en `barrido` y el halo se asienta con el pulso medido del toque (`04` §1.8).
 
 ### 8.6 Barras de datos
 

@@ -2964,5 +2964,16 @@
     "teclado-rgb module: {n} failure",
     "teclado-rgb module: {n} failures"
   ],
-  "Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo": "Only light: more light with sun; with clouds or rain, a haze veils the sky"
+  "Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo": "Only light: more light with sun; with clouds or rain, a haze veils the sky",
+  "{n} MB/s": "{n} MB/s",
+  "{n} KB/s": "{n} KB/s",
+  "{d} d {h} h": "{d} d {h} h",
+  "{h} h {m} min": "{h} h {m} min",
+  "{m} min": "{m} min",
+  "{n} GB de intercambio": "{n} GB of swap",
+  "quedan {t}": "{t} left",
+  "{n} GHz": "{n} GHz",
+  "Encendido desde hace {t}": "On for {t}",
+  "Archivo": "File",
+  "{n} renglones": ["1 line", "{n} lines"]
 }

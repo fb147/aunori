@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// La isla (05 §2.2): siempre la hora en cifras tabulares (y el clima cuando haya ubicación).
+// La isla (05 §2.2): siempre la hora en cifras tabulares y, con ubicación, el clima (ícono del
+// cielo y temperatura, del motor, si el dato tiene menos de 6 h); sin ella, el sol o la luna.
 // Clic en la hora: calendario. Si algo suena o está en pausa, la cápsula de medios (05 §3) al lado:
 // carátula de 16, título (una sola pasada si no cabe), reproducir/pausar y siguiente; clic en la
 // carátula o en el título: el banner de medios.
@@ -209,11 +210,37 @@ Item {
             }
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Estado.pildora(Idioma.t("Cuenta atrás cancelada")); Estado.temporizador = null } }
         }
-        Icono {
-            visible: Tema.modoSereno
-            nombre: Tema.noche > 0.5 ? "luna" : "sol"
-            lado: 14
-            color: Tema.noche > 0.5 ? Tema.enlace : Tema.acento2
+        Row {   // el clima: el cielo y la temperatura; si cambia, se funde y se asienta
+            id: climaIsla
+            spacing: 5
+            anchors.verticalCenter: parent.verticalCenter
+            readonly property var d: Estado.clima
+            readonly property bool fresco: { void reloj.date; const t = Date.parse(d.hora || ""); return !!d.hora && (isNaN(t) || Date.now() - t < 6 * 3600000) }
+            readonly property bool hay: fresco && d.temperatura !== undefined && d.temperatura !== null
+            readonly property string cielo: hay ? (d.clima || "despejado") : "despejado"
+            Icono {
+                nombre: climaIsla.cielo === "nublado" ? "nube" : climaIsla.cielo === "lluvia" ? "lluvia"
+                      : climaIsla.cielo === "tormenta" ? "tormenta" : (Tema.noche > 0.5 ? "luna" : "sol")
+                lado: 14
+                color: climaIsla.cielo === "despejado" ? (Tema.noche > 0.5 ? Tema.enlace : Tema.acento2) : Tema.texto
+                anchors.verticalCenter: parent.verticalCenter
+                Behavior on nombre { SequentialAnimation {
+                    NumberAnimation { target: climaIsla; property: "opacity"; to: 0; duration: Tema.tiempo("contenido") }
+                    PropertyAction {}
+                    NumberAnimation { target: climaIsla; property: "opacity"; to: 1; duration: Tema.tiempo("contenido") } } }
+            }
+            Texto {
+                visible: climaIsla.hay
+                text: Math.round(climaIsla.d.temperatura || 0) + "°"
+                estilo: "control"; tabular: true; font.weight: 600
+                color: Tema.texto
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        Rectangle {   // un punto entre el clima y la hora
+            visible: climaIsla.hay
+            width: 3; height: 3; radius: 1.5
+            color: Tema.alfa(Tema.textoFuerte, 0.35)
             anchors.verticalCenter: parent.verticalCenter
         }
         Texto {

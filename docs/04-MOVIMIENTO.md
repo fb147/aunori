@@ -117,7 +117,6 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `golpe` · `golpe_vuelve` | 300 · 640 | El salto del ícono del muelle al abrir una app: sube con `entra` y aterriza con `rebote` |
 | `rebote_sube` · `rebote_asienta` | 140 · 380 | El toque (§1.8): al soltar, sube a 1 + amplitud y se asienta |
 | `pildora_entra` · `pildora_sale` | 400 · 480 | La píldora de la isla aparece y se va |
-| `destello` | 760 | Destello del deslizador |
 | `mota` · `mota_azar` | 2200 · 1400 | Viaje del polvo de luz del deslizador: base más azar por mota |
 | `atmosfera` | 900 | El fondo toma el color del entorno o elemento activo |
 | `cambio_estilo` | 1850 | Ola que pasa de un estilo de fondo a otro (Seda, Velo, Flujo, Bruma) |
@@ -223,8 +222,9 @@ Cuando un panel abierto cambia de contenido (pestañas de Ajustes, detalle de un
 - **Salida** a los 1.5 s: 500 ms, `aunori-sale`, de 0 a +16 px, escala 1 → 0.96, desenfoque 0 → 8 px.
 - **Micromovimientos** (excepción a la regla de `tema.json`; `Indicador.qml` entero queda fuera de la prueba), en cada pulsación, solo luz (§1.8):
   - labio de luz en la punta del relleno (dentro de la cápsula, sin desenfoque que se recorte en cuadro), de 1300 ms;
-  - un destello que recorre el relleno en 620 ms y brillitos que salen de la punta hacia donde va el valor.
-  - Nada rebota: ni golpe del ícono ni estirón en 0 % y 100 %.
+  - un **halo** detrás de la pista (110 × 90 px, `brillo_fin` → `acento2`) que sigue a la punta, ilumina el vidrio alrededor del valor, se enciende con cada cambio y respira despacio (3.2 s) mientras el indicador se ve;
+  - una franja suave (blanco 0.26) que recorre el relleno en 1.1 s con `aunori-calma`, y cuatro motas que suben muy despacio dentro del relleno.
+  - **Nunca chispas** ni brillitos que saltan. Nada se estira: ni golpe del ícono ni estirón en 0 % y 100 %; solo la entrada se asienta con `aunori-rebote`.
 
 ---
 

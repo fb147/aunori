@@ -3037,5 +3037,16 @@
     "модуль teclado-rgb: {n} сбоя",
     "модуль teclado-rgb: {n} сбоев"
   ],
-  "Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo": "Только свет: больше света в солнце; в облака и дождь небо затягивает дымка"
+  "Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo": "Только свет: больше света в солнце; в облака и дождь небо затягивает дымка",
+  "{n} MB/s": "{n} МБ/с",
+  "{n} KB/s": "{n} КБ/с",
+  "{d} d {h} h": "{d} д {h} ч",
+  "{h} h {m} min": "{h} ч {m} мин",
+  "{m} min": "{m} мин",
+  "{n} GB de intercambio": "{n} ГБ подкачки",
+  "quedan {t}": "осталось {t}",
+  "{n} GHz": "{n} ГГц",
+  "Encendido desde hace {t}": "Работает {t}",
+  "Archivo": "Файл",
+  "{n} renglones": ["{n} строка", "{n} строки", "{n} строк"]
 }

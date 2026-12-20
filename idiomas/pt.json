@@ -2965,5 +2965,16 @@
     "módulo teclado-rgb: {n} falha",
     "módulo teclado-rgb: {n} falhas"
   ],
-  "Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo": "Só luz: mais luz com sol; com nuvens ou chuva, uma bruma vela o céu"
+  "Solo luz: más luz con sol; con nubes o lluvia, una bruma vela el cielo": "Só luz: mais luz com sol; com nuvens ou chuva, uma bruma vela o céu",
+  "{n} MB/s": "{n} MB/s",
+  "{n} KB/s": "{n} KB/s",
+  "{d} d {h} h": "{d} d {h} h",
+  "{h} h {m} min": "{h} h {m} min",
+  "{m} min": "{m} min",
+  "{n} GB de intercambio": "{n} GB de swap",
+  "quedan {t}": "restam {t}",
+  "{n} GHz": "{n} GHz",
+  "Encendido desde hace {t}": "Ligado há {t}",
+  "Archivo": "Arquivo",
+  "{n} renglones": ["1 linha", "{n} linhas"]
 }
