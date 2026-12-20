@@ -253,11 +253,12 @@ Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`
 
 - Mismo fondo, apenas desenfocado (`blur_passes 2`, `blur_size 5`, ruido 0.012, brillo 0.80, vibración 0.22): el paisaje se reconoce.
 - Una sola columna al centro, con las letras del sistema (`tema.json` › `letra`): reloj `reloj_bloqueo` (Nunito Bold 92 px; ×0.8 en mínimo, ×1.3 en espacial), debajo la fecha y el clima en `titulo_panel`, sin caja.
+- Las cajas llevan el filo de luz del vidrio (`acento2` → `brillo_fin` → `acento`, en diagonal) y una sombra honda de 16 px en tres pasadas: flotan sobre el paisaje.
 - Tarjeta de vidrio de 400 × 266, radio 28 (`vidrio` al 38 %): foto de 80 (`~/.face` o la inicial en un círculo del paisaje), saludo con el nombre (`titulo_vacio`), campo de 340 × 50 en degradado y el teclado activo («Alt + Shift lo cambia» si hay varios).
 - Debajo, a 18 px, una píldora de 400 × 66 con lo próximo de la agenda y la música. Batería y red, discretas, abajo a la derecha.
 - Los datos los da `motor/bin/aunori-bloqueo <dato>`; cada uno siempre dice algo («Nada más por hoy», «Sin música»), para que ninguna caja quede vacía.
 - Estilos de reloj del bloqueo, a elegir en Apariencia (`05`).
-- Entra en 500 ms (`bloquear`), sale en 300 ms (`desbloquear`). Todo generado desde `tema.json` y la paleta.
+- Entra en 500 ms (`bloquear`), sale en 300 ms (`desbloquear`), con las curvas de las ventanas (`sereno_hypr`). Cada punto de la contraseña llega con `aunori-rebote` en `golpe` (300 ms), como todo lo pequeño que llega. Todo generado desde `tema.json` y la paleta.
 
 ### 6.4 Entrada al escritorio
 
@@ -277,7 +278,7 @@ El bloqueo (o la contraseña del disco, tras hibernar) aparece primero. Al entra
 
 ### 6.6 Apagar, reiniciar y cerrar sesión
 
-1. En el menú de apagado, al elegir: los demás botones se recogen hacia el elegido (cascada inversa de 35 ms, 200 ms, escala 1 → 0.8 y fundido). El elegido crece a 1.12 con su aura.
+1. En el menú de apagado, al elegir: los demás botones se recogen hacia el elegido (cascada inversa de 24 ms, `desvanecer`, escala 1 → 0.8 y fundido). El elegido crece a 1.12 con su aura, y la orden sale en cuanto terminan de recogerse.
 2. Velo `fondo` que cubre todo en 400 ms (`salir`), con el emblema de Aunori apareciendo al centro y una palabra debajo: «Apagando», «Reiniciando» o «Cerrando sesión».
 3. Se pide la orden al sistema. **El total nunca pasa de 600 ms** desde el clic.
 4. **Plymouth de apagado** muestra el mismo emblema sobre el mismo `fondo`: la pantalla no cambia hasta que el equipo se apaga.

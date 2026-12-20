@@ -36,6 +36,13 @@ PanelWindow {
         else if (forzar && Quickshell.screens.length) Llegada.pantalla = Quickshell.screens[0].name
     }
     Timer { interval: 600; running: Llegada.fase !== "" && Llegada.pantalla === ""; onTriggered: h.fijar(true) }
+    // mientras se elige, las tarjetas van a la pantalla donde está el puntero: se apagan en una y llegan a la otra
+    function mudarAqui() {
+        if (h.principal || Llegada.pantalla === "" || (Llegada.fase !== "tarjetas" && Llegada.fase !== "llegada")) return
+        Llegada.pantalla = h.modelData.name
+    }
+    property real aqui: principal ? 1 : 0
+    Behavior on aqui { Mov { clave: h.principal ? "paneles" : "desvanecer"; curvaNombre: h.principal ? "entra" : "sale" } }
 
     readonly property var lista: (Llegada.sesionGuardada
         ? [{ id: "retomar", retomar: true, nombre: Idioma.t("Retomar sesión"), icono: "reiniciar", color: "" }]
@@ -182,7 +189,7 @@ PanelWindow {
     HoverHandler {
         id: puntero
         onPointChanged: Llegada.raton = { pantalla: h.modelData.name, x: point.position.x, y: point.position.y, dentro: hovered }
-        onHoveredChanged: if (!hovered) Llegada.raton = { pantalla: h.modelData.name, x: point.position.x, y: point.position.y, dentro: false }
+        onHoveredChanged: { if (!hovered) Llegada.raton = { pantalla: h.modelData.name, x: point.position.x, y: point.position.y, dentro: false }; else h.mudarAqui() }
     }
     MouseArea { anchors.fill: parent; onClicked: h.cerrarMenu() }
     property real px: 0; property real py: 0
@@ -230,11 +237,15 @@ PanelWindow {
         }
     }
 
-    // ── Lo que se ve (solo en la pantalla del selector) ──
+    // ── Lo que se ve (solo en la pantalla del selector; al mudarse, sube 14 px y aparece) ──
+    Item {
+        anchors.fill: parent
+        opacity: h.aqui
+        visible: opacity > 0.01
+        transform: Translate { y: (1 - h.aqui) * 14 }
     Item {
         id: escena
         anchors.fill: parent
-        visible: h.principal
         opacity: Llegada.activa ? 1 : 0
         scale: Llegada.activa ? 1 : 1.025
         Behavior on opacity { NumberAnimation { duration: Llegada.ms("salir"); easing.type: Easing.InOutQuad } }
@@ -313,6 +324,7 @@ PanelWindow {
             onImplicitHeightChanged: h.colocar()
         }
         Pistas { hoy: h }
+    }
     }
 
     function textoSaludo() {   // como el de Inicio

@@ -259,21 +259,32 @@ def hyprlock(p: dict, estilo: str) -> str:
     solo el tamaño del reloj. Cada caja contiene textos de largo acotado (aunori-bloqueo los corta)."""
     fondo = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "aunori" / "fondo-actual.png"
     dato = str(Path(__file__).resolve().parents[1] / "motor" / "bin" / "aunori-bloqueo")
-    letra = json.loads((Path(__file__).resolve().parent / "tema.json").read_text(encoding="utf-8"))["letra"]
+    tema = json.loads((Path(__file__).resolve().parent / "tema.json").read_text(encoding="utf-8"))
+    letra = tema["letra"]
+    # los tiempos y curvas, del tema (hyprlock cuenta en décimas de segundo); los puntos de la contraseña
+    # llegan con el rebote medido de Aunori (04 §1.5), como todo lo pequeño que llega
+    ds = lambda ms: f"{ms / 100:.1f}".rstrip("0").rstrip(".")
+    tms, dms = tema["tiempos_ms"], tema["detalles_ms"]
+    cur = {**tema["curvas"], **tema.get("sereno_hypr", {}).get("curvas", {})}   # las mismas que las ventanas
+    bez = lambda n: ", ".join(f"{v:.2f}" for v in cur[n])
     pesos = {400: "", 600: "SemiBold", 700: "Bold", 800: "ExtraBold"}
     reloj = round(letra["reloj_bloqueo"]["px"] * {"minimo": 0.8, "espacial": 1.3}.get(estilo, 1.0))
     saludo = f"cmd[update:60000] {dato} saludo"
     out = [f"# {MARCA}", "# Bloqueo de Aunori (04 §6.3): lo genera tema/generar_apps.py con el paisaje del día.", "",
            "general {", "    hide_cursor = true", "    ignore_empty_input = true", "    fail_timeout = 1500", "}", "",
-           "animations {", "    enabled = true", "    bezier = entra, 0.16, 1.00, 0.30, 1.00", "    bezier = sale, 0.30, 0.00, 0.70, 1.00",
-           "    animation = fadeIn, 1, 6, entra", "    animation = fadeOut, 1, 4, sale", "    animation = inputFieldDots, 1, 1.6, entra",
-           "    animation = inputFieldColors, 1, 5, entra", "    animation = inputFieldFade, 1, 5, entra", "}", "",
+           "animations {", "    enabled = true", f"    bezier = entra, {bez('entra')}", f"    bezier = sale, {bez('sale')}",
+           f"    bezier = calma, {bez('calma')}", f"    bezier = rebote, {bez('rebote')}",
+           f"    animation = fadeIn, 1, {ds(tms['bloquear'])}, entra", f"    animation = fadeOut, 1, {ds(tms['desbloquear'])}, sale",
+           f"    animation = inputFieldDots, 1, {ds(dms['golpe'])}, rebote",
+           f"    animation = inputFieldColors, 1, {ds(tms['bloquear'])}, calma", f"    animation = inputFieldFade, 1, {ds(tms['bloquear'])}, entra", "}", "",
            # el fondo respira: cada 6 s el siguiente cuadro, con un fundido largo
            "background {", f"    path = {fondo}", f"    color = {_rgba(p['fondo'])}",
            f"    reload_cmd = {dato} respira", "    reload_time = 6", "    crossfade_time = 5.5",
            "    blur_passes = 2", "    blur_size = 5",
            "    noise = 0.012", "    contrast = 1.0", "    brightness = 0.80", "    vibrancy = 0.22", "    vibrancy_darkness = 0.1", "}", ""]
     sombra = ["    shadow_passes = 2", "    shadow_size = 6", f"    shadow_color = {_rgba(p.get('sombra', p['fondo']), 0.5)}", "    shadow_boost = 1.0"]
+    # el filo de luz del vidrio (03 §5.1): acento2 → brillo_fin → acento, en diagonal
+    filo = f"{_rgba(p['acento2'], 0.34)} {_rgba(p.get('brillo_fin', p['acento2']), 0.46)} {_rgba(p['acento'], 0.30)} 45deg"
 
     def etiqueta(texto, estilo_letra, color, y, x=0, alinear=("center", "center"), con_sombra=False, px=None):
         l = letra[estilo_letra]
@@ -284,9 +295,10 @@ def hyprlock(p: dict, estilo: str) -> str:
 
     def caja(w, h, y, alfa=0.44, radio=34, x=0, alinear=("center", "center")):
         return ["shape {", f"    size = {w}, {h}", f"    color = {_rgba(p['vidrio'], alfa)}", f"    rounding = {radio}",
-                "    border_size = 1", f"    border_color = {_rgba(p['borde_vidrio'], 0.38)} {_rgba(p.get('enlace', p['acento2']), 0.28)} 45deg",
+                "    border_size = 1", f"    border_color = {filo}",
                 f"    position = {x}, {y}", f"    halign = {alinear[0]}", f"    valign = {alinear[1]}",
-                "    shadow_passes = 2", "    shadow_size = 12", f"    shadow_color = {_rgba(p['fondo'], 0.36)}", "}", ""]
+                # sombra honda y amplia (03 §5.1): la tarjeta flota sobre el paisaje
+                "    shadow_passes = 3", "    shadow_size = 16", f"    shadow_color = {_rgba(p.get('sombra', p['fondo']), 0.44)}", "}", ""]
 
     fuerte, sec, texto = _rgba(p["texto_fuerte"]), _rgba(p["texto_secundario"]), _rgba(p["texto"])
     # una columna centrada (y positiva = arriba del centro); el reloj se aleja según su tamaño

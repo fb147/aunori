@@ -78,6 +78,8 @@ Rectangle {
     readonly property var cEntra: [0.14, 1, 0.28, 1, 1, 1]
     readonly property var cCalma: [0.16, 1, 0.30, 1, 1, 1]
     readonly property var cSale: [0.30, 0, 0.70, 1, 1, 1]
+    readonly property var cRebote: [0.32, 1.45, 0.60, 1, 1, 1]   // el toque de Aunori: al soltar, un solo rebote medido
+    readonly property int tRebote: 380
     readonly property int tPaso: 65
     readonly property int tCascada: 560
     readonly property int tEntrada: 760
@@ -471,7 +473,7 @@ Rectangle {
                              : raiz.alfa(raiz.cTexto, enviarZona.containsMouse ? 0.16 : 0.08)
                         scale: enviarZona.pressed ? 0.90 : (enviarZona.containsMouse ? 1.05 : 1)
                         Behavior on color { ColorAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
-                        Behavior on scale { NumberAnimation { duration: raiz.tPulsar; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra } }
+                        Behavior on scale { NumberAnimation { duration: enviarZona.pressed ? raiz.tPulsar : raiz.tRebote; easing.type: Easing.BezierSpline; easing.bezierCurve: enviarZona.pressed ? raiz.cCalma : raiz.cRebote } }
 
                         Shape {
                             anchors.centerIn: parent; width: 18; height: 18
@@ -527,7 +529,7 @@ Rectangle {
                 scale: pilZona.pressed ? 0.96 : 1
                 Behavior on color { ColorAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
                 Behavior on border.color { ColorAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
-                Behavior on scale { NumberAnimation { duration: raiz.tPulsar; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra } }
+                Behavior on scale { NumberAnimation { duration: pilZona.pressed ? raiz.tPulsar : raiz.tRebote; easing.type: Easing.BezierSpline; easing.bezierCurve: pilZona.pressed ? raiz.cCalma : raiz.cRebote } }
 
                 Row {
                     id: pilFila
@@ -609,7 +611,7 @@ Rectangle {
                          : (filaZona.containsMouse ? raiz.alfa(raiz.cTexto, 0.10) : "transparent")
                     scale: filaZona.pressed ? 0.98 : 1
                     Behavior on color { ColorAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
-                    Behavior on scale { NumberAnimation { duration: raiz.tPulsar; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra } }
+                    Behavior on scale { NumberAnimation { duration: filaZona.pressed ? raiz.tPulsar : raiz.tRebote; easing.type: Easing.BezierSpline; easing.bezierCurve: filaZona.pressed ? raiz.cCalma : raiz.cRebote } }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter; x: 14
@@ -658,7 +660,7 @@ Rectangle {
                 scale: zz.pressed ? 0.93 : (zz.containsMouse ? 1.03 : 1)
                 Behavior on color { ColorAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
                 Behavior on border.color { ColorAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
-                Behavior on scale { NumberAnimation { duration: zz.pressed ? raiz.tPulsar : raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra } }
+                Behavior on scale { NumberAnimation { duration: zz.pressed ? raiz.tPulsar : raiz.tRebote; easing.type: Easing.BezierSpline; easing.bezierCurve: zz.pressed ? raiz.cCalma : raiz.cRebote } }
 
                 Rectangle {
                     x: 20; y: 0; width: parent.width - 40; height: 1
