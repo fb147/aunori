@@ -69,6 +69,7 @@ ShaderEffect {
     }
     SequentialAnimation {
         id: racha
+        paused: running && !s.vivo && s.ritmo <= 0.001   // quieto el fondo, la racha espera donde iba
         ParallelAnimation {
             NumberAnimation { target: s; property: "_rafaga"; to: s._r; duration: Tema.tiempo("racha_sube"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
             NumberAnimation { target: s; property: "viento"; to: s._v; duration: Tema.tiempo("racha_sube"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
@@ -82,13 +83,17 @@ ShaderEffect {
     // avanza 30 veces por segundo según el reloj real: a 8 por segundo las cintas
     // saltaban unos 4 px y se veía entrecortado; a 30, cada paso es de un píxel o menos y se ve
     // continuo. A 60 la gráfica gastaba 11 W más que quieto; a 30, unos 4
+    // Al dejar de verse (otra pantalla, una ventana encima) no se congela de golpe: el paso se
+    // frena en «atmosfera» y luego se detiene del todo; al volver, arranca igual de suave
+    property real ritmo: vivo ? 1 : 0
+    Behavior on ritmo { NumberAnimation { duration: Tema.tiempo("atmosfera"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
     property double _antes: 0
     Timer {
-        interval: 33; repeat: true; running: s.vivo && s.visible
+        interval: 33; repeat: true; running: s.visible && (s.vivo || s.ritmo > 0.001)
         onRunningChanged: s._antes = Date.now()
         onTriggered: {
             const ahora = Date.now()
-            const dt = Math.min((ahora - s._antes) / 1000, 0.1)
+            const dt = Math.min((ahora - s._antes) / 1000, 0.1) * s.ritmo
             s.t = (s.t + dt) % 40000
             if (s.viento > 0.001) s.desvio = (s.desvio + dt * s.viento * 0.075) % 40000
             s._antes = ahora

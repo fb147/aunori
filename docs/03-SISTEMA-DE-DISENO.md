@@ -369,7 +369,7 @@ Al cambiar de estilo, una ola de luz cruza la pantalla en 1.85 s: disuelve el es
 
 **Atmósfera por entorno** (`atmosfera_entorno`, de fábrica sí): el fondo toma un matiz suave del color del entorno o elemento activo.
 
-No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tiempo avanza 30 veces por segundo según el reloj real. Con el cargador se pinta a resolución completa; con batería, al 75 % y ampliado con suavizado (la imagen para el bloqueo siempre sale completa). Con ventanas encima, con el perfil Ahorro, con movimiento reducido o sin efectos, se queda quieto. Interruptor: «Fondo vivo» (clave `profundidad`). Las miniaturas de los temas son este mismo fondo, quieto, a mediodía.
+No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tiempo avanza 30 veces por segundo según el reloj real. Con dos pantallas, solo en la que se usa (la del puntero o el foco); la otra se queda quieta. No se congela de golpe: al dejar de verse se frena en `atmosfera` (900 ms, `calma`) y al volver arranca igual de suave; una racha de viento a medias espera donde iba. Con el cargador se pinta a resolución completa; con batería, al 75 % y ampliado con suavizado (la imagen para el bloqueo siempre sale completa). Con ventanas encima, con el perfil Ahorro, con movimiento reducido o sin efectos, se queda quieto. Interruptor: «Fondo vivo» (clave `profundidad`). Las miniaturas de los temas son este mismo fondo, quieto, a mediodía.
 
 ---
 

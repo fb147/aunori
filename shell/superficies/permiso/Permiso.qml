@@ -15,7 +15,11 @@ PanelWindow {
     property var flujo: null                     // AuthFlow de polkit
     screen: modelData
     property string pantallaFijada: ""
-    readonly property bool abierto: !!flujo && !flujo.isCompleted && (pantallaFijada || Estado.pantallaFoco) === modelData.name
+    // se crea al pedirse (shell.qml, SuperficieDiferida): «abierto» espera a que exista, para que su
+    // entrada se anime y sus preparativos (onAbiertoChanged) corran como siempre
+    property bool _nacido: false
+    Component.onCompleted: Qt.callLater(() => _nacido = true)
+    readonly property bool abierto: _nacido && !!flujo && !flujo.isCompleted && (pantallaFijada || Estado.pantallaFoco) === modelData.name
     visible: abierto || velo.opacity > 0.01
     mask: abierto ? null : sinPuntero
     Region { id: sinPuntero }

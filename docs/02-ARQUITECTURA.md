@@ -148,7 +148,7 @@ Cada superficie es una carpeta con su archivo principal y sus partes, y los cont
 1. **Cada componente QML en su archivo.** Quickshell no resuelve bien componentes en línea al recargar en caliente.
 2. **Nunca `sed -i` en QML.** Rompe el vigilante de archivos de Quickshell. Se escribe de forma atómica o se reinicia el servicio.
 3. **Ningún `MultiEffect` en una animación infinita.** Solo en transiciones finitas o sombras estáticas.
-4. **Carga diferida** (`LazyLoader`) para todo lo que no está siempre a la vista: paneles, Ajustes, editor, asistentes.
+4. **Carga diferida** (`LazyLoader`) para todo lo que no está siempre a la vista: paneles, Ajustes, editor, asistentes, y las superficies poco usadas (captura y su vista previa, tarjeta del elemento, permisos, modos de pantalla y formularios: `SuperficieDiferida` en `shell.qml`, ~60 MB de RAM y 50 de gráfica). Se crean al pedirse y se descargan al terminar su salida; su `abierto` espera a que existan (`_nacido`) para que la entrada se anime. Lo que se usa a cada rato y debe salir al instante (buscador, `Super + Tab`, `Alt + Tab`, selector de entornos, apagado) sigue siempre cargado.
 5. **Un solo implementador a la vez** sobre el repositorio.
 6. **Hyprland 0.57+:** `hyprctl eval` para todo lo dinámico; escritorios con ids numéricos fijos (`06`), sin `name:` en las reglas.
 7. **Cada pieza con su prueba** antes de darla por terminada (`11`).

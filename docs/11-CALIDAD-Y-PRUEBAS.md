@@ -69,6 +69,8 @@ Las pruebas viven en `pruebas/`, una carpeta por área (`pruebas/f05-hypr/…`),
 
 Se miden con un guion (`pruebas/rendimiento.sh`) que deja un informe con fecha.
 
+**En reposo, nada se dibuja.** `qs -c aunori ipc call revisor cuadros empezar` y, unos segundos después, `… cuadros leer` dicen cuántos cuadros por segundo dibujó cada ventana visible del shell (`todas` incluye las que no dibujaron). Sin tocar nada y con el fondo vivo quieto, solo la barra dibuja: un cuadro cada 5 s, al medir la cápsula de Rendimiento.
+
 ---
 
 ## 5. Errores que se evitan

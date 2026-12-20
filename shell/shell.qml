@@ -38,15 +38,39 @@ ShellRoot {
     readonly property string juegoEnFrente: Jugando.id
     readonly property bool _latido: Latido.activo
     // Revisor de diseño: textos que se salen, se cortan o se enciman, en lo que está a la vista
+    function ventanasDelShell() {
+        const vs = []
+        const juntar = o => { if (!o) return; if (o.item !== undefined) { juntar(o.item); return }
+                              if (o.instances !== undefined) { for (const x of o.instances) juntar(x); return }
+                              if (o.contentItem !== undefined) vs.push(o) }
+        for (const o of [sup1, sup2, sup3, sup4, supMenu, sup5, sup6, sup7, sup8, sup9, sup10, sup11, sup12, sup13, sup14, sup15, sup16, sup17, sup18, supVistaCaptura, sup19, sup21, sup22, sup23, sup24, sup25, supAjustes]) juntar(o)
+        return vs
+    }
+    // cuadros dibujados por cada ventana: «en reposo, nada se mueve» (01 §15) se comprueba contándolos
+    property var _cuadros: []
+    property double _cuadrosDesde: 0
     IpcHandler {
         target: "revisor"
         function todo(): string {
-            const vs = []
-            const juntar = o => { if (!o) return; if (o.item !== undefined) { juntar(o.item); return }
-                                  if (o.instances !== undefined) { for (const x of o.instances) juntar(x); return }
-                                  if (o.contentItem !== undefined) vs.push(o) }
-            for (const o of [sup1, sup2, sup3, sup4, sup5, sup6, sup7, sup8, sup9, sup10, sup11, sup12, sup13, sup14, sup15, sup16, sup17, sup18, sup19, sup21, sup22, sup23, sup25, supAjustes]) juntar(o)
-            return JSON.stringify(Revisor.revisar(vs))
+            return JSON.stringify(Revisor.revisar(raiz.ventanasDelShell()))
+        }
+        // «empezar» y, unos segundos después, «leer»: cuántos cuadros dibujó cada ventana visible
+        function cuadros(accion: string): string {
+            for (const c of raiz._cuadros) { try { c.w.frameSwapped.disconnect(c.f) } catch (x) { } }
+            const leidos = raiz._cuadros.map(c => ({ ventana: c.nombre, pantalla: c.pantalla, porSegundo: Math.round(c.n / Math.max(0.001, (Date.now() - raiz._cuadrosDesde) / 1000) * 10) / 10 }))
+            raiz._cuadros = []
+            if (accion !== "empezar") return JSON.stringify(leidos.filter(c => c.porSegundo > 0 || accion === "todas").sort((a, b) => b.porSegundo - a.porSegundo))
+            const lista = []
+            for (const v of raiz.ventanasDelShell()) {
+                const w = v.visible && v.contentItem ? v.contentItem.Window.window : null
+                if (!w) continue
+                const c = { w: w, n: 0, nombre: String(v).split("(")[0].split("_QML")[0], pantalla: v.screen ? v.screen.name : "" }
+                c.f = () => { c.n++ }
+                w.frameSwapped.connect(c.f)
+                lista.push(c)
+            }
+            raiz._cuadros = lista; raiz._cuadrosDesde = Date.now()
+            return JSON.stringify({ ventanas: lista.length })
         }
         // para recorrer la bienvenida sin aplicarla
         function bienvenida(paso: int): void { if (paso < 0) { Estado.bienvenida = ""; return } Estado.bienvenida = Estado.pantallaFoco; Estado.bienvenidaIr = paso }
@@ -217,18 +241,23 @@ ShellRoot {
         model: Quickshell.screens
         Muelle {}
     }
-    Variants {
+    Variants { id: supMenu
         model: Quickshell.screens
         Menu {}
     }
     // Carga diferida con margen de salida: las superficies poco usadas no ocupan RAM/VRAM en reposo,
     // pero conservan intacta su animación de cierre antes de descargarse.
+    // «_retener» sigue en verdadero desde que se pidió: al soltar y volver a pedir en el mismo
+    // instante (una captura nueva sobre la vista previa) nunca se descarga a medias
     component SuperficieDiferida: LazyLoader {
         id: ld
         property bool pedir: false
-        property Timer _gracia: Timer { interval: 550 }
-        active: pedir || _gracia.running
-        onPedirChanged: if (!pedir) _gracia.restart(); else _gracia.stop()
+        property int gracia: 550                 // lo que dura su salida, con margen
+        property bool _retener: false
+        property Timer _gracia: Timer { interval: ld.gracia; onTriggered: ld._retener = false }
+        active: pedir || _retener
+        onPedirChanged: if (pedir) { _retener = true; _gracia.stop() } else _gracia.restart()
+        Component.onCompleted: if (pedir) _retener = true
     }
     SuperficieDiferida {
         id: sup5
@@ -256,9 +285,10 @@ ShellRoot {
         model: Quickshell.screens
         Ventanas {}
     }
-    Variants { id: sup10
-        model: Quickshell.screens
-        Formulario {}
+    // las poco usadas se crean al pedirse (01 §15: memoria del shell): ~60 MB de RAM y 50 de gráfica
+    SuperficieDiferida { id: sup10; gracia: 1200
+        pedir: Estado.formulario !== null
+        Variants { model: Quickshell.screens; Formulario {} }
     }
     Variants { id: sup11
         model: Quickshell.screens
@@ -282,25 +312,25 @@ ShellRoot {
     }
     // Agente de permisos (05 §14): uno solo; el diálogo sale en la pantalla con el foco
     PolkitAgent { id: polkit }
-    Variants { id: sup16
-        model: Quickshell.screens
-        Permiso { flujo: polkit.flow }
+    SuperficieDiferida { id: sup16; gracia: 1200
+        pedir: !!polkit.flow && !polkit.flow.isCompleted
+        Variants { model: Quickshell.screens; Permiso { flujo: polkit.flow } }
     }
-    Variants { id: sup17
-        model: Quickshell.screens
-        Pantallas {}
+    SuperficieDiferida { id: sup17; gracia: 1200
+        pedir: Estado.pantallasModo !== "" || !!Estado.pantallasConfirmar
+        Variants { model: Quickshell.screens; Pantallas {} }
     }
-    Variants { id: sup18
-        model: Quickshell.screens
-        BarraCaptura {}
+    SuperficieDiferida { id: sup18; gracia: 1200
+        pedir: Estado.captura !== ""
+        Variants { model: Quickshell.screens; BarraCaptura {} }
     }
-    Variants {
-        model: Quickshell.screens
-        VistaCaptura {}
+    SuperficieDiferida { id: supVistaCaptura; gracia: 1200
+        pedir: Estado.capturaHecha !== ""
+        Variants { model: Quickshell.screens; VistaCaptura {} }
     }
-    Variants { id: sup19
-        model: Quickshell.screens
-        Tarjeta {}
+    SuperficieDiferida { id: sup19; gracia: 1200
+        pedir: !!Estado.tarjeta
+        Variants { model: Quickshell.screens; Tarjeta {} }
     }
     SuperficieDiferida {
         id: sup21

@@ -16,7 +16,11 @@ PanelWindow {
     id: t
     required property var modelData
     screen: modelData
-    readonly property bool abierto: !!Estado.tarjeta && Estado.tarjeta.pantalla === modelData.name
+    // se crea al pedirse (shell.qml, SuperficieDiferida): «abierto» espera a que exista, para que su
+    // entrada se anime y sus preparativos (onAbiertoChanged) corran como siempre
+    property bool _nacido: false
+    Component.onCompleted: Qt.callLater(() => _nacido = true)
+    readonly property bool abierto: _nacido && !!Estado.tarjeta && Estado.tarjeta.pantalla === modelData.name
     readonly property var el: abierto ? (Estado.elementos.find(x => x.id === Estado.tarjeta.id) || null) : _ultimo
     property var _ultimo: null
     onElChanged: if (el) _ultimo = el

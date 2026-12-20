@@ -12,7 +12,11 @@ PanelWindow {
     required property var modelData
     screen: modelData
     readonly property var pedido: Estado.formulario
-    readonly property bool abierto: pedido !== null && (pedido.pantalla || Estado.pantallaFoco) === modelData.name
+    // se crea al pedirse (shell.qml, SuperficieDiferida): «abierto» espera a que exista, para que su
+    // entrada se anime y sus preparativos (onAbiertoChanged) corran como siempre
+    property bool _nacido: false
+    Component.onCompleted: Qt.callLater(() => _nacido = true)
+    readonly property bool abierto: _nacido && pedido !== null && (pedido.pantalla || Estado.pantallaFoco) === modelData.name
     visible: abierto || caja.visible
     // al cerrarse sigue visible mientras se desvanece: ya no toma el puntero
     mask: abierto ? null : sinPuntero

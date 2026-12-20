@@ -21,7 +21,17 @@ if [ -n "$pid" ] && [ "$pid" != 0 ]; then
     # el fondo vivo anima a 30 pasos por segundo cuando se ve: el reposo se mide con él quieto,
     # y él aparte, con su propio máximo
     qs -c aunori ipc call fondo quieto 25 >/dev/null 2>&1; sleep 1
+    qs -c aunori ipc call revisor cuadros empezar >/dev/null 2>&1
     t1=$(awk '{print $14 + $15}' "/proc/$pid/stat"); sleep 20; t2=$(awk '{print $14 + $15}' "/proc/$pid/stat")
+    # en reposo, nada se dibuja (01 §15): solo la cápsula de Rendimiento, un cuadro cada 5 s
+    cuadros=$(qs -c aunori ipc call revisor cuadros leer 2>/dev/null | python3 -I -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except ValueError:
+    d = []
+print(" ".join(f"{c["ventana"]}@{c["pantalla"]}:{c["porSegundo"]}" for c in d if c["porSegundo"] > 1) or "ok")')
+    if [ "$cuadros" = ok ]; then echo "  OK    en reposo ninguna ventana dibuja más de 1 cuadro por segundo"; else echo "  FALLA en reposo se dibuja: $cuadros"; fallos=$((fallos + 1)); fi
     cpu=$(( (t2 - t1) * 1000 / (20 * $(getconf CLK_TCK)) ))   # décimas de %
     qs -c aunori ipc call fondo quieto 0 >/dev/null 2>&1; sleep 1
     # dos intentos, como en F6: justo después de otra fase (F15 abre la bienvenida) el primero puede caer

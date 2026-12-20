@@ -14,8 +14,12 @@ PanelWindow {
     id: s
     required property var modelData
     screen: modelData
-    readonly property bool eleccion: Estado.pantallasModo === modelData.name
-    readonly property bool confirma: !!Estado.pantallasConfirmar && (Estado.pantallasConfirmar.pantalla || Estado.pantallasConfirmarPantalla || Estado.pantallaFoco) === modelData.name
+    // se crea al pedirse (shell.qml, SuperficieDiferida): «abierto» espera a que exista, para que su
+    // entrada se anime y sus preparativos (onAbiertoChanged) corran como siempre
+    property bool _nacido: false
+    Component.onCompleted: Qt.callLater(() => _nacido = true)
+    readonly property bool eleccion: _nacido && Estado.pantallasModo === modelData.name
+    readonly property bool confirma: _nacido && !!Estado.pantallasConfirmar && (Estado.pantallasConfirmar.pantalla || Estado.pantallasConfirmarPantalla || Estado.pantallaFoco) === modelData.name
     readonly property bool abierto: eleccion || confirma
     visible: abierto || velo.opacity > 0.01
     mask: abierto ? null : sinPuntero

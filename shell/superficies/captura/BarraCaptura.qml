@@ -14,7 +14,11 @@ PanelWindow {
     id: c
     required property var modelData
     screen: modelData
-    readonly property bool abierto: Estado.captura === modelData.name
+    // se crea al pedirse (shell.qml, SuperficieDiferida): «abierto» espera a que exista, para que su
+    // entrada se anime y sus preparativos (onAbiertoChanged) corran como siempre
+    property bool _nacido: false
+    Component.onCompleted: Qt.callLater(() => _nacido = true)
+    readonly property bool abierto: _nacido && Estado.captura === modelData.name
     visible: abierto || caja.opacity > 0.01
     // al cerrarse sigue visible mientras se desvanece: ya no toma el puntero
     mask: abierto ? null : sinPuntero

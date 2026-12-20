@@ -27,6 +27,9 @@ PanelWindow {
     readonly property bool principal: (mapa.indice || 0) === 0
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData.name) || null
     readonly property bool aLaVista: enInicio || (!!monitor && !!monitor.activeWorkspace && monitor.activeWorkspace.toplevels.values.length === 0)
+    // con dos pantallas, el fondo vivo solo se mueve en la que se usa (la del puntero o el foco):
+    // la otra se queda quieta y vuelve a moverse, suave, al pasar a ella
+    readonly property bool enUso: Quickshell.screens.length < 2 || !Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === modelData.name
     // semilla del día: los detalles cambian cada día, no a cada rato
     readonly property int semilla: { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate() }
     // lo que se pinta va «congelado»: cambia junto con la foto para el fundido
@@ -54,7 +57,7 @@ PanelWindow {
             estiloNombre: w.estiloFondo; imagenFondo: w.imagenFondo
             tinteEntorno: w.tinteEnt
             fuerzaTinte: Tema.atmosferaEntorno ? 1.0 : 0.0
-            vivo: !w.quieto && w.aLaVista && Jugando.id === "" && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro o juego, quieto
+            vivo: !w.quieto && w.aLaVista && w.enUso && Jugando.id === "" && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro o juego, quieto
         }
         // la foto de la escena anterior, encima, que se desvanece
         ShaderEffectSource {
