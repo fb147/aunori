@@ -13,14 +13,16 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
    - Toda animación se interrumpe desde su valor actual; la nueva dura en proporción a lo que falta, con un mínimo del 35 %.
    - El teclado nunca queda bloqueado y las órdenes no se encolan.
    - Una superficie que se está cerrando ya no recibe teclado ni clics.
-5. **Sin rebote ni sobrepaso.** Solo las tres curvas de §2. Nada de `OutBack`, `OutElastic` ni resortes.
+5. **Rebote medido, nunca resorte.** Lo pequeño que se toca o que llega (botones, mosaicos, la perilla de un interruptor, la píldora de un segmentado, un aviso, el ícono del muelle) se asienta con **un solo** sobrepaso corto con `aunori-rebote` (6.6 %) o con el toque de §1.8. Lo grande se desliza sin rebote: paneles, menús, ventanas, escritorios y el fondo. Nada de `OutBack`, `OutElastic` ni resortes que oscilen.
 6. **Una sola fuente de tiempos:** `tema/tema.json` (`curvas`, `tiempos_ms` y `esperas_ms`). Hyprland, el shell, SDDM, Plymouth y `hyprlock` leen de ahí; ningún archivo escribe un tiempo a mano. Única excepción: los micromovimientos de los indicadores (§5.4).
 7. **Movimiento reducido** (Ajustes › Accesibilidad): todo pasa a fundidos de 150 ms con `aunori-calma`, sin deslizamientos, escalas, cascadas, partículas ni desenfoque de transición.
-8. **Calma al tocar.**
-   - El puntero enciende luz, no agranda: con el puntero encima, un control aclara su fondo o su borde y nunca cambia de tamaño (las rejillas de apps, el muelle y las tarjetas grandes sí se acercan un poco).
-   - Al pulsar, el control se hunde apenas (0.96) y vuelve con `aunori-calma`.
-   - Un cambio de estado se nota con luz (`Onda`, un relleno que se enciende, un brillo que se queda), nunca con anillos que crecen ni con golpes de escala.
-   - Al abrir un panel, todo aparece ya en su sitio: lo que llega leído un instante después (brillo, perfil, luz nocturna) se coloca sin animarse hasta `asentar`. Solo se anima lo que cambia mientras la persona mira, y solo suena lo que ella pulsó.
+8. **El toque de Aunori** (`Toque.qml`, el mismo en todo el sistema).
+   - **Puntero encima:** luz, no tamaño. El control aclara su fondo o su borde (las rejillas de apps, el muelle y las tarjetas grandes además se acercan un poco).
+   - **Pulsar:** se hunde a 0.96 en `pulsar` con `aunori-calma`.
+   - **Soltar:** sube a 1 + amplitud en `rebote_sube` (`aunori-entra`) y se asienta en `rebote_asienta` (`aunori-calma`). La amplitud mueve el borde unos 1.2 px, sea cual sea el tamaño: 3 % en un botón redondo, 1.5 % en un mosaico.
+   - **Luz del toque:** donde se pulsó se enciende una luz radial suave que apenas se abre y se apaga (`Onda`).
+   - **Cambio de estado:** lo que viaja poco se asienta con `aunori-rebote` (la perilla, la gota del escritorio, la palomita); lo que viaja lejos (la píldora de un segmentado o de unas pestañas) llega con `aunori-entra`, para no pasarse del borde. Lo encendido se ilumina. Nunca anillos que crecen fuera del control.
+   - **Al abrir un panel, todo aparece ya en su sitio:** lo que llega leído un instante después (brillo, perfil, luz nocturna) se coloca sin animarse hasta `asentar`. Solo se anima lo que cambia mientras la persona mira, y solo suena lo que ella pulsó.
 
 ---
 
@@ -31,8 +33,9 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 | `aunori-entra` | `(0.20, 0.00, 0.20, 1.00)` | Lo que llega: arranca de inmediato y frena con suavidad |
 | `aunori-sale` | `(0.40, 0.00, 1.00, 1.00)` | Lo que se va: sale limpio, sin estorbar |
 | `aunori-calma` | `(0.40, 0.00, 0.20, 1.00)` | Fundidos, cambios de estado, movimiento reducido |
+| `aunori-rebote` | `(0.32, 1.45, 0.60, 1.00)` | Lo pequeño que llega o cambia de lugar: se pasa 6.6 % una sola vez y se asienta |
 
-Las tres cumplen `y ∈ [0, 1]`. Una prueba revisa que ningún archivo use otra curva (salvo `Linear` en el seguimiento del puntero y `InOutQuad` en el fundido del fondo).
+`entra`, `sale` y `calma` cumplen `y ∈ [0, 1]`; `rebote` se pasa una vez y nunca oscila. Con movimiento reducido, `rebote` es `calma`. Una prueba revisa que ningún archivo use otra curva (salvo `Linear` en el seguimiento del puntero y `InOutQuad` en el fundido del fondo).
 
 ---
 
@@ -93,7 +96,7 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `parpadeo` | 450 | Parpadeo rápido de una espera: mosaico pedido sin confirmar |
 | `crecer` | 180 | Un panel o un buscador crece cuando llega más contenido |
 | `contenido` · `desvanecer` | 150 · 200 | Un contenido cambia; algo se desvanece al cambiar de modo |
-| `apagado_escalon` | 35 | Retraso entre botones cuando el menú de apagado se recoge |
+| `apagado_escalon` | 24 | Retraso entre botones del menú de apagado, al llegar y al recogerse |
 | `cuenta_atras` | 1000 | La barra de una cuenta atrás avanza un segundo |
 | `fila_resalta` · `fila_queda` | 250 · 1100 | La fila de Ajustes a la que se llegó se ilumina y se queda así un momento |
 | `sacudida` | 50 | Contraseña rechazada en el diálogo de permiso: ±6 px, tres veces |
@@ -109,7 +112,8 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `lupa` | 160 | La lupa del muelle sigue al puntero (`05` §8) |
 | `respirar` | 2000 | Media respiración de la luz detrás del emblema al apagar |
 | `onda` · `onda_larga` | 900 · 1100 | Luz de un toque: se enciende donde se pulsó, apenas se abre y se apaga (`Onda`); la larga, el reflejo que cruza un aviso al llegar |
-| `golpe` · `golpe_vuelve` | 300 · 640 | El salto del ícono del muelle al abrir una app y su vuelta (lo único que aún se mueve así) |
+| `golpe` · `golpe_vuelve` | 300 · 640 | El salto del ícono del muelle al abrir una app: sube con `entra` y aterriza con `rebote` |
+| `rebote_sube` · `rebote_asienta` | 140 · 380 | El toque (§1.8): al soltar, sube a 1 + amplitud y se asienta |
 | `brinco_vuelve` | 480 | El ícono del muelle baja tras el salto de abrir |
 | `pildora_entra` · `pildora_sale` | 400 · 480 | La píldora de la isla aparece y se va |
 | `destello` | 760 | Destello del deslizador |
@@ -203,7 +207,7 @@ Las escalas mínimas son cercanas a 1 a propósito: un panel se desliza y se acl
 | Dónde | Separación | Cada pieza |
 |---|---|---|
 | Inicio al llegar | 60 ms | 480 ms, desde 26 px abajo, escala 0.96 → 1, desenfoque 0.5 → 0 (se apaga al terminar) |
-| Menú de apagado | 35 ms | 320 ms, desde 16 px abajo, escala 0.88 → 1 |
+| Menú de apagado | 24 ms | `paneles`, desde 14 px abajo, escala 0.90 → 1, y se asienta con `aunori-rebote` |
 | Listas de un panel | 20 ms, solo las primeras 8 filas | 220 ms, desde 8 px abajo |
 
 ### 5.3 Paneles que cambian de tamaño

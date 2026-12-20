@@ -287,8 +287,7 @@ PanelWindow {
                             readonly property bool ya: b.yaExiste(modelData.id)
                             readonly property bool marcado: ya || b.entornosNuevos.indexOf(modelData.id) >= 0
                             width: parent.width; height: Math.max(56, colPl.implicitHeight + 16); radius: 16
-                            scale: ze.pressed ? 0.98 : 1
-                            Behavior on scale { Mov { clave: "pulsar" } }
+                            Toque { pulsado: ze.pressed; hundir: 0.98 }   // el toque de Aunori (04 §1.8)
                             color: marcado ? Tema.alfa(Tema.acento, 0.16) : (ze.containsMouse ? Tema.alfa(Tema.textoFuerte, 0.06) : Tema.alfa(Tema.tinte, 0.05))
                             Behavior on color { MovColor { clave: "hover" } }
                             border.width: 1; border.color: marcado ? Tema.alfa(Tema.acento, 0.6) : Tema.alfa(Tema.bordeVidrio, 0.4)

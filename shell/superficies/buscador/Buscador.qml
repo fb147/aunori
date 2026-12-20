@@ -263,8 +263,8 @@ PanelWindow {
                         id: icApp
                         anchors.horizontalCenter: parent.horizontalCenter; y: 14
                         implicitSize: 52
-                        scale: zc.pressed ? 0.91 : (celda.marcada || zc.containsMouse ? 1.09 : 1)
-                        Behavior on scale { Mov { clave: zc.pressed ? "pulsar" : "hover"; curvaNombre: "calma" } }
+                        scale: zc.pressed ? 0.93 : (celda.marcada || zc.containsMouse ? 1.07 : 1)
+                        Behavior on scale { Mov { clave: zc.pressed ? "pulsar" : "hover"; curvaNombre: zc.pressed ? "calma" : "rebote" } }
                         transform: Translate {
                             y: (celda.marcada || zc.containsMouse) && !zc.pressed ? -4 : 0
                             Behavior on y { Mov { clave: "hover"; curvaNombre: "calma" } }

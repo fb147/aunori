@@ -46,8 +46,7 @@ Column {
                 id: equis
                 width: 26; height: 26
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                scale: ze.pressed ? 0.90 : 1
-                Behavior on scale { Mov { clave: "pulsar" } }
+                Toque { pulsado: ze.pressed; hundir: 0.90 }   // el toque de Aunori (04 §1.8)
                 Icono { anchors.centerIn: parent; nombre: "cerrar"; lado: 12; opacity: ze.containsMouse ? 1 : 0.6
                         Behavior on opacity { Mov { clave: "hover" } } }
                 MouseArea { id: ze; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

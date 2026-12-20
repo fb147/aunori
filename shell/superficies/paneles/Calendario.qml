@@ -104,8 +104,7 @@ Column {
                     readonly property bool fuera: c.vista === 0 && modelData.getMonth() !== c.base.getMonth()
                     readonly property var cosas: c.cosasDe(modelData).filter(x => x.tipo !== "evento" || !c.rutinas[x.id])
                     width: rejilla.lado; height: c.vista === 0 ? 46 : 64; radius: 12
-                    scale: z.pressed ? 0.93 : 1
-                    Behavior on scale { Mov { clave: "pulsar" } }
+                    Toque { pulsado: z.pressed; hundir: 0.93 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
                     // el elegido, un fondo suave; hoy, su número en un círculo lleno del acento
                     color: sel && !esHoy ? Tema.alfa(Tema.acento, 0.18) : (z.containsMouse ? Tema.alfa(Tema.tinte, 0.08) : "transparent")
                     Behavior on color { MovColor { clave: "hover" } }

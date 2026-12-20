@@ -30,8 +30,8 @@ Flow {
                 }
                 border.width: c.elegido === m.modelData ? 2 : 1
                 border.color: c.elegido === m.modelData ? Tema.acento2 : Tema.alfa(Tema.blanco, 0.25)
-                scale: zona.pressed ? 0.92 : (zona.containsMouse ? 1.1 : 1)
-                Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
+                scale: zona.pressed ? 0.92 : (zona.containsMouse ? 1.08 : 1)
+                Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover"; curvaNombre: zona.pressed ? "calma" : "rebote" } }
             }
             AnilloFoco { mostrar: m.activeFocus; radio: 14 }
             MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

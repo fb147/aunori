@@ -11,8 +11,7 @@ Rectangle {
     signal elegido()
     readonly property bool activo: Idioma.codigo === modelData.codigo
     height: Math.max(46, txIdi.implicitHeight + 20); radius: 16
-    scale: zi.pressed ? 0.98 : 1
-    Behavior on scale { Mov { clave: "pulsar" } }
+    Toque { pulsado: zi.pressed; hundir: 0.98 }   // el toque de Aunori (04 §1.8)
     color: activo ? Tema.alfa(Tema.acento, 0.16) : (zi.containsMouse ? Tema.alfa(Tema.textoFuerte, 0.06) : Tema.alfa(Tema.tinte, 0.05))
     Behavior on color { MovColor { clave: "hover" } }
     border.width: 1; border.color: activo ? Tema.alfa(Tema.acento, 0.6) : Tema.alfa(Tema.bordeVidrio, 0.4)

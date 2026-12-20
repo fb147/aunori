@@ -311,7 +311,7 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 **Se abre** con `Super + Esc` o el botón de la barra. Velo desenfocado a pantalla completa.
 
 - Seis botones circulares de 82 px en vidrio, con ícono de 30 px: Bloquear, Suspender, **Hibernar** (elegido al abrir), Cerrar sesión, Reiniciar, Apagar.
-- El elegido crece a 1.07, se tiñe de su tono al 0.34 y lleva aura. ←/→ eligen, Intro ejecuta, Esc cancela.
+- El elegido sube 5 px, crece a 1.06 con un rebote medido, se tiñe de su tono al 0.34 y lleva aura. ←/→ eligen, Intro ejecuta, Esc cancela. Al elegir apagar, reiniciar o cerrar sesión, la orden sale en cuanto los demás botones se recogen (`desvanecer`), sin esperas de más.
 - Debajo del elegido, una línea que explica qué hará («Guarda todo y apaga del todo; vuelve como estaba»).
 - **«Volver a abrir las ventanas al volver a entrar»:** una casilla debajo de los botones (encendida de fábrica; la tecla `R` la cambia). Con Cerrar sesión, Reiniciar o Apagar, Aunori anota qué apps había y en qué grupo y escritorio vivían antes de pedirles cerrarse (`~/.local/state/aunori/sesion-guardada.json`; nunca diálogos, portales ni juegos). Al volver, «¿Qué haremos hoy?» ofrece la tarjeta **Retomar sesión** (§19), o la sesión vuelve sola si esa pantalla está apagada. La sesión guardada se reemplaza en la siguiente salida.
 - **Animación de salida** de `04` §6.6.

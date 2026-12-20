@@ -90,7 +90,7 @@ PanelWindow {
                         readonly property bool marcada: c.elegido === index
                         width: modelData.grande ? 104 : 86; height: 92
                         scale: z.pressed ? 0.94 : (op.marcada || z.containsMouse ? 1.04 : 1)
-                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: z.pressed ? "calma" : "rebote" } }
                         Rectangle {
                             anchors.fill: parent; radius: 20
                             color: op.marcada ? Tema.alfa(Tema.acento, 0.24) : Tema.alfa(Tema.tinte, z.containsMouse ? 0.10 : (op.modelData.grande ? 0.06 : 0.02))

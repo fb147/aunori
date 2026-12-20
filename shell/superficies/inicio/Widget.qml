@@ -137,7 +137,7 @@ Tarjeta {
                         }
                         border.width: 1; border.color: Tema.alfa(Tema.blanco, 0.28)
                         scale: z.pressed ? 0.93 : (z.containsMouse ? 1.06 : 1)
-                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: z.pressed ? "calma" : "rebote" } }
                         Texto { anchors.centerIn: parent; text: c.modelData.sigla; estilo: "control"; font.weight: 700; color: Tema.blanco }
                         MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: Estado.orden(["grupo", "ir", c.modelData.id]) }
@@ -180,7 +180,7 @@ Tarjeta {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 48; height: 48
                         scale: zj.pressed ? 0.93 : (zj.containsMouse ? 1.06 : 1)
-                        Behavior on scale { Mov { clave: zj.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                        Behavior on scale { Mov { clave: zj.pressed ? "pulsar" : "hover"; curvaNombre: zj.pressed ? "calma" : "rebote" } }
                         ClippingRectangle {
                             anchors.fill: parent; radius: 10; color: "transparent"
                             IconoImagen { anchors.fill: parent; source: Estado.iconoJuego(cj.modelData) }
@@ -215,8 +215,7 @@ Tarjeta {
                 required property var modelData
                 readonly property bool esJuego: w.tipo === "seguir-jugando"
                 width: parent.width; height: 52; radius: 14
-                scale: zr.pressed ? 0.98 : 1
-                Behavior on scale { Mov { clave: "pulsar" } }
+                Toque { pulsado: zr.pressed; hundir: 0.98 }   // el toque de Aunori (04 §1.8)
                 color: Tema.alfa(Tema.tinte, zr.containsMouse ? 0.12 : 0.05)
                 Behavior on color { MovColor { clave: "hover" } }
                 ClippingRectangle {

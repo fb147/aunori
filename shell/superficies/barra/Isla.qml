@@ -60,8 +60,8 @@ Item {
             id: pAnim
             ParallelAnimation {
                 NumberAnimation { target: pildora; property: "opacity"; to: 1; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                NumberAnimation { target: pildora; property: "scale"; to: 1.0; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-                NumberAnimation { target: bajaP; property: "y"; to: 0; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                NumberAnimation { target: pildora; property: "scale"; to: 1.0; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
+                NumberAnimation { target: bajaP; property: "y"; to: 0; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
             }
             PauseAnimation { duration: Tema.tiempo("isla_muestra") }
             ParallelAnimation {

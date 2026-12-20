@@ -123,8 +123,7 @@ Column {
             Rectangle {
                 anchors.fill: parent; radius: 26
                 gradient: Gradient { GradientStop { position: 0; color: Tema.acento } GradientStop { position: 1; color: Tema.acento2 } }
-                scale: zp.pressed ? 0.94 : 1
-                Behavior on scale { Mov { clave: zp.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                Toque { pulsado: zp.pressed; hundir: 0.94 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
                 Icono { anchors.centerIn: parent; nombre: b.p && b.p.isPlaying ? "pausa" : "reproducir"; lado: 22; color: Tema.sobreAcento }
                 MouseArea { id: zp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: if (b.p && b.p.canTogglePlaying) b.p.togglePlaying() }

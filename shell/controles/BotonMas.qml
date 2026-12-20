@@ -22,9 +22,8 @@ Item {
         width: m.lado; height: m.lado
         anchors.horizontalCenter: parent.horizontalCenter
         opacity: m.encima ? 1 : 0.62
-        scale: zona.pressed ? 0.96 : 1
         Behavior on opacity { Mov { clave: "hover" } }
-        Behavior on scale { Mov { clave: "pulsar" } }
+        Toque { id: toque; pulsado: zona.pressed }   // el toque de Aunori (04 §1.8)
         readonly property real radio: m.lado * (Tema.datos.mas ? Tema.datos.mas.radio_pct : 27) / 100
         Loader {   // resplandor de acento con el puntero: solo existe mientras se ve
             anchors.fill: fondo

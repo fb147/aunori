@@ -96,8 +96,7 @@ PanelWindow {
                     readonly property bool marcada: z.containsMouse || v.marcada === index
                     implicitWidth: sep ? 0 : fila.implicitWidth + 24
                     width: lista.anchoMax; height: sep ? 9 : 34
-                    scale: !op.sep && z.pressed ? 0.98 : 1
-                    Behavior on scale { Mov { clave: "pulsar" } }
+                    Toque { pulsado: !op.sep && z.pressed; hundir: 0.98 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
                     Rectangle { visible: op.sep; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Tema.alfa(Tema.tinte, 0.14) }
                     Rectangle {
                         visible: !op.sep

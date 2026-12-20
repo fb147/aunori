@@ -42,8 +42,7 @@ Item {   // un Item con la fila dentro: el anillo de foco no puede ir dentro de 
             required property int index
             readonly property bool sel: index === p.actual
             width: fila.implicitWidth + 28; height: 32
-            scale: z.pressed ? 0.96 : 1
-            Behavior on scale { Mov { clave: "pulsar" } }
+            Toque { pulsado: z.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
             Rectangle {
                 anchors.fill: parent; radius: 16
                 color: Tema.alfa(Tema.tinte, z.containsMouse && !pe.sel ? 0.07 : 0)

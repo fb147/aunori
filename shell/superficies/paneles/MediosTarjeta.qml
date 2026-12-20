@@ -19,7 +19,7 @@ Rectangle {
         width: 52; height: 52; radius: 12
         color: Tema.alfa(Tema.acento, 0.25)
         scale: zCar.pressed ? 0.96 : (zCar.containsMouse ? 1.03 : 1)   // una carátula se acerca apenas, como una tarjeta
-        Behavior on scale { Mov { clave: zCar.pressed ? "pulsar" : "hover" } }
+        Behavior on scale { Mov { clave: zCar.pressed ? "pulsar" : "hover"; curvaNombre: zCar.pressed ? "calma" : "rebote" } }
         Image { anchors.fill: parent; source: t.p ? t.p.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
         Icono { anchors.centerIn: parent; visible: !t.p || !t.p.trackArtUrl; nombre: "musica"; lado: 22 }
         MouseArea { id: zCar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

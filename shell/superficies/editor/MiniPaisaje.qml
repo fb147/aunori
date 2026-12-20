@@ -30,7 +30,7 @@ Item {
         id: tarjeta
         width: parent.width; height: 104
         scale: z.pressed ? 0.96 : (z.containsMouse ? 1.03 : 1)
-        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover" } }
+        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: z.pressed ? "calma" : "rebote" } }
         Rectangle {
             visible: m.elegido && Tema.conEfectos
             anchors.fill: vista; anchors.margins: -2; radius: 18

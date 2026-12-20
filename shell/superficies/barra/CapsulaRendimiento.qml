@@ -29,8 +29,7 @@ Item {
     }
     readonly property string vatios: Recursos.vatios > 0 ? (Recursos.vatios < 10 ? Recursos.vatios.toFixed(1).replace(".", ",") : Math.round(Recursos.vatios)) + " W" : ""
 
-    scale: zona.pressed ? 0.96 : 1
-    Behavior on scale { Mov { clave: "pulsar" } }
+    Toque { id: toque; pulsado: zona.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
     Rectangle {
         anchors.fill: parent; radius: height / 2
         color: c.exigido ? Tema.alfa(Tema.aviso, zona.containsMouse ? 0.24 : 0.16) : Tema.alfa(Tema.tinte, zona.containsMouse ? 0.14 : 0.06)

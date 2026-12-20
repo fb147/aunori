@@ -59,8 +59,7 @@ Item {
             Behavior on color { MovColor { clave: "hover" } }
             border.width: 1; border.color: Tema.alfa(zt.containsMouse ? Tema.acento2 : Tema.tinte, zt.containsMouse ? 0.5 : 0.2)
             Behavior on border.color { MovColor { clave: "hover" } }
-            scale: zt.pressed ? 0.94 : 1
-            Behavior on scale { Mov { clave: zt.pressed ? "pulsar" : "hover" } }
+            Toque { pulsado: zt.pressed; hundir: 0.94 }   // el toque de Aunori (04 §1.8)
             Row {
                 id: et
                 anchors.centerIn: parent; spacing: 5

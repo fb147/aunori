@@ -220,8 +220,7 @@ PanelWindow {
                         width: col.width; height: 34; radius: 10
                         color: za.containsMouse ? Tema.alfa(Tema.tinte, 0.08) : "transparent"
                         Behavior on color { MovColor { clave: "hover" } }
-                        scale: za.pressed ? 0.98 : 1
-                        Behavior on scale { Mov { clave: "pulsar" } }
+                        Toque { pulsado: za.pressed; hundir: 0.98 }   // el toque de Aunori (04 §1.8)
                         Icono { x: 6; anchors.verticalCenter: parent.verticalCenter; nombre: "archivo"; lado: 16 }
                         Texto { x: 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; elide: Text.ElideMiddle
                                 text: modelData.split("/").pop(); estilo: "control"; color: Tema.texto }
@@ -263,7 +262,7 @@ PanelWindow {
         signal pulsado()
         width: pequeno ? 26 : 34; height: width
         scale: zb.pressed ? 0.90 : (zb.containsMouse ? 1.06 : 1)
-        Behavior on scale { Mov { clave: zb.pressed ? "pulsar" : "hover" } }
+        Behavior on scale { Mov { clave: zb.pressed ? "pulsar" : "hover"; curvaNombre: zb.pressed ? "calma" : "rebote" } }
         Rectangle { anchors.fill: parent; radius: width / 2; color: Tema.alfa(Tema.tinte, zb.containsMouse ? 0.13 : 0.05)
                     Behavior on color { MovColor { clave: "hover" } } }
         Icono { anchors.centerIn: parent; nombre: bb.icono; lado: bb.pequeno ? 12 : 15 }

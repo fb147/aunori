@@ -48,8 +48,7 @@ Item {
     }
     readonly property bool bt: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
 
-    scale: zona.pressed ? 0.96 : 1
-    Behavior on scale { Mov { clave: "pulsar" } }
+    Toque { id: toque; pulsado: zona.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
     Rectangle {
         anchors.fill: parent; radius: height / 2
         color: Tema.alfa(Tema.tinte, zona.containsMouse ? 0.14 : 0.06)
@@ -76,16 +75,17 @@ Item {
             id: batFila
             visible: c.hayBateria
             spacing: 4; anchors.verticalCenter: parent.verticalCenter
-            // al conectar el cargador, una luz verde se enciende en la pila y se apaga (sin golpe)
+            // al conectar el cargador, una luz verde se enciende en la pila y esta late una vez, medida
             Connections {
                 target: Latido
-                function onPulsoCargaChanged() { luzCarga.lanzar() }
+                function onPulsoCargaChanged() { luzCarga.lanzar(); toqueBat.latir(2) }
             }
             // la pila se llena según la carga: marco del ícono y relleno de verdad
             Item {
                 id: batIco
                 width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter
                 Onda { id: luzCarga; recortar: false; color: Tema.exito; fuerza: 0.42; duracion: Tema.tiempo("onda_larga") }
+                Toque { id: toqueBat }
                 Icono { anchors.fill: parent; nombre: "bateria-marco"; lado: 16
                         color: c.carga <= 15 && !c.cargando ? Tema.error : "transparent" }
                 Rectangle {

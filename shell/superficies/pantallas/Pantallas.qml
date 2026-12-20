@@ -113,7 +113,7 @@ PanelWindow {
                     border.width: s.actual === modelData.m ? 1.5 : 0; border.color: Tema.acento2
                     Behavior on border.color { MovColor { clave: "hover" } }
                     scale: z.pressed && t.listo ? 0.95 : (s.elegido === index ? 1.04 : 1)
-                    Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                    Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: z.pressed ? "calma" : "rebote" } }
                     // dibujo del modo: uno o dos rectángulos
                     Item {
                         anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 90; height: 46

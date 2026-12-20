@@ -226,7 +226,11 @@ Singleton {
     function ancho(px) { return Math.round(px * Math.max(1, escalaTexto)) }
     function espera(clave) { return (datos.esperas_ms || {})[clave] || 0 }
     function curva(nombre) {   // para easing.bezierCurve
-        if (modoSereno && !reducido) {   // las tres con y ∈ [0, 1]: nada se pasa de largo ni rebota (04 §1.5)
+        if (nombre === "rebote" && !reducido) {   // un solo sobrepaso medido, nunca oscila (04 §1.5)
+            const r = (datos.curvas || {}).rebote || [0.32, 1.45, 0.60, 1.0]
+            return [r[0], r[1], r[2], r[3], 1, 1]
+        }
+        if (modoSereno && !reducido) {   // entra, sale y calma con y ∈ [0, 1]
             if (nombre === "entra") return [0.14, 1.0, 0.28, 1.0, 1, 1]
             if (nombre === "sale") return [0.30, 0.0, 0.70, 1.0, 1, 1]
             return [0.16, 1.0, 0.30, 1.0, 1, 1]

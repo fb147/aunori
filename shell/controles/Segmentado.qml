@@ -72,8 +72,7 @@ Item {
                 required property int index
                 readonly property real nat: t.implicitWidth + 28
                 width: g._lleno ? g._celda : nat; height: 28
-                scale: z.pressed ? 0.96 : 1
-                Behavior on scale { Mov { clave: "pulsar" } }
+                Toque { pulsado: z.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
                 Rectangle {   // lavado al pasar por las no elegidas
                     anchors.fill: parent; radius: g._radInt
                     color: Tema.alfa(Tema.tinte, z.containsMouse && parent.index !== g.visto ? 0.07 : 0)

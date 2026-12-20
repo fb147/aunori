@@ -49,7 +49,7 @@ Item {
         border.width: 1; border.color: Tema.alfa(Tema.tinte, f.encima ? 0.28 : 0.16)
         Behavior on border.color { MovColor { clave: "hover" } }
         scale: z.pressed ? 0.94 : (f.encima ? 1.04 : 1)
-        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: z.pressed ? "calma" : "rebote" } }
         Image {
             visible: f.app !== ""
             anchors.centerIn: parent; width: 42; height: 42; sourceSize: Qt.size(84, 84)
@@ -74,8 +74,8 @@ Item {
         width: 22; height: 22; radius: 11
         color: Tema.error
         border.width: 1; border.color: Tema.alfa(Tema.blanco, 0.35)
-        scale: zq.pressed ? 0.90 : (zq.containsMouse ? 1.12 : 1)
-        Behavior on scale { Mov { clave: zq.pressed ? "pulsar" : "hover" } }
+        scale: zq.pressed ? 0.90 : (zq.containsMouse ? 1.10 : 1)
+        Behavior on scale { Mov { clave: zq.pressed ? "pulsar" : "hover"; curvaNombre: zq.pressed ? "calma" : "rebote" } }
         Icono { anchors.centerIn: parent; nombre: "menos"; lado: 11; color: Tema.blanco }
         MouseArea { id: zq; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.quitar() }
     }
@@ -90,13 +90,13 @@ Item {
         opacity: f.encima || f.activeFocus ? 1 : 0.35
         Behavior on opacity { Mov { clave: "hover" } }
         Item { width: 26; height: 22; opacity: f.primero ? 0.25 : 1
-               scale: za.pressed ? 0.88 : (za.containsMouse ? 1.12 : 1)
-               Behavior on scale { Mov { clave: za.pressed ? "pulsar" : "hover" } }
+               scale: za.pressed ? 0.88 : (za.containsMouse ? 1.10 : 1)
+               Behavior on scale { Mov { clave: za.pressed ? "pulsar" : "hover"; curvaNombre: za.pressed ? "calma" : "rebote" } }
                Icono { anchors.centerIn: parent; nombre: "atras"; lado: 13 }
                MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; enabled: !f.primero; cursorShape: Qt.PointingHandCursor; onClicked: f.mover(-1) } }
         Item { width: 26; height: 22; opacity: f.ultimo ? 0.25 : 1
-               scale: zd.pressed ? 0.88 : (zd.containsMouse ? 1.12 : 1)
-               Behavior on scale { Mov { clave: zd.pressed ? "pulsar" : "hover" } }
+               scale: zd.pressed ? 0.88 : (zd.containsMouse ? 1.10 : 1)
+               Behavior on scale { Mov { clave: zd.pressed ? "pulsar" : "hover"; curvaNombre: zd.pressed ? "calma" : "rebote" } }
                Icono { anchors.centerIn: parent; nombre: "adelante"; lado: 13 }
                MouseArea { id: zd; anchors.fill: parent; hoverEnabled: true; enabled: !f.ultimo; cursorShape: Qt.PointingHandCursor; onClicked: f.mover(1) } }
     }

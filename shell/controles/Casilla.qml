@@ -29,8 +29,7 @@ Item {
         Item {
             width: 18; height: 18
             anchors.verticalCenter: parent.verticalCenter
-            scale: zona.pressed ? 0.90 : 1
-            Behavior on scale { Mov { clave: "pulsar" } }
+            Toque { id: toque; pulsado: zona.pressed; hundir: 0.90 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
             Particulas { id: chispasC; x: -16; y: -16; width: 50; height: 50; z: 10 }
             Rectangle {
                 anchors.fill: parent; radius: 5
@@ -51,7 +50,7 @@ Item {
                 opacity: c.marcada ? 1 : 0
                 scale: c.marcada ? 1 : 0.8
                 Behavior on opacity { enabled: c._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
-                Behavior on scale { enabled: c._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
+                Behavior on scale { enabled: c._asentado; Mov { clave: "interruptor"; curvaNombre: "rebote" } }
             }
             AnilloFoco { radio: 7; mostrar: c.activeFocus }
         }

@@ -97,8 +97,7 @@ PanelWindow {
                         readonly property int cuantos: Estado.elementosDe(modelData.numero).length
                         width: col.width; height: 52
                         activeFocusOnTab: true
-                        scale: zona.pressed ? 0.98 : 1
-                        Behavior on scale { Mov { clave: "pulsar" } }
+                        Toque { pulsado: zona.pressed; hundir: 0.98 }   // el toque de Aunori (04 §1.8)
                         Keys.onReturnPressed: v.entrar(modelData)
                         AnilloFoco { mostrar: fila.activeFocus; radio: 16 }
                         Rectangle {
@@ -111,7 +110,7 @@ PanelWindow {
                             x: 8; width: 36; height: 36; radius: 12
                             anchors.verticalCenter: parent.verticalCenter
                             scale: zona.pressed ? 0.94 : (fila.marcada ? 1.06 : 1)
-                            Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                            Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover"; curvaNombre: zona.pressed ? "calma" : "rebote" } }
                             readonly property color c: Tema.elemento(fila.modelData.color)
                             gradient: Gradient {
                                 GradientStop { position: 0; color: Tema.mezcla(cara.c, Tema.blanco, 0.30 * Tema.luz) }

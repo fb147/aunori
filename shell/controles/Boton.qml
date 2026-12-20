@@ -26,8 +26,7 @@ Item {
     implicitHeight: mini ? Tema.datos.botones.alto_mini : Tema.datos.botones.alto
     implicitWidth: Math.max(implicitHeight * 2, fila.implicitWidth + (mini ? 24 : 36))
     opacity: enabled ? 1 : 0.45
-    scale: abajo ? 0.96 : 1   // el puntero enciende luz, no agranda (04 §1.8)
-    Behavior on scale { Mov { clave: b.abajo ? "pulsar" : "hover" } }
+    Toque { id: toque; pulsado: abajo }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
 
     Loader {   // sombra 0 4 16 de acento a 0.38 (solo en los llenos: los secundarios no la crean)
         anchors.fill: fondo
@@ -113,6 +112,6 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: ev => { onda.lanzar(ev.x, ev.y); b.pulsado() }
     }
-    Keys.onReturnPressed: { onda.lanzar(); b.pulsado() }
-    Keys.onSpacePressed: { onda.lanzar(); b.pulsado() }
+    Keys.onReturnPressed: { toque.tocar(); onda.lanzar(); b.pulsado() }
+    Keys.onSpacePressed: { toque.tocar(); onda.lanzar(); b.pulsado() }
 }

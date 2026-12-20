@@ -85,7 +85,7 @@ PanelWindow {
                             readonly property var entrada: Estado.entrada(o.class || "")
                             width: v.ancho; height: v.ancho * 0.62 + 34
                             scale: c.marcada ? 1.04 : (z.containsMouse ? 1.02 : 1)
-                            Behavior on scale { Mov { clave: "hover"; curvaNombre: "entra" } }
+                            Behavior on scale { Mov { clave: "hover"; curvaNombre: "rebote" } }
                             Rectangle {
                                 anchors.fill: parent; radius: 18
                                 color: Tema.alfa(Tema.tinte, c.marcada ? 0.18 : (z.containsMouse ? 0.09 : 0))

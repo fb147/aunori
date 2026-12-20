@@ -10,8 +10,8 @@ Rectangle {
     property bool peligro
     signal pulsado()
     activeFocusOnTab: true
-    Keys.onReturnPressed: { onda.lanzar(); r.pulsado() }
-    Keys.onSpacePressed: { onda.lanzar(); r.pulsado() }
+    Keys.onReturnPressed: { toque.tocar(); onda.lanzar(); r.pulsado() }
+    Keys.onSpacePressed: { toque.tocar(); onda.lanzar(); r.pulsado() }
     AnilloFoco { radio: width / 2; mostrar: r.activeFocus; z: 10 }
     width: 24; height: 24; radius: 12
     gradient: Gradient {
@@ -20,8 +20,7 @@ Rectangle {
     }
     border.width: 1; border.color: Tema.alfa(Tema.blanco, zr.containsMouse ? 0.70 : 0.35)
     Behavior on border.color { MovColor { clave: "hover" } }
-    scale: zr.pressed ? 0.92 : 1
-    Behavior on scale { Mov { clave: zr.pressed ? "pulsar" : "hover" } }
+    Toque { id: toque; pulsado: zr.pressed; hundir: 0.92 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
     Onda { id: onda; recortar: false; color: r.peligro ? Tema.error : Tema.brilloFin }
     Icono { anchors.centerIn: parent; nombre: r.icono; lado: 12; color: Tema.blanco }
     MouseArea { id: zr; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { onda.lanzar(); r.pulsado() } }

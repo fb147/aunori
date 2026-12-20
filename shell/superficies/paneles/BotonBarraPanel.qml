@@ -8,12 +8,11 @@ Item {
     property string icono
     signal pulsado()
     activeFocusOnTab: true
-    Keys.onReturnPressed: { onda.lanzar(); b.pulsado() }
-    Keys.onSpacePressed: { onda.lanzar(); b.pulsado() }
+    Keys.onReturnPressed: { toque.tocar(); onda.lanzar(); b.pulsado() }
+    Keys.onSpacePressed: { toque.tocar(); onda.lanzar(); b.pulsado() }
     AnilloFoco { mostrar: b.activeFocus }
     implicitWidth: 34; implicitHeight: 34
-    scale: zona.pressed ? 0.94 : 1
-    Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
+    Toque { id: toque; pulsado: zona.pressed; hundir: 0.94 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
     Onda { id: onda; recortar: false; fuerza: 0.20 }
     Rectangle {
         anchors.fill: parent; radius: width / 2

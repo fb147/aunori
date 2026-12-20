@@ -27,8 +27,8 @@ Item {
     property real entra: enCentro ? 1 : 0
     property bool saliendo: false
     Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) entra = 1; else { animEntra.start(); if (Tema.conEfectos && !Tema.reducido) reflejoAnim.restart() } }
-    NumberAnimation { id: animEntra; target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos")
-                      easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+    NumberAnimation { id: animEntra; target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos") * 1.6
+                      easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }   // llega y se asienta
     SequentialAnimation {
         id: animSale
         NumberAnimation { target: b; property: "entra"; to: 0; duration: Tema.tiempo("avisos")
@@ -177,8 +177,7 @@ Item {
                 }
                 Item {
                     width: 24; height: 24
-                    scale: zx.pressed ? 0.90 : 1
-                    Behavior on scale { Mov { clave: "pulsar" } }
+                    Toque { pulsado: zx.pressed; hundir: 0.90 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
                     Rectangle { anchors.fill: parent; radius: 12; color: Tema.alfa(Tema.tinte, zx.containsMouse ? 0.16 : 0)
                                 Behavior on color { MovColor { clave: "hover" } } }
                     Icono { anchors.centerIn: parent; nombre: "cerrar"; lado: 11; opacity: zx.containsMouse ? 1 : 0.5 }

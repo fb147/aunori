@@ -84,7 +84,7 @@ PanelWindow {
                         Connections { target: v; function onAbiertoChanged() { if (!v.abierto) tarjeta.confirmarCerrar = false } }
                         HoverHandler { id: zh }
                         scale: tarjeta.marcado ? 1.025 : (zh.hovered ? 1.01 : 1)
-                        Behavior on scale { Mov { clave: "hover"; curvaNombre: "entra" } }
+                        Behavior on scale { Mov { clave: "hover"; curvaNombre: "rebote" } }
 
                         Row {
                             x: 16; y: 14; spacing: 10

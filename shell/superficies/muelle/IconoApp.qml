@@ -6,9 +6,12 @@
 // (176 = 44 × 4, o 352 si DPR > 2) con mipmap: así QIcon siempre elige el ícono de 128/256 px (nunca
 // uno de 32 px estirado), el mipmap cae exacto en 44 y 88 px, y no pierde nitidez con la lupa al 138 %
 // ni en escalas fraccionarias como 1.6. Solo las carátulas de juegos usan capa para redondear esquinas.
-// Al pulsar se hunde a 0.88 y al abrir da un salto corto.
+// Al pulsar se hunde a 0.88 y sube con un rebote medido. Al abrir: salta, aterriza con rebote y suelta
+// una luz; mientras la app carga, una luz respira bajo el ícono hasta que aparece su ventana (o 10 s).
+// Cada punto nuevo de ventana llega creciendo y se asienta.
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import QtQuick.Window
 import Quickshell
 import Quickshell.Hyprland
@@ -41,7 +44,36 @@ Item {
     width: 44 * escala; height: 44 * escala
 
     property real hundido: zona.pressed ? 0.88 : 1
-    Behavior on hundido { Mov { clave: "pulsar"; curvaNombre: "calma" } }
+    Behavior on hundido { Mov { clave: zona.pressed ? "pulsar" : "golpe"; curvaNombre: zona.pressed ? "calma" : "rebote" } }
+    // abriendo: desde el clic hasta que aparece una ventana más de la app
+    property bool abriendo: false
+    property int _antes: 0
+    onVentanasChanged: { if (ventanas > _antes) abriendo = false; _antes = ventanas }
+    Timer { running: a.abriendo; interval: 10000; onTriggered: a.abriendo = false }
+    Shape {   // la luz que respira bajo el ícono mientras la app se abre
+        visible: opacity > 0.01 && Tema.conEfectos
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: -10 }
+        width: 64; height: 28
+        property real k: 0
+        opacity: a.abriendo ? 0.35 + 0.45 * k : 0
+        Behavior on opacity { Mov { clave: "hover" } }
+        SequentialAnimation on k {
+            running: a.abriendo && !Tema.reducido; loops: Animation.Infinite
+            NumberAnimation { to: 1; duration: Tema.tiempo("respirar") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            NumberAnimation { to: 0; duration: Tema.tiempo("respirar") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        }
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeWidth: -1; strokeColor: "transparent"
+            fillGradient: RadialGradient {
+                centerX: 32; centerY: 14; focalX: 32; focalY: 14; centerRadius: 32; focalRadius: 0
+                GradientStop { position: 0; color: Tema.alfa(Tema.brilloFin, 0.85) }
+                GradientStop { position: 0.5; color: Tema.alfa(Tema.acento, 0.35) }
+                GradientStop { position: 1; color: Tema.alfa(Tema.acento, 0) }
+            }
+            PathRectangle { x: 0; y: 0; width: 64; height: 28; radius: 14 }
+        }
+    }
     readonly property real flote: Tema.modoSereno ? -(a.escala - 1) * 16 : 0
     Rectangle {   // máscara redondeada solo para carátulas de juegos (sin FBO en los íconos normales)
         id: mascara
@@ -83,33 +115,27 @@ Item {
             maskSpreadAtMin: 1.0
         }
     }
-    // Una sola onda circular serena + salto breve al abrir (nunca se queda animando después)
-    Rectangle {
-        id: ondaApp
-        anchors.centerIn: imagen
-        width: 44; height: 44; radius: 22
-        color: Tema.alfa(Tema.brilloFin, 0.20)
-        border.width: 1.5; border.color: Tema.alfa(Tema.brilloFin, 0.78)
-        opacity: 0; visible: opacity > 0.01
-    }
-    ParallelAnimation {
-        id: ondaAppAnim
-        NumberAnimation { target: ondaApp; property: "scale"; from: 0.75; to: 1.75; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-        NumberAnimation { target: ondaApp; property: "opacity"; from: 0.85; to: 0; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+    // Al abrir: una luz se enciende alrededor del ícono y se apaga (sin anillos), y un salto corto
+    Item {
+        anchors.centerIn: imagen; width: 44 * a.escala; height: width
+        Onda { id: luzApp; recortar: false; fuerza: 0.30; duracion: Tema.tiempo("onda_larga") }
     }
     SequentialAnimation {
         id: brinco
-        NumberAnimation { target: salto; property: "y"; to: -10; duration: Tema.tiempo("golpe"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-        NumberAnimation { target: salto; property: "y"; to: 0; duration: Tema.tiempo("brinco_vuelve"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        NumberAnimation { target: salto; property: "y"; to: -10; duration: Tema.tiempo("golpe"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+        NumberAnimation { target: salto; property: "y"; to: 0; duration: Tema.tiempo("golpe_vuelve"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
     }
     Row {
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 2 }
         spacing: 3
         Repeater {
             model: Math.min(3, a.ventanas)
-            Rectangle {
+            Rectangle {   // cada ventana nueva: su punto llega creciendo y se asienta
                 width: Tema.modoSereno ? 7 : 4; height: 4; radius: 2
                 color: Tema.modoSereno ? Tema.enlace : Tema.acento
+                scale: 0
+                Component.onCompleted: scale = 1
+                Behavior on scale { Mov { clave: "golpe"; curvaNombre: "rebote" } }
             }
         }
     }
@@ -140,10 +166,12 @@ Item {
     property var tienda: null   // un lanzador de Juegos: abre su tienda como su elemento
     signal menuPedido()
     // lo mismo que un clic (también con el teclado, Super + W e Intro)
-    function pulsoLanzar() {
+    function pulsoLanzar(nueva) {
+        // solo respira si de verdad se abre una ventana (sin ninguna aún, o clic medio: otra)
+        if (!a.carpeta && !a.tienda && !a.juego && a.app && (nueva === true || a.ventanas === 0)) { a._antes = a.ventanas; a.abriendo = true }
         if (Tema.reducido) return
         brinco.restart()
-        if (Tema.conEfectos) ondaAppAnim.restart()
+        luzApp.lanzar()
     }
     function _enPantalla(lua) {
         const pref = a.pantalla ? "hl.dispatch(hl.dsp.focus({ monitor = " + JSON.stringify(a.pantalla) + " })); " : ""
@@ -166,7 +194,7 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: ev => {
             if (ev.button === Qt.RightButton) { a.menuPedido(); return }
-            if (ev.button === Qt.MiddleButton && !a.carpeta && !a.juego && !a.tienda) { a.pulsoLanzar(); a._enPantalla("AUNORI.atajos.nueva(" + JSON.stringify(a.app) + ")") } else a.activar()
+            if (ev.button === Qt.MiddleButton && !a.carpeta && !a.juego && !a.tienda) { a.pulsoLanzar(true); a._enPantalla("AUNORI.atajos.nueva(" + JSON.stringify(a.app) + ")") } else a.activar()
         }
     }
 }

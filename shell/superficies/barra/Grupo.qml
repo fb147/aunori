@@ -28,8 +28,7 @@ Item {
     readonly property color k2: neutro ? Tema.mezcla(Tema.textoSecundario, Tema.tinte, 0.30) : c2
     Behavior on c1 { MovColor { clave: "entorno" } }
     Behavior on c2 { MovColor { clave: "entorno" } }
-    scale: zona.pressed ? 0.96 : 1   // el puntero enciende luz, no agranda (04 §1.8)
-    Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
+    Toque { pulsado: zona.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
     signal ir()
     signal escritorio(int n)
     signal nuevo()
@@ -142,10 +141,10 @@ Item {
                 readonly property Item casilla: rep.count > i ? rep.itemAt(i) : null
                 width: casilla ? casilla.width : 24; height: 24; radius: 12
                 x: casilla ? casilla.x : 0
-                Behavior on width { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
+                Behavior on width { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") } }
                 color: Tema.alfa(Tema.sobreAcento, 0.22)
                 border.width: 1; border.color: Tema.alfa(Tema.sobreAcento, 0.35)
-                Behavior on x { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
+                Behavior on x { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") } }   // la gota llega y se asienta
                 Rectangle {
                     x: 8; y: 1; width: Math.max(0, parent.width - 16); height: 1
                     gradient: Gradient { orientation: Gradient.Horizontal
@@ -193,8 +192,7 @@ Item {
                                 }
                             }
                         }
-                        scale: cz.pressed ? 0.94 : 1
-                        Behavior on scale { Mov { clave: cz.pressed ? "pulsar" : "hover" } }
+                        Toque { pulsado: cz.pressed; hundir: 0.94 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
                         MouseArea { id: cz; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: g.escritorio(casilla.modelData) }
                     }
                 }
@@ -203,8 +201,7 @@ Item {
         Item {
             width: 22; height: 24
             visible: g.escritorios.filter(n => n > 0).length < 9
-            scale: mas.pressed ? 0.92 : 1
-            Behavior on scale { Mov { clave: mas.pressed ? "pulsar" : "hover" } }
+            Toque { pulsado: mas.pressed; hundir: 0.92 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
             Rectangle { anchors.centerIn: parent; width: 22; height: 22; radius: 11
                         color: Tema.alfa(Tema.sobreAcento, mas.containsMouse ? 0.14 : 0)
                         Behavior on color { MovColor { clave: "hover" } } }

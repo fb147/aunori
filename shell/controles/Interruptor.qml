@@ -49,7 +49,7 @@ Item {
         Behavior on width { Mov { clave: "pulsar" } }
         y: 3
         x: s.visto ? s.width - 3 - width : 3
-        Behavior on x { enabled: s._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
+        Behavior on x { enabled: s._asentado; Mov { clave: "interruptor"; curvaNombre: "rebote" } }
         Rectangle { x: -1; y: 0; width: parent.width + 2; height: parent.height + 2; radius: height / 2; color: Tema.alfa(Tema.sombra, 0.14) }
         Rectangle { y: 1; width: parent.width; height: parent.height; radius: height / 2; color: Tema.alfa(Tema.sombra, 0.22) }
         Relleno { id: bola; anchors.fill: parent; angulo: 180; desde: Tema.blanco; hasta: Tema.alfa(Tema.tinte, 0.8) }

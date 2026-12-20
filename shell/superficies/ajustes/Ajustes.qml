@@ -232,9 +232,8 @@ FloatingWindow {
                     readonly property bool sel: !resultado && modelData.id === aj.pagina
                     width: lista.width; height: Math.max(resultado ? 46 : 36, colFila.implicitHeight + 10); radius: 12
                     color: sel ? Tema.alfa(Tema.acento, 0.22) : (zl.containsMouse ? Tema.alfa(Tema.tinte, 0.08) : "transparent")
-                    scale: zl.pressed ? 0.97 : 1
                     Behavior on color { MovColor { clave: "hover" } }
-                    Behavior on scale { Mov { clave: zl.pressed ? "pulsar" : "hover" } }
+                    Toque { pulsado: zl.pressed; hundir: 0.97 }   // el toque de Aunori (04 §1.8)
                     Row {
                         x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                         Icono { nombre: modelData.icono || "ajustes"; lado: 16; anchors.verticalCenter: parent.verticalCenter }

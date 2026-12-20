@@ -65,8 +65,7 @@ Item {
         width: 32; height: 32; x: caja.width - 36; y: 2
         Rectangle { anchors.fill: parent; radius: 16; color: Tema.alfa(Tema.tinte, ojo.containsMouse ? 0.10 : 0)
                     Behavior on color { MovColor { clave: "hover" } } }
-        scale: ojo.pressed ? 0.90 : 1
-        Behavior on scale { Mov { clave: "pulsar" } }
+        Toque { pulsado: ojo.pressed; hundir: 0.90 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
         Icono { anchors.centerIn: parent; lado: 18; nombre: c.verClave ? "ojo-cerrado" : "ojo"
                 color: ojo.containsMouse ? Tema.textoFuerte : Tema.textoSecundario }
         MouseArea { id: ojo; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

@@ -146,8 +146,8 @@ Column {
                     // mientras conecta, late: se nota que algo pasa
                     SequentialAnimation on scale {
                         running: f.conectando && Tema.nivel !== "ninguno"; loops: Animation.Infinite
-                        NumberAnimation { to: 1.18; duration: Tema.tiempo("anillo") / 2; easing.type: Easing.InOutQuad }
-                        NumberAnimation { to: 1.0; duration: Tema.tiempo("anillo") / 2; easing.type: Easing.InOutQuad }
+                        NumberAnimation { to: 1.10; duration: Tema.tiempo("anillo") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                        NumberAnimation { to: 1.0; duration: Tema.tiempo("anillo") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
                         onRunningChanged: if (!running) ic.scale = 1
                     }
                 }

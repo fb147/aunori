@@ -61,7 +61,7 @@ PanelWindow {
             Transition { to: "dentro"
                 NumberAnimation { target: caja; properties: "opacity"; from: 0; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
                 NumberAnimation { target: caja; property: "scale"; from: 0.94; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-                NumberAnimation { target: corre; property: "x"; from: 40; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                NumberAnimation { target: corre; property: "x"; from: 40; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
                 NumberAnimation { target: caja; property: "desenfoque"; from: 6 / 32; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } },
             Transition { from: "dentro"
                 NumberAnimation { target: caja; properties: "opacity"; to: 0; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }

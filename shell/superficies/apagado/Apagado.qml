@@ -61,10 +61,10 @@ PanelWindow {
         if (!disponible(i) || elegidoFinal >= 0) return
         const x = opciones[i]
         elegidoFinal = i
-        if (x.w) { saliendo = x.w; espera.start() }       // primero la animación (≤ 600 ms)
+        if (x.w) { saliendo = x.w; espera.start() }       // primero se recogen los demás
         else { cerrar(); orden.correr(x.o) }
     }
-    Timer { id: espera; interval: 450; onTriggered: orden.correr(m.opciones[m.elegidoFinal].o) }
+    Timer { id: espera; interval: Tema.tiempo("desvanecer"); onTriggered: orden.correr(m.opciones[m.elegidoFinal].o) }   // lo que tardan en recogerse
     Process {
         id: orden
         property bool _fp: false; property bool _fo: false; property bool _fe: false; property int _cod: 0
@@ -139,12 +139,12 @@ PanelWindow {
                     readonly property bool final_: m.elegidoFinal === index
                     readonly property bool recoger: m.elegidoFinal >= 0 && !final_
                     spacing: 12
-                    // cascada inversa hacia el elegido (35 ms por distancia, 200 ms)
+                    // llegan en cascada y se asientan; al elegir, se recogen hacia el elegido
                     property real _entra: m.abierto ? 1 : 0
                     Behavior on _entra {
                         SequentialAnimation {
                             PauseAnimation { duration: m.abierto ? Tema.tiempo("apagado_escalon") * b.index : 0 }
-                            Mov { clave: m.abierto ? "paneles" : "desvanecer"; curvaNombre: m.abierto ? "entra" : "sale" }
+                            Mov { clave: m.abierto ? "paneles" : "desvanecer"; curvaNombre: m.abierto ? "rebote" : "sale" }
                         }
                     }
                     opacity: (recoger ? 0 : (listo ? 1 : 0.4)) * b._entra
@@ -161,11 +161,11 @@ PanelWindow {
                     Item {
                         width: 82; height: 82
                         anchors.horizontalCenter: parent.horizontalCenter
-                        scale: z.pressed && b.listo ? 0.93 : (b.final_ ? 1.12 : (b.marcado ? 1.08 : (z.containsMouse ? 1.04 : 1)))
-                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "calma" } }
+                        scale: z.pressed && b.listo ? 0.93 : (b.final_ ? 1.12 : (b.marcado ? 1.06 : 1))
+                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "golpe"; curvaNombre: z.pressed ? "calma" : "rebote" } }
                         transform: Translate {
-                            y: b.marcado ? -6 : (z.containsMouse && b.listo ? -3 : 0)
-                            Behavior on y { Mov { clave: "hover"; curvaNombre: "calma" } }
+                            y: b.marcado ? -5 : 0
+                            Behavior on y { Mov { clave: "golpe"; curvaNombre: "rebote" } }
                         }
                         Shape {   // aura radial suave pastel (acento → enlace → acento2)
                             id: auraBtn

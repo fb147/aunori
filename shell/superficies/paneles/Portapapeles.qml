@@ -161,8 +161,7 @@ Column {
             color: marcada ? Tema.alfa(Tema.acento, 0.18) : Tema.alfa(Tema.tinte, 0.05)
             border.width: p.teclado && p.elegido === index ? 1 : 0
             border.color: Tema.alfa(Tema.acento2, 0.6)
-            scale: z.pressed ? 0.98 : 1
-            Behavior on scale { Mov { clave: "pulsar" } }
+            Toque { pulsado: z.pressed; hundir: 0.98 }   // el toque de Aunori (04 §1.8)
             Behavior on color { MovColor { clave: "hover" } }
             ClippingRectangle {
                 visible: fila.modelData.imagen

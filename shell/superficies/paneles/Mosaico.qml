@@ -25,6 +25,7 @@ Item {
         if (!m.disponible) return
         Avisos.sonar("toggle-click")
         luzToque.lanzar(px, py)
+        toqueDisco.latir()   // el disco late una vez, medido
         m.alternar()
     }
     function abrir(px, py) {
@@ -35,12 +36,11 @@ Item {
     }
     // con el teclado: Espacio enciende o apaga; Intro hace lo del clic (abre su detalle)
     activeFocusOnTab: m.disponible
-    Keys.onSpacePressed: m.tocar(31, m.height / 2)
-    Keys.onReturnPressed: m.abrir(31, m.height / 2)
+    Keys.onSpacePressed: { toque.tocar(); m.tocar(31, m.height / 2) }
+    Keys.onReturnPressed: { toque.tocar(); m.abrir(31, m.height / 2) }
     AnilloFoco { radio: 26; mostrar: m.activeFocus; z: 10 }
     implicitHeight: 64
-    scale: (fondo.pressed || circulo.pressed) && m.disponible ? 0.97 : 1   // el puntero enciende luz, no agranda
-    Behavior on scale { Mov { clave: (fondo.pressed || circulo.pressed) ? "pulsar" : "hover" } }
+    Toque { id: toque; pulsado: (fondo.pressed || circulo.pressed) && m.disponible; hundir: 0.97 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
 
     property bool _asentado: false
     Timer { running: !m._asentado; interval: Tema.espera("asentar"); onTriggered: m._asentado = true }
@@ -76,6 +76,7 @@ Item {
         Item {
             id: disco
             width: 42; height: 42
+            Toque { id: toqueDisco }
             Shape {   // encendido: el disco irradia una luz quieta (no un pulso)
                 visible: Tema.conEfectos && opacity > 0.01
                 x: -14; y: -14; width: 70; height: 70

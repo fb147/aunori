@@ -61,7 +61,7 @@ PanelWindow {
                     asynchronous: true; cache: false
                     sourceSize.width: 640
                     scale: zf.containsMouse ? 1.03 : 1
-                    Behavior on scale { NumberAnimation { duration: Tema.tiempo("hover") } }
+                    Behavior on scale { Mov { clave: "hover"; curvaNombre: "rebote" } }
                 }
                 MouseArea { id: zf; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: v.abrir() }
                 Rectangle {   // listo: copiada y guardada
@@ -87,7 +87,7 @@ PanelWindow {
                         required property var modelData
                         width: 72; height: 52; radius: 14
                         scale: zb.pressed ? 0.94 : (zb.containsMouse ? 1.04 : 1)
-                        Behavior on scale { Mov { clave: zb.pressed ? "pulsar" : "hover" } }
+                        Behavior on scale { Mov { clave: zb.pressed ? "pulsar" : "hover"; curvaNombre: zb.pressed ? "calma" : "rebote" } }
                         color: Tema.alfa(Tema.tinte, zb.pressed ? 0.18 : zb.containsMouse ? 0.12 : 0.05)
                         Behavior on color { MovColor { clave: "hover" } }
                         Icono { anchors.horizontalCenter: parent.horizontalCenter; y: 8; nombre: modelData.i; lado: 17 }
@@ -100,8 +100,7 @@ PanelWindow {
         Item {   // ×
             anchors { right: parent.right; top: parent.top; margins: 18 }
             width: 26; height: 26
-            scale: zx.pressed ? 0.90 : 1
-            Behavior on scale { Mov { clave: "pulsar" } }
+            Toque { pulsado: zx.pressed; hundir: 0.90 }   // el toque de Aunori (04 §1.8)
             Rectangle { anchors.fill: parent; radius: 13; color: Tema.alfa(Tema.fondo, zx.containsMouse ? 0.85 : 0.6)
                         Behavior on color { MovColor { clave: "hover" } } }
             Icono { anchors.centerIn: parent; nombre: "cerrar"; lado: 11 }

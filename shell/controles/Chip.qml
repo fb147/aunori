@@ -16,14 +16,13 @@ Item {
     property bool simEncima: false
     signal pulsado()
     activeFocusOnTab: true
-    Keys.onReturnPressed: { onda.lanzar(); c.pulsado() }
-    Keys.onSpacePressed: { onda.lanzar(); c.pulsado() }
+    Keys.onReturnPressed: { toque.tocar(); onda.lanzar(); c.pulsado() }
+    Keys.onSpacePressed: { toque.tocar(); onda.lanzar(); c.pulsado() }
     AnilloFoco { radio: height / 2; mostrar: c.activeFocus; z: 10 }
     readonly property bool encima: zona.containsMouse || simEncima
     implicitHeight: filtro ? 26 : 32
     implicitWidth: fila.implicitWidth + (filtro ? 20 : 28)
-    scale: zona.pressed ? 0.96 : 1
-    Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
+    Toque { id: toque; pulsado: zona.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
 
     Rectangle {
         anchors.fill: parent

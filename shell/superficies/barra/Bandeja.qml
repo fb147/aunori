@@ -16,8 +16,7 @@ Row {
             id: elem
             required property SystemTrayItem modelData
             width: 28; height: 28
-            scale: zona.pressed ? 0.94 : 1
-            Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
+            Toque { pulsado: zona.pressed; hundir: 0.94 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
             Rectangle { anchors.fill: parent; radius: 14; color: Tema.alfa(Tema.tinte, zona.containsMouse ? 0.12 : 0)
                         Behavior on color { MovColor { clave: "hover" } } }
             IconoImagen { anchors.centerIn: parent; implicitSize: 18; source: elem.modelData.icon }

@@ -16,13 +16,12 @@ Item {
     property string pantalla
     readonly property var datos: Estado.entorno(entorno)
     activeFocusOnTab: true
-    Keys.onReturnPressed: { ondaE.lanzar(); Estado._cerrarOtros("selector"); Estado.selector = pantalla }
-    Keys.onSpacePressed: { ondaE.lanzar(); Estado._cerrarOtros("selector"); Estado.selector = pantalla }
+    Keys.onReturnPressed: { toque.tocar(); ondaE.lanzar(); Estado._cerrarOtros("selector"); Estado.selector = pantalla }
+    Keys.onSpacePressed: { toque.tocar(); ondaE.lanzar(); Estado._cerrarOtros("selector"); Estado.selector = pantalla }
     AnilloFoco { mostrar: s.activeFocus }
     implicitWidth: fila.implicitWidth + 20
     implicitHeight: 30
-    scale: zona.pressed ? 0.96 : 1
-    Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
+    Toque { id: toque; pulsado: zona.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
 
     function paso(d) {
         const l = Estado.activos
