@@ -79,9 +79,11 @@ function revisar(ventanas) {
                 const fuera = Math.max(-r.x, -r.y, r.x + anchoReal - c.width, r.y + altoReal - c.height)
                 if (fuera > 1.5) hallazgos.push({ tipo: "fuera de su caja", texto: txt, donde: _ruta(t), sobra: Math.round(fuera) })
             }
-            const g = t.mapToItem(v.contentItem, 0, 0)
+            // las dos esquinas, ya en la ventana: así cuenta la escala de lo que se achica para caber (Inicio al 85 %)
+            const hh = Math.min(vis.h, t.height || vis.h)
+            const g = t.mapToItem(v.contentItem, vis.x, vis.y), g2 = t.mapToItem(v.contentItem, vis.x + vis.w, vis.y + hh)
             let raiz = t; while (raiz.parent) raiz = raiz.parent   // cada ventana emergente es su propia superficie
-            cajas.push({ t: t, txt: txt, raiz: raiz, x: g.x + vis.x, y: g.y + vis.y, w: vis.w, h: Math.min(vis.h, t.height || vis.h) })
+            cajas.push({ t: t, txt: txt, raiz: raiz, x: Math.min(g.x, g2.x), y: Math.min(g.y, g2.y), w: Math.abs(g2.x - g.x), h: Math.abs(g2.y - g.y) })
         }
         for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
             const a = cajas[i], b = cajas[j]
