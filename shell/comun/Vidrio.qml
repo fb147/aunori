@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Superficie de vidrio con luz (03 §5.1). Capas estáticas, de abajo arriba:
-// relleno · borde · filo especular · reflejo inferior · velo de luz · filo de luz · halo · sombra.
+// sombra · relleno · tinte · velo de luz · halo · borde (o contorno de luz y refracción) · filo especular ·
+// filo de luz · reflejo inferior. Lo que flota es esmerilado: poco relleno y Hyprland desenfoca detrás.
 // Nada se anima en bucle; solo cambian los alfas con el puntero. El puntero se mira con un
 // HoverHandler (no exclusivo: sigue encendido sobre los botones de dentro) y la pulsación con un
 // PointHandler pasivo (no roba clics). La sombra y el halo solo existen mientras se ven.
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 
 Item {
     id: vidrio
@@ -16,9 +18,10 @@ Item {
     property bool activo: false       // borde de acento
     property bool conHalo: true
     property real alfa: -1            // ≥ 0: relleno propio (paneles con mucho texto sobre ventanas)
-    // esmerilado (03 §5.1): menos relleno y Hyprland desenfoca lo de atrás; la sombra se pinta solo por
-    // fuera (debajo del vidrio oscurecía y lo volvía sólido) y un velo con los colores del tema lo tiñe
-    property bool traslucido: false
+    // esmerilado (03 §5.1), lo de todo lo que flota: poco relleno y Hyprland desenfoca lo de atrás; un velo
+    // con los colores del tema lo tiñe y el contorno atrapa la luz
+    property bool traslucido: elevado && flotante && alfa < 0
+    readonly property bool _contorno: traslucido && Tema.conEfectos && !Tema.contraste
     readonly property bool encima: sobre.hovered
     readonly property bool pulsado: toque.active
     default property alias contenido: interior.data
@@ -32,45 +35,21 @@ Item {
     PointHandler { id: toque; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 
     // 8 · sombra flotante en dos capas (estática; solo si la superficie flota): la amplia la separa del
-    // fondo y la de contacto, corta y más oscura, la asienta. La de contacto solo pinta sombra: el
-    // vidrio no se vuelve más opaco
+    // fondo y la de contacto, corta y más oscura, la asienta. Las dos se recortan con la forma del vidrio:
+    // debajo se veían a través y lo volvían sólido (y la de MultiEffect pintaba el relleno otra vez)
     Loader {
-        active: vidrio.flotante && Tema.conEfectos && !vidrio.traslucido
-        anchors.fill: relleno
-        sourceComponent: MultiEffect {
-            source: relleno
-            shadowEnabled: true
-            shadowColor: Tema.alfa(Tema.sombra, vidrio.sombraCorta ? 0.30 : 0.38)
-            blurMax: vidrio.sombraCorta ? 12 : 36
-            shadowBlur: vidrio.sombraCorta ? 0.7 : 0.9
-            shadowVerticalOffset: vidrio.sombraCorta ? 3 : 10
-            shadowHorizontalOffset: 0
-        }
-    }
-    Loader {
-        active: vidrio.flotante && Tema.conEfectos && !vidrio.traslucido
-        anchors.fill: relleno
-        sourceComponent: RectangularShadow {
-            radius: vidrio.radio
-            blur: 7
-            offset.y: 2
-            color: Tema.alfa(Tema.sombra, 0.34)
-        }
-    }
-    // esmerilado: las dos sombras, recortadas por la forma del vidrio para que no se vean a través de él
-    Loader {
-        active: vidrio.flotante && Tema.conEfectos && vidrio.traslucido
+        active: vidrio.flotante && Tema.conEfectos
         x: -48; y: -48; width: vidrio.width + 96; height: vidrio.height + 96
         sourceComponent: Item {
             layer.enabled: true
             layer.effect: MultiEffect { maskEnabled: true; maskInverted: true; maskSource: hueco
                                         maskThresholdMin: 0.3; maskSpreadAtMin: 0.4 }
-            RectangularShadow {   // la amplia: separa el vidrio del fondo
+            RectangularShadow {   // la amplia (en la barra y la lateral, recogida)
                 x: 48; y: 48; width: vidrio.width; height: vidrio.height
-                radius: vidrio.radio; blur: 30; offset.y: 10
-                color: Tema.alfa(Tema.sombra, 0.40)
+                radius: vidrio.radio; blur: vidrio.sombraCorta ? 12 : 30; offset.y: vidrio.sombraCorta ? 3 : 10
+                color: Tema.alfa(Tema.sombra, vidrio.sombraCorta ? 0.30 : 0.40)
             }
-            RectangularShadow {   // la de contacto: lo asienta
+            RectangularShadow {   // la de contacto
                 x: 48; y: 48; width: vidrio.width; height: vidrio.height
                 radius: vidrio.radio; blur: 7; offset.y: 2
                 color: Tema.alfa(Tema.sombra, 0.34)
@@ -128,14 +107,47 @@ Item {
             puntero: sobre.point.position
         }
     }
-    // 2 · borde de 1 px
+    // 2 · borde de 1 px (en el esmerilado, solo marcado o activo: lo reemplaza el contorno de luz)
     Rectangle {
+        visible: !vidrio._contorno || vidrio.activo
         anchors.fill: parent
         radius: vidrio.radio
         color: "transparent"
         border.width: 1
         border.color: vidrio.activo ? Tema.alfa(Tema.acento, 0.55) : Tema.alfa(Tema.contraste ? Tema.textoFuerte : Tema.bordeVidrio, Tema.contraste ? 0.5 : vidrio.ef.bordeVidrio)
         Behavior on border.color { ColorAnimation { duration: Tema.tiempo("hover"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
+    }
+    // 2b · esmerilado: el contorno atrapa la luz todo alrededor (fuerte arriba, tenue a los lados y de
+    // nuevo abajo) y, por dentro, una banda suave imita la refracción en el borde del vidrio
+    Shape {
+        id: contorno
+        visible: vidrio._contorno
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        readonly property real k: Math.max(0.5, vidrio.ef.luz) * (vidrio.encima ? 1.25 : 1)
+        ShapePath {   // la refracción: 4 px hacia dentro
+            strokeWidth: 4; fillColor: "transparent"
+            strokeGradient: LinearGradient {
+                x1: 0; y1: 0; x2: vidrio.width * 0.2; y2: vidrio.height
+                GradientStop { position: 0; color: Tema.alfa(Tema.especular, 0.10 * contorno.k) }
+                GradientStop { position: 0.4; color: Tema.alfa(Tema.especular, 0.025 * contorno.k) }
+                GradientStop { position: 1; color: Tema.alfa(Tema.especular, 0.06 * contorno.k) }
+            }
+            PathRectangle { x: 3; y: 3; width: Math.max(0, vidrio.width - 6); height: Math.max(0, vidrio.height - 6)
+                            radius: Math.max(0, vidrio.radio - 3) }
+        }
+        ShapePath {   // el contorno de luz, 1 px
+            strokeWidth: 1; fillColor: "transparent"
+            strokeGradient: LinearGradient {
+                x1: 0; y1: 0; x2: vidrio.width * 0.2; y2: vidrio.height
+                GradientStop { position: 0; color: Tema.alfa(Tema.especular, 0.46 * contorno.k) }
+                GradientStop { position: 0.3; color: Tema.alfa(Tema.especular, 0.14 * contorno.k) }
+                GradientStop { position: 0.7; color: Tema.alfa(Tema.especular, 0.08 * contorno.k) }
+                GradientStop { position: 1; color: Tema.alfa(Tema.especular, 0.26 * contorno.k) }
+            }
+            PathRectangle { x: 0.5; y: 0.5; width: Math.max(0, vidrio.width - 1); height: Math.max(0, vidrio.height - 1)
+                            radius: Math.max(0, vidrio.radio - 0.5) }
+        }
     }
     // 3 · filo especular superior, recortado radio × 0.55 a cada lado
     Rectangle {

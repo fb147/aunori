@@ -201,9 +201,10 @@ Singleton {
     readonly property real alfaElevado: Math.max(efectos.alfaElevado, 1 - transparenciaDe("flotante") / 100)
     readonly property real alfaVidrio: Math.max(efectos.alfaVidrio, 1 - transparenciaDe("lateral") / 100)
     readonly property real alfaBarra: Math.max(efectos.alfaVidrio - 0.08, 1 - transparenciaDe("barra") / 100)
-    // vidrio esmerilado (03 §5.1): bastante menos relleno que el flotante, con Hyprland desenfocando detrás;
-    // el nivel de efectos sigue poniendo el piso
-    readonly property real alfaTraslucido: Math.max(efectos.alfaElevado, alfaElevado - 0.36)
+    // vidrio esmerilado (03 §5.1), el de todo lo que flota: menos de la mitad de relleno, con Hyprland
+    // desenfocando detrás; el control de transparencia lo mueve (0.54 → 0.44) y el nivel de efectos pone
+    // el piso (con «ninguno», opaco)
+    readonly property real alfaTraslucido: Math.min(0.97, Math.max(efectos.alfaVidrio + 0.16, alfaElevado - 0.46))
     readonly property real luz: efectos.luz
     readonly property bool conEfectos: luz > 0
 

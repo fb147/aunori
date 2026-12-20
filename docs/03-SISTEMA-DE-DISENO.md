@@ -242,14 +242,14 @@ Un elemento nuevo toma el siguiente color libre; se cambia en su formulario.
 
 ### 5.1 Capas de una superficie de vidrio (`Vidrio.qml`), de abajo arriba
 
-1. **Relleno:** `vidrio` con `alfaVidrio`, o `vidrio_elevado` con `alfaElevado` (§5.2), sobre el desenfoque de Hyprland.
-2. **Borde de 1 px:** `borde_vidrio` a 0.16, o `acento` a 0.55 si está activa.
+1. **Relleno:** `vidrio` con `alfaVidrio`, o `vidrio_elevado` con `alfaElevado` (§5.2), sobre el desenfoque de Hyprland. **Lo que flota es esmerilado** (elevado y flotante: paneles, menús, avisos, indicadores, buscador, tarjetas): `vidrio_elevado` con `alfaTraslucido`, menos de la mitad de relleno, para que el fondo desenfocado se vea a través, y encima un **tinte** horizontal con los colores del tema (`acento` 0.10 → `acento2` 0.05 → `brillo_fin` 0.07, por `luz`).
+2. **Borde de 1 px:** `borde_vidrio` a 0.16, o `acento` a 0.55 si está activa. En el esmerilado lo reemplaza el **contorno de luz**: 1 px de `especular` todo alrededor, en diagonal suave, 0.46 arriba → 0.14 → 0.08 → 0.26 abajo (el borde atrapa la luz arriba y la devuelve abajo), y por dentro una **banda de refracción** de 4 px (`especular` 0.10 → 0.025 → 0.06). Con el puntero encima, ×1.25. Con alto contraste, el borde de siempre.
 3. **Filo especular superior (1 px):** degradado horizontal transparente → `especular` con alfa `brillo` → transparente, recortado `radio × 0.55` a cada lado. Con el puntero encima o activa sube a `min(0.48, brillo × 1.65)`.
 4. **Reflejo inferior (solo elevado, 1 px):** transparente → `acento2` con alfa `brillo × 0.45` → transparente.
 5. **Velo de luz (solo elevado):** degradado vertical de `tinte` mezclado con 35 % de `acento`, a 0.10 arriba, a transparente al 45 % de la altura: la luz de la escena entra por arriba con el color del tema.
 6. **Filo de luz (solo elevado, 1 px arriba)**, como el borde de las cintas del fondo y multiplicado por `luz`: 4 % `acento2` 0 · 28 % `acento2` 0.50 · 50 % `brillo_fin` 0.80 · 72 % `acento` 0.50 · 96 % `acento` 0. Su luz se derrama dos píxeles hacia dentro (al 32 % y al 12 %).
 7. **Luz del puntero** (§6.1).
-8. **Sombra (solo flotante), en dos capas:** la **amplia**, `sombra` a 0.38, desenfoque 0.9 de 36 px, 10 px hacia abajo, separa la superficie del fondo; la **de contacto**, `sombra` a 0.34, desenfoque de 7 px, 2 px hacia abajo, la asienta (solo pinta sombra: no vuelve el vidrio más opaco). Estáticas. Las ventanas que las llevan dejan sitio alrededor (al menos 22 px a los lados y 30 abajo) para que nunca se corten contra su borde; la barra y la barra lateral, que viven pegadas a su ventana, llevan la amplia recogida (`sombraCorta`: 0.30, 8 px, 3 px hacia abajo).
+8. **Sombra (solo flotante), en dos capas:** la **amplia**, `sombra` a 0.40, desenfoque de 30 px, 10 px hacia abajo, separa la superficie del fondo; la **de contacto**, `sombra` a 0.34, desenfoque de 7 px, 2 px hacia abajo, la asienta. Las dos se **recortan con la forma del vidrio**: solo existen por fuera. Debajo se veían a través y lo volvían sólido (y una sombra hecha copiando el relleno lo pintaba dos veces: al 92 % quedaba al 99 %). Estáticas. Las ventanas que las llevan dejan sitio alrededor (al menos 22 px a los lados y 30 abajo) para que nunca se corten contra su borde; la barra y la barra lateral, que viven pegadas a su ventana, llevan la amplia recogida (`sombraCorta`: 0.30, 12 px, 3 px hacia abajo).
 
 Todas las capas son estáticas: rectángulos con degradado. Nada de efectos en bucle.
 
@@ -264,7 +264,7 @@ Se eligen en Ajustes › Apariencia («Luz y movimiento»). `fuerte` es el prefe
 | `suave` | 0.66 | 0.74 | 0.09 | 0.13 | 0.16 | 0.5 |
 | `ninguno` | 0.96 | 0.97 | 0 | 0 | 0.12 | 0 |
 
-- **Transparencia, una sola para todo** (Ajustes › Apariencia › Transparencia, de 0 a 40, de fábrica 32: el número es el de las ventanas inactivas). Cada papel tiene la suya de fábrica (tabla de abajo) y el control las mueve juntas, en proporción: con 32 quedan como en la tabla; con 0, todo opaco. Los alfas de cada nivel son el **piso**: el vidrio nunca queda más transparente que `alfaVidrio` (barra lateral y tarjetas), `alfaVidrio − 0.08` (barra y muelle) ni `alfaElevado` (lo que flota); con `ninguno`, todo opaco.
+- **Transparencia, una sola para todo** (Ajustes › Apariencia › Transparencia, de 0 a 40, de fábrica 32: el número es el de las ventanas inactivas). Cada papel tiene la suya de fábrica (tabla de abajo) y el control las mueve juntas, en proporción: con 32 quedan como en la tabla; con 0, todo opaco. Los alfas de cada nivel son el **piso**: el vidrio nunca queda más transparente que `alfaVidrio` (barra lateral y tarjetas), `alfaVidrio − 0.08` (barra y muelle) ni `alfaElevado` (lo elevado que no flota). El **esmerilado** usa `alfaTraslucido = máx(alfaVidrio + 0.16, alfaElevado − 0.46)`, hasta 0.97: con `fuerte`, de 0.54 (transparencia 0) a 0.44 (40); con `ninguno`, opaco.
 
 | Papel | Transparencia de fábrica |
 |---|---|
