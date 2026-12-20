@@ -200,17 +200,17 @@ Singleton {
     readonly property real _proporcion: transparencia / papeles.inactiva
     function transparenciaDe(papel) { return papeles[papel] * _proporcion }
     readonly property real alfaElevado: Math.max(efectos.alfaElevado, 1 - transparenciaDe("flotante") / 100)
-    // sin el desenfoque de Hyprland (modo juego), la barra, la lateral y los widgets toman algo de cuerpo
+    // sin el desenfoque de Hyprland, la barra, la lateral y los widgets toman algo de cuerpo
     readonly property real alfaVidrio: Math.max(efectos.alfaVidrio, 1 - transparenciaDe("lateral") / 100, desenfoque ? 0 : 0.62)
     readonly property real alfaBarra: Math.max(efectos.alfaVidrio - 0.08, 1 - transparenciaDe("barra") / 100, desenfoque ? 0 : 0.62)
     // vidrio esmerilado (03 §5.1), el de todo lo que flota: algo más de la mitad de relleno, con Hyprland
     // desenfocando detrás y un velo lechoso encima; el control de transparencia lo mueve (0.70 → 0.60) y
     // el nivel de efectos pone el piso (con «ninguno», opaco)
-    // sin desenfoque detrás (modo juego) se vería como vidrio claro: toma el cuerpo del vidrio flotante
+    // sin desenfoque detrás se vería como vidrio claro: toma el cuerpo del vidrio flotante
     readonly property real alfaTraslucido: desenfoque ? Math.min(0.97, Math.max(efectos.alfaElevado, alfaElevado - 0.30)) : alfaElevado
 
-    // ¿Hyprland desenfoca detrás? (03 §5.1) El modo juego lo apaga en todas las pantallas mientras un juego
-    // se ve. Se pregunta tras los cambios de escritorio y de ventanas (y cada 15 s, por si acaso)
+    // ¿Hyprland desenfoca detrás? (03 §5.1) Si alguien lo apaga (o una versión anterior del modo juego), el
+    // vidrio toma cuerpo. Se pregunta tras los cambios de escritorio y de ventanas (y cada 15 s, por si acaso)
     property bool desenfoque: true
     Process {
         id: _blur

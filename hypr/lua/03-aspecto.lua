@@ -1,8 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Aspecto de las ventanas (03 §5.3 y §7): borde degradado acento → acento2, sombra, desenfoque.
 -- Los colores siguen la hora: el motor regenera datos.lua y llama a AUNORI.recargar().
--- Modo juego: lo pide el árbitro mientras hay un juego abierto, pero solo apaga desenfoque, sombras y
--- animaciones mientras un juego está a la vista en alguna pantalla (si lo dejas en otro escritorio,
+-- Modo juego: lo pide el árbitro mientras hay un juego abierto, pero solo apaga sombras y animaciones
+-- mientras un juego está a la vista en alguna pantalla. El desenfoque se queda: el juego es opaco (no
+-- cuesta nada detrás de él) y sin desenfoque el vidrio de lo que flota se leía mal (si lo dejas en otro escritorio,
 -- el resto del escritorio vuelve a verse como siempre). El pedido vive en una global, como AUNORI_SUBS,
 -- para sobrevivir a la recarga de Hyprland (que rehace la tabla AUNORI).
 local A = { en_juego = false, pedido_juego = AUNORI_PEDIDO_JUEGO == true }
@@ -10,7 +11,6 @@ local A = { en_juego = false, pedido_juego = AUNORI_PEDIDO_JUEGO == true }
 local function _aplicar_modo_juego()
     hl.config({
         decoration = {
-            blur = { enabled = false },
             shadow = { enabled = false },
         },
         animations = { enabled = false },

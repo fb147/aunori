@@ -233,13 +233,16 @@ es("03-aspecto: clamp 40 y suave reduce passes", math.abs(dec.inactive_opacity -
 -- 03-aspecto: modo_juego(true/false) y persistencia tras aplicar()
 AUNORI.aspecto.modo_juego(true)
 local cj = estado.configs[#estado.configs]
-es("03-aspecto: modo_juego(true) optimiza compositor",
+es("03-aspecto: modo_juego(true) optimiza compositor sin quitar el desenfoque del vidrio",
    AUNORI.aspecto.en_juego == true
-   and cj.decoration.blur.enabled == false and cj.decoration.shadow.enabled == false
+   and cj.decoration.blur == nil and cj.decoration.shadow.enabled == false
    and cj.animations.enabled == false and cj.misc.mouse_move_focuses_monitor == false)
 AUNORI.aspecto.aplicar()
 local cj2 = estado.configs[#estado.configs]
-es("03-aspecto: aplicar() en juego conserva modo juego", cj2.decoration.blur.enabled == false and cj2.animations.enabled == false)
+local cj2_base = estado.configs[#estado.configs - 1]
+es("03-aspecto: aplicar() en juego conserva modo juego (y el desenfoque)",
+   cj2.decoration.shadow.enabled == false and cj2.animations.enabled == false
+   and cj2.decoration.blur == nil and cj2_base.decoration.blur.enabled == true)
 AUNORI.aspecto.modo_juego(false)
 local cr = estado.configs[#estado.configs]
 es("03-aspecto: modo_juego(false) restaura compositor",

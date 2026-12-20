@@ -67,7 +67,7 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 | Rendimiento | `performance` | Encendido | Encendido | Normal |
 | Juego | `performance` | Encendido | Encendido | Modo juego |
 
-- **Modo juego de Hyprland:** sin desenfoque, sombras ni animaciones, y el foco no salta de pantalla con el puntero, **solo mientras el juego está a la vista** en alguna pantalla. Al pasar a otro escritorio vuelven los efectos; al regresar al juego se apagan otra vez. Sobrevive a una recarga de Hyprland.
+- **Modo juego de Hyprland:** sin sombras ni animaciones (el desenfoque se queda: detrás de un juego opaco no cuesta nada, y sin él el vidrio de lo que flota se leía mal), y el foco no salta de pantalla con el puntero, **solo mientras el juego está a la vista** en alguna pantalla. Al pasar a otro escritorio vuelven los efectos; al regresar al juego se apagan otra vez. Sobrevive a una recarga de Hyprland.
 - **Enfriar:** pasado el límite (CPU 95 °C, 97 °C jugando; GPU 87 °C) baja el perfil; no vuelve a subir hasta que la CPU baja de 88 °C y la GPU de 80 °C. Mientras tanto el motivo dice «enfriando CPU (91 °C)».
 - **El motivo siempre se ve** en el Centro de control: «Rendimiento: lo pidió Steam», «Ahorro: batería al 18 %».
 - **Automático** devuelve el control al árbitro.
