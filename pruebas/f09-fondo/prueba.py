@@ -81,9 +81,11 @@ try:
     es("arranque: 8 colores rechazados (pide 11)", False)
 except rr.Rechazo:
     es("arranque: 8 colores rechazados (pide 11)", True)
-es("arranque: motor y raiz coinciden", validar_accion_raiz("arranque-colores", [",".join(["#18130f"] * 11)])[0]
-   and not validar_accion_raiz("arranque-colores", [",".join(["#18130f"] * 8)])[0]
-   and bool(rr.RE_COLORES_ARRANQUE.fullmatch(",".join(["#18130f"] * 11))))
+partes = [",".join(["#18130f"] * 6), ",".join(["#18130f"] * 5)]
+es("arranque: motor y raiz coinciden", validar_accion_raiz("arranque-colores", partes)[0]
+   and not validar_accion_raiz("arranque-colores", [",".join(["#18130f"] * 11)])[0]
+   and all(r.fullmatch(a) for r, a in zip(rr.RE_COLORES_ARRANQUE, partes)))
+es("arranque: cada parte cabe en un argumento", all(len(a) <= rr.MAX_LARGO_ARG for a in partes) and len(partes) <= rr.MAX_ARGS)
 
 print(f"F9: {bien} de {total} bien.")
 raise SystemExit(0 if bien == total else 1)

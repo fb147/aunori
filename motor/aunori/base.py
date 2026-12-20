@@ -126,7 +126,8 @@ ACCIONES_RAIZ_PERMITIDAS: dict[str, Any] = {
     "teclado-arranque": lambda a: 1 <= len(a) <= 2 and bool(re.fullmatch(r"[a-z]{2,10}(,[a-z]{2,10}){0,3}", a[0]))
                                   and (len(a) == 1 or bool(re.fullmatch(r"[a-z0-9_-]{0,20}", a[1]))),
     "cortafuegos-activar": lambda a: a == [],
-    "arranque-colores": lambda a: len(a) == 1 and bool(re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){10}", a[0])),
+    "arranque-colores": lambda a: len(a) == 2 and bool(re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){5}", a[0]))
+                                  and bool(re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){4}", a[1])),
 }
 
 

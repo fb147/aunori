@@ -157,7 +157,8 @@ def arranque() -> str:
     p = g.paleta_dia(ap["paisaje"], ap["variante"], g.fuente())
     claves = ("fondo", "encabezado", "acento", "acento2", "enlace", "texto_fuerte", "texto_secundario",
               "vidrio", "error", "borde_vidrio", "brillo_fin")
-    colores = ",".join(str(p.get(k) or p["fondo"]).lower() for k in claves)
+    lista = [str(p.get(k) or p["fondo"]).lower() for k in claves]
+    colores = ",".join(lista)
     marca = state_dir() / "arranque-colores"
     try:
         if marca.read_text().strip() == colores:
@@ -166,7 +167,7 @@ def arranque() -> str:
         pass
     if not _con_cargador():
         return ""
-    r = llamar_raiz("arranque-colores", colores)
+    r = llamar_raiz("arranque-colores", ",".join(lista[:6]), ",".join(lista[6:]))   # cada argumento ≤ 64
     if r.ok:
         marca.write_text(colores + "\n")
     return r.mensaje

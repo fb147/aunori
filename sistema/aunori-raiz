@@ -476,7 +476,8 @@ def teclado_arranque(args: list[str]) -> str:
 
 
 GENERAR_ARRANQUE = Path("/usr/lib/aunori/plymouth-generar.py")   # copia del módulo «raiz», de root
-RE_COLORES_ARRANQUE = re.compile(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){10}")
+# 11 colores en dos argumentos (6 y 5): cada argumento tiene como máximo MAX_LARGO_ARG caracteres
+RE_COLORES_ARRANQUE = (re.compile(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){5}"), re.compile(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){4}"))
 IMAGENES_ARRANQUE = ("emblema.png", "halo.png", "pista.png", "barra.png", "punta.png", "campo.png",
                      "punto.png", "mota_a.png", "mota_b.png", "mota_c.png")
 
@@ -486,15 +487,15 @@ def arranque_colores(args: list[str]) -> str:
     de Plymouth, con los 11 colores del paisaje del día. Las imágenes las dibuja la copia de root del
     generador (nunca código de quien llama). Si algo cambió, rehace el initramfs en segundo plano: el
     tema de arranque viaja dentro, para la contraseña del disco."""
-    if len(args) != 1 or not RE_COLORES_ARRANQUE.fullmatch(args[0]):
-        raise Rechazo("arranque-colores requiere 11 colores #rrggbb separados por comas.")
+    if len(args) != 2 or not all(r.fullmatch(a) for r, a in zip(RE_COLORES_ARRANQUE, args)):
+        raise Rechazo("arranque-colores requiere 11 colores #rrggbb separados por comas, en dos partes (6 y 5).")
     if not TEMA_ARRANQUE.exists():
         return "No hay tema de arranque de Aunori instalado: nada que cambiar."
     if not GENERAR_ARRANQUE.exists():
         raise Rechazo("falta el generador del arranque; corre ./actualizar para reinstalar el módulo «raiz».")
     carpeta = TEMA_ARRANQUE.parent
     with tempfile.TemporaryDirectory(prefix="aunori-arranque-") as tmp:
-        r = subprocess.run(["python3", "-I", "-B", str(GENERAR_ARRANQUE), tmp, "--colores", args[0]],
+        r = subprocess.run(["python3", "-I", "-B", str(GENERAR_ARRANQUE), tmp, "--colores", ",".join(args)],
                            capture_output=True, text=True, timeout=120, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
         if r.returncode != 0:
             raise Rechazo("no se pudieron dibujar las imágenes del arranque: " + (r.stderr or r.stdout).strip()[:200])
