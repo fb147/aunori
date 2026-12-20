@@ -86,7 +86,7 @@ Ningún archivo del shell escribe un color: todo sale de un token de `Tema.qml`.
 
 ### 3.2 Paisajes y hora: el color cambia con el día
 
-**Un solo estilo:** no hay tema claro, ni siquiera de día. Hay un solo estilo, el de Aunori, que se ve en **cinco temas** (Ámbar, Flor, Bosque, Mar y Cielo; en el código siguen sus ids de antes: `tierra`, `pradera`, `bosque`, `mar`, `montana`, y en la interfaz a veces se les dice «paisaje»). Cada tema cambia **con la hora**: día, atardecer, noche y amanecer, en degradado continuo (§3.2.2). Puede quedarse fijo o **cambiar cada día** (§3.2.1).
+**Un solo estilo:** no hay tema claro, ni siquiera de día. Hay un solo estilo, el de Aunori, que se ve en **cuatro temas** (Ámbar, Flor, Bosque y Mar; en el código siguen sus ids de antes: `tierra`, `pradera`, `bosque`, `mar`, y en la interfaz a veces se les dice «paisaje»). Hubo un quinto, **Cielo** (`montana`), que ya no se ofrece ni entra en la vuelta diaria ni en el ritmo automático: sus tablas siguen en este documento (y en `fuente.json`) para que quien ya lo tenía elegido lo conserve hasta que cambie de tema. Cada tema cambia **con la hora**: día, atardecer, noche y amanecer, en degradado continuo (§3.2.2). Puede quedarse fijo o **cambiar cada día** (§3.2.1).
 
 Todo es siempre oscuro: las paletas comparten una misma escalera de luminosidad OKLCH (neutros casi grises con un matiz leve, sin tonos de barro; acentos limpios y vivos), y ni el tema ni la hora la tocan. Por eso cambiar de tema o de hora nunca cambia la legibilidad. **Ámbar es el de fábrica.** La paleta se genera en OKLCH (luminosidad, croma, matiz por tema) y se acepta solo con «fallos de contraste: 0».
 
@@ -94,46 +94,46 @@ En la tabla, cada columna es la paleta **de día** de su paisaje. La columna **N
 
 | Token | Ámbar | Flor | Bosque | Noche (fase) | Mar | Cielo |
 |---|---|---|---|---|---|---|
-| `fondo` | `#140e0a` | `#140d0e` | `#0b110e` | `#0e0f16` | `#091114` | `#0c0f16` |
-| `ventana` | `#1e1712` | `#1f1617` | `#121a16` | `#161721` | `#0f1a1e` | `#141820` |
-| `boton` | `#2b221d` | `#2c2122` | `#1d2722` | `#222330` | `#1a272c` | `#1f252f` |
-| `boton_hover` | `#372d26` | `#382b2d` | `#27322c` | `#2c2e3c` | `#233238` | `#292f3b` |
-| `encabezado` | `#3f2818` | `#412429` | `#193426` | `#282a4a` | `#093341` | `#202e47` |
-| `borde_sutil` | `#43362e` | `#443436` | `#2f3d35` | `#363849` | `#2a3c44` | `#323947` |
-| `vidrio` | `#18120e` | `#191112` | `#0e1511` | `#12131b` | `#0c1519` | `#10131a` |
-| `vidrio_elevado` | `#221b16` | `#23191b` | `#161f1a` | `#1a1b26` | `#131e23` | `#181d25` |
-| `velo` | `#0c0705` | `#0c0707` | `#050907` | `#07080e` | `#04090c` | `#06080d` |
-| `sombra` | `#070402` | `#080304` | `#020503` | `#04040a` | `#010508` | `#030409` |
-| `tinte` | `#fdf1e9` | `#ffeff1` | `#eaf7f0` | `#f1f2ff` | `#e6f7fe` | `#edf4ff` |
-| `texto_vivo` | `#fef5ef` | `#fff4f5` | `#f0f9f4` | `#f5f6ff` | `#edf9fe` | `#f2f7ff` |
-| `texto_fuerte` | `#f7f1ed` | `#f8f0f1` | `#eef4f0` | `#f1f2fa` | `#ecf4f7` | `#eff3f9` |
-| `texto` | `#eae1dc` | `#ebe0e1` | `#dce5e0` | `#e0e2ee` | `#dae5ea` | `#dee3ed` |
-| `texto_secundario` | `#b2a79f` | `#b3a5a7` | `#a1ada6` | `#a6a8b8` | `#9dacb3` | `#a3aab6` |
-| `texto_tenue` | `#807771` | `#817577` | `#727c76` | `#767884` | `#6f7b80` | `#737983` |
-| `acento` | `#ef773b` | `#f0738f` | `#49ca81` | `#9798f9` | `#00c3db` | `#5c9eff` |
-| `acento_hover` | `#ff8e59` | `#ff8ca3` | `#6bdc98` | `#acaeff` | `#4fd5eb` | `#7fb3ff` |
-| `acento_pulsado` | `#d76120` | `#d85e7a` | `#2ab36c` | `#8382e2` | `#00abc0` | `#4688e8` |
-| `acento2` | `#fac55c` | `#ffc299` | `#ceea6c` | `#d4d8fc` | `#8df1db` | `#cbbbff` |
-| `sobre_acento` | `#140e0a` | `#140d0e` | `#0b110e` | `#0e0f16` | `#091114` | `#0c0f16` |
-| `enlace` | `#56ccd2` | `#b6adf3` | `#69cee6` | `#64d1d7` | `#96b2fb` | `#67d2cc` |
-| `visitado` | `#dc8ab1` | `#cf94c9` | `#c499ce` | `#d297cc` | `#cb95ce` | `#d993ca` |
-| `exito` | `#6ccd83` | `#6ccd83` | `#6ccd83` | `#6ccd83` | `#6ccd83` | `#6ccd83` |
-| `aviso` | `#f9b64f` | `#f9b64f` | `#f9b64f` | `#f9b64f` | `#f9b64f` | `#f9b64f` |
-| `error` | `#f06c65` | `#f06c65` | `#f06c65` | `#f06c65` | `#f06c65` | `#f06c65` |
-| `brillo_fin` | `#ffe8c0` | `#ffe6d5` | `#e5f3be` | `#e7eaff` | `#b9fbeb` | `#ece7ff` |
-| `osd_inicio` | `#fef9f6` | `#fff8f9` | `#f6fcf8` | `#f9faff` | `#f4fbfe` | `#f7faff` |
-| `osd_fin` | `#e9ddd5` | `#eadbdd` | `#d7e3dc` | `#dcdeef` | `#d3e3ea` | `#d9e0ed` |
-| `especular` | `#fef5ef` | `#fff4f5` | `#f0f9f4` | `#f5f6ff` | `#edf9fe` | `#f2f7ff` |
-| `borde_vidrio` | `#fcf1ea` | `#feeff1` | `#ebf7f0` | `#f1f2ff` | `#e7f6fd` | `#edf4ff` |
-| `isla` | `#0e0906` | `#0f0809` | `#060c08` | `#090911` | `#050b0f` | `#070a10` |
-| `chip_tablero` | `#110c08` | `#120b0c` | `#090f0b` | `#0c0d14` | `#070f12` | `#0a0d13` |
+| `fondo` | `#16101b` | `#121329` | `#0c181b` | `#0e0f16` | `#0d162a` | `#0c0f16` |
+| `ventana` | `#201727` | `#1a1c38` | `#132327` | `#161721` | `#14213c` | `#141820` |
+| `boton` | `#2d2136` | `#25284c` | `#1d3136` | `#222330` | `#1e3052` | `#1f252f` |
+| `boton_hover` | `#3a2b45` | `#323663` | `#274046` | `#2c2e3c` | `#283e68` | `#292f3b` |
+| `encabezado` | `#492c3e` | `#3e2858` | `#1a413b` | `#282a4a` | `#1b3d69` | `#202e47` |
+| `borde_sutil` | `#4b3b54` | `#433e6b` | `#2f4d52` | `#363849` | `#324970` | `#323947` |
+| `vidrio` | `#1c1423` | `#171835` | `#101e22` | `#12131b` | `#111c34` | `#10131a` |
+| `vidrio_elevado` | `#271d30` | `#23234a` | `#182b30` | `#1a1b26` | `#192848` | `#181d25` |
+| `velo` | `#0d0912` | `#0b0c1e` | `#060e10` | `#07080e` | `#070d1b` | `#06080d` |
+| `sombra` | `#07040a` | `#060613` | `#030709` | `#04040a` | `#040711` | `#030409` |
+| `tinte` | `#fff3eb` | `#f6ecff` | `#ecfcf6` | `#f1f2ff` | `#ecf6ff` | `#edf4ff` |
+| `texto_vivo` | `#fff8f2` | `#fff7fb` | `#f3fef9` | `#f5f6ff` | `#f3faff` | `#f2f7ff` |
+| `texto_fuerte` | `#faf1ec` | `#faf1f7` | `#eef8f4` | `#f1f2fa` | `#eef6fd` | `#eff3f9` |
+| `texto` | `#ede2dd` | `#ede4f3` | `#dcebe6` | `#e0e2ee` | `#dde8f5` | `#dee3ed` |
+| `texto_secundario` | `#baaab5` | `#b8add0` | `#a0bbb6` | `#a6a8b8` | `#a2b5d1` | `#a3aab6` |
+| `texto_tenue` | `#887986` | `#867b9f` | `#708a86` | `#767884` | `#7286a5` | `#737983` |
+| `acento` | `#f59256` | `#f06c96` | `#52da95` | `#9798f9` | `#52c7fa` | `#5c9eff` |
+| `acento_hover` | `#ffaa74` | `#ff87ad` | `#72e8ab` | `#acaeff` | `#78d7ff` | `#7fb3ff` |
+| `acento_pulsado` | `#de7a3d` | `#d95580` | `#36c07b` | `#8382e2` | `#32b0e6` | `#4688e8` |
+| `acento2` | `#ffda7e` | `#ffcf86` | `#d8f082` | `#d4d8fc` | `#8bf0de` | `#cbbbff` |
+| `sobre_acento` | `#16101b` | `#121329` | `#0c181b` | `#0e0f16` | `#0d162a` | `#0c0f16` |
+| `enlace` | `#5ad2eb` | `#56cbf5` | `#62d6f5` | `#64d1d7` | `#f592ba` | `#67d2cc` |
+| `visitado` | `#df8cc4` | `#c98bf2` | `#cfa0e8` | `#d297cc` | `#c49bf5` | `#d993ca` |
+| `exito` | `#68d89b` | `#68d89b` | `#68d89b` | `#6ccd83` | `#68d89b` | `#6ccd83` |
+| `aviso` | `#ffca6a` | `#ffca6a` | `#ffca6a` | `#f9b64f` | `#ffca6a` | `#f9b64f` |
+| `error` | `#f26b7a` | `#f26b7a` | `#f26b7a` | `#f06c65` | `#f26b7a` | `#f06c65` |
+| `brillo_fin` | `#ffeed0` | `#ffe9c7` | `#ecfac8` | `#e7eaff` | `#d6f7ff` | `#ece7ff` |
+| `osd_inicio` | `#fffaf5` | `#fff6f9` | `#f6fefa` | `#f9faff` | `#f5fbff` | `#f7faff` |
+| `osd_fin` | `#ebdfd9` | `#e4d8ee` | `#d8eae4` | `#dcdeef` | `#d7e6f5` | `#d9e0ed` |
+| `especular` | `#fff6ef` | `#fff4fa` | `#f3fef9` | `#f5f6ff` | `#f3faff` | `#f2f7ff` |
+| `borde_vidrio` | `#fcefe8` | `#f3e6ff` | `#e9fbf4` | `#f1f2ff` | `#eaf5ff` | `#edf4ff` |
+| `isla` | `#100b15` | `#0e1024` | `#081214` | `#090911` | `#091020` | `#070a10` |
+| `chip_tablero` | `#150f1b` | `#13152e` | `#0c181b` | `#0c0d14` | `#0d162a` | `#0a0d13` |
 
 | Paisaje | Lema (se muestra en el selector) | Lo que pone en el fondo (§3.6) |
 |---|---|---|
-| **Ámbar** | Naranja y oro sobre grafito tibio. Cálido y sereno, el de siempre. | Luz de tarde |
-| **Flor** | Rosa y durazno sobre ciruela honda. Suave y luminoso. | Pétalos de luz |
-| **Bosque** | Esmeralda y brote sobre verde hondo. Vivo y fresco. | Brillo de hojas |
-| **Mar** | Turquesa y espuma sobre azul abismo. Limpio y amplio. | Corriente de luz |
+| **Ámbar** | Miel dorada y coral sobre ciruela-ámbar hondo. Cálido y sereno. | Tarde dorada |
+| **Flor** | Índigo de atardecer, rosa coral y luz miel. Sereno y vivo. | Atardecer sereno |
+| **Bosque** | Menta luminosa y miel sobre pino-turquesa hondo. Fresco y vivo. | Día esmeralda |
+| **Mar** | Cian cielo y espuma sobre cobalto hondo. Limpio y sereno. | Cielo cobalto |
 | **Cielo** | Azul y lavanda sobre pizarra nocturna. Alto y claro. | Aurora alta |
 
 La fase **Noche** no tiene lema propio: es índigo y luz de luna sobre cielo de medianoche, y llega a cualquier paisaje al caer el sol, con más estrellas en el cielo.
@@ -142,7 +142,7 @@ La fase **Noche** no tiene lema propio: es índigo y luz de luna sobre cielo de 
 
 En Apariencia, «Paisaje»: **cambia cada día** (de fábrica) o **uno fijo**.
 
-- **Cada día:** recorre los temas elegidos en orden (Ámbar → Flor → Bosque → Mar → Cielo → Ámbar). Se pueden quitar paisajes de la vuelta.
+- **Cada día:** recorre los temas elegidos en orden (Ámbar → Flor → Bosque → Mar → Ámbar). Se pueden quitar paisajes de la vuelta.
 - **Cuándo cambia:** a las 4:00, o en el primer desbloqueo después de las 4:00 si el equipo estaba en uso. Nunca a media sesión mientras se trabaja.
 - **Cómo:** con el cambio de tema completo de §11, en un fundido de 600 ms. Avisa «Hoy: Bosque», con Deshacer (que deja el de ayer hasta mañana).
 
@@ -167,8 +167,8 @@ Cambian solo `acento`, sus estados y `acento2`.
 
 | Variante | Ámbar | Flor | Bosque | Noche (fase) | Mar | Cielo |
 |---|---|---|---|---|---|---|
-| 1 | Brasa `#f26b59 → #ffc48a` | Orquídea `#d677c3 → #ffbebd` | Jade `#3ac8a4 → #b2eb93` | Ciruela `#c480d4 → #dcd1f4` | Laguna `#35c9c2 → #abeeb8` | Índigo `#838bf9 → #e9b7eb` |
-| 2 | Miel `#ee9733 → #ecd877` | Durazno `#f28569 → #f7cd87` | Lima `#9ed24d → #f0e07f` | Aurora `#5ad0ac → #d3d3fe` | Abismo `#46a6ef → #79e5eb` | Alba `#47b7f1 → #93e5e4` |
+| 1 | Brasa `#f26b59 → #ffc48a` | Orquídea `#d284f2 → #ffb8d6` | Jade `#3ac8a4 → #b2eb93` | Ciruela `#c480d4 → #dcd1f4` | Laguna `#35c9c2 → #abeeb8` | Índigo `#838bf9 → #e9b7eb` |
+| 2 | Miel `#ee9733 → #ecd877` | Durazno `#f58a76 → #ffd98a` | Lima `#9ed24d → #f0e07f` | Aurora `#5ad0ac → #d3d3fe` | Abismo `#46a6ef → #79e5eb` | Alba `#47b7f1 → #93e5e4` |
 
 Las variantes se aplican a la paleta de día y pasan por la hora igual que la base. La fila Noche no se usa como paisaje.
 
@@ -204,8 +204,8 @@ Un elemento nuevo toma el siguiente color libre; se cambia en su formulario.
 
 | | Ámbar | Flor | Bosque | Noche (fase) | Mar | Cielo |
 |---|---|---|---|---|---|---|
-| Cinco tonos, de claro a hondo (solo para la lámina de `generar_paletas.py --revisar`) | `#e3b47d` `#d78951` `#b36139` `#7c3e2f` `#44241f` | `#f2a999` `#df7e82` `#b5596d` `#793b52` `#412330` | `#78d1c0` `#46b68c` `#318f5a` `#2f5f32` `#20341b` | `#cdafec` `#a090e3` `#7070bf` `#414e84` `#222d47` | `#82c7f0` `#25afd2` `#008a9b` `#005f63` `#023536` | `#b5b7f7` `#7e9be9` `#4b7bc0` `#245682` `#153045` |
-| Tinte del cielo (fuerza) | `#c96a35` (0.00) | `#9aa070` (0.10) | `#4b8660` (0.12) | `#4f5279` (0.22) | `#305673` (0.16) | `#86a2c0` (0.08) |
+| Cinco tonos, de claro a hondo (solo para la lámina de `generar_paletas.py --revisar`) | `#e3b47d` `#d78951` `#b36139` `#7c3e2f` `#44241f` | `#f2a0bc` `#c96ea3` `#824b8c` `#47346d` `#23214a` | `#78d1c0` `#46b68c` `#318f5a` `#2f5f32` `#20341b` | `#cdafec` `#a090e3` `#7070bf` `#414e84` `#222d47` | `#82c7f0` `#25afd2` `#008a9b` `#005f63` `#023536` | `#b5b7f7` `#7e9be9` `#4b7bc0` `#245682` `#153045` |
+| Tinte del cielo (fuerza) | `#c96a35` (0.00) | `#a85c9e` (0.16) | `#4b8660` (0.12) | `#4f5279` (0.22) | `#305673` (0.16) | `#86a2c0` (0.08) |
 | Borde activo (45°) · inactivo · sombra | `acento → acento2` · `encabezado` · `fondo` alfa `88` | igual | igual | igual | igual | igual |
 | Cursor (24 px) | Bibata-Modern-Amber | Amber | Ice | Ice | Ice | Ice |
 | Carpetas de Papirus | `orange` | `pink` | `green` | `violet` | `cyan` | `indigo` |
@@ -229,6 +229,7 @@ Un elemento nuevo toma el siguiente color libre; se cambia en su formulario.
 | Texto base (11 pt) | Nunito | 14.7 | 400 |
 | Metadatos | Nunito | 12 | 400 |
 | Teclas dibujadas | Nunito | 10.5 | 600 |
+| Pregunta de llegada («¿Qué haremos hoy?») | Nunito | 48 | 800 |
 | Código, terminal, glifos | JetBrainsMono Nerd Font | — | — |
 
 - **Cifras siempre tabulares** (`font.features: { "tnum": 1 }`) en relojes, porcentajes y contadores, para que no bailen.
@@ -347,7 +348,7 @@ No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tie
 
 | Qué | Valor |
 |---|---|
-| Ventanas de Hyprland | Radio 18, `rounding_power` 3.2, borde 2 px degradado `acento → acento2` a 45°, huecos 5 (dentro) y 10 (fuera), sombra `fondo` alfa `88`, alcance 12, potencia 3 |
+| Ventanas de Hyprland | Radio 24, `rounding_power` 4.0, borde 2 px degradado `acento → acento2` a 45°, huecos 7 (dentro) y 12 (fuera), sombra `fondo` alfa `88`, alcance 12, potencia 3 |
 | Barra lateral | Zona reservada 72 px |
 | Muelle | Zona reservada 78 px |
 | Paneles | Radio 22 |
@@ -368,7 +369,7 @@ Con la escala 2.0 la pantalla mide 1280 × 800 lógicos. Con Accesibilidad › T
   - el editor achica los paisajes antes que los efectos.
 - **Lo que se desplaza se desvanece en el borde** (`MascaraBordes`) en vez de cortar un widget contra el muelle. Inicio muestra una flecha cuando hay más abajo.
 - **«…» solo donde es lo normal:** nombres de juegos, de redes, pistas de campos largas, la descripción de una tarjeta. Un nombre de Ajustes, un estado («Conectado») o un título de Centro de control se leen enteros.
-- **Íconos nítidos:** se decodifican a su tamaño × la densidad de la pantalla, sin mipmap (`IconoImagen`, `IconoApp`).
+- **Íconos nítidos:** se decodifican a un múltiplo potencia de dos de su tamaño (al menos 128 px) con mipmap, para que `QIcon` elija siempre el recurso de alta resolución y quede nítido en 1.0, 1.6, 2.0 y con la lupa (`IconoImagen`, `IconoApp`).
 - **Cómo se revisa:** `pruebas/f03-tema/revisar_diseno.py` en escala 2.0, al 100 % y al 130 %, con Ajustes junto a otra ventana; el revisor no debe encontrar nada «fuera de su caja», «recortado» ni «encimados».
 
 ---
@@ -502,6 +503,6 @@ De 1 a 7, menos de 1 s (sin contar lo de segundo plano).
 
 ## 13. En resumen
 
-- **Cielo** usa el id interno `montana` (y Ámbar `tierra`, Flor `pradera`).
-- **Un solo estilo, siempre oscuro:** sin tema claro; cinco paisajes (Ámbar, Flor, Bosque, Mar y Cielo) que siguen la hora, con atardeceres, y pueden cambiar cada día.
+- **Ámbar** usa el id interno `tierra` y **Flor** `pradera`; **Cielo** (`montana`) ya no se ofrece y solo lo conserva quien ya lo tenía.
+- **Un solo estilo, siempre oscuro:** sin tema claro; cuatro paisajes (Ámbar, Flor, Bosque y Mar) que siguen la hora, con atardeceres, y pueden cambiar cada día.
 - **Medidas base:** la escala de letra de §4, radio de 22 px y cuadrícula de 4 px.

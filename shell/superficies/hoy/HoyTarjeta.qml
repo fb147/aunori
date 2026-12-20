@@ -22,6 +22,7 @@ Item {
     signal pulsada()
     signal encima()
     readonly property color color: !entorno ? Tema.mezcla(Tema.encabezado, Tema.textoSecundario, 0.55)
+        : entorno.retomar ? Tema.acento
         : (entorno.color && entorno.color.indexOf("#") === 0 ? Qt.color(entorno.color) : Tema.elemento(entorno.color))
 
     implicitHeight: col.implicitHeight + 22 + 17
@@ -96,7 +97,7 @@ Item {
         color: Tema.alfa(Tema.vidrioElevado, 0.92)
         border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, 0.5)
         Texto { id: marca; anchors.centerIn: parent; estilo: "tecla"; font.capitalization: Font.AllUppercase; font.letterSpacing: 0.5
-                color: Tema.brilloFin; text: Idioma.t("Último") }
+                color: Tema.brilloFin; text: (t.entorno && t.entorno.retomar) ? Idioma.t("Guardada") : Idioma.t("Último") }
     }
     MouseArea {
         id: zona

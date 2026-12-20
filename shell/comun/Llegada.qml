@@ -48,11 +48,19 @@ Singleton {
     FileView { id: fAju; path: l._config + "/ajustes.json"; blockLoading: true; printErrors: false }
     FileView { id: fUltimo; path: l._state + "/entorno"; blockLoading: true; watchChanges: true; onFileChanged: reload(); printErrors: false }
     FileView { id: fLibre; path: l._state + "/llegada"; blockLoading: true; watchChanges: true; onFileChanged: reload(); printErrors: false }
+    FileView { id: fGuardada; path: l._state + "/sesion-guardada.json"; blockLoading: true; watchChanges: true; onFileChanged: reload(); printErrors: false }
+    readonly property var sesionGuardada: {
+        try {
+            const d = JSON.parse(fGuardada.text())
+            return d && (d.ventanas || []).length > 0 ? d : null
+        } catch (x) { return null }
+    }
     readonly property bool hayPlasma: fPlasma.loaded
     FileView { id: fPlasma; path: "/usr/share/wayland-sessions/plasma.desktop"; blockLoading: true; printErrors: false }
 
-    // El entorno que se propone: Libre si fue lo último que se eligió aquí y no se cambió de entorno después
+    // El entorno que se propone: la sesión guardada si la hay; si no, Libre o el último entorno
     function propuesta() {
+        if (sesionGuardada) return "retomar"
         const n = parseInt((fUltimo.text() || "").trim())
         const libre = (fLibre.text() || "").trim().split(":")
         if (libre[0] === "libre" && (isNaN(n) || String(n) === (libre[1] || ""))) return "libre"
@@ -68,11 +76,12 @@ Singleton {
         const toca = !yaVista && pu.hecho === true && pu.llegada !== false
         Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && echo 1 > "$2"', "_", l._run, l._marca])
         if (toca) empezar(false)
+        else if (!yaVista && sesionGuardada) Estado.orden(["sesion", "retomar"])
     }
 
     function empezar(prueba) {
         salida.stop(); fin.stop()
-        fUltimo.reload(); fLibre.reload()
+        fUltimo.reload(); fLibre.reload(); fGuardada.reload()
         l.prueba = prueba
         t0 = Date.now(); tEntrar = -1
         junta = false; tinte = false; rect = Qt.rect(0, 0, 0, 0)
@@ -84,13 +93,14 @@ Singleton {
     }
     Timer { id: lista; onTriggered: if (l.fase === "llegada") l.fase = "tarjetas" }
 
-    // eleccion: { tipo: "libre" } · { tipo: "inicio", entorno } · { tipo: "elemento", entorno, elemento }
+    // eleccion: { tipo: "retomar" } · { tipo: "libre" } · { tipo: "inicio", entorno } · { tipo: "elemento", entorno, elemento }
     function entrar(eleccion, ox, oy) {
         if (!activa) return
         tEntrar = ahora(); origen = Qt.point(ox, oy)
         fase = "entrando"
         tinte = false
         if (!prueba) {
+            // elegir otra cosa no borra la sesión guardada: se reemplaza en la próxima salida
             hacer(eleccion)
             const n = eleccion.tipo === "libre" ? "libre:" + (Estado.pantalla(pantalla).entorno || "") : ""
             Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$3" > "$2"', "_", l._state, l._state + "/llegada", n])
@@ -99,6 +109,7 @@ Singleton {
         fin.interval = ms("chispas_fin_pausa"); fin.restart()
     }
     function hacer(x) {
+        if (x.tipo === "retomar") { Estado.orden(["sesion", "retomar"]); return }
         if (x.tipo === "libre") { Estado.hypr("AUNORI.escritorios.ir(AUNORI.escritorios.id(0, 0, 0, 1))"); return }
         if (x.tipo === "elemento") { Estado.orden(["grupo", "empezar", x.elemento.id]); return }
         if (Estado.pantalla(pantalla).entorno === x.entorno.numero) Estado.hypr("AUNORI.escritorios.inicio()")

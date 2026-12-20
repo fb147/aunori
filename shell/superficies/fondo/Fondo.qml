@@ -32,7 +32,16 @@ PanelWindow {
     // lo que se pinta va «congelado»: cambia junto con la foto para el fundido
     property real sol: Tema.sol
     property string clima: Tema.clima
-    readonly property string clave: Math.round(Tema.sol * 10) + "|" + Tema.clima + "|" + Tema.paisaje + "|" + Tema.temporada
+    property string estiloFondo: Tema.estiloFondo
+    property string imagenFondo: Tema.fondoImagen
+    readonly property string clave: Math.round(Tema.sol * 10) + "|" + Tema.clima + "|" + Tema.paisaje + "|" + Tema.temporada + "|" + Tema.estiloFondo + "|" + Tema.fondoImagen
+
+    // Atmósfera por entorno/elemento (opcional, de fábrica encendida): mezcla suave del color del lugar activo
+    readonly property var _elemActivo: (mapa.lugar || {}).tipo === "grupo" ? Estado.elementoEn(mapa.entorno || 1, mapa.lugar.posicion) : null
+    readonly property var _entActivo: Estado.entorno(mapa.entorno || 1)
+    readonly property string _colorNom: (_elemActivo && _elemActivo.color) || (_entActivo && _entActivo.color) || ""
+    property color tinteEnt: _colorNom ? Tema.elemento(_colorNom) : Tema.acento
+    Behavior on tinteEnt { ColorAnimation { duration: Tema.tiempo("atmosfera"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
 
     Item {
         id: lienzo
@@ -42,7 +51,10 @@ PanelWindow {
             id: escena
             anchors.fill: parent
             sol: w.sol; clima: w.clima; semilla: w.semilla
-            vivo: !w.quieto && w.aLaVista && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro, quieto
+            estiloNombre: w.estiloFondo; imagenFondo: w.imagenFondo
+            tinteEntorno: w.tinteEnt
+            fuerzaTinte: Tema.atmosferaEntorno ? 1.0 : 0.0
+            vivo: !w.quieto && w.aLaVista && Jugando.id === "" && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro o juego, quieto
         }
         // la foto de la escena anterior, encima, que se desvanece
         ShaderEffectSource {
@@ -61,15 +73,16 @@ PanelWindow {
         cambio.restart()            // primero: con él corriendo, la foto vuelve a tener fuente
         foto.scheduleUpdate()       // la foto toma la escena tal como está ahora
     }
-    Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; fundido.restart(); guardar.restart() } }
+    Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; w.estiloFondo = Tema.estiloFondo; w.imagenFondo = Tema.fondoImagen; fundido.restart(); guardar.restart() } }
 
-    // fondo-actual.png para hyprlock y SDDM (una vez asentado el cambio)
+    // fondo-actual.png para hyprlock y SDDM (siempre a resolución completa para máxima nitidez)
     Timer { id: guardar; interval: 4500; onTriggered: w.exportar() }
     Component.onCompleted: guardar.start()
     function exportar() {
         if (!principal) return
         const ruta = (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/aunori/fondo-actual.png"
-        escena.grabToImage(r => r.saveToFile(ruta))
+        escena.forzarAlta = true
+        if (!escena.grabToImage(r => { r.saveToFile(ruta); escena.forzarAlta = false })) escena.forzarAlta = false
     }
 
     // Entrada a la sesión (04 §6.4): velo fondo 1 → 0 y escala 1.04 → 1, en 680 ms

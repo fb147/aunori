@@ -81,6 +81,18 @@
   "idioma_titulo": 1800
  },
  "detalles_ms": {
+  "onda": 900,
+  "onda_larga": 1100,
+  "golpe": 300,
+  "golpe_vuelve": 640,
+  "brinco_vuelve": 480,
+  "pildora_entra": 400,
+  "pildora_sale": 480,
+  "destello": 760,
+  "mota": 2200,
+  "mota_azar": 1400,
+  "atmosfera": 900,
+  "cambio_estilo": 1850,
   "interruptor": 300,
   "entrada_pausa": 200,
   "entrada_piezas": 480,
@@ -112,7 +124,6 @@
   "respirar": 2000
  },
  "llegada_ms": {
-  "_": "«¿Qué haremos hoy?» (05 §19, 04 §6.4): todo despacio, como un mar en calma. Con movimiento reducido, los «_paso» y «_pausa» son 0 y lo demás 150.",
   "negro": 1500,
   "fondo": 2400,
   "meta": 1500,
@@ -222,7 +233,7 @@
  "radios": {
   "panel": 22,
   "editor": 26,
-  "ventana": 18
+  "ventana": 24
  },
  "botones": {
   "alto": 32,
@@ -314,14 +325,31 @@
   "vibrancy": 0.16
  },
  "ventanas": {
-  "radio": 18,
-  "rounding_power": 3.2,
+  "radio": 24,
+  "rounding_power": 4.0,
   "borde": 2,
   "angulo_borde": 45,
-  "hueco_dentro": 5,
-  "hueco_fuera": 10,
+  "hueco_dentro": 7,
+  "hueco_fuera": 12,
   "sombra_alfa": "88",
   "sombra_alcance": 12,
   "sombra_potencia": 3
+ },
+ "sereno_hypr": {
+  "curvas": {
+   "entra": [0.16, 1.0, 0.30, 1.0],
+   "sale": [0.30, 0.0, 0.70, 1.0],
+   "calma": [0.20, 1.0, 0.32, 1.0]
+  },
+  "tiempos_ms": {
+   "abrir_ventana": 450,
+   "cerrar_ventana": 280,
+   "mover_ventana": 390,
+   "escritorio": 450,
+   "entorno": 380,
+   "especial": 420,
+   "capas": 280,
+   "borde": 420
+  }
  }
 }

@@ -148,7 +148,7 @@ PanelWindow {
         y: Math.round(parent.height * 0.12)
         width: Math.min(parent.width - 40, Tema.ancho(780)); height: caja.implicitHeight + 40
 
-        Vidrio { anchors.fill: parent; radio: 30; elevado: true; flotante: true }
+        Vidrio { anchors.fill: parent; radio: 34; elevado: true; flotante: true }
         MouseArea { anchors.fill: parent; hoverEnabled: false }   // un clic dentro no cierra sin robar Halo
         Column {
             id: caja
@@ -246,24 +246,29 @@ PanelWindow {
                     readonly property bool marcada: (b.teclado || campo.texto !== "") && b.elegido === index
                     Rectangle {
                         anchors { fill: parent; margins: 4 }
-                        radius: 20
-                        color: celda.marcada ? Tema.alfa(Tema.acento, 0.20) : Tema.alfa(Tema.tinte, zc.containsMouse ? 0.09 : 0)
+                        radius: 24
+                        color: celda.marcada ? Tema.alfa(Tema.acento, 0.22) : Tema.alfa(Tema.tinte, zc.containsMouse ? 0.10 : 0)
                         border.width: celda.marcada || zc.containsMouse ? 1 : 0
-                        border.color: celda.marcada ? Tema.alfa(Tema.acento2, 0.6) : Tema.alfa(Tema.bordeVidrio, 0.35)
+                        border.color: celda.marcada ? Tema.alfa(Tema.acento2, 0.65) : Tema.alfa(Tema.bordeVidrio, 0.38)
                         Behavior on color { MovColor { clave: "hover" } }
                         Behavior on border.color { MovColor { clave: "hover" } }
+                        Onda { id: ondaAppB; radio: 24; color: Tema.brilloFin; fuerza: 0.22 }
                     }
                     Rectangle {
-                        anchors.centerIn: icApp; width: 64; height: 64; radius: 32
-                        color: Tema.alfa(Tema.acento, (celda.marcada || zc.containsMouse) && Tema.conEfectos ? 0.18 : 0)
+                        anchors.centerIn: icApp; width: 66; height: 66; radius: 33
+                        color: Tema.alfa(Tema.enlace, (celda.marcada || zc.containsMouse) && Tema.conEfectos ? 0.20 : 0)
                         Behavior on color { MovColor { clave: "hover" } }
                     }
                     IconoImagen {
                         id: icApp
                         anchors.horizontalCenter: parent.horizontalCenter; y: 14
                         implicitSize: 52
-                        scale: zc.pressed ? 0.92 : (celda.marcada || zc.containsMouse ? 1.06 : 1)
-                        Behavior on scale { Mov { clave: zc.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+                        scale: zc.pressed ? 0.91 : (celda.marcada || zc.containsMouse ? 1.09 : 1)
+                        Behavior on scale { Mov { clave: zc.pressed ? "pulsar" : "hover"; curvaNombre: zc.pressed ? "calma" : "suave" } }
+                        transform: Translate {
+                            y: (celda.marcada || zc.containsMouse) && !zc.pressed ? -4 : 0
+                            Behavior on y { Mov { clave: "hover"; curvaNombre: "suave" } }
+                        }
                         source: celda.modelData.app.juego ? Estado.iconoJuego(celda.modelData.app.juego) : Quickshell.iconPath(celda.modelData.app.icon, "application-x-executable")
                     }
                     Texto {
@@ -281,7 +286,7 @@ PanelWindow {
                                 menu.abrir(celda, [
                                     { texto: Idioma.t("Abrir"), icono: "reproducir", hacer: () => b.hacer(celda.index) },
                                     ...(celda.modelData.app.juego ? [] : [{ texto: Idioma.t("Fijar en el muelle"), icono: "mas", hacer: () => b.fijar(celda.index) }])])
-                            } else b.hacer(celda.index)
+                            } else { ondaAppB.lanzar(ev.x, ev.y); b.hacer(celda.index) }
                         }
                     }
                 }

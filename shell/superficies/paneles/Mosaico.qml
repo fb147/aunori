@@ -21,14 +21,42 @@ Item {
     activeFocusOnTab: m.disponible
     Keys.onSpacePressed: if (m.disponible) m.alternar()
     Keys.onReturnPressed: if (m.disponible) (m.conDetalle ? m.detalle() : m.alternar())
-    AnilloFoco { radio: 22; mostrar: m.activeFocus; z: 10 }
+    AnilloFoco { radio: 26; mostrar: m.activeFocus; z: 10 }
     implicitHeight: 64
+    scale: (fondo.pressed || circulo.pressed) && m.disponible ? 0.955 : (fondo.containsMouse && m.disponible ? 1.02 : 1)
+    Behavior on scale { Mov { clave: (fondo.pressed || circulo.pressed) ? "pulsar" : "hover"; curvaNombre: (fondo.pressed || circulo.pressed) ? "calma" : "suave" } }
+
+    property bool _listo: false
+    Component.onCompleted: _listo = true
+    onEncendidoChanged: {
+        if (!_listo) return
+        Avisos.sonar("toggle-click")
+        if (encendido && Tema.conEfectos && !Tema.reducido) {
+            ondaM.restart()
+            ondaTarjetaAnim.restart()
+            golpeM.restart()
+        }
+    }
 
     Rectangle {
-        anchors.fill: parent; radius: 22
+        anchors.fill: parent; radius: 26; clip: true
         color: Tema.alfa(Tema.tinte, fondo.containsMouse && m.disponible ? 0.14 : 0.08)
         border.width: 1; border.color: Tema.bordeSutil
         Behavior on color { ColorAnimation { duration: Tema.tiempo("hover") } }
+        // Onda radial serena que se expande desde el círculo del ícono por toda la tarjeta
+        Rectangle {
+            id: ondaTarjeta
+            x: 31 - width / 2; y: parent.height / 2 - height / 2
+            width: Math.max(parent.width, 160) * 1.4; height: width; radius: width / 2
+            color: Tema.alfa(Tema.acento, 0.18 * Tema.luz)
+            border.width: 1.5; border.color: Tema.alfa(Tema.brilloFin, 0.50 * Tema.luz)
+            opacity: 0; visible: opacity > 0.01
+        }
+        ParallelAnimation {
+            id: ondaTarjetaAnim
+            NumberAnimation { target: ondaTarjeta; property: "scale"; from: 0.18; to: 1.25; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            NumberAnimation { target: ondaTarjeta; property: "opacity"; from: 0.85; to: 0; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        }
     }
     MouseArea {
         id: fondo
@@ -40,7 +68,24 @@ Item {
         x: 10; anchors.verticalCenter: parent.verticalCenter
         spacing: 10
         Item {
+            id: disco
             width: 42; height: 42
+            Rectangle {
+                id: aroM
+                anchors.centerIn: parent; width: 42; height: 42; radius: 21
+                color: "transparent"; border.width: 2; border.color: Tema.brilloFin
+                opacity: 0; visible: opacity > 0.01
+            }
+            ParallelAnimation {
+                id: ondaM
+                NumberAnimation { target: aroM; property: "scale"; from: 0.9; to: 1.85; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                NumberAnimation { target: aroM; property: "opacity"; from: 0.84; to: 0; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            }
+            SequentialAnimation {
+                id: golpeM
+                NumberAnimation { target: disco; property: "scale"; to: 1.09; duration: Tema.tiempo("golpe"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                NumberAnimation { target: disco; property: "scale"; to: 1.0; duration: Tema.tiempo("golpe_vuelve"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            }
             Rectangle {
                 anchors.fill: parent; radius: 21
                 opacity: m.encendido ? 1 : 0

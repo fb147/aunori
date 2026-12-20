@@ -64,17 +64,25 @@ end
 -- El mapa que manda el motor en datos.lua (06 §8): siglas, bordes y entornos activos
 function E.aplicar()
     local m = (AUNORI.datos or {}).mapa or {}
-    E.siglas, E.bordes, E.ordenes = {}, {}, {}
+    E.siglas, E.bordes, E.ordenes, E.nombres_grupo = {}, {}, {}, {}
     for _, g in ipairs(m.grupos or {}) do
         E.ordenes[g.e] = E.ordenes[g.e] or {}
         E.ordenes[g.e][g.p] = g.orden or g.p
         E.siglas[g.e] = E.siglas[g.e] or {}
         E.siglas[g.e][g.p] = g.sigla
+        E.nombres_grupo[g.e] = E.nombres_grupo[g.e] or {}
+        E.nombres_grupo[g.e][g.p] = g.nombre or g.sigla or ""
         E.bordes[g.e] = E.bordes[g.e] or {}
         E.bordes[g.e][g.p] = g.borde
     end
     E.lista = {}
-    for _, e in ipairs(m.entornos or {}) do if e.activo then E.lista[#E.lista + 1] = e.numero end end
+    E.nombres_entorno = {}
+    E.plantillas = {}
+    for _, e in ipairs(m.entornos or {}) do
+        E.nombres_entorno[e.numero] = e.nombre
+        E.plantillas[e.numero] = e.plantilla or ""
+        if e.activo then E.lista[#E.lista + 1] = e.numero end
+    end
     if #E.lista == 0 then E.lista = { 1 } end
     -- una pantalla cuyo entorno se borró o archivó pasa al último usado (o al primero) y a su Inicio
     local hay = {}
@@ -577,9 +585,11 @@ function E.abrir_grupo(e, p, s, arranque)
         if cambia then E.recordar() end
         -- cerrado: a su Inicio, o al 1 si tiene apps de arranque que abrir ahí
         local n = (not cerrado and E.ultimo[clave(a.k, e, p)]) or ((arranque and #arranque > 0) and 1 or 0)
-        E.ir(E.id(a.k, e, p, n))
+        local dest = E.id(a.k, e, p, n)
+        E.ir(dest)
         if cerrado then
-            for _, c in ipairs(arranque or {}) do hl.exec_cmd(c) end
+            local regla = n > 0 and { workspace = tostring(dest) .. " silent" } or nil
+            for _, c in ipairs(arranque or {}) do hl.exec_cmd(c, regla) end
         end
     end
     if cambia then AUNORI.animaciones.con_fundido(ir) else ir() end
@@ -625,6 +635,313 @@ function E.cerrar_grupo(e, p, k)
     if a and a.d and suyo(a.d) then E.ir(E.id(a.k, a.e), a.m) elseif a and a.id then E.ir(a.id, a.m) end
 end
 
+-- ── Traslado entre pantallas (grupo entero, entorno entero o intercambio) ─────────────
+
+local function otra_pantalla(m_ref, lado)
+    local lista = AUNORI.pantallas.principal()
+    if #lista < 2 then return nil, nil end
+    if lado then
+        local ord = {}
+        for i, m in ipairs(lista) do ord[i] = m end
+        table.sort(ord, function(a, b) return (a.x or 0) < (b.x or 0) end)
+        local idx = 1
+        for j, m in ipairs(ord) do if m_ref and m.name == m_ref.name then idx = j end end
+        local dest = ord[idx + lado]
+        if not dest or (m_ref and dest.name == m_ref.name) then return nil, nil end
+        return dest, AUNORI.pantallas.indice(dest.name)
+    end
+    local idx = 1
+    for j, m in ipairs(lista) do if m_ref and m.name == m_ref.name then idx = j end end
+    local dest = lista[(idx % #lista) + 1]
+    if not dest or (m_ref and dest.name == m_ref.name) then return nil, nil end
+    return dest, AUNORI.pantallas.indice(dest.name)
+end
+
+local function _ventanas_en_entorno(k, e)
+    local n = 0
+    for _, ws in ipairs(hl.get_workspaces() or {}) do
+        local d = E.leer(ws.id)
+        if d and d.tipo == "grupo" and d.k == k and d.e == e then
+            n = n + #(hl.get_workspace_windows(ws.id) or {})
+        end
+    end
+    return n
+end
+
+-- Toma foto de un grupo (sus escritorios y direcciones de ventana) antes de mover nada.
+local function _foto_grupo(k, e, p)
+    local ns = E.escritorios(k, e, p)
+    local escs = {}
+    for _, n in ipairs(ns) do
+        local addrs = {}
+        for _, w in ipairs(hl.get_workspace_windows(E.id(k, e, p, n)) or {}) do
+            addrs[#addrs + 1] = w.address
+        end
+        if #addrs > 0 then escs[#escs + 1] = { n = n, addrs = addrs } end
+    end
+    return { p = p, escs = escs, ult = E.ultimo[clave(k, e, p)] }
+end
+
+-- Coloca la foto de un grupo en (k_dest, e, p); si conservar_destino es true, añade al final sin pisar.
+local function _colocar_foto_grupo(foto, k_dest, e, m_dest, conservar_destino)
+    local p = foto.p
+    local siguiente = 1
+    if conservar_destino then
+        local dest_ns = E.escritorios(k_dest, e, p)
+        siguiente = (dest_ns[#dest_ns] or 0) + 1
+    end
+    local primero_dest, ult_dest = nil, nil
+    for _, item in ipairs(foto.escs) do
+        local n_dest = math.min(siguiente, MAX)
+        siguiente = siguiente + 1
+        local ws_dest = E.id(k_dest, e, p, n_dest)
+        E.asegurar(ws_dest, m_dest)
+        for _, addr in ipairs(item.addrs) do
+            hl.dispatch(hl.dsp.window.move({ window = "address:" .. addr, workspace = ws_dest, follow = false }))
+        end
+        if not primero_dest then primero_dest = n_dest end
+        if foto.ult == item.n then ult_dest = n_dest end
+    end
+    E.abiertos[clave(k_dest, e, p)] = true
+    if ult_dest or primero_dest then
+        E.ultimo[clave(k_dest, e, p)] = ult_dest or primero_dest
+    end
+    return ult_dest or primero_dest or 0
+end
+
+local function _grupos_propios(k, e)
+    local out = {}
+    for _, p in ipairs(E.grupos(k, e)) do
+        if p ~= LIBRE then out[#out + 1] = p end
+    end
+    return out
+end
+
+-- Super + Alt + Shift + ←/→ (o clic derecho en la cápsula de la barra):
+-- pasa el grupo entero (todos sus escritorios y ventanas) a la otra pantalla.
+function E.pasar_grupo(lado, e_arg, p_arg, k_arg)
+    local a = E.aqui()
+    local k_orig = k_arg ~= nil and tonumber(k_arg) or (a and a.k)
+    local e = e_arg ~= nil and tonumber(e_arg) or (a and a.e)
+    local p = p_arg ~= nil and tonumber(p_arg) or (a and a.d and a.d.tipo ~= "inicio" and a.d.p or nil)
+    local m_orig = (k_orig ~= nil and AUNORI.pantallas.por_indice(k_orig)) or (a and a.m)
+    if not m_orig or k_orig == nil or not e then return false end
+    local m_dest, k_dest = otra_pantalla(m_orig, lado)
+    if not m_dest or k_dest == nil or k_dest == k_orig then return false end
+
+    if not p then
+        B.shell("isla pildora " .. B.q("Entra a un grupo o usa Super + Shift + P para pasar todo el entorno"))
+        return false
+    end
+    if p == LIBRE then
+        -- Libre es común a todas las pantallas: solo lo traemos a la otra pantalla
+        local id = (a and a.d and a.d.tipo == "libre" and a.id) or E.id(0, 0, LIBRE, E.ultimo[clave(0, 0, LIBRE)] or 1)
+        E.ir(id, m_dest)
+        E.exportar()
+        return true
+    end
+
+    local d_orig = m_orig.active_workspace and E.leer(m_orig.active_workspace.id)
+    local estaba_viendo = d_orig and d_orig.k == k_orig and d_orig.e == e and d_orig.p == p
+    local foto = _foto_grupo(k_orig, e, p)
+    E.abiertos[clave(k_orig, e, p)] = nil
+    E.ultimo[clave(k_orig, e, p)] = nil
+    local n_ver = _colocar_foto_grupo(foto, k_dest, e, m_dest, true)
+    guardar_abiertos()
+
+    local cambiar_ent = E.entorno[m_dest.name] ~= e
+    local aplicar_vista = function()
+        if estaba_viendo then
+            local p2
+            for _, cand in ipairs(_grupos_propios(k_orig, e)) do
+                if cand ~= p then p2 = cand; break end
+            end
+            if p2 then
+                local n2 = E.ultimo[clave(k_orig, e, p2)] or (E.escritorios(k_orig, e, p2)[1] or 0)
+                E.ir(E.id(k_orig, e, p2, n2), m_orig)
+            else
+                E.ir(E.id(k_orig, e), m_orig)
+            end
+        end
+        E.entorno[m_dest.name] = e
+        E.ir(E.id(k_dest, e, p, n_ver), m_dest)
+        E.recordar()
+        if E.borde then E.borde() end
+        E.exportar()
+    end
+    if cambiar_ent then AUNORI.animaciones.con_fundido(aplicar_vista) else aplicar_vista() end
+    B.shell("isla pildora " .. B.q(sigla(e, p) .. " → " .. m_dest.name))
+    return true
+end
+
+-- Super + Shift + P (o aviso al conectar monitor):
+-- pasa todos los grupos abiertos del entorno actual a la otra pantalla;
+-- si la otra pantalla ya tenía ventanas abiertas, intercambia ambas pantallas.
+function E.pasar_entorno(lado, k_orig_arg, k_dest_arg)
+    local a = E.aqui()
+    local k_orig = k_orig_arg ~= nil and tonumber(k_orig_arg) or (a and a.k)
+    local m_orig = (k_orig ~= nil and AUNORI.pantallas.por_indice(k_orig)) or (a and a.m)
+    if not m_orig or k_orig == nil then return false end
+    local m_dest, k_dest
+    if k_dest_arg ~= nil then
+        k_dest = tonumber(k_dest_arg)
+        m_dest = AUNORI.pantallas.por_indice(k_dest)
+    else
+        m_dest, k_dest = otra_pantalla(m_orig, lado)
+    end
+    if not m_dest or k_dest == nil or k_dest == k_orig then return false end
+
+    local e_orig = entorno_de(m_orig)
+    local e_dest = entorno_de(m_dest)
+    local d_orig = m_orig.active_workspace and E.leer(m_orig.active_workspace.id)
+    local d_dest = m_dest.active_workspace and E.leer(m_dest.active_workspace.id)
+    local p_orig_act = (d_orig and d_orig.k == k_orig and d_orig.e == e_orig and d_orig.p and d_orig.p ~= LIBRE) and d_orig.p or nil
+    local p_dest_act = (d_dest and d_dest.k == k_dest and d_dest.e == e_dest and d_dest.p and d_dest.p ~= LIBRE) and d_dest.p or nil
+
+    local grupos_orig = _grupos_propios(k_orig, e_orig)
+    local grupos_dest = _grupos_propios(k_dest, e_dest)
+    local hay_en_dest = _ventanas_en_entorno(k_dest, e_dest) > 0
+
+    if #grupos_orig == 0 and not hay_en_dest then
+        B.shell("isla pildora " .. B.q("No hay grupos abiertos en este entorno para pasar"))
+        return false
+    end
+
+    local hacer = function()
+        if hay_en_dest then
+            -- Ambas pantallas tienen trabajo: fotografiamos ambas antes de mover (franjas k distintas no chocan)
+            local fotos_orig, fotos_dest = {}, {}
+            for _, p in ipairs(grupos_orig) do fotos_orig[#fotos_orig + 1] = _foto_grupo(k_orig, e_orig, p) end
+            for _, p in ipairs(grupos_dest) do fotos_dest[#fotos_dest + 1] = _foto_grupo(k_dest, e_dest, p) end
+            for _, p in ipairs(grupos_orig) do
+                E.abiertos[clave(k_orig, e_orig, p)] = nil
+                E.ultimo[clave(k_orig, e_orig, p)] = nil
+            end
+            for _, p in ipairs(grupos_dest) do
+                E.abiertos[clave(k_dest, e_dest, p)] = nil
+                E.ultimo[clave(k_dest, e_dest, p)] = nil
+            end
+            local mapa_orig_ver, mapa_dest_ver = {}, {}
+            for _, f in ipairs(fotos_orig) do
+                mapa_orig_ver[f.p] = _colocar_foto_grupo(f, k_dest, e_orig, m_dest, false)
+            end
+            for _, f in ipairs(fotos_dest) do
+                mapa_dest_ver[f.p] = _colocar_foto_grupo(f, k_orig, e_dest, m_orig, false)
+            end
+            guardar_abiertos()
+            E.entorno[m_orig.name] = e_dest
+            E.entorno[m_dest.name] = e_orig
+            if p_dest_act and mapa_dest_ver[p_dest_act] ~= nil then
+                E.ir(E.id(k_orig, e_dest, p_dest_act, mapa_dest_ver[p_dest_act]), m_orig)
+            elseif #grupos_dest > 0 then
+                local p0 = grupos_dest[1]
+                E.ir(E.id(k_orig, e_dest, p0, mapa_dest_ver[p0] or 0), m_orig)
+            else
+                E.ir(E.id(k_orig, e_dest), m_orig)
+            end
+            if p_orig_act and mapa_orig_ver[p_orig_act] ~= nil then
+                E.ir(E.id(k_dest, e_orig, p_orig_act, mapa_orig_ver[p_orig_act]), m_dest)
+            elseif #grupos_orig > 0 then
+                local p0 = grupos_orig[1]
+                E.ir(E.id(k_dest, e_orig, p0, mapa_orig_ver[p0] or 0), m_dest)
+            else
+                E.ir(E.id(k_dest, e_orig), m_dest)
+            end
+            B.shell("isla pildora " .. B.q("Pantallas intercambiadas"))
+        else
+            -- Destino vacío: traslada todo el entorno origen al destino y deja origen en Inicio
+            local fotos_orig, nombres = {}, {}
+            for _, p in ipairs(grupos_orig) do
+                fotos_orig[#fotos_orig + 1] = _foto_grupo(k_orig, e_orig, p)
+                nombres[#nombres + 1] = sigla(e_orig, p)
+            end
+            for _, p in ipairs(grupos_orig) do
+                E.abiertos[clave(k_orig, e_orig, p)] = nil
+                E.ultimo[clave(k_orig, e_orig, p)] = nil
+            end
+            local mapa_ver = {}
+            for _, f in ipairs(fotos_orig) do
+                mapa_ver[f.p] = _colocar_foto_grupo(f, k_dest, e_orig, m_dest, true)
+            end
+            guardar_abiertos()
+            E.ir(E.id(k_orig, e_orig), m_orig)
+            E.entorno[m_dest.name] = e_orig
+            local p_ver = (p_orig_act and mapa_ver[p_orig_act] ~= nil) and p_orig_act or grupos_orig[1]
+            if p_ver then
+                E.ir(E.id(k_dest, e_orig, p_ver, mapa_ver[p_ver] or 0), m_dest)
+            else
+                E.ir(E.id(k_dest, e_orig), m_dest)
+            end
+            B.shell("isla pildora " .. B.q(table.concat(nombres, ", ") .. " → " .. m_dest.name))
+        end
+        E.recordar()
+        if E.borde then E.borde() end
+        E.exportar()
+    end
+    AUNORI.animaciones.con_fundido(hacer)
+    return true
+end
+
+-- Super + Ctrl + Shift + ←/→: mover una ventana a la otra pantalla.
+-- Si la ventana está en un grupo (p. ej. CAS) y la otra pantalla está en Inicio,
+-- la lleva a su mismo grupo en la otra pantalla en vez de perderla en Libre.
+function E.ventana_otra_pantalla(lado)
+    local w = E.ventana_aqui()
+    local a = E.aqui()
+    if not w or not a then return false end
+    local m_dest, k_dest = otra_pantalla(w.monitor or a.m, lado)
+    if not m_dest or k_dest == nil or not m_dest.active_workspace then return false end
+    local d_dest = E.leer(m_dest.active_workspace.id)
+    if a.d and a.d.tipo == "grupo" and (not d_dest or d_dest.tipo == "inicio" or d_dest.tipo == "portada") then
+        local e, p = a.d.e, a.d.p
+        local hay = E.escritorios(k_dest, e, p)
+        local n = E.ultimo[clave(k_dest, e, p)] or hay[1] or 1
+        local dest_id = E.id(k_dest, e, p, n)
+        E.abiertos[clave(k_dest, e, p)] = true
+        guardar_abiertos()
+        E.entorno[m_dest.name] = e
+        E.asegurar(dest_id, m_dest)
+        hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = dest_id, follow = true }))
+        E.ir(dest_id, m_dest)
+        E.recordar()
+        if E.borde then E.borde() end
+        E.exportar()
+        return true
+    end
+    hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = m_dest.active_workspace.id, follow = true }))
+    return true
+end
+
+-- Al conectar un monitor externo: si la laptop tiene trabajo abierto y la nueva pantalla está vacía,
+-- ofrece pasarlo con un aviso discreto con botón de acción (sin ventana modal).
+function E.ofrecer_traslado(mon_nuevo)
+    local lista = AUNORI.pantallas.principal()
+    if #lista < 2 then return false end
+    local m0 = AUNORI.pantallas.por_indice(0)
+    if not m0 then return false end
+    local m_dest, k_dest
+    if mon_nuevo and mon_nuevo.name and mon_nuevo.name ~= m0.name then
+        k_dest = AUNORI.pantallas.indice(mon_nuevo.name)
+        m_dest = AUNORI.pantallas.por_indice(k_dest)
+    end
+    if not m_dest or k_dest == 0 then
+        m_dest, k_dest = lista[2], 1
+    end
+    if not m_dest or k_dest == 0 then return false end
+    local e0 = entorno_de(m0)
+    if _ventanas_en_entorno(0, e0) == 0 or _ventanas_en_entorno(k_dest, entorno_de(m_dest)) > 0 then
+        return false
+    end
+    local gs = _grupos_propios(0, e0)
+    local siglas_l = {}
+    for _, p in ipairs(gs) do siglas_l[#siglas_l + 1] = sigla(e0, p) end
+    local ent_nom = (E.nombres_entorno and E.nombres_entorno[e0]) or ("Entorno " .. e0)
+    local detalle = #siglas_l > 0 and (ent_nom .. " (" .. table.concat(siglas_l, ", ") .. ")") or ent_nom
+    local texto = "¿Pasar " .. detalle .. " a " .. m_dest.name .. "?"
+    B.shell("avisos ofrecerTraslado " .. B.q(texto) .. " 0 " .. k_dest)
+    return true
+end
+
 -- Super + Ctrl + Q: cerrar el grupo donde estás (o Libre) con sus ventanas.
 -- Con ventanas, pide pulsarlo otra vez en 4 s (está junto a Super + Q y no se deshace)
 local pedido_cerrar = nil
@@ -648,6 +965,48 @@ function E.cerrar_aqui()
     end
     pedido_cerrar = nil
     E.cerrar_grupo(a.e, p, a.k)
+end
+
+-- Super + Ctrl + Shift + Q: cerrar todas las ventanas y grupos de todos los entornos y pantallas,
+-- dejando todo limpio en Inicio. Con ventanas abiertas, pide pulsarlo otra vez en 4 s.
+local pedido_cerrar_todo = nil
+function E.cerrar_todo(forzar)
+    local wins = hl.get_windows() or {}
+    local n = #wins
+    local grupos_hay = 0
+    for _ in pairs(E.abiertos or {}) do grupos_hay = grupos_hay + 1 end
+    if n == 0 and grupos_hay == 0 then
+        B.shell("isla pildora " .. B.q("Todo limpio"))
+        for _, m in ipairs(hl.get_monitors() or {}) do
+            E.ir(E.id(AUNORI.pantallas.indice(m.name), entorno_de(m)), m)
+        end
+        return false
+    end
+    if not forzar and n > 0 and not (pedido_cerrar_todo and os.time() - pedido_cerrar_todo <= 4) then
+        pedido_cerrar_todo = os.time()
+        B.shell("isla pildora " .. B.q("¿Cerrar todo (" .. (n == 1 and "1 ventana" or (n .. " ventanas")) .. ")? Pulsa otra vez"))
+        return false
+    end
+    pedido_cerrar_todo = nil
+    local addrs = {}
+    for _, w in ipairs(wins) do
+        if w.address then addrs[#addrs + 1] = w.address end
+    end
+    for _, addr in ipairs(addrs) do
+        pcall(hl.dispatch, hl.dsp.window.close({ window = "address:" .. addr }))
+    end
+    E.abiertos = {}
+    guardar_abiertos()
+    local foco = pantalla()
+    local foco_nom = foco and foco.name
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        E.ir(E.id(AUNORI.pantallas.indice(m.name), entorno_de(m)), m)
+    end
+    if foco_nom then pcall(hl.dispatch, hl.dsp.focus({ monitor = foco_nom })) end
+    B.shell("isla sonido workspace-clean")
+    B.shell("isla pildora " .. B.q("Todo limpio"))
+    E.exportar()
+    return true
 end
 
 -- Inmersión (06 §6.2): dentro de un elemento, el borde toma su color; Hyprland lo anima (04)
@@ -986,21 +1345,176 @@ on("window.open_early", function(w)
     nuevas[a] = true
     hl.timer(function() nuevas[a] = nil end, { timeout = 1500, type = "oneshot" })
 end)
--- Los juegos se juegan a pantalla completa: aunque el juego arranque en ventana (o pida el tamaño de la
--- pantalla y quede debajo del muelle), en cuanto aparece pasa a pantalla completa. Super + F lo devuelve al mosaico
+-- Los juegos se juegan a pantalla completa y siempre viven en el grupo Steam del entorno Juegos:
+-- aunque se lancen desde cualquier otro lugar (o te pases a Libre mientras cargan), se acomodan
+-- en su escritorio sin invadir el resto de entornos. Super + F los devuelve al mosaico.
 local JUEGOS = { "^steam_app_%d", "^gamescope", "^heroic.*game", "^lutris%-game", "%.x86_64$", "%.x86$" }   -- .x86_64: juegos nativos (Unity)
-local function es_juego(w)
+local NO_JUEGO_EXE = {
+    ["explorer.exe"] = true, ["winecfg.exe"] = true, ["wineboot.exe"] = true, ["services.exe"] = true,
+    ["winedevice.exe"] = true, ["plugplay.exe"] = true, ["svchost.exe"] = true, ["rpcss.exe"] = true,
+    ["tabtip.exe"] = true, ["conhost.exe"] = true, ["epicgameslauncher.exe"] = true,
+    ["epicwebhelper.exe"] = true, ["crashreportclient.exe"] = true, ["steam.exe"] = true,
+    ["steamwebhelper.exe"] = true, ["eac_launcher.exe"] = true, ["easyanticheat_eos_setup.exe"] = true,
+}
+-- Detecta de qué tienda salió un juego mirando su clase y /proc/<pid>/cmdline:
+-- Epic (-eglv2 / -EpicPortal / com.epicgames) -> "epic", Heroic -> "heroic", Lutris -> "lutris", Steam -> "steam".
+local function leer_cmdline(pid)
+    if not pid or pid <= 0 then return "" end
+    local f = io.open("/proc/" .. tostring(math.floor(pid)) .. "/cmdline", "rb")
+    if not f then return "" end
+    local s = f:read("*a") or ""
+    f:close()
+    return s:gsub("%z", " "):lower()
+end
+
+local function tienda_de_juego(w)
+    if not w then return nil end
+    if w._tienda then return tostring(w._tienda):lower() end
     local c = tostring(w.class or ""):lower()
+    if c:find("^steam_app_%d") then return "steam" end
+    if c:find("^heroic") then return "heroic" end
+    if c:find("^lutris") then return "lutris" end
+    local cmd = leer_cmdline(w.pid)
+    if cmd ~= "" then
+        if cmd:find("eglv2", 1, true) or cmd:find("epicportal", 1, true) or cmd:find("epicapp=", 1, true)
+           or cmd:find("com.epicgames", 1, true) or cmd:find("epicgames", 1, true) then
+            return "epic"
+        end
+        if cmd:find("heroic", 1, true) then return "heroic" end
+        if cmd:find("lutris", 1, true) then return "lutris" end
+        if cmd:find("steamapps", 1, true) or cmd:find("steam_app", 1, true) then return "steam" end
+    end
+    return nil
+end
+E.tienda_de_juego = tienda_de_juego
+
+local function es_juego(w)
+    if not w then return false end
+    local c = tostring(w.class or ""):lower()
+    if NO_JUEGO_EXE[c] then return false end
     if w.content_type == "game" then return true end
     for _, p in ipairs(JUEGOS) do if c:find(p) then return true end end
+    -- un .exe solo es juego si se sabe de qué tienda salió (Steam, Epic, Heroic, Lutris): así los
+    -- instaladores y las apps de Windows con Wine no se mandan a Juegos ni se ponen en pantalla completa
+    if c:sub(-4) == ".exe" then return tienda_de_juego(w) ~= nil end
     return false
 end
+E.es_juego = es_juego
+
+-- Destino para cualquier juego: el grupo de su tienda en Juegos (Epic -> EPI, Steam -> STM, Heroic, Lutris)
+-- en la pantalla donde estás (sin tienda detectada: Steam o el primer grupo de Juegos).
+function E.destino_juego(k_preferido, tienda_nombre)
+    local e_juegos
+    for _, e in ipairs(E.lista or {}) do
+        if (E.plantillas or {})[e] == "juegos" then e_juegos = e; break end
+    end
+    if not e_juegos then
+        for _, e in ipairs(E.lista or {}) do
+            local nom = tostring((E.nombres_entorno or {})[e] or ""):lower()
+            if nom == "juegos" or nom == "games" then e_juegos = e; break end
+        end
+    end
+    if not e_juegos then return nil end
+
+    local buscada = tienda_nombre and tostring(tienda_nombre):lower() or nil
+    local p_tienda, p_steam, p_primero
+    local nombres = (E.nombres_grupo or {})[e_juegos] or {}
+    local siglas = (E.siglas or {})[e_juegos] or {}
+    local ps = {}
+    for p in pairs(siglas) do ps[#ps + 1] = p end
+    table.sort(ps)
+    for _, p in ipairs(ps) do
+        if not p_primero then p_primero = p end
+        local nom = tostring(nombres[p] or ""):lower()
+        local sig = tostring(siglas[p] or ""):upper()
+        if buscada and not p_tienda then
+            if nom:find(buscada, 1, true)
+               or (buscada == "epic" and sig == "EPI")
+               or (buscada == "steam" and sig == "STM")
+               or (buscada == "heroic" and sig == "HER")
+               or (buscada == "lutris" and sig == "LUT") then
+                p_tienda = p
+            end
+        end
+        if not p_steam and (nom:find("steam", 1, true) or sig == "STM") then p_steam = p end
+    end
+    local p_dest = p_tienda or p_steam or p_primero
+    if not p_dest then return nil end
+
+    -- Pantalla: 1) la que se pida explícitamente o la del foco actual (si muestra Juegos o donde estás),
+    -- 2) si no, otra pantalla que esté mostrando Juegos, 3) si no, la principal (0).
+    local a = E.aqui()
+    local k_dest = k_preferido
+    if not k_dest and a and a.e == e_juegos then k_dest = a.k end
+    if not k_dest then
+        for _, m in ipairs(hl.get_monitors() or {}) do
+            if E.entorno[m.name] == e_juegos then k_dest = AUNORI.pantallas.indice(m.name); break end
+        end
+    end
+    if not k_dest and a then k_dest = a.k end
+    k_dest = k_dest or 0
+
+    -- Escritorio dentro del grupo de la tienda: el primer hueco sin otras ventanas
+    local n_dest = 1
+    for n = 1, MAX do
+        local ws_id = E.id(k_dest, e_juegos, p_dest, n)
+        local ws_wins = hl.get_workspace_windows(ws_id) or {}
+        if #ws_wins == 0 then n_dest = n; break end
+        n_dest = math.min(n + 1, MAX)
+    end
+    return { k = k_dest, e = e_juegos, p = p_dest, n = n_dest, id = E.id(k_dest, e_juegos, p_dest, n_dest) }
+end
+
+local function ubicar_juego(w)
+    if not (w and w.address and es_juego(w)) then return false end
+    local d = E.leer(w.workspace and w.workspace.id)
+    local tienda = tienda_de_juego(w)
+    local dest = E.destino_juego(nil, tienda)
+    if not dest then return false end
+    -- Si ya nació en el grupo de su tienda (o en cualquier grupo de Juegos cuando no se identificó tienda), se queda ahí
+    if d and d.tipo == "grupo" and d.e == dest.e and (d.p == dest.p or tienda == nil) then return false end
+    E.abiertos[clave(dest.k, dest.e, dest.p)] = true
+    guardar_abiertos()
+    local mon_dest = AUNORI.pantallas.por_indice(dest.k)
+    E.asegurar(dest.id, mon_dest)
+    local a = E.aqui()
+    local seguir = a ~= nil and a.e == dest.e and a.k == dest.k
+    pcall(hl.dispatch, hl.dsp.window.move({ window = "address:" .. w.address, workspace = dest.id, follow = seguir }))
+    if seguir and mon_dest then
+        E.entorno[mon_dest.name] = dest.e; E.recordar()
+    end
+    E.exportar()
+    return true
+end
+E.ubicar_juego = ubicar_juego
+
+-- Apps de una sola instancia (navegadores como Zen/Firefox/Chromium) abren ventanas nuevas desde su
+-- proceso ya vivo en otra pantalla: si recién se pidió abrirla aquí, la traemos al escritorio pedido.
+local function ubicar_lanzamiento(w)
+    local p = E.lanzamiento_pendiente
+    if not (p and w and w.address) then return false end
+    if os.time() - (p.t or 0) > 5 then E.lanzamiento_pendiente = nil; return false end
+    local c = tostring(w.class or ""):lower()
+    if c == "" or not p.clase or (c ~= p.clase and not c:find(p.clase, 1, true) and not p.clase:find(c, 1, true)) then
+        return false
+    end
+    E.lanzamiento_pendiente = nil
+    if w.workspace and w.workspace.id == p.id then return false end
+    local mon = p.mon and (function() for _, m in ipairs(hl.get_monitors() or {}) do if m.name == p.mon then return m end end end)() or nil
+    E.asegurar(p.id, mon)
+    local a = E.aqui()
+    local seguir = a ~= nil and a.m and a.m.name == p.mon
+    pcall(hl.dispatch, hl.dsp.window.move({ window = "address:" .. w.address, workspace = p.id, follow = seguir }))
+    E.exportar()
+    return true
+end
+
 local function a_pantalla_completa(w)
-    if not (w and w.address and es_juego(w)) then return end
+    if not (w and w.address and not w.floating and es_juego(w)) then return end   -- diálogos y avisos flotantes, no
     local a = w.address
     hl.timer(function()   -- ya en su grupo y con su tamaño: entonces pantalla completa
         for _, v in ipairs(hl.get_windows() or {}) do
-            if v.address == a and (v.fullscreen or 0) ~= 2 then
+            if v.address == a and not v.floating and (v.fullscreen or 0) ~= 2 then
                 pcall(hl.dispatch, hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = "address:" .. a }))
             end
         end
@@ -1009,8 +1523,9 @@ end
 on("window.fullscreen", function(w) al_mosaico(w) end)
 on("window.open", function(w)
     al_mosaico(w)
+    local movido = ubicar_juego(w) or ubicar_lanzamiento(w)
     a_pantalla_completa(w)
-    despues(function() rescatar(w); E.exportar() end)
+    despues(function() if not movido then rescatar(w) end; E.exportar() end)
 end)
 on("window.move_to_workspace", function(w) despues(function() rescatar(w); E.exportar() end) end)
 on("window.destroy", function() despues(function() grupo_vacio(); compactar(); E.exportar() end) end)
@@ -1026,7 +1541,13 @@ on("workspace.active", function()
     E.exportar()
 end)
 on("monitor.focused", function() despues(function() E.recordar(); borde(); E.exportar() end) end)
-on("monitor.added", function() despues(function() E.colocar(true); E.exportar() end) end)
+on("monitor.added", function(mon)
+    despues(function()
+        E.colocar(true)
+        E.exportar()
+        hl.timer(function() pcall(E.ofrecer_traslado, mon) end, { timeout = 700, type = "oneshot" })
+    end)
+end)
 -- Al desconectar una pantalla: sus escritorios quedan en la que sigue, pero con el número de
 -- la pantalla que ya no está y la barra no los muestra. Cada ventana pasa a la principal, a su mismo
 -- entorno y grupo (Libre, una materia, un proyecto), en escritorios nuevos al final de ese grupo

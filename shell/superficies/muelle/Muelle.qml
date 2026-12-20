@@ -152,7 +152,7 @@ PanelWindow {
         Marca { clave: "muelle"; pantalla: v.modelData.name; ox: (v.screen.width - v.width) / 2; oy: v.screen.height - v.height }
         width: fila.implicitWidth + 24
         height: 64
-        radio: 24
+        radio: Tema.modoSereno ? 32 : 24
         alfa: Tema.alfaBarra
         flotante: false
         elevado: true
@@ -177,6 +177,7 @@ PanelWindow {
                     IconoApp {
                         id: icono
                         anchors.bottom: parent.bottom
+                        pantalla: v.modelData.name
                         app: modelData.app
                         nombre: modelData.nombre
                         idAtajo: modelData.id

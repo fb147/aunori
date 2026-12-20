@@ -49,16 +49,65 @@ local function con_ventana_nueva(app)
     end
     return (app:gsub(" ?%%[UuFfikcdDnNvm]", ""))
 end
--- Administradores de archivos: la ventana nueva abre la carpeta de aquí (elemento, entorno o personal)
-local ARCHIVOS = { dolphin = true, nautilus = true, thunar = true, nemo = true, pcmanfm = true, ["pcmanfm-qt"] = true }
+-- Apps contextuales: al abrirlas en un entorno o elemento nacen en su carpeta y con su contexto;
+-- en «Libre» actúan como comodín (carpeta personal, sin perfil fijo)
+local CONTEXTO_APP = {
+    dolphin = "archivos", nautilus = "archivos", thunar = "archivos", nemo = "archivos",
+    pcmanfm = "archivos", ["pcmanfm-qt"] = "archivos",
+    kitty = "terminal", alacritty = "terminal", foot = "terminal", wezterm = "terminal",
+    ghostty = "terminal", konsole = "terminal",
+    code = "editor", codium = "editor", ["code-oss"] = "editor", cursor = "editor",
+    antigravity = "ia",
+}
+-- Escritorio destino donde se lanzó la app: fija la ventana en la pantalla actual (y si estás en
+-- Inicio o portada, entra al escritorio real de esta pantalla antes de lanzar para no dejarla oculta).
+local function destino_lanzar()
+    local a = E.aqui()
+    if not a then return nil, nil end
+    if not a.d or a.d.tipo == "inicio" then
+        local hay = E.escritorios(a.k, a.e, 0)
+        local n = E.ultimo["0:199:0"] or hay[#hay] or 1
+        local id = E.id(0, 0, 0, n)
+        E.ir(id, a.m)
+        return id, a.m
+    end
+    if a.d.tipo == "portada" then
+        local hay = E.escritorios(a.d.k, a.d.e, a.d.p)
+        local n = hay[1] or 1
+        local id = E.id(a.d.k, a.d.e, a.d.p, n)
+        E.ir(id, a.m)
+        return id, a.m
+    end
+    return a.id, a.m
+end
+local function ejecutar_aqui(cmd, clase_app)
+    local id, mon = destino_lanzar()
+    if id then
+        E.asegurar(id, mon)
+        if clase_app and clase_app ~= "" then
+            E.lanzamiento_pendiente = { id = id, mon = mon and mon.name or nil, clase = clase_app, t = os.time() }
+        end
+        hl.exec_cmd(cmd, { workspace = tostring(id) .. " silent" })
+    else
+        hl.exec_cmd(cmd)
+    end
+end
 local function ventana_nueva(app)
     local limpio = app:gsub(" ?%%[UuFfikcdDnNvm]", "")
-    if ARCHIVOS[nombre_app(app)] and not limpio:find("%s") then
-        local base = limpio
-        hl.exec_cmd("aunori entorno archivos " .. base .. " || " .. con_ventana_nueva(app))
+    local clase = nombre_app(app)
+    local tipo = CONTEXTO_APP[clase]
+    local dest, mon = destino_lanzar()
+    if tipo and not limpio:find("%s") then
+        local pref = dest and ("AUNORI_WS_DESTINO=" .. tostring(dest) .. " ") or ""
+        if dest then
+            E.asegurar(dest, mon)
+            E.lanzamiento_pendiente = { id = dest, mon = mon and mon.name or nil, clase = clase, t = os.time() }
+        end
+        hl.exec_cmd("sh -c " .. B.q(pref .. "aunori entorno " .. tipo .. " " .. B.q(limpio) .. " || " .. con_ventana_nueva(app)),
+                    dest and { workspace = tostring(dest) .. " silent" } or nil)
         return
     end
-    hl.exec_cmd(con_ventana_nueva(app))
+    ejecutar_aqui(con_ventana_nueva(app), clase)
 end
 
 -- Abrir aquí (06 §4.7): si la app ya tiene una ventana en este escritorio, se enfoca; si no, se abre
@@ -125,15 +174,7 @@ end
 local function f(fn, ...) local a = { ... } return function() fn(table.unpack(a)) end end
 
 local function a_pantalla(lado)
-    local w, lista = E.ventana_aqui(), AUNORI.pantallas.principal()
-    if not w or #lista < 2 then return end
-    table.sort(lista, function(a, b) return a.x < b.x end)
-    local i
-    for j, m in ipairs(lista) do if w.monitor and m.name == w.monitor.name then i = j end end
-    local m = lista[(i or 1) + lado]
-    if m and m.active_workspace then
-        hl.dispatch(dsp.window.move({ window = "address:" .. w.address, workspace = m.active_workspace.id, follow = true }))
-    end
+    E.ventana_otra_pantalla(lado)
 end
 
 local zoom = tonumber((AUNORI.datos or {}).zoom) or 1
@@ -397,7 +438,11 @@ local SISTEMA = {
     { "volver", "Escritorios", S .. " + code:49", "Super + º", "Volver al escritorio anterior (y regresar)", E.volver },
     { "grupo-anterior", "Escritorios", S .. " + ALT + left", "Super + Alt + ←/→", "Inicio, lo que tengas abierto y Libre, en bucle", f(E.grupo_paso, -1) },
     { "grupo-siguiente", "Escritorios", S .. " + ALT + right", nil, nil, f(E.grupo_paso, 1) },
+    { "pasar-grupo-izq", "Escritorios", S .. " + ALT + SHIFT + left", "Super + Alt + Shift + ←/→", "Pasar el grupo entero a la otra pantalla", f(E.pasar_grupo, -1) },
+    { "pasar-grupo-der", "Escritorios", S .. " + ALT + SHIFT + right", nil, nil, f(E.pasar_grupo, 1) },
+    { "pasar-entorno", "Escritorios", S .. " + SHIFT + P", nil, "Pasar el entorno a la otra pantalla (o intercambiarlas)", f(E.pasar_entorno) },
     { "cerrar-grupo", "Escritorios", S .. " + CTRL + Q", nil, "Cerrar el grupo donde estás (o Libre) y sus ventanas", f(E.cerrar_aqui) },
+    { "cerrar-todo", "Escritorios", S .. " + CTRL + SHIFT + Q", nil, "Cerrar todas las apps y grupos y dejar todo limpio", f(E.cerrar_todo) },
     { "lateral-arriba", "Escritorios", S .. " + ALT + up", "Super + Alt + ↑/↓", "Recorrer la barra lateral; al soltar Super, abre el marcado", f(lateral_entrar, "arriba") },
     { "lateral-abajo", "Escritorios", S .. " + ALT + down", nil, nil, f(lateral_entrar, "abajo") },
     { "entorno-arriba", "Escritorios", S .. " + CTRL + up", "Super + Ctrl + ↑/↓", "Entorno anterior o siguiente", f(entorno_entrar, -1) },
@@ -595,6 +640,8 @@ local function sistema()
         local par = A.por_id[m[2]]
         reg_sys(m[1], par.accion, { locked = true, repeating = (par.opts or {}).repeating })
     end
+    -- Bloq Mayús: no consume la tecla, solo avisa al shell para mostrar la píldora y el toque suave
+    reg_sys("Caps_Lock", function() B.shell("isla mayus") end, { release = true, non_consuming = true, ignore_mods = true })
     -- Gestos (09 §5.6): 3 dedos a los lados, arriba y abajo
     function A._gesto_vista(d) vista_entrar(d) end
     if not (antes_atajos and antes_atajos.gestos_listos) then
@@ -690,7 +737,7 @@ end
 -- El muelle y el buscador abren igual que los atajos: aquí, y en ventana nueva si la app es de una sola instancia
 function A.abrir(app) abrir_aqui(app)() end
 -- lanzar tal cual (un juego, una dirección steam://…): nunca enfoca otra ventana de la misma app
-function A.lanzar(orden) if orden and orden ~= "" then hl.exec_cmd(orden) end end
+function A.lanzar(orden) if orden and orden ~= "" then ejecutar_aqui(orden) end end
 -- «Ventana nueva aquí» y clic medio: siempre otra ventana
 function A.nueva(app) if app and app ~= "" then ventana_nueva(app) end end
 AUNORI.atajos = A

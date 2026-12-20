@@ -43,6 +43,7 @@ FloatingWindow {
         busca.texto = ""
         if (!resaltada) busca.forceActiveFocus()
     }
+    Component.onCompleted: if (abierto) llegar()
     Connections { target: Estado; function onAjustesVentanaChanged() { const ya = aj.visible; aj.llegar(); if (ya && aj.abierto) traer.running = true } }
 
     // ── Estado leído del motor ──

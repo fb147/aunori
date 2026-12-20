@@ -55,8 +55,9 @@ Item {   // un Item con la fila dentro: el anillo de foco no puede ir dentro de 
                         color: pe.sel ? Tema.textoFuerte : Tema.textoSecundario
                         Behavior on color { MovColor { clave: "hover" } } }
             }
+            Onda { id: ondaP; radio: 16; color: Tema.brilloFin; fuerza: 0.22 }
             MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: { p.actual = pe.index; p.elegido(pe.index) } }
+                        onClicked: ev => { ondaP.lanzar(ev.x, ev.y); p.actual = pe.index; p.elegido(pe.index) } }
         }
     }
 }

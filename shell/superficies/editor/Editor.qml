@@ -325,10 +325,10 @@ PanelWindow {
             id: filaPaisaje
             spacing: 14
             // en una pantalla angosta (escala 2.0: 1280 px) los paisajes se achican antes que los efectos se salgan
-            readonly property real anchoPaisaje: Math.max(96, Math.min(124, (caja.width - 32 - 250 - 2 * 14 - 4 * 14
-                                                  - Math.max(segEfectos.natural, segAcento.natural) - 6 - 14) / 5))
+            readonly property real anchoPaisaje: Math.max(102, Math.min(136, (caja.width - 32 - 250 - 2 * 14 - 3 * 14
+                                                  - Math.max(segEfectos.natural, segAcento.natural) - 6 - 14) / 4))
             Repeater {
-                model: ["tierra", "pradera", "bosque", "mar", "montana"]
+                model: ["tierra", "pradera", "bosque", "mar"]
                 MiniPaisaje { required property string modelData; width: filaPaisaje.anchoPaisaje; datos: v.paisajes[modelData] || {}; elegido: Tema.paisaje === modelData
                               onPulsado: Estado.cambiar(["apariencia", "paisaje", modelData]) }
             }

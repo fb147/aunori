@@ -14,7 +14,22 @@ Singleton {
     // ── Qué se muestra: ajustes.json → apariencia (solo el motor lo escribe; la galería lo pisa) ──
     readonly property var _ap: (_json(archivoAjustes) || {}).apariencia || ({})
     property string paisaje: _ap.paisaje || "tierra"
+    readonly property bool modoSereno: true
     property int variante: _ap.variante || 0
+    property string estiloFondo: _ap.estilo_fondo || "seda"
+    property string fondoImagen: _ap.fondo_imagen || ""
+    property bool imagenPaleta: _ap.imagen_paleta !== false
+    property bool atmosferaEntorno: _ap.atmosfera_entorno !== false
+    readonly property string ritmo: _ap.ritmo || "manual"
+    readonly property string tramoDia: {
+        const h = Math.floor(minuto / 60)
+        if (h >= 6 && h < 11) return Idioma.t("Mañana fría")
+        if (h >= 11 && h < 15) return Idioma.t("Día verde")
+        if (h >= 15 && h < 18) return Idioma.t("Tarde calurosa")
+        if (h >= 18 && h < 21) return Idioma.t("Atardecer rosa")
+        return Idioma.t("Noche oscura")
+    }
+    readonly property bool usaPaletaImagen: estiloFondo === "imagen" && imagenPaleta && fondoImagen !== ""
     property bool sigueHora: _ap.sigue_hora !== false
     property int minutoFijo: -1          // minutos desde las 0:00; −1 = la hora real
     // fuerte · equilibrado · suave · ninguno; con batería al 20 % o menos, ninguno (08 §3.3)
@@ -39,7 +54,8 @@ Singleton {
         watchChanges: true; onFileChanged: reload(); printErrors: false
     }
     readonly property var sesion: _json(archivoSesion) || ({})
-    readonly property string clima: sesion.clima || ""                 // "" · despejado · nublado · lluvia · tormenta
+    readonly property string climaFondo: _ap.clima_fondo || "auto"
+    readonly property string clima: climaFondo === "ninguno" ? "ninguno" : (climaFondo !== "auto" ? climaFondo : (sesion.clima || ""))   // ninguno · "" · despejado · nublado · lluvia · tormenta
     readonly property string temporada: sesion.temporada || ""
     readonly property real sol: !sigueHora ? 60 : (minutoFijo < 0 && typeof sesion.sol === "number" ? sesion.sol
                                 : 60 * Math.sin(2 * Math.PI * (minuto / 60 - 7) / 24))
@@ -83,10 +99,11 @@ Singleton {
     }
     FileView {
         id: archivoPaleta
-        path: raiz._cache + "/" + raiz.paisaje + "-" + raiz.variante + ".json"
+        path: raiz._cache + "/" + (raiz.usaPaletaImagen ? "imagen-0" : (raiz.paisaje + "-" + raiz.variante)) + ".json"
         watchChanges: true
         onFileChanged: reload()
         blockLoading: true
+        printErrors: false
     }
     function _json(f) { try { return JSON.parse(f.text()) } catch (e) { return null } }
     readonly property var datos: _json(archivoTema) || ({})
@@ -188,9 +205,15 @@ Singleton {
     readonly property bool conEfectos: luz > 0
 
     // ── Tiempos y curvas (04 §2–3): ningún archivo escribe un tiempo a mano ──
+    readonly property var _tiemposSereno: ({
+        hover: 240, pulsar: 140, lupa: 250, halo_seguir: 210, halo_aparecer: 520, halo_volver: 340,
+        estela: 360, paneles: 400, lateral: 400, entorno: 390, interruptor: 360,
+        contenido: 240, desvanecer: 280, brillo_ficha: 850, tema: 800
+    })
     function tiempo(clave) {
         const t = datos.tiempos_ms || {}
         if (reducido && clave !== "fondo") return t.reducido || 150
+        if (modoSereno && _tiemposSereno[clave] !== undefined) return _tiemposSereno[clave]
         if (t[clave] !== undefined) return t[clave]
         const d = datos.detalles_ms || {}
         return d[clave] !== undefined ? d[clave] : 0
@@ -203,11 +226,17 @@ Singleton {
     function ancho(px) { return Math.round(px * Math.max(1, escalaTexto)) }
     function espera(clave) { return (datos.esperas_ms || {})[clave] || 0 }
     function curva(nombre) {   // para easing.bezierCurve
+        if (modoSereno && !reducido) {
+            if (nombre === "suave") return [0.22, 1.16, 0.36, 1.0, 1, 1]
+            if (nombre === "entra") return [0.14, 1.0, 0.28, 1.0, 1, 1]
+            if (nombre === "sale") return [0.30, 0.0, 0.70, 1.0, 1, 1]
+            return [0.16, 1.0, 0.30, 1.0, 1, 1]
+        }
         const c = (datos.curvas || {})[reducido ? "calma" : nombre] || [0.4, 0, 0.2, 1]
         return [c[0], c[1], c[2], c[3], 1, 1]
     }
     readonly property var letra: datos.letra || ({})
-    readonly property var radios: datos.radios || ({ panel: 22, editor: 26, ventana: 18 })
+    readonly property var radios: modoSereno ? ({ panel: 28, editor: 32, ventana: 24 }) : (datos.radios || ({ panel: 22, editor: 26, ventana: 18 }))
 
     // ── Ayudas de color ──
     function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, c.a * a) }

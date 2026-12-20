@@ -9,15 +9,28 @@ from __future__ import annotations
 
 import datetime as dt
 import importlib.util
+import os
+import shutil
+import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 from . import datos, idioma
 from .acciones import accion
 from .base import Resultado, ruta_repo
 
-PAISAJES = ("tierra", "pradera", "bosque", "mar", "montana")
-NOMBRES = {"tierra": "Ámbar", "pradera": "Flor", "bosque": "Bosque", "mar": "Mar", "montana": "Cielo"}   # ids internos → nombres visibles
+# Cielo («montana») ya no se ofrece (03 §3): sigue en fuente.json y en el esquema para que quien ya
+# lo tenía elegido lo conserve hasta que cambie de tema
+PAISAJES = ("tierra", "pradera", "bosque", "mar")
+NOMBRES = {"tierra": "Ámbar", "pradera": "Flor", "bosque": "Bosque", "mar": "Mar"}   # ids internos → nombres visibles
+ESTILOS_VIVOS = ("seda", "velo", "flujo", "bruma")
+ESTILOS_FONDO = ("seda", "velo", "flujo", "bruma", "imagen")
+NOMBRES_ESTILO = {"seda": "Seda", "velo": "Velo", "flujo": "Flujo", "bruma": "Bruma", "imagen": "Imagen propia"}
+CLIMAS_FONDO = ("auto", "ninguno", "despejado", "nublado", "lluvia")
+NOMBRES_CLIMA = {"auto": "Automático", "ninguno": "Sin reactividad", "despejado": "Soleado", "nublado": "Nublado", "lluvia": "Lluvioso"}
+RITMOS = ("manual", "dia", "hora")
+NOMBRES_RITMO = {"manual": "Manual", "dia": "Ciclo del día", "hora": "Cada hora"}
 EFECTOS = ("fuerte", "equilibrado", "suave", "ninguno")
 
 
@@ -36,8 +49,53 @@ def ajustes() -> dict[str, Any]:
 
 def _leer(clave: str):
     fabrica = {"bloqueo": "clasico", "profundidad": True, "sonidos": True, "transparencia": 32,
-               "botones": {"atajos": True, "apagado": True}}
+               "estilo_fondo": "seda", "fondo_imagen": "", "imagen_paleta": True, "atmosfera_entorno": True,
+               "clima_fondo": "auto", "ritmo": "manual", "botones": {"atajos": True, "apagado": True}}
     return lambda: ajustes()["apariencia"].get(clave, fabrica.get(clave))
+
+
+def objetivo_ritmo(ap: dict[str, Any], momento: dt.datetime) -> tuple[str, str, str, str] | None:
+    """Devuelve (paisaje, estilo, marca, etiqueta) según el modo automático («dia» o «hora»).
+
+    Ciclo del día:
+      - Mañana fría (6–10 h): Mar + Velo
+      - Día verde (11–14 h): Bosque + Flujo
+      - Tarde calurosa (15–17 h): Ámbar + Seda
+      - Atardecer rosa (18–20 h): Flor + Seda
+      - Noche oscura (21–5 h): Mar (nocturno) + Bruma
+    """
+    ritmo = ap.get("ritmo", "manual")
+    h = momento.hour
+    if ritmo == "dia":
+        if 6 <= h < 11:
+            return ("mar", "velo", f"{momento.date().isoformat()}-manana", "Mañana fría")
+        if 11 <= h < 15:
+            return ("bosque", "flujo", f"{momento.date().isoformat()}-dia", "Día verde")
+        if 15 <= h < 18:
+            return ("tierra", "seda", f"{momento.date().isoformat()}-tarde", "Tarde calurosa")
+        if 18 <= h < 21:
+            return ("pradera", "seda", f"{momento.date().isoformat()}-atardecer", "Atardecer rosa")
+        dia_noche = (momento - dt.timedelta(hours=6)).date().isoformat()
+        return ("mar", "bruma", f"{dia_noche}-noche", "Noche oscura")
+    if ritmo == "hora":
+        est = ESTILOS_VIVOS[h % len(ESTILOS_VIVOS)]
+        pais = ("mar", "bosque", "tierra", "pradera")[(h + momento.timetuple().tm_yday) % 4]
+        return (pais, est, momento.strftime("%Y-%m-%d-%H"), "Cada hora")
+    return None
+
+
+def _paisaje_efectivo(ap: dict[str, Any]) -> str:
+    """Si hay imagen propia con paleta automática activa y su tabla existe, usa «imagen»."""
+    if ap.get("estilo_fondo") == "imagen" and ap.get("imagen_paleta", True) and ap.get("fondo_imagen"):
+        if Path(ap["fondo_imagen"]).expanduser().is_file():
+            try:
+                pi = _tema("paleta_imagen")
+                if not pi.ruta_tabla().is_file():
+                    pi.generar_tabla(Path(ap["fondo_imagen"]).expanduser())
+                return "imagen"
+            except Exception:  # noqa: BLE001
+                pass
+    return ap["paisaje"]
 
 
 def _poner(clave: str, colores: bool, solo_kitty: bool = False):
@@ -58,15 +116,30 @@ def _hypr(momento: dt.datetime | None = None) -> None:
     hypr.generar(aplicar=True, momento=momento)
 
 
+def _teclado_rgb(ap: dict[str, Any], momento: dt.datetime, guardar: bool = False, forzar: bool = False) -> None:
+    """Sincroniza el color del teclado RGB (si existe y tiene permisos) con la paleta activa."""
+    try:
+        t = _tema("teclado_rgb")
+        brillo = int(ap.get("teclado_brillo", t.BRILLO_MINIMO))
+        p_ef = _paisaje_efectivo(ap)
+        var_ef = 0 if p_ef == "imagen" else ap["variante"]
+        t.aplicar(p_ef, var_ef, momento, brillo=brillo, guardar=guardar, forzar=forzar)
+    except Exception:  # noqa: BLE001 — sin teclado RGB o sin permisos udev nunca rompe el tema
+        pass
+
+
 def aplicar_colores(ap: dict[str, Any], solo_kitty: bool = False, momento: dt.datetime | None = None) -> list[str]:
     g = _tema("generar_apps")
     momento = momento or dt.datetime.now().astimezone()
     if not ap.get("sigue_hora", True):
         momento = momento.replace(hour=13, minute=0)   # sin seguir la hora: la paleta de día
+    p_ef = _paisaje_efectivo(ap)
+    var_ef = 0 if p_ef == "imagen" else ap["variante"]
     _hypr(momento)
+    _teclado_rgb(ap, momento, guardar=not solo_kitty)
     if solo_kitty:
-        return g.solo_kitty(ap["paisaje"], ap["variante"], momento)
-    return g.generar(ap["paisaje"], ap["variante"], momento, aplicar=True)
+        return g.solo_kitty(p_ef, var_ef, momento)
+    return g.generar(p_ef, var_ef, momento, aplicar=True)
 
 
 def _uno_de(opciones: tuple[str, ...], que: str):
@@ -133,12 +206,127 @@ def _kitty_al_dia() -> bool:
     momento = dt.datetime.now().astimezone()
     if not ap.get("sigue_hora", True):
         momento = momento.replace(hour=13, minute=0)
-    fondo = g.paleta(ap["paisaje"], ap["variante"], momento)["colores"]["fondo"]
+    fondo = g.paleta(_paisaje_efectivo(ap), 0 if _paisaje_efectivo(ap) == "imagen" else ap["variante"], momento)["colores"]["fondo"]
     try:
         texto = (xdg_dir("XDG_CONFIG_HOME", ".config") / "kitty" / "aunori-colores.conf").read_text()
     except OSError:
         return False
     return f"background {fondo}" in texto
+
+
+def _validar_imagen(args: list[str]) -> str:
+    if not args:
+        raise ValueError(idioma.t("Indica una imagen o «quitar»."))
+    bruto = " ".join(args).strip()
+    if bruto.lower() in ("quitar", "ninguna", "borrar"):
+        return ""
+    p = Path(bruto).expanduser().resolve()
+    if not p.is_file():
+        raise ValueError(idioma.t("No encuentro la imagen «{ruta}».", ruta=bruto))
+    pi = _tema("paleta_imagen")
+    if p.suffix.lower() not in pi.EXTENSIONES:
+        raise ValueError(idioma.t("Usa una imagen PNG, JPG, WebP o BMP."))
+    return str(p)
+
+
+def _poner_imagen(ruta: str) -> None:
+    a = ajustes()
+    ap = a["apariencia"]
+    ap["fondo_imagen"] = ruta
+    if ruta:
+        ap["estilo_fondo"] = "imagen"
+        if ap.get("imagen_paleta", True):
+            _tema("paleta_imagen").generar_tabla(Path(ruta))
+    elif ap.get("estilo_fondo") == "imagen":
+        ap["estilo_fondo"] = "seda"
+    datos.guardar("ajustes", a)
+    aplicar_colores(ap)
+
+
+def _poner_estilo(v: str) -> None:
+    a = ajustes()
+    ap = a["apariencia"]
+    ap["estilo_fondo"] = v
+    if v == "imagen" and ap.get("fondo_imagen") and Path(ap["fondo_imagen"]).expanduser().is_file() and ap.get("imagen_paleta", True):
+        _tema("paleta_imagen").generar_tabla(Path(ap["fondo_imagen"]).expanduser())
+    datos.guardar("ajustes", a)
+    aplicar_colores(ap)
+
+
+def _elegir_imagen(args: list[str]) -> Resultado:
+    """Abre un selector nativo de archivos para elegir una imagen de fondo."""
+    if not shutil.which("zenity"):
+        return Resultado(False, idioma.t("Instala zenity o usa «aunori apariencia imagen <ruta>»."), {"sin_reintento": True})
+    inicio = next((d for d in (Path.home() / "Imágenes", Path.home() / "Pictures", Path.home()) if d.is_dir()), Path.home())
+    env = dict(os.environ)
+    env.setdefault("QT_QPA_PLATFORMTHEME", "kde")
+    r = subprocess.run(
+        ["zenity", "--file-selection", f"--title={idioma.t('Elegir imagen de fondo')}",
+         f"--filename={inicio}/",
+         "--file-filter=Imágenes | *.png *.jpg *.jpeg *.webp *.bmp *.PNG *.JPG *.JPEG *.WEBP"],
+        capture_output=True, text=True, env=env, timeout=300,
+    )
+    ruta = (r.stdout or "").strip()
+    if r.returncode != 0 or not ruta:
+        return Resultado(True, idioma.t("Sin cambios."))
+    try:
+        v = _validar_imagen([ruta])
+        _poner_imagen(v)
+    except Exception as e:  # noqa: BLE001
+        return Resultado(False, str(e))
+    return Resultado(True, idioma.t("Imagen de fondo: {nombre}.", nombre=Path(v).name), {"imagen": v})
+
+
+accion(id="apa.fondo", area="apariencia", orden="fondo", resumen="Estilo del fondo",
+       uso="<" + "|".join(ESTILOS_FONDO) + ">", validar=_uno_de(ESTILOS_FONDO, "un estilo de fondo"),
+       leer=_leer("estilo_fondo"), aplicar=_poner_estilo,
+       verificar=lambda v: _leer("estilo_fondo")() == v,
+       describir=lambda v: idioma.t(NOMBRES_ESTILO.get(v, str(v))))
+accion(id="apa.imagen", area="apariencia", orden="imagen", resumen="Imagen de fondo",
+       uso="<ruta|quitar>", validar=_validar_imagen, leer=_leer("fondo_imagen"), aplicar=_poner_imagen,
+       verificar=lambda v: _leer("fondo_imagen")() == v,
+       describir=lambda v: Path(v).name if v else idioma.t("ninguna"))
+accion(id="apa.imagen_paleta", area="apariencia", orden="imagen-paleta", resumen="Colores de la imagen",
+       uso="<sí|no>", validar=_si_no, leer=_leer("imagen_paleta"), aplicar=_poner("imagen_paleta", True),
+       verificar=lambda v: _leer("imagen_paleta")() == v,
+       describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
+accion(id="apa.atmosfera", area="apariencia", orden="atmosfera", resumen="Atmósfera por entorno",
+       uso="<sí|no>", validar=_si_no, leer=_leer("atmosfera_entorno"), aplicar=_poner("atmosfera_entorno", False),
+       verificar=lambda v: _leer("atmosfera_entorno")() == v,
+       describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
+def _poner_ritmo(v: str) -> None:
+    from .base import state_dir
+    a = ajustes()
+    ap = a["apariencia"]
+    ap["ritmo"] = v
+    momento = dt.datetime.now().astimezone()
+    obj = objetivo_ritmo(ap, momento)
+    if obj:
+        pais, est, marca, _ = obj
+        ap["paisaje"] = pais
+        if ap.get("estilo_fondo") != "imagen":
+            ap["estilo_fondo"] = est
+        if v == "dia":
+            ap["sigue_hora"] = True
+        state_dir().mkdir(parents=True, exist_ok=True)
+        (state_dir() / "ritmo-marca").write_text(marca + "\n")
+    datos.guardar("ajustes", a)
+    if obj:
+        aplicar_colores(ap, momento=momento)
+    else:
+        _hypr()
+
+
+accion(id="apa.clima_fondo", area="apariencia", orden="clima", resumen="Clima del fondo",
+       uso="<" + "|".join(CLIMAS_FONDO) + ">", validar=_uno_de(CLIMAS_FONDO, "un clima"),
+       leer=_leer("clima_fondo"), aplicar=_poner("clima_fondo", False),
+       verificar=lambda v: _leer("clima_fondo")() == v,
+       describir=lambda v: idioma.t(NOMBRES_CLIMA.get(v, str(v))))
+accion(id="apa.ritmo", area="apariencia", orden="ritmo", resumen="Cambio automático de fondo y tema",
+       uso="<" + "|".join(RITMOS) + ">", validar=_uno_de(RITMOS, "un modo"),
+       leer=_leer("ritmo"), aplicar=_poner_ritmo,
+       verificar=lambda v: _leer("ritmo")() == v,
+       describir=lambda v: idioma.t(NOMBRES_RITMO.get(v, str(v))))
 
 
 def estado(args: list[str]) -> Resultado:
@@ -148,7 +336,7 @@ def estado(args: list[str]) -> Resultado:
                                     efectos=idioma.t(ap["efectos"])), ap)
 
 
-LECTURAS = {"estado": estado}
+LECTURAS = {"estado": estado, "elegir-imagen": _elegir_imagen}
 
 
 for _c, _o, _r in (("profundidad", "profundidad", "Fondo vivo"),
@@ -188,6 +376,30 @@ accion(id="apa.boton", area="apariencia", orden="boton", resumen="Botones de la 
 
 MOSAICOS = ("wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "punto", "ecualizador", "perfil", "desechable", "despierto")
 MOSAICOS_FABRICA = ["wifi", "bt", "nm", "luz"]
+
+
+def _teclado_brillo(args: list[str]) -> int:
+    if len(args) != 1 or not args[0].lstrip("-").isdigit() or not 0 <= int(args[0]) <= 100:
+        raise ValueError(idioma.t("Di el brillo del teclado: 0 (apagado) a 100 (%)."))
+    return int(args[0])
+
+
+def _poner_teclado_brillo(v: int) -> None:
+    a = ajustes()
+    a["apariencia"]["teclado_brillo"] = v
+    datos.guardar("ajustes", a)
+    momento = dt.datetime.now().astimezone()
+    if not a["apariencia"].get("sigue_hora", True):
+        momento = momento.replace(hour=13, minute=0)
+    _teclado_rgb(a["apariencia"], momento, guardar=True, forzar=True)
+
+
+accion(id="apa.teclado_brillo", area="apariencia", orden="teclado_brillo", resumen="Brillo del teclado RGB",
+       uso="<0–100>", validar=_teclado_brillo,
+       leer=lambda: ajustes()["apariencia"].get("teclado_brillo", 10),
+       aplicar=_poner_teclado_brillo,
+       verificar=lambda v: ajustes()["apariencia"].get("teclado_brillo", 10) == v,
+       describir=lambda v: idioma.t("apagado") if v == 0 else f"{v} %")
 
 
 def _mosaicos(args: list[str]) -> list[str]:

@@ -19,7 +19,12 @@ Item {
     readonly property bool visto: _pedido < 0 ? encendido : _pedido === 1
     onEncendidoChanged: _pedido = -1
     Timer { id: olvido; interval: 8000; onTriggered: s._pedido = -1 }
-    function alternar() { const v = !visto; _pedido = v ? 1 : 0; olvido.restart(); cambiado(v) }
+    function alternar() {
+        const v = !visto; _pedido = v ? 1 : 0; olvido.restart()
+        Avisos.sonar("toggle-click")
+        if (v && Tema.conEfectos && !Tema.reducido) ondaIntAnim.restart()
+        cambiado(v)
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -35,6 +40,18 @@ Item {
         borde: Tema.alfa(Tema.tinte, 0.30); grosor: 1
         opacity: s.visto ? 1 : 0
         Behavior on opacity { Mov { clave: "interruptor"; curvaNombre: "entra" } }
+    }
+    Rectangle {
+        id: ondaInt
+        x: s.width - 11 - width / 2; y: s.height / 2 - height / 2
+        width: 22; height: 22; radius: 11
+        color: "transparent"; border.width: 1.5; border.color: Tema.brilloFin
+        opacity: 0; visible: opacity > 0.01
+    }
+    ParallelAnimation {
+        id: ondaIntAnim
+        NumberAnimation { target: ondaInt; property: "scale"; from: 0.75; to: 2.05; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        NumberAnimation { target: ondaInt; property: "opacity"; from: 0.85; to: 0; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     }
     Item {
         id: perilla

@@ -72,8 +72,15 @@ Column {
                 width: w.deTareas ? 20 : 4; height: w.deTareas ? 20 : 28; radius: w.deTareas ? 6 : 2
                 color: w.deTareas ? "transparent" : Tema.elemento(f.el ? f.el.color : "")
                 border.width: w.deTareas ? 1.5 : 0; border.color: Tema.alfa(Tema.textoFuerte, 0.4)
-                MouseArea { anchors.fill: parent; anchors.margins: -6; enabled: w.deTareas; cursorShape: Qt.PointingHandCursor
-                            onClicked: Estado.ordenes([["tareas", "hecha", f.modelData.id, "sí"]], true) }
+                Particulas { id: chispasT; x: -16; y: -16; width: 52; height: 52; z: 10 }
+                MouseArea {
+                    anchors.fill: parent; anchors.margins: -6; enabled: w.deTareas; cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (Tema.conEfectos && !Tema.reducido) chispasT.rafaga(26, 26, 10, "punta")
+                        Avisos.sonar("task-complete")
+                        Estado.ordenes([["tareas", "hecha", f.modelData.id, "sí"]], true)
+                    }
+                }
             }
             Texto {
                 x: casilla.width + 10; anchors.verticalCenter: parent.verticalCenter

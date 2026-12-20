@@ -153,15 +153,21 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
     momento = momento or dt.datetime.now().astimezone()
     if not ap.get("sigue_hora", True):
         momento = momento.replace(hour=13, minute=0)
-    pal = g.paleta(ap["paisaje"], ap["variante"], momento)["colores"]
+    pal = g.paleta(apariencia._paisaje_efectivo(ap), ap["variante"], momento)["colores"]
     tema = json.loads((ruta_repo() / "tema" / "tema.json").read_text(encoding="utf-8"))
     fuente = g.fuente()
     cursor = fuente["paisajes"][ap["paisaje"]]["cursor"]
     hw = _json("hardware")
     from . import preferencias as pref
     pant = datos.cargar("pantallas")[0].get("pantallas", []) if (config_dir() / "pantallas.json").exists() else []
-    v = tema["ventanas"]
+    v = dict(tema["ventanas"])
+    curvas = dict(tema["curvas"])
+    tiempos = dict(tema["tiempos_ms"])
     reducido = bool(ap.get("movimiento_reducido"))
+    if not reducido:   # modo sereno: curvas y tiempos propios de Hyprland (tema.json «sereno_hypr»)
+        sereno = tema.get("sereno_hypr", {})
+        curvas.update(sereno.get("curvas", {}))
+        tiempos.update(sereno.get("tiempos_ms", {}))
     acc = pref.seccion("accesibilidad")
     cursor_tamano = int(24 if acc.get("cursor") is None else acc["cursor"])
     efectos = ap.get("efectos")
@@ -180,8 +186,8 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
         "zoom": acc["zoom"],
         "touchpad": bool(hw.get("touchpad", False)),
         "pantallas": pant,
-        "curvas": tema["curvas"],
-        "tiempos": tema["tiempos_ms"],
+        "curvas": curvas,
+        "tiempos": tiempos,
         "curva_de": tema["curva_de"],
         "reducido": reducido,
         "efectos": efectos,
@@ -222,7 +228,8 @@ def mapa(pal: dict[str, str], fuente: dict[str, Any]) -> dict[str, Any]:
         if not e:
             continue
         c = colores.get(x["color"], pal["acento"])
-        grupos.append({"e": e["numero"], "p": x["posicion"], "sigla": x["sigla"], "orden": x.get("orden", x["posicion"]),
+        grupos.append({"e": e["numero"], "p": x["posicion"], "sigla": x["sigla"], "nombre": x["nombre"],
+                       "orden": x.get("orden", x["posicion"]),
                        "borde": [_rgba(_mezcla(c, pal["acento"])), _rgba(_mezcla(c, pal["acento2"]))]})
     ultimo = por_id.get(f["entornos"].get("ultimo", ""), es[0] if es else {"numero": 1})
     try:   # el último que se usó en la sesión (lo escribe Hyprland al cambiar, 06 §6.1)
@@ -230,7 +237,8 @@ def mapa(pal: dict[str, str], fuente: dict[str, Any]) -> dict[str, Any]:
         ultimo = next((e for e in es if e["numero"] == n and e["estado"] == "activo"), ultimo)
     except (OSError, ValueError):
         pass
-    return {"entornos": [{"numero": e["numero"], "nombre": e["nombre"], "activo": e["estado"] == "activo"} for e in es],
+    return {"entornos": [{"numero": e["numero"], "nombre": e["nombre"], "plantilla": e.get("plantilla", ""),
+                          "activo": e["estado"] == "activo"} for e in es],
             "grupos": grupos, "ultimo": ultimo["numero"]}
 
 

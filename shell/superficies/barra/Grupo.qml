@@ -28,8 +28,14 @@ Item {
     readonly property color k2: neutro ? Tema.mezcla(Tema.textoSecundario, Tema.tinte, 0.30) : c2
     Behavior on c1 { MovColor { clave: "entorno" } }
     Behavior on c2 { MovColor { clave: "entorno" } }
-    scale: zona.pressed ? 0.95 : (zona.containsMouse && !g.activo ? 1.03 : 1)
+    property real _pulsoEscala: 1
+    scale: (zona.pressed ? 0.95 : (zona.containsMouse && !g.activo ? 1.03 : 1)) * _pulsoEscala
     Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
+    SequentialAnimation {
+        id: latidoGrupo
+        NumberAnimation { target: g; property: "_pulsoEscala"; to: 1.038; duration: Tema.tiempo("golpe"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        NumberAnimation { target: g; property: "_pulsoEscala"; to: 1.0; duration: Tema.tiempo("golpe_vuelve"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+    }
     signal ir()
     signal escritorio(int n)
     signal nuevo()
@@ -46,9 +52,11 @@ Item {
     Behavior on implicitWidth { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
 
     // cápsula: degradado de acento si está activo; vidrio tenue si no
+    onActivoChanged: if (activo && Tema.conEfectos && !Tema.reducido) { ondaGrupoAnim.restart(); latidoGrupo.restart() }
     Rectangle {
         anchors.fill: parent
         radius: height / 2
+        clip: true
         opacity: g.activo ? 1 : 0
         visible: opacity > 0.01
         gradient: Gradient {
@@ -65,6 +73,20 @@ Item {
                 GradientStop { position: 0; color: Tema.alfa(Tema.blanco, 0.28 * Tema.luz) }
                 GradientStop { position: 1; color: Tema.alfa(Tema.blanco, 0) }
             }
+        }
+        // una sola onda radial tranquila que nace desde el centro al activar el grupo
+        Rectangle {
+            id: ondaGrupo
+            anchors.centerIn: parent
+            width: Math.max(parent.width, 60); height: width; radius: width / 2
+            color: Tema.alfa(Tema.blanco, 0.22 * Tema.luz)
+            border.width: 1.5; border.color: Tema.alfa(Tema.blanco, 0.55 * Tema.luz)
+            opacity: 0; visible: opacity > 0.01
+        }
+        ParallelAnimation {
+            id: ondaGrupoAnim
+            NumberAnimation { target: ondaGrupo; property: "scale"; from: 0.25; to: 1.35; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            NumberAnimation { target: ondaGrupo; property: "opacity"; from: 0.85; to: 0; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
         }
     }
     Rectangle {

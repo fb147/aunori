@@ -884,9 +884,17 @@ def _nombre_carpeta(nombre: str) -> str:
     return n or "elemento"
 
 
+def _env_app(extra: dict[str, str] | None = None) -> dict[str, str]:
+    """Entorno limpio para apps lanzadas por Aunori: restaura QT_QPA_PLATFORMTHEME si el shell lo vació."""
+    env = dict(os.environ if extra is None else extra)
+    if not env.get("QT_QPA_PLATFORMTHEME"):
+        env["QT_QPA_PLATFORMTHEME"] = "kde"
+    return env
+
+
 def _abrir_con(cosa: str) -> Resultado:
     # sin shell: un nombre con $(…) o comillas es solo un nombre
-    subprocess.Popen(["xdg-open", cosa], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    subprocess.Popen(["xdg-open", cosa], env=_env_app(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return Resultado(True, idioma.t("Abierto: {cosa}.", cosa=cosa))
 
 
@@ -916,16 +924,321 @@ def carpeta_aqui(f: dict[str, Any] | None = None) -> Path:
     return Path.home()
 
 
+def _lanzar_contextual(orden: list[str], cwd: str, env: dict[str, str]) -> None:
+    """Lanza la app contextual fijándola al escritorio de origen en Hyprland si es posible."""
+    ws = os.environ.get("AUNORI_WS_DESTINO", "").strip()
+    if ws.isdigit() and int(ws) > 0 and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") \
+            and os.environ.get("AUNORI_SIN_SISTEMA") != "1" and shutil.which("hyprctl"):
+        vars_extra = [f"{k}={v}" for k, v in env.items() if k == "QT_QPA_PLATFORMTHEME" or k.startswith("AUNORI_")]
+        cmd_sh = f"cd {shlex.quote(cwd)} && exec " + " ".join(shlex.quote(a) for a in orden)
+        if vars_extra:
+            cmd_sh = "env " + " ".join(shlex.quote(x) for x in vars_extra) + " sh -c " + shlex.quote(cmd_sh)
+        else:
+            cmd_sh = "sh -c " + shlex.quote(cmd_sh)
+        r = ejecutar(["hyprctl", "eval", f'hl.exec_cmd({json.dumps(cmd_sh, ensure_ascii=False)}, {{ workspace = "{ws} silent" }})'], timeout=3)
+        if r.returncode == 0:
+            return
+    subprocess.Popen(orden, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def archivos(args: list[str]) -> Resultado:
     """Una ventana nueva del administrador de archivos en la carpeta de aquí (el botón del muelle)."""
     c = carpeta_aqui()
     app = args[0] if args else "dolphin"
     orden = [app, "--new-window", str(c)] if Path(app).name == "dolphin" else [app, str(c)]
     try:
-        subprocess.Popen(orden, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        _lanzar_contextual(orden, str(c), _env_app())
     except OSError:
         return _abrir_con(str(c))
     return Resultado(True, idioma.t("Archivos en {carpeta}.", carpeta=c))
+
+
+def _ruta_conversaciones(carpeta_p: str, proyecto_id: str) -> Path | None:
+    if carpeta_p:
+        return Path(carpeta_p) / ".aunori" / "conversaciones.jsonl"
+    if proyecto_id:
+        from .base import state_dir
+        return state_dir() / "ia" / f"{proyecto_id}.jsonl"
+    return None
+
+
+def _leer_conversaciones(ruta: Path | None, limite: int = 8) -> list[dict[str, Any]]:
+    if not ruta or not ruta.is_file():
+        return []
+    out: list[dict[str, Any]] = []
+    try:
+        for linea in ruta.read_text(encoding="utf-8", errors="replace").splitlines():
+            linea = linea.strip()
+            if not linea:
+                continue
+            try:
+                out.append(json.loads(linea))
+            except ValueError:
+                continue
+    except OSError:
+        return []
+    return out[-limite:]
+
+
+def contexto_aqui(f: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Contexto vivo del entorno y elemento activo para terminales, editores e IAs.
+
+    En «Libre» actúa como comodín: no fija carpeta de proyecto ni perfil (trabaja desde $HOME).
+    """
+    f = f or foto()
+    p = lugar()
+    tipo = (p.get("lugar") or {}).get("tipo") or "inicio"
+    libre = tipo == "libre"
+    home = str(Path.home())
+
+    if libre:
+        ctx: dict[str, Any] = {
+            "version": 1,
+            "tipo": "libre",
+            "libre": True,
+            "entorno": None,
+            "elemento": None,
+            "carpeta": "",
+            "carpeta_trabajo": home,
+            "contexto_md": "",
+            "proyecto": "",
+            "proyecto_id": "",
+            "perfil": "",
+            "conversaciones_archivo": "",
+            "conversaciones": [],
+            "pendientes": [],
+        }
+        return ctx
+
+    e = next((item for item in f["entornos"]["entornos"] if item["numero"] == p.get("entorno")), None)
+    x = activo(f) if tipo == "grupo" else None
+
+    carpeta_p = ""
+    contexto_md = ""
+    if x and x.get("carpeta"):
+        _preparar_carpeta(x, f)
+        cp = Path(x["carpeta"]).expanduser()
+        carpeta_p = str(cp)
+        md = cp / "CONTEXTO.md"
+        if md.is_file():
+            contexto_md = str(md)
+    elif e:
+        ce = carpeta_entorno(e)
+        if ce.is_dir():
+            carpeta_p = str(ce)
+            md = ce / "CONTEXTO.md"
+            if md.is_file():
+                contexto_md = str(md)
+
+    ent_info = ({"id": e["id"], "numero": e["numero"], "nombre": e["nombre"],
+                 "plantilla": e.get("plantilla", "personal"),
+                 "carpeta": str(carpeta_entorno(e)) if carpeta_entorno(e).is_dir() else ""}
+                if e else None)
+    elem_info = ({"id": x["id"], "nombre": x["nombre"], "sigla": x.get("sigla", ""),
+                  "carpeta": str(Path(x["carpeta"]).expanduser()) if x.get("carpeta") else ""}
+                 if x else None)
+
+    if e and x:
+        proyecto = f"{e['nombre']} · {x['nombre']}"
+        proyecto_id = f"{e['id']}-{x['id']}"
+    elif e:
+        proyecto = e["nombre"]
+        proyecto_id = e["id"]
+    else:
+        proyecto, proyecto_id = "", ""
+
+    conv_ruta = _ruta_conversaciones(carpeta_p, proyecto_id)
+    pendientes: list[str] = []
+    try:
+        ts = datos.cargar("tareas")[0].get("tareas") or []
+        ids_elem = {x["id"]} if x else ({item["id"] for item in de_entorno(f, e)} if e else set())
+        for t in ts:
+            if not t.get("hecha") and t.get("elemento") in ids_elem:
+                pendientes.append(str(t.get("titulo") or t.get("texto") or "").strip())
+        pendientes = [s for s in pendientes if s][:10]
+    except Exception:  # noqa: BLE001
+        pass
+
+    return {
+        "version": 1,
+        "tipo": tipo,
+        "libre": False,
+        "entorno": ent_info,
+        "elemento": elem_info,
+        "carpeta": carpeta_p,
+        "carpeta_trabajo": carpeta_p or home,
+        "contexto_md": contexto_md,
+        "proyecto": proyecto,
+        "proyecto_id": proyecto_id,
+        "perfil": e["nombre"] if e else "",
+        "conversaciones_archivo": str(conv_ruta) if conv_ruta else "",
+        "conversaciones": _leer_conversaciones(conv_ruta),
+        "pendientes": pendientes,
+    }
+
+
+def _guardar_contexto_vivo(ctx: dict[str, Any]) -> None:
+    try:
+        from .base import escribir_json
+        escribir_json(runtime_dir() / "contexto.json", ctx)
+    except OSError:
+        pass
+
+
+def _env_contexto(ctx: dict[str, Any]) -> dict[str, str]:
+    env = _env_app()
+    for k in ("AUNORI_ENTORNO", "AUNORI_ENTORNO_ID", "AUNORI_ELEMENTO", "AUNORI_ELEMENTO_ID",
+              "AUNORI_CARPETA", "AUNORI_PROYECTO", "AUNORI_PROYECTO_ID", "AUNORI_PERFIL",
+              "AUNORI_CONTEXTO_MD", "AUNORI_CONVERSACIONES", "AUNORI_LIBRE"):
+        env.pop(k, None)
+    if ctx["libre"]:
+        env["AUNORI_LIBRE"] = "1"
+        return env
+    if ctx["entorno"]:
+        env["AUNORI_ENTORNO"] = ctx["entorno"]["nombre"]
+        env["AUNORI_ENTORNO_ID"] = ctx["entorno"]["id"]
+    if ctx["elemento"]:
+        env["AUNORI_ELEMENTO"] = ctx["elemento"]["nombre"]
+        env["AUNORI_ELEMENTO_ID"] = ctx["elemento"]["id"]
+    if ctx["carpeta"]:
+        env["AUNORI_CARPETA"] = ctx["carpeta"]
+    if ctx["proyecto"]:
+        env["AUNORI_PROYECTO"] = ctx["proyecto"]
+    if ctx["proyecto_id"]:
+        env["AUNORI_PROYECTO_ID"] = ctx["proyecto_id"]
+    if ctx["perfil"]:
+        env["AUNORI_PERFIL"] = ctx["perfil"]
+    if ctx["contexto_md"]:
+        env["AUNORI_CONTEXTO_MD"] = ctx["contexto_md"]
+    if ctx["conversaciones_archivo"]:
+        env["AUNORI_CONVERSACIONES"] = ctx["conversaciones_archivo"]
+    return env
+
+
+def entorno_contexto(args: list[str]) -> Resultado:
+    """Devuelve el entorno, elemento y carpeta activos (pensado para scripts e IAs)."""
+    ctx = contexto_aqui()
+    _guardar_contexto_vivo(ctx)
+    if ctx["libre"]:
+        return Resultado(True, idioma.t("Libre (comodín, sin carpeta fija)."), ctx)
+    donde = ctx["proyecto"] or idioma.t("Sin entorno")
+    carp = ctx["carpeta"] or ctx["carpeta_trabajo"]
+    return Resultado(True, f"{donde} → {carp}", ctx)
+
+
+def recordar(args: list[str]) -> Resultado:
+    """Guarda un apunte de conversación vinculado al entorno/elemento actual."""
+    ia_nombre = ""
+    conv_id = ""
+    partes: list[str] = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--ia" and i + 1 < len(args):
+            ia_nombre = args[i + 1].strip()
+            i += 2
+        elif args[i] == "--id" and i + 1 < len(args):
+            conv_id = args[i + 1].strip()
+            i += 2
+        else:
+            partes.append(args[i])
+            i += 1
+    resumen = " ".join(partes).strip()
+    if not resumen:
+        return Resultado(False, idioma.t("Uso: aunori entorno recordar <resumen> [--ia nombre] [--id id]."))
+    ctx = contexto_aqui()
+    if ctx["libre"] or not ctx["conversaciones_archivo"]:
+        return Resultado(False, idioma.t("En Libre no se guardan conversaciones por entorno."), {"sin_reintento": True})
+    ruta = Path(ctx["conversaciones_archivo"])
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    entrada = {
+        "fecha": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "entorno": ctx["entorno"]["id"] if ctx["entorno"] else "",
+        "elemento": ctx["elemento"]["id"] if ctx["elemento"] else "",
+        "proyecto": ctx["proyecto"],
+        "ia": ia_nombre or "ia",
+        "id": conv_id,
+        "resumen": resumen,
+    }
+    with ruta.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entrada, ensure_ascii=False) + "\n")
+    return Resultado(True, idioma.t("Conversación anotada en {proyecto}.", proyecto=ctx["proyecto"]),
+                     {"archivo": str(ruta), "entrada": entrada})
+
+
+def terminal(args: list[str]) -> Resultado:
+    """Abre una terminal en la carpeta del entorno/elemento (en Libre, en la carpeta personal)."""
+    ctx = contexto_aqui()
+    _guardar_contexto_vivo(ctx)
+    app = args[0] if args else "kitty"
+    base = Path(app).name.lower()
+    cwd = ctx["carpeta_trabajo"]
+    if not ctx["libre"] and ctx["carpeta"]:
+        if base == "kitty":
+            orden = [app, "--directory", cwd]
+        elif base in ("alacritty", "foot"):
+            orden = [app, "--working-directory", cwd]
+        elif base == "wezterm":
+            orden = [app, "start", "--cwd", cwd]
+        elif base == "konsole":
+            orden = [app, "--workdir", cwd]
+        elif base == "ghostty":
+            orden = [app, f"--working-directory={cwd}"]
+        else:
+            orden = [app]
+    else:
+        orden = [app]
+    _lanzar_contextual(orden, cwd, _env_contexto(ctx))
+    return Resultado(True, idioma.t("Terminal en {carpeta}.", carpeta=cwd), ctx)
+
+
+_CARPETA_EDITOR = {"code": "Code", "code-oss": "Code - OSS", "codium": "VSCodium", "cursor": "Cursor",
+                   "antigravity": "Antigravity"}
+
+
+def perfil_editor(app: str, nombre: str) -> str:
+    """El nombre del perfil del editor solo si ya existe en él; si no, "".
+
+    «--profile Nombre» con un perfil que no existe crea uno vacío (sin extensiones ni ajustes) y parece
+    que se perdió la configuración: el perfil por entorno se usa solo si la persona lo creó.
+    """
+    carpeta = _CARPETA_EDITOR.get(Path(app).name.lower())
+    if not nombre or not carpeta:
+        return ""
+    from .base import xdg_dir
+    ruta = xdg_dir("XDG_CONFIG_HOME", ".config") / carpeta / "User" / "globalStorage" / "storage.json"
+    try:
+        perfiles = json.loads(ruta.read_text(encoding="utf-8")).get("userDataProfiles") or []
+    except (OSError, ValueError, AttributeError):
+        return ""
+    return nombre if any(isinstance(x, dict) and x.get("name") == nombre for x in perfiles) else ""
+
+
+def editor(args: list[str]) -> Resultado:
+    """Abre VS Code/Cursor en la carpeta del entorno, con el perfil del entorno si existe (en Libre, ventana limpia)."""
+    ctx = contexto_aqui()
+    _guardar_contexto_vivo(ctx)
+    app = args[0] if args else "code"
+    cwd = ctx["carpeta_trabajo"]
+    orden = [app, "--new-window"]
+    if not ctx["libre"]:
+        perfil = perfil_editor(app, ctx["perfil"])
+        if perfil:
+            orden += ["--profile", perfil]
+        if ctx["carpeta"]:
+            orden.append(ctx["carpeta"])
+    _lanzar_contextual(orden, cwd, _env_contexto(ctx))
+    return Resultado(True, idioma.t("Editor en {carpeta}.", carpeta=cwd), ctx)
+
+
+def ia(args: list[str]) -> Resultado:
+    """Abre una app de IA (Antigravity, etc.) con el contexto y carpeta del entorno activo."""
+    ctx = contexto_aqui()
+    _guardar_contexto_vivo(ctx)
+    app = args[0] if args else "antigravity"
+    cwd = ctx["carpeta_trabajo"]
+    orden = [app]
+    _lanzar_contextual(orden, cwd, _env_contexto(ctx))
+    return Resultado(True, idioma.t("IA en {carpeta}.", carpeta=cwd), ctx)
 
 
 def tarjeta(args: list[str]) -> Resultado:
@@ -977,6 +1290,14 @@ def listar(args: list[str]) -> Resultado:
     return Resultado(True, "\n".join(lineas), f)
 
 
-LECTURAS_ENTORNO = {"listar": listar, "archivos": archivos}
+LECTURAS_ENTORNO = {
+    "listar": listar,
+    "archivos": archivos,
+    "aqui": entorno_contexto,
+    "recordar": recordar,
+    "terminal": terminal,
+    "editor": editor,
+    "ia": ia,
+}
 LECTURAS_ELEMENTO = {"carpeta": carpeta, "contexto": contexto, "app": app, "listar": listar, "tarjeta": tarjeta}
 LECTURAS = {**LECTURAS_ENTORNO, **LECTURAS_ELEMENTO}

@@ -28,12 +28,18 @@ from pathlib import Path
 from typing import Any
 
 from . import idioma
-from .base import ejecutar, escribir_json, runtime_dir, state_dir
+from .base import AUNORI_RAIZ, ejecutar, escribir_json, hay_nvidia, llamar_raiz, runtime_dir, state_dir
 
 LIMITE_CPU = 95.0
+LIMITE_CPU_JUEGO = 97.0
 LIMITE_GPU = 87.0
+HIST_CPU = 88.0
+HIST_GPU = 80.0
 NOMBRES = {"ahorro": "Ahorro", "equilibrado": "Equilibrado", "rendimiento": "Rendimiento", "juego": "Juego"}
-RE_JUEGO = re.compile(r"^(steam_app_\d+|gamescope|minecraft.*|retroarch|heroic.*game|lutris-game.*)$", re.I)
+RE_JUEGO = re.compile(
+    r"^(steam_app_\d+|gamescope|minecraft.*|retroarch|heroic.*game|lutris-game.*|fortniteclient-win64-shipping\.exe)$",
+    re.I,
+)
 
 
 def _ruta() -> Path:
@@ -141,9 +147,9 @@ def bateria() -> dict[str, Any] | None:
 # las terminales ni los editores («Hollow Knight Wiki — Zen» no es el juego). Los nombres se guardan 5 min.
 RE_NO_JUEGO = re.compile(r"^(org\.kde\.)?(zen|firefox|librewolf|chromium|google-chrome|brave-browser|vivaldi[-a-z]*|opera|"
                          r"microsoft-edge[-a-z]*|kitty|alacritty|foot|konsole|org\.wezfurlong\.wezterm|com\.mitchellh\.ghostty|"
-                         r"code|code-oss|cursor|zed|dev\.zed\.zed|dolphin|okular|kate|obsidian|"
+                         r"code|code-oss|cursor|zed|dev\.zed\.zed|antigravity|dolphin|okular|kate|obsidian|"
                          r"vlc|mpv|spotify|celluloid|io\.github\.celluloid_player\.celluloid|"
-                         r"org\.telegram\.desktop|discord|vesktop|org\.quickshell|steam)$", re.I)
+                         r"org\.telegram\.desktop|discord|vesktop|org\.quickshell|steam|com\.epicgames\.eglv2)$", re.I)
 _NOMBRES: dict[str, Any] = {"hora": 0.0, "lista": []}
 
 
@@ -170,7 +176,15 @@ def es_juego(clase: str, titulo: str) -> bool:
     if RE_NO_JUEGO.match(clase or ""):
         return False
     t = _plano(titulo)
-    return len(t) >= 4 and any(t == n or t.startswith(n + " ") for n in _nombres_de_juegos())
+    t_junto = t.replace(" ", "")
+    c_base = _plano(re.sub(r"\.(exe|x86_64|bin)$", "", clase or "", flags=re.I)).replace(" ", "")
+    for n in _nombres_de_juegos():
+        n_junto = n.replace(" ", "")
+        if len(t) >= 4 and (t == n or t.startswith(n + " ") or (len(n_junto) >= 5 and t_junto == n_junto)):
+            return True
+        if len(c_base) >= 5 and len(n_junto) >= 5 and c_base == n_junto:
+            return True
+    return False
 
 
 def juego() -> str:
@@ -237,11 +251,21 @@ def decidir(m: dict[str, Any], *, cpu: float | None, gpu: float | None, bat: dic
             pedido, motivo = "ahorro", idioma.t("con batería al {carga} %", carga=bat["carga"])
         else:
             pedido, motivo = "equilibrado", idioma.t("enchufado") if bat else idioma.t("automático")
-    # 1. seguridad térmica, por encima de todo
-    caliente = (cpu is not None and cpu >= LIMITE_CPU) or (gpu is not None and gpu >= LIMITE_GPU)
-    if caliente:
-        cual = (idioma.t("la CPU llegó a {t} °C", t=f"{cpu:.0f}") if cpu is not None and cpu >= LIMITE_CPU
-                else idioma.t("la GPU llegó a {t} °C", t=f"{gpu:.0f}"))
+    # 1. seguridad térmica, por encima de todo (con histéresis para evitar sube-y-baja cada 10 s)
+    limite_cpu = LIMITE_CPU_JUEGO if pedido == "juego" else LIMITE_CPU
+    caliente = (cpu is not None and cpu >= limite_cpu) or (gpu is not None and gpu >= LIMITE_GPU)
+    enfriando = (
+        not caliente
+        and bool((m.get("termica") or {}).get("activa"))
+        and ((cpu is not None and cpu >= HIST_CPU) or (gpu is not None and gpu >= HIST_GPU))
+    )
+    if caliente or enfriando:
+        if caliente:
+            cual = (idioma.t("la CPU llegó a {t} °C", t=f"{cpu:.0f}") if cpu is not None and cpu >= limite_cpu
+                    else idioma.t("la GPU llegó a {t} °C", t=f"{gpu:.0f}"))
+        else:
+            cual = (idioma.t("enfriando CPU ({t} °C)", t=f"{cpu:.0f}") if cpu is not None and cpu >= HIST_CPU
+                    else idioma.t("enfriando GPU ({t} °C)", t=f"{gpu:.0f}"))
         if pedido in ("rendimiento", "juego"):
             return "equilibrado", cual
         if pedido == "equilibrado":
@@ -253,6 +277,115 @@ def _powerprofile(perfil: str) -> str:
     return {"ahorro": "power-saver", "equilibrado": "balanced", "rendimiento": "performance", "juego": "performance"}[perfil]
 
 
+def plan_hardware(perfil: str, *, con_bateria: bool = False) -> dict[str, Any]:
+    """Lo que cada perfil aplica de verdad al hardware y al compositor (pura: se prueba sin equipo)."""
+    if perfil == "ahorro":
+        return {
+            "powerprofile": "power-saver",
+            "perfil_raiz": "ahorro",
+            "cpu_turbo": "off",
+            "cpu_max": False,
+            "powerd": "off",
+            "gpu_relojes": "libre",
+            "modo_juego_hypr": False,
+        }
+    if perfil == "equilibrado":
+        return {
+            "powerprofile": "balanced",
+            "perfil_raiz": "normal",
+            "cpu_turbo": "on",
+            "cpu_max": True,
+            "powerd": "off" if con_bateria else "on",
+            "gpu_relojes": "libre",
+            "modo_juego_hypr": False,
+        }
+    if perfil == "rendimiento":
+        return {
+            "powerprofile": "performance",
+            "perfil_raiz": "alto",
+            "cpu_turbo": "on",
+            "cpu_max": True,
+            "powerd": "on",
+            "gpu_relojes": "libre",
+            "modo_juego_hypr": False,
+        }
+    # «juego»: toda la potencia CPU/GPU + compositor en modo juego
+    return {
+        "powerprofile": "performance",
+        "perfil_raiz": "alto",
+        "cpu_turbo": "on",
+        "cpu_max": True,
+        "powerd": "on",
+        "gpu_relojes": "libre",
+        "modo_juego_hypr": True,
+    }
+
+
+def _leer_turbo_cpu() -> str | None:
+    intel = Path("/sys/devices/system/cpu/intel_pstate/no_turbo")
+    try:
+        if intel.exists():
+            return "off" if intel.read_text().strip() == "1" else "on"
+        amd = Path("/sys/devices/system/cpu/cpufreq/boost")
+        if amd.exists():
+            return "on" if amd.read_text().strip() == "1" else "off"
+        pols = sorted(Path("/sys/devices/system/cpu/cpufreq").glob("policy*/boost"))
+        if pols:
+            return "on" if all(p.read_text().strip() == "1" for p in pols) else "off"
+    except OSError:
+        pass
+    return None
+
+
+def _cpu_max_mhz_pendiente() -> int | None:
+    """Devuelve el máximo de la CPU en MHz solo si alguna política está recortada por debajo."""
+    try:
+        pols = sorted(Path("/sys/devices/system/cpu/cpufreq").glob("policy*"))
+        if not pols:
+            return None
+        max_khz = 0
+        recortada = False
+        for p in pols:
+            mx = int((p / "cpuinfo_max_freq").read_text().strip())
+            sc = int((p / "scaling_max_freq").read_text().strip())
+            max_khz = max(max_khz, mx)
+            if sc + 25_000 < mx:   # margen de 25 MHz por redondeo de firmware
+                recortada = True
+        return (max_khz // 1000) if recortada and max_khz > 0 else None
+    except (OSError, ValueError):
+        return None
+
+
+def _leer_perfil_raiz() -> str:
+    try:
+        return Path("/run/aunori/perfil").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _powerd_estado() -> str | None:
+    try:
+        r = ejecutar(["systemctl", "is-active", "nvidia-powerd.service"], timeout=3)
+        out = r.stdout.strip()
+        if out == "active":
+            return "on"
+        if out in ("inactive", "failed", "deactivating"):
+            return "off"
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return None
+
+
+def _aplicar_hypr_modo_juego(activo: bool) -> None:
+    if not shutil.which("hyprctl"):
+        return
+    val = "true" if activo else "false"
+    try:
+        ejecutar(["hyprctl", "eval", f"if AUNORI and AUNORI.aspecto and AUNORI.aspecto.modo_juego then AUNORI.aspecto.modo_juego({val}) end"], timeout=3)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def _aviso(titulo: str, cuerpo: str, urgencia: str = "normal", accion: str = "") -> None:
     cmd = ["notify-send", "-a", "Aunori", "-u", urgencia, "-i", "battery-low", titulo, cuerpo]
     try:
@@ -261,7 +394,52 @@ def _aviso(titulo: str, cuerpo: str, urgencia: str = "normal", accion: str = "")
         pass
 
 
-_PERFIL: dict[str, Any] = {"puesto": "", "t": 0.0}
+_PERFIL: dict[str, Any] = {"puesto": "", "t": 0.0, "plan": None, "hypr_juego": None}
+
+
+def _aplicar_hardware(perfil: str, bat: dict[str, Any] | None, *, juego_abierto: bool = False) -> dict[str, Any]:
+    plan = plan_hardware(perfil, con_bateria=bool(bat and bat.get("con_bateria")))
+    if juego_abierto:
+        plan = {**plan, "modo_juego_hypr": True}
+    ahora_m = time.monotonic()
+    cambio = _PERFIL["plan"] != plan
+    refrescar = cambio or (ahora_m - _PERFIL["t"] >= 60)
+
+    # 1. power-profiles-daemon (governor / EPP de CPU)
+    if shutil.which("powerprofilesctl") and (_PERFIL["puesto"] != plan["powerprofile"] or refrescar):
+        actual = ejecutar(["powerprofilesctl", "get"], timeout=3).stdout.strip()
+        if actual and actual != plan["powerprofile"]:
+            ejecutar(["powerprofilesctl", "set", plan["powerprofile"]], timeout=5)
+        _PERFIL["puesto"] = plan["powerprofile"]
+
+    # 2. Controles de hardware vía aunori-raiz (solo cuando el estado real difiere)
+    if refrescar and AUNORI_RAIZ.exists():
+        if _leer_perfil_raiz() != plan["perfil_raiz"]:
+            llamar_raiz("perfil-escribir", plan["perfil_raiz"])
+        turbo_actual = _leer_turbo_cpu()
+        if turbo_actual is not None and turbo_actual != plan["cpu_turbo"]:
+            llamar_raiz("cpu-turbo", plan["cpu_turbo"])
+        if plan["cpu_max"]:
+            max_mhz = _cpu_max_mhz_pendiente()
+            if max_mhz is not None:
+                llamar_raiz("cpu-frecuencia-max", str(max_mhz))
+        if hay_nvidia():
+            pd = _powerd_estado()
+            if pd is not None and pd != plan["powerd"]:
+                llamar_raiz("powerd", plan["powerd"])
+            # nunca despertar una GPU NVIDIA dormida; solo asegurar relojes libres si está despierta
+            if cambio and not _gpu_dormida():
+                llamar_raiz("gpu-relojes", plan["gpu_relojes"])
+
+    # 3. Compositor Hyprland (modo juego real: sin blur/sombras/animaciones y foco fijo)
+    if _PERFIL["hypr_juego"] is not plan["modo_juego_hypr"]:
+        _aplicar_hypr_modo_juego(plan["modo_juego_hypr"])
+        _PERFIL["hypr_juego"] = plan["modo_juego_hypr"]
+
+    if refrescar:
+        _PERFIL["t"] = ahora_m
+    _PERFIL["plan"] = plan
+    return plan
 
 
 def paso() -> dict[str, Any]:
@@ -275,7 +453,16 @@ def paso() -> dict[str, Any]:
         m["juego"] = None
     bat = bateria()
     techo, nombre_ent = techo_entorno()
-    perfil, motivo = decidir(m, cpu=temp_cpu(), gpu=temp_gpu(), bat=bat, juego_abierto=j, techo=techo, entorno=nombre_ent)
+    cpu_t, gpu_t = temp_cpu(), temp_gpu()
+    perfil, motivo = decidir(m, cpu=cpu_t, gpu=gpu_t, bat=bat, juego_abierto=j, techo=techo, entorno=nombre_ent)
+
+    # Registrar estado de histéresis térmica para la siguiente vuelta
+    limite_cpu_ref = LIMITE_CPU_JUEGO if j else LIMITE_CPU
+    caliente = (cpu_t is not None and cpu_t >= limite_cpu_ref) or (gpu_t is not None and gpu_t >= LIMITE_GPU)
+    enfriando = bool((m.get("termica") or {}).get("activa")) and (
+        (cpu_t is not None and cpu_t >= HIST_CPU) or (gpu_t is not None and gpu_t >= HIST_GPU)
+    )
+    m["termica"] = {"activa": True, "hora": _ahora()} if (caliente or enfriando) else None
 
     # Jugando, los avisos siguen llegando: el perfil Juego no toca No molestar. Si una versión anterior
     # lo encendió por un juego, se devuelve como estaba
@@ -283,14 +470,7 @@ def paso() -> dict[str, Any]:
         ejecutar(["aunori", "avisos", "no-molestar", "no", "--origen", "sesion"], timeout=10)
         m["nm_por_juego"] = False
 
-    # Aplicar si powerprofilesctl dice otra cosa
-    # (se pregunta al cambiar lo decidido y una vez por minuto; no en cada vuelta de 10 s)
-    if shutil.which("powerprofilesctl") and (_PERFIL["puesto"] != _powerprofile(perfil) or time.monotonic() - _PERFIL["t"] >= 60):
-        _PERFIL["t"] = time.monotonic()
-        actual = ejecutar(["powerprofilesctl", "get"], timeout=3).stdout.strip()
-        if actual and actual != _powerprofile(perfil):
-            ejecutar(["powerprofilesctl", "set", _powerprofile(perfil)], timeout=5)
-        _PERFIL["puesto"] = _powerprofile(perfil)
+    plan = _aplicar_hardware(perfil, bat, juego_abierto=bool(j))
 
     # Batería: avisos una vez por bajada
     efectos_bajos = False
@@ -310,7 +490,8 @@ def paso() -> dict[str, Any]:
     _guardar(m)
     nombre_p = idioma.t(NOMBRES[perfil])
     salida = {"perfil": perfil, "nombre": nombre_p, "motivo": motivo, "texto": f"{nombre_p}: {motivo}",
-              "juego": j, "efectos_bajos": efectos_bajos, "manual": bool(m.get("manual")), "hora": _ahora()}
+              "juego": j, "efectos_bajos": efectos_bajos, "manual": bool(m.get("manual")),
+              "hardware": plan, "hora": _ahora()}
     escribir_json(runtime_dir() / "energia.json", salida)
     if j and not antes_juego:
         _aviso(idioma.t("Perfil Juego"),

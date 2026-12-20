@@ -134,8 +134,9 @@ PanelWindow {
                             nombre: "hecho"; lado: 16
                             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                         }
+                        Onda { id: ondaSel; radio: 16; color: cara.c; fuerza: 0.24 }
                         MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: v.entrar(fila.modelData) }
+                                    onClicked: ev => { ondaSel.lanzar(ev.x, ev.y); v.entrar(fila.modelData) } }
                     }
                 }
 

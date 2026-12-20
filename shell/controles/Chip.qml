@@ -16,8 +16,8 @@ Item {
     property bool simEncima: false
     signal pulsado()
     activeFocusOnTab: true
-    Keys.onReturnPressed: c.pulsado()
-    Keys.onSpacePressed: c.pulsado()
+    Keys.onReturnPressed: { onda.lanzar(); c.pulsado() }
+    Keys.onSpacePressed: { onda.lanzar(); c.pulsado() }
     AnilloFoco { radio: height / 2; mostrar: c.activeFocus; z: 10 }
     readonly property bool encima: zona.containsMouse || simEncima
     implicitHeight: filtro ? 26 : 32
@@ -55,5 +55,6 @@ Item {
                 font.weight: c.elegido ? 700 : 500
                 color: c.elegido ? Tema.textoVivo : Tema.texto }
     }
-    MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: c.pulsado() }
+    Onda { id: onda; radio: c.height / 2; color: Tema.brilloFin; fuerza: 0.22 }
+    MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ev => { onda.lanzar(ev.x, ev.y); c.pulsado() } }
 }

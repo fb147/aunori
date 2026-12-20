@@ -4,7 +4,8 @@
 
   docs/03 §3.2, §3.3, §3.5, §3.6  →  tema/paletas/fuente.json   (paletas de día, variantes, fondo)
   docs/03 §4, §5.2, §6, §7         →  tema/tema.json             (letra, efectos, transparencia, luz, formas)
-  docs/04 §2, §3, §7.1             →  tema/tema.json             (curvas, tiempos, esperas, partículas)
+  docs/04 §2, §3, §7.1             →  tema/tema.json             (curvas, tiempos, esperas, llegada,
+                                                                Hyprland sereno, partículas)
 
 Uso: extraer.py              escribe los dos JSON
      extraer.py --comprobar  falla si alguno no coincide con los documentos
@@ -108,12 +109,24 @@ def tema(d3: str, d4: str) -> dict:
     for f in tabla(d4[i:], "| Clave | ms | Qué |")[1:]:
         for k, ms in zip(f[0].split("·"), f[1].split("·")):
             detalles[k.strip(" `")] = numero(ms)
+    llegada = {}
+    i = d4.index("(`llegada_ms`)")
+    for f in tabla(d4[i:], "| Clave | ms | Qué |")[1:]:
+        for k, ms in zip(f[0].split("·"), f[1].split("·")):
+            llegada[k.strip(" `")] = numero(ms)
+    sereno = {"curvas": {f[0].strip("`"): [float(x) for x in re.findall(r"[\d.]+", f[1])]
+                         for f in tabla(d4, "| Curva serena | Bézier |")[1:]},
+              "tiempos_ms": {}}
+    for f in tabla(d4, "| Clave serena | ms |")[1:]:
+        for k, ms in zip(f[0].split("·"), f[1].split("·")):
+            sereno["tiempos_ms"][k.strip(" `")] = numero(ms)
 
     letra = {}
     nombres = {"Reloj del bloqueo": "reloj_bloqueo", "Saludo de Inicio": "saludo",
                "Título de estado vacío": "titulo_vacio", "Título de panel": "titulo_panel",
                "Texto de lista y controles": "control", "Texto base (11 pt)": "base",
-               "Metadatos": "meta", "Teclas dibujadas": "tecla"}
+               "Metadatos": "meta", "Teclas dibujadas": "tecla",
+               "Pregunta de llegada («¿Qué haremos hoy?»)": "llegada"}
     for f in tabla(d3, "| Uso | Fuente | Tamaño")[1:]:
         uso = limpio(f[0])
         if uso in nombres:
@@ -183,6 +196,8 @@ def tema(d3: str, d4: str) -> dict:
         "curva_de": curva_de,
         "esperas_ms": esperas,
         "detalles_ms": detalles,
+        "llegada_ms": llegada,
+        "sereno_hypr": sereno,
         "letra": letra,
         "efectos": niveles,
         "efectos_fabrica": "fuerte",

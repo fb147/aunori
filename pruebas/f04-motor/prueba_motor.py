@@ -171,7 +171,7 @@ class Datos(unittest.TestCase):
 
 class Apariencia(unittest.TestCase):
     def test_paisaje_cumple_el_contrato_y_se_deshace(self):
-        r, _ = correr("apariencia", "paisaje", "montana")
+        r, _ = correr("apariencia", "paisaje", "mar")
         self.assertTrue(r.ok, r.mensaje)
         kitty = Path(os.environ["XDG_CONFIG_HOME"]) / "kitty" / "aunori-colores.conf"
         self.assertTrue(kitty.exists())
@@ -213,6 +213,127 @@ class Volumen(unittest.TestCase):
         self.assertLess(mejor, 150, f"tardó {mejor:.0f} ms (la mejor de tres)")
         ahora = json.loads(subprocess.run([aunori, "sonido", "estado", "--json"], capture_output=True, text=True, env=ENV_REAL).stdout)["datos"]["volumen"]
         self.assertEqual(ahora, antes)
+
+
+class ReabrirSesion(unittest.TestCase):
+    """Captura, preferencia y reconstrucción de sesión al reiniciar o apagar."""
+
+    def test_decodificar_y_preparar_filtra_juegos_y_duplicados(self):
+        from aunori import reabrir
+        self.assertEqual(reabrir.decodificar_espacio(205051), {"k": 1, "e": 5, "tipo": "grupo", "p": 5, "n": 1})
+        self.assertEqual(reabrir.decodificar_espacio(1999992), {"k": 0, "e": 0, "tipo": "libre", "p": 0, "n": 2})
+        self.assertIsNone(reabrir.decodificar_espacio(0))
+
+        foto = {
+            "entornos": {"entornos": [{"id": "trabajo", "numero": 5, "nombre": "Trabajo", "estado": "activo"}]},
+            "elementos": {"elementos": [
+                {"id": "proy-a", "entorno": "trabajo", "posicion": 4, "sigla": "CAS", "nombre": "Proyecto A", "carpeta": "/tmp/proy a"},
+                {"id": "proy-b", "entorno": "trabajo", "posicion": 5, "sigla": "EA", "nombre": "Proyecto B", "carpeta": "/tmp/proy-b"},
+            ]},
+        }
+        clientes = [
+            {"address": "0x1", "mapped": True, "class": "kitty", "pid": 0, "workspace": {"id": 205041}},
+            {"address": "0x2", "mapped": True, "class": "kitty", "pid": 0, "workspace": {"id": 205051}},
+            {"address": "0x3", "mapped": True, "class": "firefox", "pid": 0, "workspace": {"id": 1999991}},
+            {"address": "0x4", "mapped": True, "class": "firefox", "pid": 0, "workspace": {"id": 1999992}},
+            {"address": "0x5", "mapped": True, "class": "game.exe", "pid": 0, "workspace": {"id": 3011}},
+            {"address": "0x6", "mapped": True, "class": "steam_app_123", "pid": 0, "workspace": {"id": 3011}},
+            {"address": "0x7", "mapped": True, "class": "org.quickshell", "pid": 0, "workspace": {"id": 1999991}},
+        ]
+        esc = {"pantallas": [{"indice": 1, "entorno": 5, "foco": True, "lugar": {"tipo": "grupo", "posicion": 5, "escritorio": 1}}]}
+
+        snap = reabrir.preparar(clientes=clientes, escritorios=esc, foto=foto)
+        self.assertIsNotNone(snap)
+        self.assertEqual(snap["siglas"], ["CAS", "EA"])
+        self.assertEqual(snap["foco"]["p"], 5)
+        clases = [v["clase"] for v in snap["ventanas"]]
+        self.assertEqual(clases.count("kitty"), 2)
+        self.assertNotIn("game.exe", clases)
+        self.assertNotIn("steam_app_123", clases)
+        self.assertNotIn("org.quickshell", clases)
+        self.assertLessEqual(clases.count("firefox"), 1)
+        self.assertIn("'/tmp/proy a'", snap["ventanas"][0]["cmd"])
+
+        # Guardar y descartar
+        reabrir.guardar_foto(snap)
+        self.assertTrue(reabrir.ruta().exists())
+        r = reabrir.descartar()
+        self.assertTrue(r.ok)
+        self.assertFalse(reabrir.ruta().exists())
+
+        # Lua de retomar: con 2 pantallas mantiene k=1; con 1 pantalla baja a k=0
+        lua2, n2 = reabrir.construir_lua_retomar(snap, n_pantallas=2, foto=foto)
+        self.assertEqual(n2, snap["total"])
+        self.assertIn("205041 silent", lua2)
+        self.assertIn("QT_QPA_PLATFORMTHEME=kde", lua2)
+        lua1, n1 = reabrir.construir_lua_retomar(snap, n_pantallas=1, foto=foto)
+        self.assertEqual(n1, snap["total"])
+        self.assertIn("5041 silent", lua1)
+        self.assertNotIn("205041 silent", lua1)
+
+    def test_validacion_sesion_reabrir(self):
+        from aunori import reabrir
+        reabrir.guardar_preferencia(False)
+        self.assertFalse(reabrir.preferencia())
+        reabrir.guardar_preferencia(True)
+        self.assertTrue(reabrir.preferencia())
+
+        r1, c1 = correr("sesion", "reiniciar", "reabrir", "--simular")
+        self.assertTrue(r1.ok and c1 == 0, r1.mensaje)
+        r2, c2 = correr("sesion", "apagar", "limpio", "--simular")
+        self.assertTrue(r2.ok and c2 == 0, r2.mensaje)
+        r3, c3 = correr("sesion", "salir", "--simular")
+        self.assertTrue(r3.ok and c3 == 0, r3.mensaje)
+        r4, c4 = correr("sesion", "reiniciar", "invalido", "--simular")
+        self.assertFalse(r4.ok)
+        self.assertEqual(c4, 1)
+
+
+class FondoYPaletaImagen(unittest.TestCase):
+    """Estilos independientes de fondo, atmósfera por entorno e imagen con paleta oscura."""
+
+    def test_estilo_atmosfera_e_imagen_paleta(self):
+        from PIL import Image
+        img = Path(tempfile.gettempdir()) / "aunori-prueba-fondo.png"
+        Image.new("RGB", (32, 32), (35, 130, 195)).save(img)
+        try:
+            r1, c1 = correr("apariencia", "fondo", "flujo")
+            self.assertTrue(r1.ok and c1 == 0, r1.mensaje)
+            r2, c2 = correr("apariencia", "atmosfera", "no")
+            self.assertTrue(r2.ok and c2 == 0, r2.mensaje)
+            r3, c3 = correr("apariencia", "atmosfera", "sí")
+            self.assertTrue(r3.ok and c3 == 0, r3.mensaje)
+            r4, c4 = correr("apariencia", "imagen", str(img))
+            self.assertTrue(r4.ok and c4 == 0, r4.mensaje)
+            tabla = Path(os.environ["XDG_CACHE_HOME"]) / "aunori" / "paletas" / "imagen-0.json"
+            self.assertTrue(tabla.is_file())
+            datos_t = json.loads(tabla.read_text(encoding="utf-8"))
+            self.assertEqual(len(datos_t["pasos"]), 29)
+            r5, c5 = correr("apariencia", "imagen", "quitar")
+            self.assertTrue(r5.ok and c5 == 0, r5.mensaje)
+            r6, c6 = correr("apariencia", "clima", "ninguno")
+            self.assertTrue(r6.ok and c6 == 0, r6.mensaje)
+            r7, c7 = correr("apariencia", "clima", "lluvia")
+            self.assertTrue(r7.ok and c7 == 0, r7.mensaje)
+            r8, c8 = correr("apariencia", "clima", "auto")
+            self.assertTrue(r8.ok and c8 == 0, r8.mensaje)
+            # Ciclo del día y cambio por hora
+            from aunori import apariencia
+            import datetime as dt
+            esperado = [(8, "mar", "velo"), (12, "bosque", "flujo"), (16, "tierra", "seda"),
+                        (19, "pradera", "seda"), (23, "mar", "bruma")]
+            for h, pais_e, est_e in esperado:
+                o = apariencia.objetivo_ritmo({"ritmo": "dia"}, dt.datetime(2026, 6, 15, h, 0))
+                self.assertIsNotNone(o)
+                self.assertEqual((o[0], o[1]), (pais_e, est_e))
+            r9, c9 = correr("apariencia", "ritmo", "dia")
+            self.assertTrue(r9.ok and c9 == 0, r9.mensaje)
+            r10, c10 = correr("apariencia", "ritmo", "hora")
+            self.assertTrue(r10.ok and c10 == 0, r10.mensaje)
+            r11, c11 = correr("apariencia", "ritmo", "manual")
+            self.assertTrue(r11.ok and c11 == 0, r11.mensaje)
+        finally:
+            img.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

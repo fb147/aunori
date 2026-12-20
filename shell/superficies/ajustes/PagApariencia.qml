@@ -16,21 +16,107 @@ Pagina {
     readonly property var paisajes: { try { return JSON.parse(fFuente.text()).paisajes } catch (e) { return {} } }
     function si(x) { return x ? "sí" : "no" }
 
+    readonly property var estilosFondo: [
+        { id: "seda", nombre: Idioma.t("Seda"), lema: Idioma.t("Cintas trenzadas y polvo de luz") },
+        { id: "velo", nombre: Idioma.t("Velo"), lema: Idioma.t("Velos ascendentes de luz y brillos") },
+        { id: "flujo", nombre: Idioma.t("Flujo"), lema: Idioma.t("Corrientes diagonales de seda líquida") },
+        { id: "bruma", nombre: Idioma.t("Bruma"), lema: Idioma.t("Nebulosa sedosa, hilos y brillos") }
+    ]
+
+    Grupo {
+        titulo: Idioma.t("Estilo del fondo")
+        Fila { aj: p.aj; clave: "estilo_fondo"; titulo: Idioma.t("Estilo del fondo")
+               detalle: Idioma.t("Elige primero la forma de luz del fondo y después combina el tema de colores que prefieras") }
+        Flow {
+            id: tarjetasFondo
+            x: 14; width: parent.width - 28; spacing: 12; bottomPadding: 12
+            readonly property real ancho: Math.max(110, Math.min(165, (width - 3 * 12) / 4))
+            Repeater {
+                model: p.estilosFondo
+                MiniPaisaje {
+                    required property var modelData
+                    width: tarjetasFondo.ancho
+                    datos: ({ nombre: modelData.nombre, detalle: modelData.lema, dia: (p.paisajes[Tema.paisaje] || {}).dia || {} })
+                    estiloFondo: modelData.id
+                    climaVista: Tema.clima
+                    elegido: Tema.estiloFondo === modelData.id
+                    onPulsado: p.hacer(["apariencia", "fondo", modelData.id], "estilo_fondo")
+                }
+            }
+        }
+        Fila {
+            aj: p.aj; clave: "fondo_imagen"; titulo: Idioma.t("Imagen propia")
+            detalle: Tema.fondoImagen
+                ? (Tema.estiloFondo === "imagen" ? Idioma.t("Activa: {nombre}", { nombre: Tema.fondoImagen.split("/").pop() })
+                                                 : Tema.fondoImagen.split("/").pop())
+                : Idioma.t("Sin imagen elegida")
+            Row {
+                spacing: 8
+                Boton { visible: Tema.fondoImagen !== "" && Tema.estiloFondo !== "imagen"
+                        texto: Idioma.t("Usar imagen"); tipo: "secundario"; mini: true
+                        onPulsado: p.hacer(["apariencia", "fondo", "imagen"], "estilo_fondo") }
+                Boton { texto: Idioma.t("Elegir imagen…"); icono: "carpeta"; tipo: "secundario"; mini: true
+                        onPulsado: Estado.orden(["apariencia", "elegir-imagen"]) }
+                Boton { visible: Tema.fondoImagen !== ""; texto: Idioma.t("Quitar"); tipo: "secundario"; mini: true
+                        onPulsado: p.hacer(["apariencia", "imagen", "quitar"], "fondo_imagen") }
+            }
+        }
+        Fila {
+            visible: Tema.estiloFondo === "imagen" && Tema.fondoImagen !== ""
+            aj: p.aj; clave: "imagen_paleta"; titulo: Idioma.t("Sacar colores de la imagen")
+            detalle: Idioma.t("Adapta los acentos, apps y teclado RGB a tu fondo manteniendo modo oscuro")
+            Interruptor { encendido: p.ap.imagen_paleta !== false; onCambiado: x => p.hacer(["apariencia", "imagen-paleta", p.si(x)], "imagen_paleta") }
+        }
+        Fila {
+            aj: p.aj; clave: "clima_fondo"; titulo: Idioma.t("Reactividad al clima")
+            detalle: Tema.climaFondo === "auto"
+                ? (Tema.sesion.clima ? Idioma.t("Sigue el clima real ({clima})", { clima: Idioma.t(Tema.sesion.clima) })
+                                     : Idioma.t("Sigue el clima real cuando hay ubicación configurada"))
+                : Tema.climaFondo === "ninguno"
+                ? Idioma.t("Desactivada: el fondo se mantiene intacto sin cambios por clima")
+                : Idioma.t("Bruma, luz solar o lluvia fina orgánica sobre el fondo")
+            Segmentado {
+                readonly property var c: ["auto", "ninguno", "despejado", "nublado", "lluvia"]
+                opciones: [Idioma.t("Automático"), Idioma.t("Sin reactividad"), Idioma.t("Soleado"), Idioma.t("Nublado"), Idioma.t("Lluvioso")]
+                actual: Math.max(0, c.indexOf(Tema.climaFondo))
+                onElegido: i => p.hacer(["apariencia", "clima", c[i]], "clima_fondo")
+            }
+        }
+        Fila {
+            aj: p.aj; clave: "atmosfera_entorno"; titulo: Idioma.t("Atmósfera por entorno")
+            detalle: Idioma.t("El fondo adopta un matiz suave del entorno o elemento activo")
+            Interruptor { encendido: p.ap.atmosfera_entorno !== false; onCambiado: x => p.hacer(["apariencia", "atmosfera", p.si(x)], "atmosfera_entorno") }
+        }
+    }
     Grupo {
         titulo: Idioma.t("Tema")
         Fila { aj: p.aj; clave: "paisaje"; titulo: Idioma.t("Tema"); detalle: ((p.paisajes[Tema.paisaje] || {}).lema) ? Idioma.t(p.paisajes[Tema.paisaje].lema) : "" }
         Flow {   // salta de línea si la ventana es angosta: ninguna tarjeta se corta
             id: tarjetas
             x: 14; width: parent.width - 28; spacing: 12; bottomPadding: 12
-            readonly property real ancho: Math.max(104, Math.min(140, (width - 4 * 12) / 5))
+            readonly property real ancho: Math.max(110, Math.min(165, (width - 3 * 12) / 4))
             Repeater {
-                model: ["tierra", "pradera", "bosque", "mar", "montana"]
+                model: ["tierra", "pradera", "bosque", "mar"]
                 MiniPaisaje { required property string modelData; width: tarjetas.ancho
                               datos: p.paisajes[modelData] || {}; elegido: Tema.paisaje === modelData
                               onPulsado: p.hacer(["apariencia", "paisaje", modelData], "paisaje") }
             }
         }
-        Fila { aj: p.aj; clave: "diario"; titulo: Idioma.t("Cambia cada día")
+        Fila {
+            aj: p.aj; clave: "ritmo"; titulo: Idioma.t("Cambio automático")
+            detalle: Tema.ritmo === "dia"
+                ? Idioma.t("Ahora: {tramo} · Mañana fría, día verde, tarde calurosa, atardecer rosa y noche oscura", { tramo: Idioma.t(Tema.tramoDia) })
+                : Tema.ritmo === "hora"
+                ? Idioma.t("Cambia de fondo y tema suavemente al empezar cada hora")
+                : Idioma.t("Conserva el fondo y el tema que elijas")
+            Segmentado {
+                readonly property var r: ["manual", "dia", "hora"]
+                opciones: [Idioma.t("Manual"), Idioma.t("Ciclo del día"), Idioma.t("Cada hora")]
+                actual: Math.max(0, r.indexOf(Tema.ritmo))
+                onElegido: i => p.hacer(["apariencia", "ritmo", r[i]], "ritmo")
+            }
+        }
+        Fila { visible: Tema.ritmo === "manual"; aj: p.aj; clave: "diario"; titulo: Idioma.t("Cambia cada día")
             Interruptor { encendido: p.ap.diario !== false; onCambiado: x => p.hacer(["apariencia", "diario", p.si(x)], "diario") } }
         Fila { aj: p.aj; clave: "hora"; titulo: Idioma.t("Los colores siguen la hora")
             Interruptor { encendido: p.ap.sigue_hora !== false; onCambiado: x => p.hacer(["apariencia", "hora", p.si(x)], "hora") } }

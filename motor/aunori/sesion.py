@@ -55,6 +55,39 @@ def _dia_del_paisaje() -> str:
         return ""
 
 
+def _marca_ritmo() -> str:
+    try:
+        return (state_dir() / "ritmo-marca").read_text().strip()
+    except OSError:
+        return ""
+
+
+def cambio_ritmo(momento: dt.datetime) -> str:
+    """Aplica el ciclo del día o rotación por hora si tocaba cambiar; devuelve etiqueta o ""."""
+    a = apariencia.ajustes()
+    ap = a["apariencia"]
+    obj = apariencia.objetivo_ritmo(ap, momento)
+    if not obj:
+        return ""
+    pais, est, marca, etiqueta = obj
+    if _marca_ritmo() == marca:
+        return ""
+    state_dir().mkdir(parents=True, exist_ok=True)
+    (state_dir() / "ritmo-marca").write_text(marca + "\n")
+    cambio = False
+    if ap.get("paisaje") != pais:
+        ap["paisaje"] = pais
+        cambio = True
+    if ap.get("estilo_fondo") != "imagen" and ap.get("estilo_fondo", "seda") != est:
+        ap["estilo_fondo"] = est
+        cambio = True
+    if not cambio:
+        return ""
+    datos.guardar("ajustes", a)
+    apariencia.aplicar_colores(ap, momento=momento)
+    return etiqueta
+
+
 def cambio_diario(momento: dt.datetime) -> str:
     """Devuelve el paisaje nuevo si tocaba cambiar, o "" si no."""
     ap = apariencia.ajustes()["apariencia"]
@@ -109,17 +142,21 @@ def paso(momento: dt.datetime) -> dict[str, Any]:
             clima.actualizar()
         except Exception:  # noqa: BLE001 — sin clima el fondo sigue la hora
             pass
-    nuevo = cambio_diario(momento)
+    tramo = cambio_ritmo(momento)
+    ap = apariencia.ajustes()["apariencia"]
+    nuevo = "" if ap.get("ritmo", "manual") != "manual" else cambio_diario(momento)
     if momento.minute < PASO_MIN:
         try:
             entrada(momento)
         except Exception:  # noqa: BLE001 — la pantalla de entrada no detiene la sesión
             pass
     ap = apariencia.ajustes()["apariencia"]
-    if not nuevo:   # apa.paisaje ya regeneró todo
+    if not nuevo and not tramo:   # apa.paisaje o cambio_ritmo ya regeneraron todo
         apariencia.aplicar_colores(ap, solo_kitty=True, momento=momento)
     e = estado_sesion(momento)
-    if nuevo:
+    if tramo:
+        e["aviso"] = idioma.t("{tramo}: {paisaje}", tramo=idioma.t(tramo), paisaje=idioma.t(apariencia.NOMBRES.get(ap["paisaje"], ap["paisaje"])))
+    elif nuevo:
         e["aviso"] = idioma.t("Hoy: {paisaje}", paisaje=idioma.t(apariencia.NOMBRES[nuevo]))
     escribir_json(runtime_dir() / "sesion.json", e)
     return e

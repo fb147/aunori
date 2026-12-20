@@ -12,6 +12,10 @@ ShaderEffect {
     property int semillaDia: 1
     property bool vivo: true
     property int minuto: Tema.minuto
+    property string estiloNombre: Tema.estiloFondo
+    property bool serenoActivo: Tema.modoSereno
+    property color tinteEntorno: Tema.acento
+    property real fuerzaTinte: 0
 
     property real t: (semillaDia % 13) * 37.0
     // avanza 30 veces por segundo según el reloj real: a 8 por segundo las cintas
@@ -35,9 +39,51 @@ ShaderEffect {
     property real solY: 0.78 - 0.56 * Math.max(0, Math.sin(Math.min(1, Math.abs(sol) / 55) * Math.PI / 2))
     property real noche: Tema._suave((6 - sol) / 12)
     property real crep: Tema._suave(1 - Math.abs(sol) / 6)
-    property real gris: clima === "nublado" ? 0.45 : clima === "lluvia" ? 0.6 : clima === "tormenta" ? 0.75 : 0
+    property real gris: clima === "ninguno" ? 0 : (clima === "nublado" ? 0.45 : clima === "lluvia" ? 0.6 : clima === "tormenta" ? 0.75 : 0)
     property real semilla: (semillaDia % 97) * 1.37
     property real fuerza: Tema.nivel === "ninguno" ? 0.55 : Tema.nivel === "suave" ? 0.8 : 1
+    property real estilo: ({ seda: 0, velo: 1, flujo: 2, bruma: 3 })[estiloNombre] ?? 0
+    property real climaTipo: clima === "ninguno" ? -1 : (clima === "tormenta" ? 3 : clima === "lluvia" ? 2 : clima === "nublado" ? 1 : (clima === "despejado" ? 0 : -1))
+    property real estiloAnt: 0
+    property real trans: 1.0
+    property real sereno: serenoActivo ? 1.0 : 0.0
+    // Bruma/nubes matutinas suaves (solo de 5:30 a 10:30, 0 el resto del día y de noche)
+    property real manana: {
+        const h = minuto / 60
+        if (h <= 5.5 || h >= 10.5) return 0
+        if (h < 7.0) return Tema._suave((h - 5.5) / 1.5)
+        if (h > 9.0) return Tema._suave((10.5 - h) / 1.5)
+        return 1
+    }
+    property real _estiloPrev: -1
+
+    NumberAnimation {
+        id: animEstilo
+        target: s; property: "trans"; from: 0.0; to: 1.0
+        duration: Tema.tiempo("cambio_estilo")
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Tema.curva("calma")
+        onFinished: s.estiloAnt = s.estilo
+    }
+    onEstiloChanged: {
+        if (_estiloPrev < 0) {
+            _estiloPrev = estilo
+            estiloAnt = estilo
+            trans = 1.0
+            return
+        }
+        if (estilo === _estiloPrev) return
+        if (s.vivo && s.visible && !Tema.reducido) {
+            estiloAnt = _estiloPrev
+            _estiloPrev = estilo
+            animEstilo.restart()
+        } else {
+            _estiloPrev = estilo
+            estiloAnt = estilo
+            trans = 1.0
+        }
+    }
+    Component.onCompleted: { _estiloPrev = estilo; estiloAnt = estilo; trans = 1.0 }
     readonly property real dia: 1 - noche
     // las miniaturas de los temas pasan la paleta de día de su tema; si no, la del tema actual
     property var paleta: null
@@ -48,16 +94,18 @@ ShaderEffect {
     readonly property color _a: k("acento", Tema.acento)
     readonly property color _a2: k("acento2", Tema.acento2)
     readonly property color _en: k("enlace", Tema.enlace)
-    readonly property color _base: Tema.mezcla(_fondo, _velo, 0.5)
-    property color cielo0: Tema.mezcla(_base, _enc, 0.55 + 0.25 * dia)
-    property color cielo1: Tema.mezcla(_base, _enc, 0.22)
-    property color cielo2: Tema.mezcla(_base, _velo, 0.9)
-    property color o1: _a
-    property color o2: _a2
+    readonly property real _mt: Math.max(0, Math.min(0.28, fuerzaTinte * 0.22))
+    readonly property color _base: Tema.mezcla(_fondo, _velo, 0.52)
+    // mantiene el carácter oscuro incluso a mediodía para que la lectura sea siempre cómoda
+    property color cielo0: Tema.mezcla(_base, _enc, 0.42 + 0.16 * dia)
+    property color cielo1: Tema.mezcla(_base, _enc, 0.20)
+    property color cielo2: Tema.mezcla(_base, _velo, 0.90)
+    property color o1: _mt > 0 ? Tema.mezcla(_a, tinteEntorno, _mt) : _a
+    property color o2: _mt > 0 ? Tema.mezcla(_a2, tinteEntorno, _mt * 0.85) : _a2
     property color o3: _en
     property color o4: Tema.mezcla(_a, k("visitado", Tema.visitado), 0.55)
-    property color cinta1: Tema.mezcla(_a2, Tema.blanco, 0.25)
-    property color cinta2: Tema.mezcla(_a, _en, 0.35)
+    property color cinta1: Tema.mezcla(_mt > 0 ? Tema.mezcla(_a2, tinteEntorno, _mt * 0.7) : _a2, Tema.blanco, 0.25)
+    property color cinta2: Tema.mezcla(_mt > 0 ? Tema.mezcla(_a, tinteEntorno, _mt * 0.8) : _a, _en, 0.35)
     property color sol_: Tema.mezcla(k("brillo_fin", Tema.brilloFin), Tema.blanco, 0.35)
     property color luna: Tema.mezcla(Tema.textoVivo, Tema.enlace, 0.12)
     property color calido: Tema.mezcla(Tema.aviso, Tema.error, 0.35)

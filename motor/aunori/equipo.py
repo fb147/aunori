@@ -939,9 +939,28 @@ def _bloqueado() -> bool:
     return ejecutar(["pidof", "hyprlock"], timeout=2).returncode == 0
 
 
-def _sesion(orden: str, cmd: list[str]) -> None:
+def _validar_sesion(orden: str, args: list[str]) -> bool | None:
+    if orden not in ("salir", "reiniciar", "apagar"):
+        return True
+    if not args:
+        return None
+    if len(args) == 1 and args[0] in ("reabrir", "limpio"):
+        return args[0] == "reabrir"
+    raise ValueError(idioma.t("Usa «reabrir» o «limpio» (o nada)."))
+
+
+def _sesion(orden: str, cmd: list[str], reabrir_ventanas: bool | None = None) -> None:
     if orden in ("salir", "reiniciar", "apagar"):
+        from . import reabrir
+        quiere = reabrir.preferencia() if reabrir_ventanas is None else bool(reabrir_ventanas)
+        if reabrir_ventanas is not None:
+            reabrir.guardar_preferencia(quiere)
+        snap = reabrir.preparar() if quiere else None
         _cerrar_todo()
+        if quiere:
+            reabrir.guardar_foto(snap)
+        else:
+            reabrir.descartar()
     if orden in ("suspender", "hibernar") and not _bloqueado():
         # al volver, siempre bloqueado (con o sin el módulo «reposo», que también lo hace por hypridle)
         ejecutar(SESION["bloquear"][0], timeout=5)
@@ -951,10 +970,23 @@ def _sesion(orden: str, cmd: list[str]) -> None:
 
 
 for _o, (_cmd, _txt) in SESION.items():
-    accion(id=f"ses.{_o}", area="sesion", orden=_o, resumen=_txt, uso="", validar=lambda a: True, leer=lambda: None,
-           aplicar=lambda v, o=_o, c=_cmd: _sesion(o, c),
+    _con_reabrir = _o in ("salir", "reiniciar", "apagar")
+    accion(id=f"ses.{_o}", area="sesion", orden=_o, resumen=_txt,
+           uso="[reabrir|limpio]" if _con_reabrir else "",
+           validar=lambda a, o=_o: _validar_sesion(o, a), leer=lambda: None,
+           aplicar=lambda v, o=_o, c=_cmd: _sesion(o, c, v if o in ("salir", "reiniciar", "apagar") else None),
            verificar=(lambda v: _esperar(_bloqueado, 3)) if _o == "bloquear" else (lambda v: True),
            deshacible=False, describir=lambda v: "")
 
 
-LECTURAS = {"medios": medios, "conservar": _conservar}
+def _retomar(args: list[str]) -> Resultado:
+    from . import reabrir
+    return reabrir.retomar()
+
+
+def _descartar(args: list[str]) -> Resultado:
+    from . import reabrir
+    return reabrir.descartar()
+
+
+LECTURAS = {"medios": medios, "conservar": _conservar, "retomar": _retomar, "descartar": _descartar}

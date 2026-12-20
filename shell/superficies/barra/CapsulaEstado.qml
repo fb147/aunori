@@ -73,11 +73,34 @@ Item {
             Texto { text: c.mudo ? "—" : c.volumen + "%"; estilo: "meta"; tabular: true; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
         }
         Row {
+            id: batFila
             visible: c.hayBateria
             spacing: 4; anchors.verticalCenter: parent.verticalCenter
+            // Una sola onda verde lenta y clara cuando se conecta el cargador
+            Connections {
+                target: Latido
+                function onPulsoCargaChanged() { if (!Tema.reducido) pulsoBat.restart() }
+            }
+            ParallelAnimation {
+                id: pulsoBat
+                SequentialAnimation {
+                    NumberAnimation { target: batIco; property: "scale"; from: 1.0; to: 1.24; duration: Tema.tiempo("golpe"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                    NumberAnimation { target: batIco; property: "scale"; to: 1.0; duration: Tema.tiempo("golpe_vuelve"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                }
+                NumberAnimation { target: batHalo; property: "opacity"; from: 0.92; to: 0; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                NumberAnimation { target: batHalo; property: "scale"; from: 0.70; to: 2.25; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            }
             // la pila se llena según la carga: marco del ícono y relleno de verdad
             Item {
+                id: batIco
                 width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter
+                Rectangle {
+                    id: batHalo
+                    anchors.centerIn: parent; width: 18; height: 18; radius: 9
+                    color: Tema.alfa(Tema.exito, 0.32)
+                    border.width: 1.5; border.color: Tema.alfa(Tema.exito, 0.90)
+                    opacity: 0; visible: opacity > 0.01
+                }
                 Icono { anchors.fill: parent; nombre: "bateria-marco"; lado: 16
                         color: c.carga <= 15 && !c.cargando ? Tema.error : "transparent" }
                 Rectangle {
@@ -93,11 +116,12 @@ Item {
                     Behavior on opacity { Mov { clave: "hover" } } }
         }
     }
+    Onda { id: ondaEst; radio: c.height / 2; color: Tema.brilloFin; fuerza: 0.20 }
     MouseArea {
         id: zona
         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        onClicked: ev => ev.button === Qt.MiddleButton ? Estado.atajo("silenciar") : Estado.alternarPanel("centro")
+        onClicked: ev => { ondaEst.lanzar(ev.x, ev.y); if (ev.button === Qt.MiddleButton) Estado.atajo("silenciar"); else Estado.alternarPanel("centro") }
         onWheel: ev => { if (ev.pixelDelta.y !== 0) { ev.accepted = false; return }   // touchpad: el gesto de la barra
                          Estado.atajo(ev.angleDelta.y > 0 ? "subir-vol" : "bajar-vol") }
     }

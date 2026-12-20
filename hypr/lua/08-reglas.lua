@@ -13,7 +13,7 @@ local reglas = {
     -- (Super + Shift + F maximiza a mano)
     { name = "aunori-sin-maximizar", match = { class = ".*" }, suppress_event = "maximize" },
     -- opacas siempre: video, juegos, gráficos donde importa el color y visores de imagen
-    { name = "aunori-opacas", match = { class = "^(mpv|vlc|haruna|org\\.kde\\.haruna|celluloid|io\\.github\\.celluloid_player\\.Celluloid|steam_app_.*|gamescope|gimp|gimp-.*|org\\.gimp\\.GIMP|krita|org\\.kde\\.krita|blender|org\\.blender\\.Blender|kdenlive|org\\.kde\\.kdenlive|inkscape|org\\.inkscape\\.Inkscape|obs|com\\.obsproject\\.Studio|darktable|org\\.darktable\\.Darktable|gwenview|org\\.kde\\.gwenview|org\\.gnome\\.Loupe|loupe|imv|feh|swayimg|ristretto|eog|org\\.gnome\\.eog)$" },
+    { name = "aunori-opacas", match = { class = "^(mpv|vlc|haruna|org\\.kde\\.haruna|celluloid|io\\.github\\.celluloid_player\\.Celluloid|steam_app_.*|gamescope|fortniteclient-win64-shipping\\.exe|gimp|gimp-.*|org\\.gimp\\.GIMP|krita|org\\.kde\\.krita|blender|org\\.blender\\.Blender|kdenlive|org\\.kde\\.kdenlive|inkscape|org\\.inkscape\\.Inkscape|obs|com\\.obsproject\\.Studio|darktable|org\\.darktable\\.Darktable|gwenview|org\\.kde\\.gwenview|org\\.gnome\\.Loupe|loupe|imv|feh|swayimg|ristretto|eog|org\\.gnome\\.eog)$" },
       opaque = true },
     { name = "aunori-pantalla-completa", match = { fullscreen = true }, opaque = true },
     -- Ajustes es una ventana de Quickshell que se acomoda en mosaico como cualquier app (05 §16;

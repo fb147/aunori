@@ -25,10 +25,10 @@ def es(nombre, cond):
         print("  falla:", nombre)
 
 
-# Sonidos: diez WAV de 48 kHz, 16 bits, estéreo y cortos
+# Sonidos: WAV de 48 kHz, 16 bits, estéreo y cortos
 subprocess.run([sys.executable, "-I", str(REPO / "tema/generar_sonidos.py"), str(T / "son")], capture_output=True)
 wavs = sorted((T / "son/stereo").glob("*.wav"))
-es("diez sonidos", len(wavs) == 10)
+es("sonidos completos", len(wavs) == 14)
 for w in wavs:
     with wave.open(str(w)) as f:
         es(f"{w.stem} 48 kHz estéreo 16 bits, < 1 s", f.getframerate() == 48000 and f.getnchannels() == 2

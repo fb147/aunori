@@ -61,7 +61,7 @@ PanelWindow {
     property string errores: ""
 
     Timer { id: focoNombre; interval: 80; onTriggered: if (b.abierto && b.paso === 1) cNombre.enfocar() }
-    onAbiertoChanged: if (abierto) {
+    function _iniciar() {
         const ap = Estado.ajustes.apariencia || {}
         paso = 0; idiomaElegido = false; _idxIdioma = 0; _opTituloIdioma = 1
         errores = ""; aplicando = false; entornosNuevos = []; google = []
@@ -71,6 +71,8 @@ PanelWindow {
         cNombre.texto = nombre; cCiudad.texto = ciudad
         if (!nombre) leerNombre.running = true
     }
+    Component.onCompleted: if (abierto) _iniciar()
+    onAbiertoChanged: if (abierto) _iniciar()
     Process { id: leerNombre; command: ["sh", "-c", "getent passwd \"$USER\" | cut -d: -f5 | cut -d, -f1"]
               stdout: StdioCollector { onStreamFinished: { const t = text.trim(); if (!b.nombre) { b.nombre = t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : ""; cNombre.texto = b.nombre } } } }
 
@@ -248,8 +250,8 @@ PanelWindow {
                     Flow {
                         width: parent.width; spacing: 12
                         Repeater {
-                            model: ["tierra", "pradera", "bosque", "mar", "montana"]
-                            MiniPaisaje { required property string modelData; width: (cuerpo.width - 48) / 5
+                            model: ["tierra", "pradera", "bosque", "mar"]
+                            MiniPaisaje { required property string modelData; width: (cuerpo.width - 36) / 4
                                           datos: b.datosPaisajes[modelData] || {}; elegido: b.paisaje === modelData; onPulsado: b.paisaje = modelData }
                         }
                     }

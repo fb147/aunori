@@ -15,6 +15,7 @@ Environment=QS_ICON_THEME=breeze
 ExecStart=/usr/bin/qs -c aunori
 Restart=on-failure
 RestartSec=2
+TimeoutStopSec=5s
 
 [Install]
 WantedBy=hyprland-session.target

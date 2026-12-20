@@ -133,5 +133,38 @@ es("se guarda lo manual", a.memoria()["manual"]["perfil"] == "rendimiento")
 a.elegir_manual(None)
 es("Automático lo olvida", a.memoria()["manual"] is None)
 
+# modos reales de hardware, histéresis térmica y detección de juegos actualizada
+es("ahorro apaga turbo y powerd",
+   a.plan_hardware("ahorro", con_bateria=True) == {
+       "powerprofile": "power-saver", "perfil_raiz": "ahorro", "cpu_turbo": "off",
+       "cpu_max": False, "powerd": "off", "gpu_relojes": "libre", "modo_juego_hypr": False,
+   })
+es("equilibrado con batería apaga powerd; enchufado lo prende",
+   a.plan_hardware("equilibrado", con_bateria=True)["powerd"] == "off"
+   and a.plan_hardware("equilibrado", con_bateria=False)["powerd"] == "on"
+   and a.plan_hardware("equilibrado")["cpu_turbo"] == "on"
+   and a.plan_hardware("equilibrado")["modo_juego_hypr"] is False)
+es("rendimiento activa potencia sin modo juego Hyprland",
+   a.plan_hardware("rendimiento")["powerprofile"] == "performance"
+   and a.plan_hardware("rendimiento")["powerd"] == "on"
+   and a.plan_hardware("rendimiento")["modo_juego_hypr"] is False)
+es("juego activa toda la potencia y modo juego Hyprland",
+   a.plan_hardware("juego") == {
+       "powerprofile": "performance", "perfil_raiz": "alto", "cpu_turbo": "on",
+       "cpu_max": True, "powerd": "on", "gpu_relojes": "libre", "modo_juego_hypr": True,
+   })
+es("juego aguanta 96 °C en CPU sin recorte prematuro",
+   a.decidir({"juego": J("2026-12-07T11:00")}, cpu=96.0, gpu=70.0, bat=enchufado, juego_abierto="Hades", techo="", entorno="")[0] == "juego")
+es("histéresis térmica mantiene enfriamiento hasta bajar de 88 °C",
+   a.decidir({"juego": J("2026-12-07T11:00"), "termica": {"activa": True}}, cpu=91.0, gpu=60.0, bat=enchufado, juego_abierto="Hades", techo="", entorno="")[0] == "equilibrado")
+es("al enfriar por debajo de 88/80 °C vuelve a juego",
+   a.decidir({"juego": J("2026-12-07T11:00"), "termica": {"activa": True}}, cpu=84.0, gpu=75.0, bat=enchufado, juego_abierto="Hades", techo="", entorno="")[0] == "juego")
+a._NOMBRES.update(hora=__import__("time").monotonic(), lista=["fortnite", "hollow knight", "slime rancher 2"])
+es("Fortnite y SlimeRancher2 detectados; Antigravity y lanzador Epic ignorados",
+   a.es_juego("fortniteclient-win64-shipping.exe", "Fortnite  ")
+   and a.es_juego("slimerancher2.exe", "SlimeRancher2")
+   and not a.es_juego("antigravity", "Fortnite Connection Troub...")
+   and not a.es_juego("com.epicgames.eglv2", "Fortnite"))
+
 print(f"F12: {bien} de {total} bien.")
 raise SystemExit(0 if bien == total else 1)

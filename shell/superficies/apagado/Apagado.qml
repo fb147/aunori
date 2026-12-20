@@ -10,6 +10,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.comun
+import qs.controles
 
 PanelWindow {
     id: m
@@ -40,8 +41,10 @@ PanelWindow {
     property string puedeHibernar: "yes"
     property string saliendo: ""                // la palabra del velo mientras se apaga
     property int elegidoFinal: -1
+    property bool reabrir: true
+    readonly property bool aplicaReabrir: elegido < 0 || !!(opciones[elegido] && opciones[elegido].w)
 
-    onAbiertoChanged: if (abierto) { elegido = -1; elegidoFinal = -1; saliendo = ""; consulta.running = true; teclas.forceActiveFocus() }
+    onAbiertoChanged: if (abierto) { elegido = -1; elegidoFinal = -1; saliendo = ""; reabrir = (Estado.ajustes.primer_uso || {}).reabrir !== false; consulta.running = true; teclas.forceActiveFocus() }
     Process {   // ¿hibernar está listo? (necesita swap; «inhibited» = algo lo impide ahora)
         id: consulta
         command: ["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "CanHibernate"]
@@ -72,7 +75,13 @@ PanelWindow {
             Avisos.propio((so.text + se.text).trim().split("\n").pop() || Idioma.t("No se pudo."), "", null, Idioma.t("No se apagó"))
             m.saliendo = ""; m.elegidoFinal = -1; m.cerrar()
         }
-        function correr(o) { _fp = false; _fo = false; _fe = false; command = ["aunori", "sesion", o, "--origen", "shell", "--confirmado"]; running = true }
+        function correr(o) {
+            _fp = false; _fo = false; _fe = false
+            const args = ["aunori", "sesion", o]
+            if (o === "salir" || o === "reiniciar" || o === "apagar") args.push(m.reabrir ? "reabrir" : "limpio")
+            args.push("--origen", "shell", "--confirmado")
+            command = args; running = true
+        }
         stdout: StdioCollector { id: so; onStreamFinished: { orden._fo = true; orden._fin() } }
         stderr: StdioCollector { id: se; onStreamFinished: { orden._fe = true; orden._fin() } }
         onExited: code => { orden._cod = code; orden._fp = true; orden._fin() }
@@ -90,6 +99,12 @@ PanelWindow {
         Keys.onEnterPressed: if (m.elegido >= 0) m.hacer(m.elegido)
         Keys.onSpacePressed: if (m.elegido >= 0) m.hacer(m.elegido)
         Keys.onEscapePressed: m.cerrar()
+        Keys.onPressed: ev => {
+            if (ev.key === Qt.Key_R && !m.saliendo && m.elegidoFinal < 0) {
+                m.reabrir = !m.reabrir
+                ev.accepted = true
+            }
+        }
     }
 
     Rectangle {
@@ -146,11 +161,15 @@ PanelWindow {
                     Item {
                         width: 82; height: 82
                         anchors.horizontalCenter: parent.horizontalCenter
-                        scale: z.pressed && b.listo ? 0.94 : (b.final_ ? 1.12 : (b.marcado ? 1.07 : (z.containsMouse ? 1.03 : 1)))
-                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
-                        Shape {   // aura radial suave (no disco plano)
+                        scale: z.pressed && b.listo ? 0.93 : (b.final_ ? 1.12 : (b.marcado ? 1.08 : (z.containsMouse ? 1.04 : 1)))
+                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: z.pressed ? "calma" : "suave" } }
+                        transform: Translate {
+                            y: b.marcado ? -6 : (z.containsMouse && b.listo ? -3 : 0)
+                            Behavior on y { Mov { clave: "hover"; curvaNombre: "suave" } }
+                        }
+                        Shape {   // aura radial suave pastel (acento → enlace → acento2)
                             id: auraBtn
-                            anchors.centerIn: parent; width: 132; height: 132
+                            anchors.centerIn: parent; width: 142; height: 142
                             opacity: b.marcado && Tema.conEfectos ? 1 : 0
                             visible: opacity > 0.01
                             Behavior on opacity { Mov { clave: "hover" } }
@@ -161,13 +180,15 @@ PanelWindow {
                                     centerX: auraBtn.width / 2; centerY: auraBtn.height / 2
                                     focalX: auraBtn.width / 2; focalY: auraBtn.height / 2
                                     centerRadius: auraBtn.width / 2; focalRadius: 0
-                                    GradientStop { position: 0.0; color: Tema.alfa(Tema.acento, 0.38 * Tema.luz) }
-                                    GradientStop { position: 0.55; color: Tema.alfa(Tema.acento2, 0.14 * Tema.luz) }
+                                    GradientStop { position: 0.0; color: Tema.alfa(Tema.acento, 0.42 * Tema.luz) }
+                                    GradientStop { position: 0.48; color: Tema.alfa(Tema.enlace, 0.18 * Tema.luz) }
+                                    GradientStop { position: 0.78; color: Tema.alfa(Tema.acento2, 0.08 * Tema.luz) }
                                     GradientStop { position: 1.0; color: Tema.alfa(Tema.acento2, 0) }
                                 }
                                 PathRectangle { x: 0; y: 0; width: auraBtn.width; height: auraBtn.height }
                             }
                         }
+                        Onda { id: ondaAp; recortar: false; color: Tema.brilloFin; desde: 0.85; hasta: 1.95 }
                         Vidrio {
                             anchors.fill: parent; radio: 41; elevado: true; activo: b.marcado
                             Rectangle { anchors.fill: parent; radius: 41; color: Tema.alfa(Tema.acento, b.marcado ? 0.34 : 0)
@@ -176,7 +197,7 @@ PanelWindow {
                         }
                         MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: b.listo ? Qt.PointingHandCursor : Qt.ArrowCursor
                                     onEntered: m.elegido = b.index; onExited: if (m.elegido === b.index) m.elegido = -1
-                                    onClicked: m.hacer(b.index) }
+                                    onClicked: { if (b.listo) ondaAp.lanzar(); m.hacer(b.index) } }
                     }
                     Texto { anchors.horizontalCenter: parent.horizontalCenter; text: b.modelData.t; estilo: "control"
                             font.weight: b.marcado ? 700 : 500; color: b.marcado ? Tema.textoVivo : Tema.texto }
@@ -188,6 +209,15 @@ PanelWindow {
             text: m.elegido < 0 ? Idioma.t("Elige con el puntero, o con ←/→ e Intro") : m.explicar(m.elegido); estilo: "base"; color: Tema.textoSecundario
             opacity: m.elegidoFinal >= 0 ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: Tema.tiempo("contenido") } }
+        }
+        Casilla {
+            anchors.horizontalCenter: parent.horizontalCenter
+            marcada: m.reabrir
+            texto: Idioma.t("Volver a abrir las ventanas al volver a entrar")
+            enabled: m.abierto && m.elegidoFinal < 0
+            opacity: m.elegidoFinal >= 0 ? 0 : (m.aplicaReabrir ? 1 : 0.45)
+            Behavior on opacity { NumberAnimation { duration: Tema.tiempo("contenido") } }
+            onCambiada: v => { m.reabrir = v; teclas.forceActiveFocus() }
         }
     }
 

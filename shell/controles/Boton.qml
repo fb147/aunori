@@ -26,8 +26,8 @@ Item {
     implicitHeight: mini ? Tema.datos.botones.alto_mini : Tema.datos.botones.alto
     implicitWidth: Math.max(implicitHeight * 2, fila.implicitWidth + (mini ? 24 : 36))
     opacity: enabled ? 1 : 0.45
-    scale: abajo ? 0.96 : (encima ? 1.015 : 1)   // se hunde al pulsar y se alza apenas con el puntero
-    Behavior on scale { Mov { clave: b.abajo ? "pulsar" : "hover" } }
+    scale: abajo ? (Tema.modoSereno ? 0.94 : 0.96) : (encima ? (Tema.modoSereno ? 1.03 : 1.015) : 1)
+    Behavior on scale { Mov { clave: b.abajo ? "pulsar" : "hover"; curvaNombre: b.abajo ? "calma" : (Tema.modoSereno ? "suave" : "calma") } }
 
     Loader {   // sombra 0 4 16 de acento a 0.38 (solo en los llenos: los secundarios no la crean)
         anchors.fill: fondo
@@ -99,14 +99,20 @@ Item {
             color: b.lleno ? Tema.sobreAcento : Tema.textoFuerte
         }
     }
+    Onda {
+        id: onda
+        radio: b.height / 2
+        color: b.lleno ? Tema.blanco : Tema.brilloFin
+        fuerza: b.lleno ? 0.24 : 0.20
+    }
     AnilloFoco { mostrar: b.activeFocus || b.simFoco }
     MouseArea {
         id: zona
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: b.pulsado()
+        onClicked: ev => { onda.lanzar(ev.x, ev.y); b.pulsado() }
     }
-    Keys.onReturnPressed: b.pulsado()
-    Keys.onSpacePressed: b.pulsado()
+    Keys.onReturnPressed: { onda.lanzar(); b.pulsado() }
+    Keys.onSpacePressed: { onda.lanzar(); b.pulsado() }
 }

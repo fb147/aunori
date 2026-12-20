@@ -117,7 +117,17 @@ Column {
                 color: f.modelData.hecha ? Tema.alfa(Tema.acento, 0.85) : "transparent"
                 border.width: 1.5; border.color: f.modelData.hecha ? Tema.acento : Tema.alfa(Tema.textoFuerte, 0.4)
                 Icono { anchors.centerIn: parent; visible: !!f.modelData.hecha; nombre: "hecho"; lado: 14; color: Tema.sobreAcento }
-                MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: m.marcar(f.index) }
+                Particulas { id: chispasM; x: -16; y: -16; width: 52; height: 52; z: 10 }
+                MouseArea {
+                    anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (!f.modelData.hecha) {
+                            if (Tema.conEfectos && !Tema.reducido) chispasM.rafaga(26, 26, 10, "punta")
+                            Avisos.sonar("task-complete")
+                        }
+                        m.marcar(f.index)
+                    }
+                }
             }
             Texto {
                 x: 30; anchors.verticalCenter: parent.verticalCenter

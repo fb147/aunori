@@ -120,6 +120,48 @@
      "minimum": 0,
      "maximum": 40,
      "default": 32
+    },
+    "estilo_fondo": {
+     "type": "string",
+     "enum": [
+      "seda",
+      "velo",
+      "flujo",
+      "bruma",
+      "imagen"
+     ]
+    },
+    "fondo_imagen": {
+     "type": "string"
+    },
+    "imagen_paleta": {
+     "type": "boolean"
+    },
+    "atmosfera_entorno": {
+     "type": "boolean"
+    },
+    "clima_fondo": {
+     "type": "string",
+     "enum": [
+      "auto",
+      "ninguno",
+      "despejado",
+      "nublado",
+      "lluvia"
+     ]
+    },
+    "ritmo": {
+     "type": "string",
+     "enum": [
+      "manual",
+      "dia",
+      "hora"
+     ]
+    },
+    "teclado_brillo": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100
     }
    }
   },

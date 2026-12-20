@@ -37,13 +37,15 @@ PanelWindow {
     }
     Timer { interval: 600; running: Llegada.fase !== "" && Llegada.pantalla === ""; onTriggered: h.fijar(true) }
 
-    readonly property var lista: Estado.activos.concat([null])          // null: Escritorio libre
+    readonly property var lista: (Llegada.sesionGuardada
+        ? [{ id: "retomar", retomar: true, nombre: Idioma.t("Retomar sesión"), icono: "reiniciar", color: "" }]
+        : []).concat(Estado.activos, [null])          // null: Escritorio libre
     readonly property real tw: Math.max(98, Math.min(176, (width - 150) / Math.max(1, lista.length)))
     property int fi: 0                    // tarjeta con el foco
     property int abierto: -1              // la del menú abierto
     property int fo: 0                    // opción con el foco
     property bool _tocado: false
-    readonly property string propuesta: { void Estado.activos; void Estado.entornoUltimo; void Llegada.t0; return Llegada.propuesta() }
+    readonly property string propuesta: { void Estado.activos; void Estado.entornoUltimo; void Llegada.t0; void Llegada.sesionGuardada; return Llegada.propuesta() }
     property bool viva: false             // ya en su sitio: la lupa responde
     readonly property int semilla: { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate() }
     property real escalaEntrada: 1
@@ -75,7 +77,16 @@ PanelWindow {
     Timer { id: vivir; onTriggered: h.viva = true }
 
     // ── Qué abre cada opción ──
-    function colorDe(e) { return !e ? Tema.acento : (e.color && e.color.indexOf("#") === 0 ? Qt.color(e.color) : Tema.elemento(e.color)) }
+    function colorDe(e) { return (!e || e.retomar) ? Tema.acento : (e.color && e.color.indexOf("#") === 0 ? Qt.color(e.color) : Tema.elemento(e.color)) }
+    function resumenGuardada() {
+        const g = Llegada.sesionGuardada
+        if (!g) return ""
+        const n = g.total || (g.ventanas || []).length
+        const base = Idioma.n(n, "1 ventana", "{n} ventanas")
+        const partes = (g.siglas || []).slice(0, 3)
+        if (!partes.length && g.libre) partes.push(Idioma.t("Libre"))
+        return partes.length ? base + " · " + partes.join(", ") : base
+    }
     function iconoDe(app) {
         const bin = (app || "").split(" ")[0]
         if (!bin) return ""
@@ -107,6 +118,7 @@ PanelWindow {
     function abrir(k) {
         const e = lista[k], r = rectDe(k)
         if (!e) { entrar({ tipo: "libre" }, r.x + r.width / 2, r.y + r.height / 2); return }
+        if (e.retomar) { entrar({ tipo: "retomar" }, r.x + r.width / 2, r.y + r.height / 2); return }
         const col = colorDe(e)
         abierto = k; fo = 0; _tocado = true; menu.opciones = opciones(e); menu.color = col
         Llegada.fase = "submenu"
@@ -264,8 +276,9 @@ PanelWindow {
                         required property int index
                         width: h.tw
                         entorno: modelData
-                        subtitulo: modelData ? (Estado.elementosDe(modelData.numero).map(x => x.nombre).join(" · ") || Estado.cuantos(0, modelData.plantilla))
-                                             : Idioma.t("sin entorno, todo suelto")
+                        subtitulo: !modelData ? Idioma.t("sin entorno, todo suelto")
+                                 : modelData.retomar ? h.resumenGuardada()
+                                 : (Estado.elementosDe(modelData.numero).map(x => x.nombre).join(" · ") || Estado.cuantos(0, modelData.plantilla))
                         foco: h.fi === index && Llegada.fase !== "llegada"
                         elegida: h.abierto === index
                         apagada: h.abierto >= 0 && h.abierto !== index

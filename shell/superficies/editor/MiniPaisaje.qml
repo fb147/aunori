@@ -10,6 +10,10 @@ Item {
     id: m
     property var datos: ({})
     property bool elegido
+    property string estiloFondo: ""
+    property string imagenVista: ""
+    property bool sinImagen: false
+    property string climaVista: ""
     signal pulsado()
     activeFocusOnTab: true                 // teclado
     Keys.onReturnPressed: m.pulsado()
@@ -35,9 +39,35 @@ Item {
             id: vista
             anchors.fill: parent; radius: 16
             color: m.dia.fondo || Tema.fondo
+            Image {
+                anchors.fill: parent
+                visible: m.imagenVista !== ""
+                source: m.imagenVista !== "" ? "file://" + m.imagenVista : ""
+                fillMode: Image.PreserveAspectCrop; smooth: true; mipmap: true; asynchronous: true
+            }
             LuzViva {   // el mismo fondo de luz, con la paleta de ese tema, a mediodía y quieto
                 anchors.fill: parent
-                paleta: m.dia; vivo: false; sol: 45; clima: ""; minuto: 14 * 60; semillaDia: 5
+                visible: m.imagenVista === "" && !m.sinImagen
+                paleta: m.dia; vivo: false; sol: 45; clima: m.climaVista; minuto: 14 * 60; semillaDia: 5
+                serenoActivo: true
+                estiloNombre: m.estiloFondo !== "" ? m.estiloFondo : (Tema.estiloFondo === "imagen" ? "seda" : Tema.estiloFondo)
+            }
+            Item {
+                anchors.fill: parent
+                visible: m.sinImagen && m.imagenVista === ""
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Tema.alfa(Tema.acento, 0.14) }
+                        GradientStop { position: 1; color: Tema.alfa(Tema.velo, 0.72) }
+                    }
+                }
+                Rectangle {
+                    anchors.centerIn: parent; width: 42; height: 42; radius: 13
+                    color: Tema.alfa(Tema.vidrioElevado, 0.75)
+                    border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, 0.25)
+                    Icono { anchors.centerIn: parent; nombre: "carpeta"; lado: 20; color: Tema.acento }
+                }
             }
             Rectangle {   // filo superior especular de vidrio
                 visible: Tema.conEfectos

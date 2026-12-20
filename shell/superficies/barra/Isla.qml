@@ -30,6 +30,7 @@ Item {
         border.color: Tema.alfa(Tema.bordeVidrio, 0.5)
         Behavior on color { ColorAnimation { duration: Tema.tiempo("hover") } }
     }
+    Onda { id: ondaIsla; radio: i.height / 2; color: Tema.brilloFin; fuerza: 0.18 }
     // Píldora breve («Copiado»): crece desde la isla y se va sola (05 §12). Va en su propia ventana
     // emergente: dentro de la barra quedaba recortada bajo su borde y nunca se veía.
     PopupWindow {
@@ -41,22 +42,42 @@ Item {
         color: "transparent"
     Rectangle {
         id: pildora
-        width: tp.implicitWidth + 28; height: 28; radius: 14
+        width: tp.implicitWidth + 28; height: 28; radius: 14; clip: true
         gradient: Gradient { orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Tema.acento } GradientStop { position: 1; color: Tema.acento2 } }
-        opacity: 0; scale: 0.8
+        opacity: 0; scale: 0.88
+        Rectangle {
+            id: ondaPildora
+            anchors.centerIn: parent
+            width: Math.max(parent.width, 80); height: width; radius: width / 2
+            color: Tema.alfa(Tema.blanco, 0.18 * Tema.luz)
+            border.width: 1.5; border.color: Tema.alfa(Tema.blanco, 0.50 * Tema.luz)
+            opacity: 0; visible: opacity > 0.01
+        }
+        ParallelAnimation {
+            id: ondaPildoraAnim
+            NumberAnimation { target: ondaPildora; property: "scale"; from: 0.20; to: 1.35; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            NumberAnimation { target: ondaPildora; property: "opacity"; from: 0.85; to: 0; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        }
         Texto { id: tp; anchors.centerIn: parent; text: Estado.pildoraDato ? Estado.pildoraDato.texto : ""; estilo: "control"; font.weight: 700; color: Tema.sobreAcento }
         SequentialAnimation {
             id: pAnim
             ParallelAnimation {
-                NumberAnimation { target: pildora; property: "opacity"; to: 1; duration: Tema.tiempo("capas"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-                NumberAnimation { target: pildora; property: "scale"; to: 1; duration: Tema.tiempo("capas"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                NumberAnimation { target: pildora; property: "opacity"; to: 1; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                NumberAnimation { target: pildora; property: "scale"; to: 1.0; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
             }
             PauseAnimation { duration: Tema.tiempo("isla_muestra") }
-            NumberAnimation { target: pildora; property: "opacity"; to: 0; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
-            PropertyAction { target: pildora; property: "scale"; value: 0.8 }
+            NumberAnimation { target: pildora; property: "opacity"; to: 0; duration: Tema.tiempo("pildora_sale"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            PropertyAction { target: pildora; property: "scale"; value: 0.88 }
         }
-        Connections { target: Estado; function onPildoraDatoChanged() { if (Estado.pildoraDato) pAnim.restart() } }
+        Connections {
+            target: Estado
+            function onPildoraDatoChanged() {
+                if (!Estado.pildoraDato) return
+                pAnim.restart()
+                if (Tema.conEfectos && !Tema.reducido) ondaPildoraAnim.restart()
+            }
+        }
     }
     }
     Row {
@@ -92,6 +113,34 @@ Item {
                     color: Tema.alfa(Tema.acento, 0.35)
                     Image { anchors.fill: parent; source: Medios.activo ? Medios.activo.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                 }
+                // Ecualizador mínimo vivo mientras suena música (se calma en pausa, ahorro o juego)
+                Row {
+                    id: eq
+                    readonly property bool vivo: Medios.sonando && !Tema.reducido && Tema.conEfectos && Jugando.id === "" && Estado.energia.perfil !== "ahorro"
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+                    height: 12
+                    opacity: Medios.sonando ? 0.95 : 0.40
+                    Behavior on opacity { Mov { clave: "hover" } }
+                    Repeater {
+                        model: [{ lo: 4, hi: 11, ms: 760 }, { lo: 3, hi: 12, ms: 980 }, { lo: 4, hi: 10, ms: 840 }]
+                        Rectangle {
+                            id: bar
+                            required property var modelData
+                            width: 2; radius: 1
+                            height: eq.vivo ? modelData.lo : 4
+                            anchors.bottom: parent.bottom
+                            color: Tema.acento2
+                            SequentialAnimation on height {
+                                running: eq.vivo
+                                loops: Animation.Infinite
+                                onRunningChanged: if (!running) bar.height = 4
+                                NumberAnimation { to: bar.modelData.hi; duration: bar.modelData.ms; easing.type: Easing.InOutQuad }
+                                NumberAnimation { to: bar.modelData.lo; duration: bar.modelData.ms; easing.type: Easing.InOutQuad }
+                            }
+                        }
+                    }
+                }
                 Item {
                     width: Math.min(titulo.implicitWidth, 150); height: 20; clip: true
                     anchors.verticalCenter: parent.verticalCenter
@@ -125,10 +174,11 @@ Item {
                 Item {
                     required property string modelData
                     width: 22; height: 22
+                    Onda { id: ondaMed; recortar: false; desde: 0.7; hasta: 1.9 }
                     Icono { anchors.centerIn: parent; lado: 14
                             nombre: modelData === "reproducir" && Medios.sonando ? "pausa" : modelData }
                     MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { const p = Medios.activo; if (!p) return
+                                onClicked: { ondaMed.lanzar(); const p = Medios.activo; if (!p) return
                                              if (modelData === "siguiente") { if (p.canGoNext) p.next() } else if (p.canTogglePlaying) p.togglePlaying() } }
                 }
             }
@@ -157,6 +207,13 @@ Item {
             }
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Estado.pildora(Idioma.t("Cuenta atrás cancelada")); Estado.temporizador = null } }
         }
+        Icono {
+            visible: Tema.modoSereno
+            nombre: Tema.noche > 0.5 ? "luna" : "sol"
+            lado: 14
+            color: Tema.noche > 0.5 ? Tema.enlace : Tema.acento2
+            anchors.verticalCenter: parent.verticalCenter
+        }
         Texto {
             text: Tema.hora(reloj.date)
             estilo: "control"; tabular: true; font.weight: 600
@@ -169,7 +226,7 @@ Item {
     // Debajo de la fila (z: -1): la cápsula de medios, sus botones y las demás cápsulas tienen su propio
     // clic y toman el ratón; antes esta zona iba encima y todo abría el calendario
     MouseArea { id: zona; z: -1; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                onClicked: { if (Estado.porHover && Estado.panel && Estado.panel.nombre === "calendario") { Estado.porHover = false; return }
-                             Estado.alternarPanel("calendario") }
+                onClicked: ev => { ondaIsla.lanzar(ev.x, ev.y); if (Estado.porHover && Estado.panel && Estado.panel.nombre === "calendario") { Estado.porHover = false; return }
+                                   Estado.alternarPanel("calendario") }
                 onExited: Estado.hoverBarra("calendario", false, Estado.pantallaFoco) }
 }

@@ -10,8 +10,8 @@ Rectangle {
     property bool peligro
     signal pulsado()
     activeFocusOnTab: true
-    Keys.onReturnPressed: r.pulsado()
-    Keys.onSpacePressed: r.pulsado()
+    Keys.onReturnPressed: { onda.lanzar(); r.pulsado() }
+    Keys.onSpacePressed: { onda.lanzar(); r.pulsado() }
     AnilloFoco { radio: width / 2; mostrar: r.activeFocus; z: 10 }
     width: 24; height: 24; radius: 12
     gradient: Gradient {
@@ -21,6 +21,7 @@ Rectangle {
     border.width: 1; border.color: Tema.alfa(Tema.blanco, 0.35)
     scale: zr.pressed ? 0.92 : (zr.containsMouse ? 1.12 : 1)
     Behavior on scale { Mov { clave: zr.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
+    Onda { id: onda; recortar: false; color: r.peligro ? Tema.error : Tema.brilloFin; desde: 0.7; hasta: 2.0 }
     Icono { anchors.centerIn: parent; nombre: r.icono; lado: 12; color: Tema.blanco }
-    MouseArea { id: zr; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: r.pulsado() }
+    MouseArea { id: zr; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { onda.lanzar(); r.pulsado() } }
 }

@@ -12,7 +12,11 @@ Item {
     implicitWidth: fila.implicitWidth; implicitHeight: Math.max(22, fila.implicitHeight)
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.45
-    function alternar() { marcada = !marcada; cambiada(marcada) }
+    function alternar() {
+        marcada = !marcada
+        if (marcada && Tema.conEfectos && !Tema.reducido) { chispasC.rafaga(25, 25, 9, "punta"); ondaC.restart() }
+        cambiada(marcada)
+    }
     Keys.onSpacePressed: alternar()
 
     Row {
@@ -24,6 +28,18 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             scale: zona.pressed ? 0.90 : 1
             Behavior on scale { Mov { clave: "pulsar" } }
+            Rectangle {
+                id: aroC
+                anchors.centerIn: parent; width: 18; height: 18; radius: 6
+                color: "transparent"; border.width: 1.5; border.color: Tema.brilloFin
+                opacity: 0; visible: opacity > 0.01
+            }
+            ParallelAnimation {
+                id: ondaC
+                NumberAnimation { target: aroC; property: "scale"; from: 0.85; to: 2.15; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                NumberAnimation { target: aroC; property: "opacity"; from: 0.88; to: 0; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            }
+            Particulas { id: chispasC; x: -16; y: -16; width: 50; height: 50; z: 10 }
             Rectangle {
                 anchors.fill: parent; radius: 5
                 color: Tema.alfa(Tema.tinte, zona.containsMouse ? 0.16 : 0.10)

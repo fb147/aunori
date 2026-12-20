@@ -31,6 +31,14 @@ Item {
     }
     readonly property color base: Tema.elemento(tono)
 
+    Onda {
+        id: ondaF
+        anchors.fill: undefined
+        x: cara.x; y: cara.y; width: cara.width; height: cara.height
+        recortar: false
+        color: Tema.mezcla(f.base, Tema.blanco, 0.35)
+        desde: 0.78; hasta: 1.85
+    }
     Rectangle {   // anillo suave cuando es la activa
         anchors.centerIn: cara; width: 50; height: 50; radius: 17
         color: "transparent"
@@ -117,5 +125,5 @@ Item {
     }
     MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: ev => ev.button === Qt.RightButton ? f.menuPedido() : f.pulsado() }
+                onClicked: ev => { if (ev.button === Qt.RightButton) f.menuPedido(); else { ondaF.lanzar(); f.pulsado() } } }
 }

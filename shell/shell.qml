@@ -34,14 +34,16 @@ import Quickshell.Services.Pipewire
 
 ShellRoot {
     id: raiz
-    // el juego en primer plano se sigue desde el arranque, para que el panel de misiones lo sepa
+    // el juego en primer plano y el latido sensorial (cargador, USB, sonido de llegada) viven desde el arranque
     readonly property string juegoEnFrente: Jugando.id
+    readonly property bool _latido: Latido.activo
     // Revisor de diseño: textos que se salen, se cortan o se enciman, en lo que está a la vista
     IpcHandler {
         target: "revisor"
         function todo(): string {
             const vs = []
-            const juntar = o => { if (!o) return; if (o.instances !== undefined) { for (const x of o.instances) juntar(x); return }
+            const juntar = o => { if (!o) return; if (o.item !== undefined) { juntar(o.item); return }
+                                  if (o.instances !== undefined) { for (const x of o.instances) juntar(x); return }
                                   if (o.contentItem !== undefined) vs.push(o) }
             for (const o of [sup1, sup2, sup3, sup4, sup5, sup6, sup7, sup8, sup9, sup10, sup11, sup12, sup13, sup14, sup15, sup16, sup17, sup18, sup19, sup21, sup22, sup23, sup25, supAjustes]) juntar(o)
             return JSON.stringify(Revisor.revisar(vs))
@@ -72,7 +74,7 @@ ShellRoot {
         function abrir(panel: string): void {
             if (Estado.paneles.indexOf(panel) < 0) { Estado.falta(panel); return }
             if (Estado.modosBuscador.indexOf(panel) >= 0) { Estado.buscador = { modo: panel, pantalla: Estado.pantallaFoco }; return }
-            if (panel === "ajustes") { Estado.abrirAjustes(Estado.ajustesVentana ? supAjustes.pagina : ""); return }
+            if (panel === "ajustes") { Estado.abrirAjustes(Estado.ajustesVentana && supAjustes.item ? supAjustes.item.pagina : ""); return }
             if (panel === "elemento") { Estado.orden(["elemento", "tarjeta"]); return }   // el motor sabe cuál es el activo
             if (panel === "apagado" ? !Estado.apagado : (!Estado.panel || Estado.panel.nombre !== panel)) Estado.alternarPanel(panel)
         }
@@ -121,10 +123,17 @@ ShellRoot {
     IpcHandler {
         target: "isla"
         function pildora(texto: string): void { Estado.pildora(texto) }
+        function mayus(): void { Latido.revisarMayus() }
+        function dormir(): void { Latido.dormir() }          // lo llaman los ganchos del módulo «reposo»
+        function despertar(): void { Latido.despertar() }
+        function sonido(nombre: string): void { Avisos.sonar(nombre) }
     }
     IpcHandler {
         target: "avisos"
         function breve(texto: string): void { Estado.aviso(texto) }
+        function ofrecerTraslado(texto: string, kOrig: int, kDest: int): void {
+            Avisos.propio(texto, Idioma.t("Pasar todo"), () => Estado.hypr("AUNORI.escritorios.pasar_entorno(nil, " + kOrig + ", " + kDest + ")"), Idioma.t("Pantalla conectada"))
+        }
         function descartar(): void { Avisos.banners.slice().forEach(x => Avisos.descartar(x)) }   // quitar los banners (siguen en el centro)
         function borrarDe(app: string): void { Avisos.lista.filter(x => x.app === app).forEach(x => Avisos.borrar(x)) }   // los avisos de una app, del todo (pruebas)
         function estado(): string { return JSON.stringify({ banners: Avisos.banners.length, cola: Avisos.cola.length, centro: Avisos.lista.length, retenidos: Avisos.retenidos }) }   // cuántos hay en cada sitio
@@ -203,11 +212,25 @@ ShellRoot {
         model: Quickshell.screens
         Menu {}
     }
-    Variants { id: sup5
-        model: Quickshell.screens
-        Editor {}
+    // Carga diferida con margen de salida: las superficies poco usadas no ocupan RAM/VRAM en reposo,
+    // pero conservan intacta su animación de cierre antes de descargarse.
+    component SuperficieDiferida: LazyLoader {
+        id: ld
+        property bool pedir: false
+        property Timer _gracia: Timer { interval: 550 }
+        active: pedir || _gracia.running
+        onPedirChanged: if (!pedir) _gracia.restart(); else _gracia.stop()
     }
-    Ajustes { id: supAjustes }
+    SuperficieDiferida {
+        id: sup5
+        pedir: Estado.editando !== ""
+        Variants { model: Quickshell.screens; Editor {} }
+    }
+    LazyLoader {
+        id: supAjustes
+        active: !!Estado.ajustesVentana
+        Ajustes {}
+    }
     Variants { id: sup6
         model: Quickshell.screens
         Lateral {}
@@ -270,26 +293,31 @@ ShellRoot {
         model: Quickshell.screens
         Tarjeta {}
     }
-    Variants { id: sup21
-        model: Quickshell.screens
-        Bienvenida {}
+    SuperficieDiferida {
+        id: sup21
+        pedir: Estado.bienvenida !== ""
+        Variants { model: Quickshell.screens; Bienvenida {} }
     }
-    Variants { id: sup22
-        model: Quickshell.screens
-        Recorrido {}
+    SuperficieDiferida {
+        id: sup22
+        pedir: Estado.recorrido > 0
+        Variants { model: Quickshell.screens; Recorrido {} }
     }
-    Variants { id: sup23
-        model: Quickshell.screens
-        Oferta {}
+    SuperficieDiferida {
+        id: sup23
+        pedir: Estado.ofrecerRecorrido
+        Variants { model: Quickshell.screens; Oferta {} }
     }
-    Variants { id: sup24
-        model: Quickshell.screens
-        Apoyo {}
+    SuperficieDiferida {
+        id: sup24
+        pedir: Estado.ofrecerApoyo
+        Variants { model: Quickshell.screens; Apoyo {} }
     }
-    // «¿Qué haremos hoy?» (05 §19): al entrar a la sesión, encima de todo
-    Variants { id: sup25
-        model: Quickshell.screens
-        Hoy {}
+    // «¿Qué haremos hoy?» (05 §19): solo vive mientras la llegada está activa (incluye su fundido de salida)
+    LazyLoader {
+        id: sup25
+        active: Llegada.fase !== ""
+        Variants { model: Quickshell.screens; Hoy {} }
     }
 }
 

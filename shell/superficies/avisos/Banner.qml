@@ -25,7 +25,7 @@ Item {
 
     property real entra: enCentro ? 1 : 0
     property bool saliendo: false
-    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) entra = 1; else animEntra.start() }
+    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) entra = 1; else { animEntra.start(); if (Tema.conEfectos && !Tema.reducido) ondaAvAnim.restart() } }
     NumberAnimation { id: animEntra; target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos")
                       easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
     SequentialAnimation {
@@ -70,6 +70,45 @@ Item {
                 GradientStop { position: 0.5; color: Tema.alfa(b.tono, 0.30) }
                 GradientStop { position: 1; color: Tema.alfa(b.tono, 0.12) } }
             border.width: 1; border.color: Tema.alfa(b.tono, 0.85)
+        }
+        // Onda radial serena al llegar el aviso
+        Item {
+            anchors.fill: parent; clip: true
+            Rectangle {
+                id: ondaAv
+                x: 29 - width / 2; y: 29 - height / 2
+                width: Math.max(parent.width, 260) * 1.3; height: width; radius: width / 2
+                color: Tema.alfa(b.tono, 0.14 * Tema.luz)
+                border.width: 1.5; border.color: Tema.alfa(Tema.brilloFin, 0.45 * Tema.luz)
+                opacity: 0; visible: opacity > 0.01
+            }
+            ParallelAnimation {
+                id: ondaAvAnim
+                NumberAnimation { target: ondaAv; property: "scale"; from: 0.12; to: 1.25; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                NumberAnimation { target: ondaAv; property: "opacity"; from: 0.80; to: 0; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            }
+        }
+        // Línea sutil de tiempo restante (se pausa al pasar el puntero encima)
+        Item {
+            visible: !b.enCentro && !b.saliendo && b.aviso.urgencia < 2
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 18; rightMargin: 18; bottomMargin: 1 }
+            height: 2; clip: true
+            Rectangle {
+                id: barraTiempo
+                property real frac: 1
+                width: parent.width * frac; height: parent.height; radius: 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: Tema.alfa(b.tono, 0.80) }
+                    GradientStop { position: 1; color: Tema.alfa(Tema.brilloFin, 0.90) }
+                }
+                NumberAnimation on frac {
+                    running: !b.enCentro && !b.saliendo && b.aviso.urgencia < 2
+                    paused: Avisos.pausa
+                    from: 1; to: 0
+                    duration: Tema.espera("aviso") || 5000
+                }
+            }
         }
 
         HoverHandler { onHoveredChanged: if (!b.enCentro) Avisos.pausa = hovered }

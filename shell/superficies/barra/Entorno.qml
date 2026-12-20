@@ -8,11 +8,16 @@ Item {
     id: s
     Timer { id: pausaRueda; interval: 350 }
     property int entorno: 1
+    property int _entAntes: -1
+    onEntornoChanged: {
+        const prev = _entAntes; _entAntes = entorno
+        if (prev > 0 && prev !== entorno) ondaE.lanzar(18, height / 2)
+    }
     property string pantalla
     readonly property var datos: Estado.entorno(entorno)
     activeFocusOnTab: true
-    Keys.onReturnPressed: { Estado._cerrarOtros("selector"); Estado.selector = pantalla }
-    Keys.onSpacePressed: { Estado._cerrarOtros("selector"); Estado.selector = pantalla }
+    Keys.onReturnPressed: { ondaE.lanzar(); Estado._cerrarOtros("selector"); Estado.selector = pantalla }
+    Keys.onSpacePressed: { ondaE.lanzar(); Estado._cerrarOtros("selector"); Estado.selector = pantalla }
     AnilloFoco { mostrar: s.activeFocus }
     implicitWidth: fila.implicitWidth + 20
     implicitHeight: 30
@@ -43,9 +48,10 @@ Item {
                 rotation: Estado.selector === s.pantalla ? 180 : 0
                 Behavior on rotation { Mov { clave: "paneles"; curvaNombre: "entra" } } }
     }
+    Onda { id: ondaE; radio: s.height / 2; color: Tema.brilloFin; fuerza: 0.22 }
     MouseArea {
         id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-        onClicked: { const abierto = Estado.selector === s.pantalla && !Estado.porHover; Estado.porHover = false; if (!abierto) Estado._cerrarOtros("selector"); Estado.selector = abierto ? "" : s.pantalla }
+        onClicked: ev => { ondaE.lanzar(ev.x, ev.y); const abierto = Estado.selector === s.pantalla && !Estado.porHover; Estado.porHover = false; if (!abierto) Estado._cerrarOtros("selector"); Estado.selector = abierto ? "" : s.pantalla }
         onContainsMouseChanged: Estado.hoverBarra("entornos", containsMouse, s.pantalla)
         // la rueda del ratón cambia de entorno; el deslizar del touchpad (pixelDelta) va al gesto de la barra
         onWheel: ev => { if (ev.pixelDelta.y !== 0) { ev.accepted = false; return }

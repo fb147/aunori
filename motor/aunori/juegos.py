@@ -438,7 +438,9 @@ def _validar_jugar(args: list[str]) -> dict[str, Any]:
     j = next((j for j in listar() if j["id"] == args[0] or j["nombre"].lower() == " ".join(args).lower()), None)
     if not j:
         raise ValueError(idioma.t("No encuentro el juego «{juego}».", juego=" ".join(args)))
-    return {"id": j["id"], "nombre": j["nombre"], "lanzar": j["lanzar"], "tienda": _tienda(j.get("origen", ""))}
+    # Cada juego va al grupo de su propia tienda (Epic -> EPI, Steam -> STM...); si no existe, al de Steam
+    tienda = _tienda(j.get("origen", "")) or _tienda("steam")
+    return {"id": j["id"], "nombre": j["nombre"], "lanzar": j["lanzar"], "tienda": tienda}
 
 
 def _jugar(v: dict[str, Any]) -> None:
@@ -449,10 +451,12 @@ def _jugar(v: dict[str, Any]) -> None:
         _hypr(f"AUNORI.atajos.lanzar({orden})")
         return
     # su grupo: si estaba cerrado, el juego es su arranque (abre en el escritorio 1); si no, se lanza
-    # al llegar (la ventana que nace en el Inicio del elemento pasa sola a su escritorio)
+    # fijado al escritorio del grupo para que no se escape aunque cambies a otro entorno mientras carga
+    t_nom = json.dumps(t["nombre"].lower(), ensure_ascii=False)
     _hypr(f"local E = AUNORI.escritorios; local a = E.aqui(); local abierto = a and #E.escritorios(a.k, {int(t['e'])}, {int(t['p'])}) > 0; "
           f"E.abrir_grupo({int(t['e'])}, {int(t['p'])}, {json.dumps(t['sigla'], ensure_ascii=False)}, {{{orden}}}); "
-          f"if abierto then hl.exec_cmd({orden}) end")
+          f"if abierto then local d = E.destino_juego(a and a.k, {t_nom}); local ws = d and d.id or (a and E.id(a.k, {int(t['e'])}, {int(t['p'])}, 1)); "
+          f"if ws then E.asegurar(ws, a and a.m); hl.exec_cmd({orden}, {{ workspace = tostring(ws) .. ' silent' }}) else hl.exec_cmd({orden}) end end")
 
 
 accion(id="juegos.jugar", area="juegos", orden="jugar", resumen="Jugar", uso="<id>",

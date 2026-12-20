@@ -151,40 +151,64 @@ def campo_vidrio(w: int, h: int, c_vidrio, c_borde, c_acento2) -> Image.Image:
     return im.resize((w, h), Image.LANCZOS)
 
 
+def particula_luz(lado: int, c_rgb) -> Image.Image:
+    """Orbe suave pastel flotante para el arranque y cifrado de disco."""
+    im = Image.new("RGBA", (lado, lado), (0, 0, 0, 0))
+    px = im.load()
+    r0 = lado / 2
+    for y in range(lado):
+        for x in range(lado):
+            d = math.hypot(x - r0 + 0.5, y - r0 + 0.5) / r0
+            if d < 1:
+                core = max(0.0, 1.0 - d / 0.40) ** 1.6
+                glow = (1.0 - d) ** 2.6
+                a = min(255, round(155 * glow + 115 * core))
+                px[x, y] = c_rgb[:3] + (a,)
+    return im
+
+
 def main() -> int:
     destino = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
-    paisaje = sys.argv[2] if len(sys.argv) > 2 else "tierra"
+    paisaje = sys.argv[2] if len(sys.argv) > 2 else "pradera"
     pal = json.loads((REPO / "tema/paletas/fuente.json").read_text()) if (REPO / "tema/paletas/fuente.json").exists() else {}
     dia = ((pal.get("paisajes") or {}).get(paisaje) or {}).get("dia") or {
-        "fondo": "#140e0a", "acento": "#ef773b", "acento2": "#fac55c",
-        "texto_fuerte": "#f7f1ed", "texto_secundario": "#b2a79f",
-        "vidrio": "#18120e", "error": "#f06c65", "borde_vidrio": "#fcf1ea", "brillo_fin": "#ffe8c0",
+        "fondo": "#121329", "encabezado": "#3e2858", "acento": "#f06c96", "acento2": "#ffcf86",
+        "enlace": "#56cbf5", "texto_fuerte": "#faf1f7", "texto_secundario": "#b8add0",
+        "vidrio": "#171835", "error": "#f26b7a", "borde_vidrio": "#f3e6ff", "brillo_fin": "#ffe9c7",
     }
     a1, a2 = hexa(dia["acento"]), hexa(dia["acento2"])
+    enlace = hexa(dia.get("enlace", dia["acento2"]))
     borde = hexa(dia.get("borde_vidrio", dia["texto_fuerte"]))
     brillo = hexa(dia.get("brillo_fin", dia["acento2"]))
     destino.mkdir(parents=True, exist_ok=True)
 
     emblema(96, a1, a2).save(destino / "emblema.png")
-    halo(280, a1, a2).save(destino / "halo.png")
-    redondo(220, 4, hexa(dia["texto_fuerte"], 44)).save(destino / "pista.png")
-    barra = degradado_h(220, 4, a1, a2)
-    barra.putalpha(redondo(220, 4, (255, 255, 255, 255)).split()[3])
+    halo(320, a1, enlace).save(destino / "halo.png")
+    redondo(240, 5, hexa(dia["texto_fuerte"], 44)).save(destino / "pista.png")
+    barra = degradado_h(240, 5, a1, a2)
+    barra.putalpha(redondo(240, 5, (255, 255, 255, 255)).split()[3])
     barra.save(destino / "barra.png")
-    punta_luz(24, a2, brillo).save(destino / "punta.png")
-    campo_vidrio(300, 44, hexa(dia["vidrio"]), borde, a2).save(destino / "campo.png")
-    redondo(10, 10, hexa(dia["texto_fuerte"])).save(destino / "punto.png")
+    punta_luz(28, a2, brillo).save(destino / "punta.png")
+    campo_vidrio(320, 48, hexa(dia["vidrio"]), borde, enlace).save(destino / "campo.png")
+    particula_luz(14, brillo).save(destino / "punto.png")
+    particula_luz(22, enlace).save(destino / "mota_a.png")
+    particula_luz(18, a2).save(destino / "mota_b.png")
+    particula_luz(16, a1).save(destino / "mota_c.png")
 
     (destino / "colores.txt").write_text(
-        f"{dia['fondo']}\n{dia['error']}\n{dia['texto_fuerte']}\n{dia.get('texto_secundario', dia['texto_fuerte'])}\n",
+        f"{dia['fondo']}\n{dia['error']}\n{dia['texto_fuerte']}\n{dia.get('texto_secundario', dia['texto_fuerte'])}\n"
+        f"{dia.get('encabezado', dia['fondo'])}\n",
         encoding="utf-8",
     )
     fr, fg, fb = rgb_norm(dia["fondo"])
+    cr, cg, cb = rgb_norm(dia.get("encabezado", dia["fondo"]))
+    cr, cg, cb = round((fr + cr) / 2, 3), round((fg + cg) / 2, 3), round((fb + cb) / 2, 3)
     tr, tg, tb = rgb_norm(dia["texto_fuerte"])
     sr, sg, sb = rgb_norm(dia.get("texto_secundario", dia["texto_fuerte"]))
     er, eg, eb = rgb_norm(dia["error"])
     (destino / "colores.sed").write_text(
         f"s/^FONDO_R = .*/FONDO_R = {fr}; FONDO_G = {fg}; FONDO_B = {fb};   # {paisaje}/\n"
+        f"s/^CIELO_R = .*/CIELO_R = {cr}; CIELO_G = {cg}; CIELO_B = {cb};   # {paisaje}/\n"
         f"s/^TEXTO_R = .*/TEXTO_R = {tr}; TEXTO_G = {tg}; TEXTO_B = {tb};   # {paisaje}/\n"
         f"s/^SEC_R = .*/SEC_R = {sr}; SEC_G = {sg}; SEC_B = {sb};         # {paisaje}/\n"
         f"s/^ERROR_R = .*/ERROR_R = {er}; ERROR_G = {eg}; ERROR_B = {eb};   # {paisaje}/\n",

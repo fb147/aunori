@@ -122,9 +122,25 @@ def _hacia(hex1: str, croma: float, matiz: float, t: float) -> str:
     return c.desde_oklch(L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360)
 
 
+def _paleta_dia_imagen(datos: dict) -> dict[str, str] | None:
+    ruta = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "aunori" / "paletas" / "imagen-0.json"
+    try:
+        pasos = json.loads(ruta.read_text(encoding="utf-8")).get("pasos") or []
+        if pasos:
+            return dict(pasos[-1])
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def paleta_dia(paisaje: str, variante: int = 0, datos: dict | None = None) -> dict[str, str]:
     """Paleta de día; la variante 1 o 2 cambia acento, sus estados y acento2 (03 §3.3)."""
     datos = datos or fuente()
+    if paisaje == "imagen":
+        im = _paleta_dia_imagen(datos)
+        if im:
+            return im
+        paisaje = "tierra"
     p = dict(datos["paisajes"][paisaje]["dia"])
     if variante:
         v = datos["paisajes"][paisaje]["variantes"][variante - 1]

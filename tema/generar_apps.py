@@ -17,7 +17,10 @@ Sin --aplicar escribe todo en ~/.cache/aunori/apps/. Con --aplicar lo pone en su
 
 from __future__ import annotations
 
+import configparser
 import datetime as dt
+import hashlib
+import io
 import json
 import os
 import shutil
@@ -262,9 +265,9 @@ def hyprlock(p: dict, estilo: str) -> str:
     saludo = f"cmd[update:60000] {dato} saludo"
     out = [f"# {MARCA}", "# Bloqueo de Aunori (04 §6.3): lo genera tema/generar_apps.py con el paisaje del día.", "",
            "general {", "    hide_cursor = true", "    ignore_empty_input = true", "    fail_timeout = 1500", "}", "",
-           "animations {", "    enabled = true", "    bezier = entra, 0.20, 0.00, 0.20, 1.00", "    bezier = sale, 0.40, 0.00, 1.00, 1.00",
-           "    animation = fadeIn, 1, 5, entra", "    animation = fadeOut, 1, 3, sale", "    animation = inputFieldDots, 1, 1.2, entra",
-           "    animation = inputFieldColors, 1, 4, entra", "    animation = inputFieldFade, 1, 4, entra", "}", "",
+           "animations {", "    enabled = true", "    bezier = entra, 0.16, 1.00, 0.30, 1.00", "    bezier = sale, 0.30, 0.00, 0.70, 1.00",
+           "    animation = fadeIn, 1, 6, entra", "    animation = fadeOut, 1, 4, sale", "    animation = inputFieldDots, 1, 1.6, entra",
+           "    animation = inputFieldColors, 1, 5, entra", "    animation = inputFieldFade, 1, 5, entra", "}", "",
            # el fondo respira: cada 6 s el siguiente cuadro, con un fundido largo
            "background {", f"    path = {fondo}", f"    color = {_rgba(p['fondo'])}",
            f"    reload_cmd = {dato} respira", "    reload_time = 6", "    crossfade_time = 5.5",
@@ -279,11 +282,11 @@ def hyprlock(p: dict, estilo: str) -> str:
                  f"    halign = {alinear[0]}", f"    valign = {alinear[1]}", "    text_align = center"]
                 + (sombra if con_sombra else []) + ["}", ""])
 
-    def caja(w, h, y, alfa=0.38, radio=28, x=0, alinear=("center", "center")):
+    def caja(w, h, y, alfa=0.44, radio=34, x=0, alinear=("center", "center")):
         return ["shape {", f"    size = {w}, {h}", f"    color = {_rgba(p['vidrio'], alfa)}", f"    rounding = {radio}",
-                "    border_size = 1", f"    border_color = {_rgba(p['borde_vidrio'], 0.34)} {_rgba(p['acento2'], 0.22)} 45deg",
+                "    border_size = 1", f"    border_color = {_rgba(p['borde_vidrio'], 0.38)} {_rgba(p.get('enlace', p['acento2']), 0.28)} 45deg",
                 f"    position = {x}, {y}", f"    halign = {alinear[0]}", f"    valign = {alinear[1]}",
-                "    shadow_passes = 2", "    shadow_size = 10", f"    shadow_color = {_rgba(p['fondo'], 0.32)}", "}", ""]
+                "    shadow_passes = 2", "    shadow_size = 12", f"    shadow_color = {_rgba(p['fondo'], 0.36)}", "}", ""]
 
     fuerte, sec, texto = _rgba(p["texto_fuerte"]), _rgba(p["texto_secundario"]), _rgba(p["texto"])
     # una columna centrada (y positiva = arriba del centro); el reloj se aleja según su tamaño
@@ -296,8 +299,8 @@ def hyprlock(p: dict, estilo: str) -> str:
             f"    border_color = {_rgba(p['acento'])} {_rgba(p['acento2'])} 45deg", "    position = 0, 112",
             "    halign = center", "    valign = center", "}", ""]
     out += etiqueta(saludo, "titulo_vacio", fuerte, 48)
-    out += ["input-field {", "    size = 340, 50", "    outline_thickness = 2", "    rounding = 25",
-            f"    outer_color = {_rgba(p['acento'])} {_rgba(p['acento2'])} 45deg", f"    inner_color = {_rgba(p['vidrio_elevado'], 0.9)}",
+    out += ["input-field {", "    size = 340, 52", "    outline_thickness = 2", "    rounding = 26",
+            f"    outer_color = {_rgba(p['acento'])} {_rgba(p['acento2'])} 45deg", f"    inner_color = {_rgba(p['vidrio_elevado'], 0.92)}",
             f"    font_color = {_rgba(p['texto_fuerte'])}", f"    check_color = {_rgba(p['acento2'])} {_rgba(p['acento'])} 120deg",
             f"    fail_color = {_rgba(p['error'])}", f"    capslock_color = {_rgba(p['aviso'])}", "    fade_on_empty = false",
             "    dots_size = 0.24", "    dots_spacing = 0.32", "    dots_center = true",
@@ -306,7 +309,7 @@ def hyprlock(p: dict, estilo: str) -> str:
             "    position = 0, -12", "    halign = center", "    valign = center", "}", ""]
     out += etiqueta(f"cmd[update:2000] {dato} teclado", "meta", texto, -66)
     # debajo: lo próximo y la música (siempre dicen algo)
-    out += caja(400, 66, -152, radio=24)
+    out += caja(400, 68, -152, radio=32)
     out += etiqueta(f"cmd[update:60000] {dato} proximo", "control", fuerte, -140, px=15)
     out += etiqueta(f"cmd[update:5000] {dato} musica", "meta", texto, -165)
     # abajo a la derecha, discreto: batería y red
@@ -315,11 +318,63 @@ def hyprlock(p: dict, estilo: str) -> str:
     return "\n".join(out)
 
 
+def _icono_oscuro() -> str:
+    """Tema de íconos oscuro instalado (breeze-dark o Papirus-Dark) para que los botones se vean sobre fondo oscuro."""
+    for nombre in ("breeze-dark", "Papirus-Dark"):
+        if any((Path(base) / nombre).is_dir() for base in ("/usr/share/icons", str(HOME / ".local/share/icons"))):
+            return nombre
+    return ""
+
+
+def _actualizar_ini(ruta: Path, actualizaciones: dict[str, dict[str, str]],
+                    reemplazar_secciones: dict[str, dict[str, str]] | None = None) -> None:
+    """Actualiza un archivo INI conservando las claves de la persona y respetando mayúsculas."""
+    cp = configparser.RawConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    if ruta.is_file():
+        try:
+            cp.read_string(ruta.read_text(encoding="utf-8", errors="replace"))
+        except configparser.Error:
+            pass
+    for sec, vals in (reemplazar_secciones or {}).items():
+        if cp.has_section(sec):
+            cp.remove_section(sec)
+        cp.add_section(sec)
+        for k, v in vals.items():
+            cp.set(sec, k, v)
+    for sec, vals in actualizaciones.items():
+        if not cp.has_section(sec):
+            cp.add_section(sec)
+        for k, v in vals.items():
+            cp.set(sec, k, v)
+    buf = io.StringIO()
+    cp.write(buf, space_around_delimiters=False)
+    _escribir(ruta, buf.getvalue())
+
+
+def _aplicar_kdeglobals(texto_esquema: str, icono: str) -> None:
+    """Aplica Aunori.colors directo en ~/.config/kdeglobals: plasma-apply-colorscheme no re-aplica
+    cuando ColorScheme ya se llama «Aunori» y al cambiar de paisaje quedaban los colores anteriores."""
+    esquema = configparser.RawConfigParser(interpolation=None, strict=False)
+    esquema.optionxform = str
+    esquema.read_string(texto_esquema)
+    reemplazar = {sec: dict(esquema.items(sec)) for sec in esquema.sections()
+                  if sec.startswith("Colors:") or sec == "WM"}
+    hueco_hash = hashlib.sha1(texto_esquema.encode("utf-8")).hexdigest()
+    act: dict[str, dict[str, str]] = {
+        "General": {"ColorScheme": "Aunori", "ColorSchemeHash": hueco_hash},
+        "KDE": {"widgetStyle": "Breeze"},
+    }
+    if icono:
+        act["Icons"] = {"Theme": icono}
+    _actualizar_ini(CONFIG / "kdeglobals", act, reemplazar_secciones=reemplazar)
+
+
 def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) -> list[str]:
     datos = g.fuente()
     dia = g.paleta_dia(paisaje, variante, datos)
     ahora = g.paleta(paisaje, variante, momento, datos=datos)["colores"]
-    cursor = datos["paisajes"][paisaje]["cursor"]
+    cursor = datos["paisajes"].get(paisaje, datos["paisajes"]["tierra"])["cursor"]
     archivos = {"kitty/aunori-colores.conf": kitty(paisaje, ahora), "gtk/gtk.css": gtk(dia),
                 "kde/Aunori.colors": kde(dia), "cursor.txt": cursor + "\n"}
     for nombre, texto in archivos.items():
@@ -337,14 +392,23 @@ def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) ->
     if actual == "" or (actual is not None and actual.startswith(f"# {MARCA}") and actual != KITTY_CONF):
         _escribir(kc, KITTY_CONF)
     hecho.append(f"kitty: {_recargar_kitty()} ventanas recargadas")
+    icono = _icono_oscuro()
+    gtk_set = {"gtk-theme-name": "adw-gtk3-dark", "gtk-application-prefer-dark-theme": "1"}
+    if icono:
+        gtk_set["gtk-icon-theme-name"] = icono
     for v in ("gtk-3.0", "gtk-4.0"):
         _escribir(CONFIG / v / "gtk.css", archivos["gtk/gtk.css"])
+        _actualizar_ini(CONFIG / v / "settings.ini", {"Settings": gtk_set})
     _correr("gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "adw-gtk3-dark")
     _correr("gsettings", "set", "org.gnome.desktop.interface", "color-scheme", "prefer-dark")
+    if icono:
+        _correr("gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icono)
     hecho.append(_t("GTK: gtk.css escrito (las apps lo toman al volver a abrirse)"))
     datos_kde = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "color-schemes" / "Aunori.colors"
     _escribir(datos_kde, archivos["kde/Aunori.colors"])
-    hecho.append(_t("Qt/KDE: esquema escrito y aplicado") if _correr("plasma-apply-colorscheme", "Aunori") else _t("Qt/KDE: esquema escrito"))
+    if not SIN_SISTEMA:
+        _aplicar_kdeglobals(archivos["kde/Aunori.colors"], icono)
+    hecho.append(_t("Qt/KDE: esquema escrito y aplicado") if not SIN_SISTEMA else _t("Qt/KDE: esquema escrito"))
     px = _cursor_px()
     _correr("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", cursor)
     _correr("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(px))

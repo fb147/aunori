@@ -102,6 +102,14 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `brillo_ficha` | 700 | El brillo que cruza una ficha (`03` §9.4) |
 | `lupa` | 160 | La lupa del muelle sigue al puntero (`05` §8) |
 | `respirar` | 2000 | Media respiración de la luz detrás del emblema al apagar |
+| `onda` · `onda_larga` | 900 · 1100 | Anillo de luz que crece y se apaga al tocar (`Onda`, casillas, interruptores, avisos, mosaicos) |
+| `golpe` · `golpe_vuelve` | 300 · 640 | Pulso corto de un ícono o cápsula (batería, grupo, mosaico, salto del muelle) y su vuelta |
+| `brinco_vuelve` | 480 | El ícono del muelle baja tras el salto de abrir |
+| `pildora_entra` · `pildora_sale` | 400 · 480 | La píldora de la isla aparece y se va |
+| `destello` | 760 | Destello del deslizador |
+| `mota` · `mota_azar` | 2200 · 1400 | Viaje del polvo de luz del deslizador: base más azar por mota |
+| `atmosfera` | 900 | El fondo toma el color del entorno o elemento activo |
+| `cambio_estilo` | 1850 | Ola que pasa de un estilo de fondo a otro (Seda, Velo, Flujo, Bruma) |
 
 ### 3.4 Llegada (`llegada_ms`)
 
@@ -119,6 +127,22 @@ Tiempos pausados de la pantalla de llegada «¿Qué haremos hoy?» (`05` §19, �
 | `salir` · `velo` | 1000 · 2200 | Salida del selector y aclarado del velo al entrar |
 | `escritorio` · `escritorio_pausa` | 1300 · 900 | Entrada del escritorio tras elegir |
 | `chispas_fin_pausa` · `pistas` | 3600 · 1400 | Apagado final de la onda de chispas · pistas de teclas |
+
+### 3.5 Hyprland sereno (`sereno_hypr`)
+
+Sin movimiento reducido, las ventanas, escritorios y capas de Hyprland usan estas curvas y tiempos en lugar de los de §2 y §3.1: la misma calma del modo sereno del shell. Con movimiento reducido, los de siempre.
+
+| Curva serena | Bézier |
+|---|---|
+| `entra` | (0.16, 1.0, 0.30, 1.0) |
+| `sale` | (0.30, 0.0, 0.70, 1.0) |
+| `calma` | (0.20, 1.0, 0.32, 1.0) |
+
+| Clave serena | ms |
+|---|---|
+| `abrir_ventana` · `cerrar_ventana` · `mover_ventana` | 450 · 280 · 390 |
+| `escritorio` · `entorno` · `especial` | 450 · 380 · 420 |
+| `capas` · `borde` | 280 · 420 |
 
 ---
 

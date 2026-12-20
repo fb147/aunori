@@ -75,6 +75,26 @@ SONIDOS = {
     "device-removed": lambda: unir((0, tono(990, 0.07, 0.02, MARIMBA, vol=0.4)), (0.05, tono(660, 0.09, 0.025, MARIMBA, vol=0.4))),
     "battery-low": lambda: tono(330, 0.5, 0.2, ((1, 1), (2, 0.25), (3, 0.08)), ataque=0.02, vol=0.5),
     "suspend-error": lambda: unir((0, tono(330, 0.3, 0.1, ((1, 1), (2, 0.25)), ataque=0.01)), (0.25, tono(262, 0.4, 0.14, ((1, 1), (2, 0.25)), ataque=0.01))),
+    # Acorde cálido de llegada (C4 + G4 + D5 + E5, < 1 s)
+    "desktop-login": lambda: unir(
+        (0.00, tono(261.63, 0.85, 0.30, ((1, 1.0), (2, 0.25), (3, 0.08)), ataque=0.025, vol=0.32)),
+        (0.05, tono(392.00, 0.80, 0.28, MARIMBA, ataque=0.015, vol=0.28)),
+        (0.11, tono(587.33, 0.74, 0.24, CAMPANA, ataque=0.012, vol=0.22)),
+        (0.17, tono(659.25, 0.70, 0.22, CAMPANA, ataque=0.012, vol=0.20)),
+    ),
+    # Chispa cristalina al completar una tarea
+    "task-complete": lambda: unir(
+        (0.00, tono(880.0, 0.14, 0.045, CAMPANA, vol=0.34)),
+        (0.06, tono(1318.5, 0.22, 0.08, CAMPANA, vol=0.32)),
+    ),
+    # Barrido suave al limpiar escritorios y dejar todo en Inicio
+    "workspace-clean": lambda: unir(
+        (0.00, tono(659.25, 0.16, 0.06, MARIMBA, vol=0.34)),
+        (0.07, tono(493.88, 0.18, 0.07, MARIMBA, vol=0.32)),
+        (0.14, tono(392.00, 0.24, 0.09, MARIMBA, vol=0.30)),
+    ),
+    # Toque sutil de marimba (Bloq Mayús, silenciar micrófono)
+    "toggle-click": lambda: tono(740.0, 0.055, 0.016, MARIMBA, vol=0.35),
 }
 
 

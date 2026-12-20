@@ -349,15 +349,15 @@ Singleton {
     // Las acciones van al motor; si fallan, su mensaje se muestra en un aviso breve
     function orden(args) { ordenes([args]) }
     // Mientras se arrastra un deslizador: aplica sin pasar por el registro (07 §5); el valor final va con orden()
-    function ordenArrastre(args) { deslizando(); Quickshell.execDetached(["aunori"].concat(args).concat(["--arrastre", "--origen", "shell"])) }
+    function ordenArrastre(args) { deslizando(); Quickshell.execDetached(["env", "QT_QPA_PLATFORMTHEME=kde", "aunori"].concat(args).concat(["--arrastre", "--origen", "shell"])) }
     // Varias órdenes seguidas: cada una solo si la anterior salió bien. Si una falla, su mensaje llega como aviso. Con «decir», también el mensaje cuando sale bien, con su Deshacer (05 §5: los avisos propios de Aunori siempre llevan una acción).
     function ordenes(lista, decir) {
         const q = x => "'" + String(x).replace(/'/g, "'\\''") + "'"
-        const cmd = lista.map(a => 'aunori ' + a.map(q).join(" ") + ' --origen shell 2>&1 || exit 1').join(" && ")
+        const cmd = "export QT_QPA_PLATFORMTHEME=kde; " + lista.map(a => 'aunori ' + a.map(q).join(" ") + ' --origen shell 2>&1 || exit 1').join(" && ")
         cOrden.createObject(e, { command: ["sh", "-c", cmd], decir: decir === true, lista: lista })
     }
     // Una orden con respuesta: luego(ok, mensaje) al terminar. Para formularios que solo se limpian y cierran si la orden salió bien
-    function ordenLuego(args, luego) { cLuego.createObject(e, { command: ["aunori"].concat(args).concat(["--json", "--origen", "shell"]), luego: luego }) }
+    function ordenLuego(args, luego) { cLuego.createObject(e, { command: ["env", "QT_QPA_PLATFORMTHEME=kde", "aunori"].concat(args).concat(["--json", "--origen", "shell"]), luego: luego }) }
     Component {
         id: cLuego
         Process {

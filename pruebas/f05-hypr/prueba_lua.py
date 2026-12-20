@@ -49,6 +49,7 @@ local estado = {
     subs = {},
     dispatches = {},
     execs = {},
+    exec_reglas = {},
     envs = {},
     zoom = 1,
 }
@@ -87,7 +88,7 @@ hl = {
         return sub
     end,
     env = function(k, v) estado.envs[k] = v end,
-    exec_cmd = function(c) table.insert(estado.execs, c) end,
+    exec_cmd = function(c, r) table.insert(estado.execs, c); table.insert(estado.exec_reglas, r or false) end,
     config = function(t)
         table.insert(estado.configs, t)
         if t.cursor and t.cursor.zoom_factor then estado.zoom = t.cursor.zoom_factor end
@@ -229,6 +230,22 @@ AUNORI.aspecto.aplicar()
 dec = estado.configs[#estado.configs].decoration
 es("03-aspecto: clamp 40 y suave reduce passes", math.abs(dec.inactive_opacity - 0.60) < 1e-6 and dec.blur.enabled == true and dec.blur.passes == 2 and dec.shadow.enabled == true and dec.blur.size == 10)
 
+-- 03-aspecto: modo_juego(true/false) y persistencia tras aplicar()
+AUNORI.aspecto.modo_juego(true)
+local cj = estado.configs[#estado.configs]
+es("03-aspecto: modo_juego(true) optimiza compositor",
+   AUNORI.aspecto.en_juego == true
+   and cj.decoration.blur.enabled == false and cj.decoration.shadow.enabled == false
+   and cj.animations.enabled == false and cj.misc.mouse_move_focuses_monitor == false)
+AUNORI.aspecto.aplicar()
+local cj2 = estado.configs[#estado.configs]
+es("03-aspecto: aplicar() en juego conserva modo juego", cj2.decoration.blur.enabled == false and cj2.animations.enabled == false)
+AUNORI.aspecto.modo_juego(false)
+local cr = estado.configs[#estado.configs]
+es("03-aspecto: modo_juego(false) restaura compositor",
+   AUNORI.aspecto.en_juego == false
+   and cr.misc.mouse_move_focuses_monitor == true)
+
 -- 04-animaciones token generacional
 estado.anims = {}
 estado.timers = {}
@@ -283,9 +300,97 @@ E.abiertos = { ["1:1:1"] = true, ["1:2:1"] = true, ["0:1:2"] = true }
 E.recoger(1)
 es("06-escritorios: recoger migra E.abiertos sin mutar en pairs", E.abiertos["0:1:1"] and E.abiertos["0:2:1"] and E.abiertos["0:1:2"] and not E.abiertos["1:1:1"] and not E.abiertos["1:2:1"])
 
+-- E.pasar_grupo: mueve todos los escritorios de un grupo (p=1) de k=0 a k=1 y deja k=0 en p=2
+estado.monitors[1].x = 0; estado.monitors[2].x = 1600
+estado.monitors[1].focused = true; estado.monitors[2].focused = false
+estado.monitors[1].active_workspace = { id = 1011 }
+estado.monitors[2].active_workspace = { id = 201001 }
+E.entorno[estado.monitors[1].name] = 1
+E.entorno[estado.monitors[2].name] = 1
+E.abiertos = { ["0:1:1"] = true, ["0:1:2"] = true }
+E.ultimo = { ["0:1:1"] = 2 }
+estado.workspaces = { { id = 1011 }, { id = 1012 }, { id = 1021 } }
+estado.windows = {
+    { address = "0xa1", workspace = { id = 1011 }, monitor = estado.monitors[1], class = "kitty" },
+    { address = "0xa2", workspace = { id = 1012 }, monitor = estado.monitors[1], class = "code" },
+    { address = "0xb1", workspace = { id = 1021 }, monitor = estado.monitors[1], class = "zen" },
+}
+E.pasar_grupo(1)
+es("06-escritorios: pasar_grupo mueve p=1 entero a k=1 sin tocar p=2",
+   estado.windows[1].workspace.id == 201011 and estado.windows[2].workspace.id == 201012
+   and estado.windows[3].workspace.id == 1021 and E.abiertos["1:1:1"] and not E.abiertos["0:1:1"]
+   and estado.monitors[1].active_workspace.id == 1021 and estado.monitors[2].active_workspace.id == 201012)
+
+-- E.pasar_entorno (destino vacío): pasa todos los grupos abiertos de k=0 a k=1
+estado.monitors[1].focused = true; estado.monitors[2].focused = false
+estado.monitors[1].active_workspace = { id = 1011 }
+estado.monitors[2].active_workspace = { id = 202001 }
+E.entorno[estado.monitors[1].name] = 1
+E.entorno[estado.monitors[2].name] = 2
+E.abiertos = { ["0:1:1"] = true, ["0:1:2"] = true }
+E.ultimo = {}
+estado.workspaces = { { id = 1011 }, { id = 1021 }, { id = 202001 } }
+estado.windows = {
+    { address = "0xc1", workspace = { id = 1011 }, monitor = estado.monitors[1], class = "kitty" },
+    { address = "0xc2", workspace = { id = 1021 }, monitor = estado.monitors[1], class = "code" },
+}
+E.pasar_entorno()
+es("06-escritorios: pasar_entorno traslada todos los grupos al monitor vacío",
+   estado.windows[1].workspace.id == 201011 and estado.windows[2].workspace.id == 201021
+   and E.entorno[estado.monitors[2].name] == 1 and estado.monitors[1].active_workspace.id == 1001
+   and estado.monitors[2].active_workspace.id == 201011)
+
+-- E.pasar_entorno (ambas pantallas ocupadas): intercambia k=0 (entorno 1) ↔ k=1 (entorno 2)
+estado.monitors[1].focused = true; estado.monitors[2].focused = false
+estado.monitors[1].active_workspace = { id = 1011 }
+estado.monitors[2].active_workspace = { id = 202011 }
+E.entorno[estado.monitors[1].name] = 1
+E.entorno[estado.monitors[2].name] = 2
+E.abiertos = { ["0:1:1"] = true, ["1:2:1"] = true }
+E.ultimo = {}
+estado.workspaces = { { id = 1011 }, { id = 202011 } }
+estado.windows = {
+    { address = "0xd1", workspace = { id = 1011 }, monitor = estado.monitors[1], class = "kitty" },
+    { address = "0xd2", workspace = { id = 202011 }, monitor = estado.monitors[2], class = "code" },
+}
+E.pasar_entorno()
+es("06-escritorios: pasar_entorno intercambia pantallas cuando ambas tienen ventanas",
+   estado.windows[1].workspace.id == 201011 and estado.windows[2].workspace.id == 2011
+   and E.entorno[estado.monitors[1].name] == 2 and E.entorno[estado.monitors[2].name] == 1
+   and E.abiertos["1:1:1"] and E.abiertos["0:2:1"] and not E.abiertos["8:2:1"])
+
+-- E.ventana_otra_pantalla: desde grupo hacia monitor en Inicio crea/usa el mismo grupo en vez de Libre
+estado.monitors[1].focused = true; estado.monitors[2].focused = false
+estado.monitors[1].active_workspace = { id = 1011 }
+estado.monitors[2].active_workspace = { id = 201001 }
+E.entorno[estado.monitors[1].name] = 1; E.entorno[estado.monitors[2].name] = 1
+E.abiertos = { ["0:1:1"] = true }
+E.ultimo = {}
+estado.workspaces = { { id = 1011 }, { id = 201001 } }
+estado.windows = { { address = "0xe1", workspace = { id = 1011 }, monitor = estado.monitors[1], class = "kitty" } }
+estado.active_window = estado.windows[1]
+E.ventana_otra_pantalla(1)
+es("06-escritorios: ventana_otra_pantalla hacia Inicio conserva el grupo",
+   estado.windows[1].workspace.id == 201011 and E.abiertos["1:1:1"])
+
+-- E.ofrecer_traslado: ofrece aviso cuando k=0 tiene ventanas y k=1 está vacío
+estado.monitors[1].active_workspace = { id = 1011 }; estado.monitors[2].active_workspace = { id = 201001 }
+E.entorno[estado.monitors[1].name] = 1; E.entorno[estado.monitors[2].name] = 1
+E.abiertos = { ["0:1:1"] = true }
+estado.workspaces = { { id = 1011 }, { id = 201001 } }
+estado.windows = { { address = "0xf1", workspace = { id = 1011 }, monitor = estado.monitors[1], class = "kitty" } }
+estado.execs = {}
+local ofrecio = E.ofrecer_traslado(estado.monitors[2])
+local mando_ipc = false
+for _, c in ipairs(estado.execs) do if c:find("ofrecerTraslado", 1, true) then mando_ipc = true end end
+es("06-escritorios: ofrecer_traslado lanza aviso IPC si k=0 tiene ventanas y k=1 vacío", ofrecio and mando_ipc)
+
 -- monitor.focused llama borde()
 estado.configs = {}
 estado.monitors[1].focused = true; estado.monitors[1].active_workspace = { id = 1011 }
+E.borde()
+estado.configs = {}
+estado.monitors[1].active_workspace = { id = 1001 }   -- cambia a Inicio para que borde() cambie el borde
 for _, fn in ipairs(estado.subs["monitor.focused"] or {}) do fn() end
 for _, t in ipairs(estado.timers) do t.fn() end
 es("06-escritorios: monitor.focused actualiza borde()", #estado.configs > 0)
@@ -492,6 +597,99 @@ es("07-atajos: atajos.json exporta raw expandido",
    and aj_json:find('"SUPER + 9"', 1, true) ~= nil
    and aj_json:find('"SUPER + down"', 1, true) ~= nil)
 
+-- Fijar escritorio de origen al lanzar apps y mandar todos los juegos al grupo Steam
+estado.monitors[1].focused = true; estado.monitors[2].focused = false
+estado.monitors[1].active_workspace = { id = 1011 }
+estado.execs = {}; estado.exec_reglas = {}
+AUNORI.atajos.lanzar("zen-browser")
+es("07-atajos: lanzar fija el escritorio de origen con regla silent",
+   type(estado.exec_reglas[1]) == "table" and estado.exec_reglas[1].workspace == "1011 silent")
+
+AUNORI.datos.mapa = {
+    entornos = {
+        { numero = 1, nombre = "Personal", plantilla = "personal", activo = true },
+        { numero = 3, nombre = "Juegos", plantilla = "juegos", activo = true },
+    },
+    grupos = {
+        { e = 3, p = 1, sigla = "EPI", nombre = "Epic", orden = 1 },
+        { e = 3, p = 2, sigla = "STM", nombre = "Steam", orden = 2 },
+    },
+    ultimo = 1,
+}
+AUNORI.escritorios.aplicar()
+es("06-escritorios: es_juego detecta .exe de juegos (con su tienda) y excluye ayudantes e instaladores",
+   AUNORI.escritorios.es_juego({ class = "slimerancher2.exe", _tienda = "epic" })
+   and not AUNORI.escritorios.es_juego({ class = "setup.exe" })
+   and AUNORI.escritorios.es_juego({ class = "steam_app_12345" })
+   and not AUNORI.escritorios.es_juego({ class = "explorer.exe" })
+   and not AUNORI.escritorios.es_juego({ class = "epicgameslauncher.exe" })
+   and not AUNORI.escritorios.es_juego({ class = "zen" }))
+
+-- Steam abierto en STM-1 (3021); juego de Steam abierto desde Libre (1999991) -> va en silencio a STM-2 (3022)
+estado.windows = {
+    { address = "0xst", class = "steam", workspace = { id = 3021 } },
+    { address = "0xep", class = "epicgameslauncher", workspace = { id = 3011 } },
+    { address = "0xjg", class = "steam_app_12345", workspace = { id = 1999991 } },
+}
+estado.monitors[1].active_workspace = { id = 1999991 }
+AUNORI.escritorios.entorno[estado.monitors[1].name] = 1
+estado.dispatches = {}
+local mov1 = AUNORI.escritorios.ubicar_juego(estado.windows[3])
+local dmv1
+for _, d in ipairs(estado.dispatches) do if d.kind == "wmove" then dmv1 = d.t end end
+es("06-escritorios: juego de Steam abierto desde Libre se mueve en silencio a STM-2",
+   mov1 == true and dmv1 ~= nil and dmv1.workspace == 3022 and dmv1.follow == false
+   and AUNORI.escritorios.abiertos["0:3:2"] == true)
+
+-- Juego de Epic (Slime Rancher 2) abierto mientras estas en Libre -> va en silencio a EPI-2 (3012), NO a Steam
+estado.dispatches = {}
+local mov_epi = AUNORI.escritorios.ubicar_juego({ address = "0xsr", class = "slimerancher2.exe", _tienda = "epic", workspace = { id = 1999991 } })
+local dmv_epi
+for _, d in ipairs(estado.dispatches) do if d.kind == "wmove" then dmv_epi = d.t end end
+es("06-escritorios: juego de Epic abierto desde Libre va a EPI-2 y no a Steam",
+   mov_epi == true and dmv_epi ~= nil and dmv_epi.workspace == 3012 and dmv_epi.follow == false)
+
+-- Si el usuario sigue esperando dentro de Juegos (en STM-1) y abre juego de Epic -> sigue la vista a EPI-2 (3012)
+estado.monitors[1].active_workspace = { id = 3021 }
+AUNORI.escritorios.entorno[estado.monitors[1].name] = 3
+estado.dispatches = {}
+local mov2 = AUNORI.escritorios.ubicar_juego({ address = "0xjg2", class = "fortniteclient-win64-shipping.exe", _tienda = "epic", workspace = { id = 3021 } })
+local dmv2
+for _, d in ipairs(estado.dispatches) do if d.kind == "wmove" then dmv2 = d.t end end
+es("06-escritorios: juego de Epic abierto desde Juegos sigue la vista al grupo Epic (EPI-2)",
+   mov2 == true and dmv2 ~= nil and dmv2.workspace == 3012 and dmv2.follow == true)
+
+-- Multi-monitor: si el usuario esta en Juegos en el monitor externo (k=1), juego de Epic va a EPI en monitor externo (203011)
+estado.monitors[1].focused = false; estado.monitors[2].focused = true
+estado.monitors[2].active_workspace = { id = 203021 }
+AUNORI.escritorios.entorno[estado.monitors[1].name] = 3
+AUNORI.escritorios.entorno[estado.monitors[2].name] = 3
+estado.dispatches = {}
+local mov3 = AUNORI.escritorios.ubicar_juego({ address = "0xjg3", class = "slimerancher2.exe", _tienda = "epic", workspace = { id = 203021 } })
+local dmv3
+for _, d in ipairs(estado.dispatches) do if d.kind == "wmove" then dmv3 = d.t end end
+es("06-escritorios: juego de Epic en monitor externo se queda en EPI del monitor externo (203011)",
+   mov3 == true and dmv3 ~= nil and dmv3.workspace == 203011 and dmv3.follow == true)
+estado.monitors[1].focused = true; estado.monitors[2].focused = false
+
+-- Super + Ctrl + Shift + Q: doble toque para cerrar todo y dejar limpio en Inicio
+estado.windows = {
+    { address = "0xa", class = "kitty", workspace = { id = 1011 } },
+    { address = "0xb", class = "zen", workspace = { id = 1999991 } },
+}
+AUNORI.escritorios.abiertos = { ["0:1:1"] = true, ["0:3:2"] = true }
+estado.dispatches = {}; estado.execs = {}
+local r_ct1 = AUNORI.escritorios.cerrar_todo()
+es("06-escritorios: cerrar_todo primer toque solo avisa y no cierra",
+   r_ct1 == false and #estado.dispatches == 0 and table.concat(estado.execs, "\n"):find("Pulsa otra vez", 1, true) ~= nil)
+estado.dispatches = {}; estado.execs = {}
+local r_ct2 = AUNORI.escritorios.cerrar_todo()
+local cerradas = 0
+for _, d in ipairs(estado.dispatches) do if d.kind == "wclose" then cerradas = cerradas + 1 end end
+es("06-escritorios: cerrar_todo segundo toque cierra todas las ventanas, limpia abiertos y suena",
+   r_ct2 == true and cerradas == 2 and next(AUNORI.escritorios.abiertos) == nil
+   and table.concat(estado.execs, "\n"):find("workspace-clean", 1, true) ~= nil)
+
 -- 08-reglas
 dofile(REPO .. "/hypr/lua/08-reglas.lua")
 local wr = {}
@@ -506,6 +704,30 @@ es("08-reglas: navegadores/discord/steam/libreoffice/okular/zoom fuera de aunori
    not op_cls:find("firefox", 1, true) and not op_cls:find("zen", 1, true) and not op_cls:find("discord", 1, true)
    and not op_cls:find("libreoffice", 1, true) and not op_cls:find("okular", 1, true) and not op_cls:find("zoom", 1, true)
    and not op_cls:find("|steam|", 1, true) and op_cls:find("steam_app_.*", 1, true) ~= nil and op_cls:find("mpv", 1, true) ~= nil)
+
+-- 03-aspecto: el modo juego solo apaga efectos con un juego a la vista, y sobrevive a la recarga
+estado.windows = { { address = "0xmj", class = "steam_app_777", workspace = { id = 3021 } } }
+estado.monitors[1].active_workspace = { id = 3021 }
+estado.monitors[2].active_workspace = { id = 201011 }
+AUNORI.aspecto.modo_juego(true)
+local mj_visto = AUNORI.aspecto.en_juego == true and estado.configs[#estado.configs].animations ~= nil
+    and estado.configs[#estado.configs].animations.enabled == false
+estado.monitors[1].active_workspace = { id = 1999991 }   -- el juego queda en otro escritorio
+AUNORI.aspecto.revisar_juego()
+local mj_oculto = AUNORI.aspecto.en_juego == false and estado.configs[#estado.configs].misc.mouse_move_focuses_monitor == true
+estado.monitors[1].active_workspace = { id = 3021 }      -- vuelve al juego
+AUNORI.aspecto.revisar_juego()
+local mj_vuelve = AUNORI.aspecto.en_juego == true
+es("03-aspecto: modo juego solo con el juego a la vista (y vuelve al regresar)", mj_visto and mj_oculto and mj_vuelve)
+local esc = AUNORI.escritorios
+AUNORI.aspecto = nil
+dofile(REPO .. "/hypr/lua/03-aspecto.lua")              -- recarga: la tabla se rehace, el pedido no
+AUNORI.escritorios = esc
+AUNORI.aspecto.revisar_juego()
+es("03-aspecto: el pedido de modo juego sobrevive a la recarga",
+   AUNORI.aspecto.pedido_juego == true and AUNORI.aspecto.en_juego == true)
+AUNORI.aspecto.modo_juego(false)
+estado.windows = {}
 
 -- 09-arranque: encadena import-environment y dbus-update-activation-environment antes de autostart
 estado.subs["hyprland.start"] = {}

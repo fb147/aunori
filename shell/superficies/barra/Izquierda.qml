@@ -57,6 +57,9 @@ Row {
                 const destino = Estado.id(k, ent, pos, (modelData.escritorios || [])[0] || (pos === 0 ? 1 : 0))
                 const nombre = pos === 0 ? "Libre" : (el ? el.nombre : modelData.sigla)
                 const ops = [{ texto: Idioma.t("Ir a {nombre}", { nombre: nombre }), icono: "carpeta", hacer: () => Estado.ir(destino) }]
+                if (pos > 0 && (Estado.escritorios.pantallas || []).length > 1)
+                    ops.push({ texto: Idioma.t("Pasar a la otra pantalla"), icono: "pantalla",
+                               hacer: () => Estado.hypr("AUNORI.escritorios.pasar_grupo(nil, " + ent + ", " + pos + ", " + k + ")") })
                 // en «Li»: mandar aquí la ventana con el foco de esta pantalla
                 const w = Hyprland.activeToplevel
                 // (Quickshell no siempre sabe el escritorio de una ventana nueva: Hyprland comprueba que

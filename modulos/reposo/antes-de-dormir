@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aunori, módulo «reposo»: antes de entrar en reposo o hibernar, pausa el fondo vivo
+# (shaders GPU en Quickshell) para no disputar la GPU mientras NVIDIA guarda la VRAM
+# al cambiar de VT, calla los avisos de USB y cargador hasta volver, y bloquea la sesión.
+set -uo pipefail
+
+if command -v qs >/dev/null 2>&1; then
+    timeout 1 qs -c aunori ipc call fondo quieto 120 >/dev/null 2>&1 || true
+    timeout 1 qs -c aunori ipc call isla dormir >/dev/null 2>&1 || true   # sin sonidos de USB al volver
+fi
+
+exec loginctl lock-session

@@ -17,7 +17,10 @@ Item {
     readonly property int visto: _pedido < 0 ? actual : _pedido
     onActualChanged: _pedido = -1
     Timer { id: olvido; interval: 8000; onTriggered: g._pedido = -1 }
-    function elegir(i) { _pedido = i; olvido.restart(); elegido(i) }
+    function elegir(i) {
+        if (i !== visto) Avisos.sonar("toggle-click")
+        _pedido = i; olvido.restart(); elegido(i)
+    }
     property real anchoMax: parent && parent.parent && parent.parent.anchoControl !== undefined ? parent.parent.anchoControl : 0
     readonly property real natural: { let s = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) s += it.width } return s }
     readonly property bool partido: anchoMax > 0 && natural + 6 > anchoMax
@@ -25,7 +28,9 @@ Item {
     implicitWidth: fila.width + 6
     activeFocusOnTab: true
 
-    Rectangle { anchors.fill: parent; radius: 12; color: Tema.alfa(Tema.tinte, 0.07)
+    readonly property real _radExt: Tema.modoSereno ? 17 : 12
+    readonly property real _radInt: Tema.modoSereno ? 14 : 10
+    Rectangle { anchors.fill: parent; radius: g._radExt; color: Tema.alfa(Tema.tinte, 0.07)
                 border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, 0.14) }
     Relleno {
         id: pildora
@@ -34,7 +39,7 @@ Item {
         visible: el !== null
         x: 3 + (el ? el.x : 0); y: 3 + (el ? el.y : 0)
         width: el ? el.width : 0; height: 28
-        radio: 10
+        radio: g._radInt
         angulo: 90
         desde: Tema.acento; hasta: Tema.acento2
         opacity: 0.85
@@ -63,7 +68,7 @@ Item {
                 scale: z.pressed ? 0.96 : 1
                 Behavior on scale { Mov { clave: "pulsar" } }
                 Rectangle {   // lavado al pasar por las no elegidas
-                    anchors.fill: parent; radius: 10
+                    anchors.fill: parent; radius: g._radInt
                     color: Tema.alfa(Tema.tinte, z.containsMouse && parent.index !== g.visto ? 0.07 : 0)
                     Behavior on color { MovColor { clave: "hover" } }
                 }
@@ -76,12 +81,13 @@ Item {
                     color: parent.index === g.visto ? Tema.sobreAcento : (z.containsMouse ? Tema.textoFuerte : Tema.textoSecundario)
                     Behavior on color { MovColor { clave: "hover" } }
                 }
+                Onda { id: ondaS; radio: g._radInt; color: Tema.brilloFin; fuerza: 0.22 }
                 MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: g.elegir(parent.index) }
+                            onClicked: ev => { ondaS.lanzar(ev.x, ev.y); g.elegir(parent.index) } }
             }
         }
     }
-    AnilloFoco { radio: 12; mostrar: g.activeFocus }
+    AnilloFoco { radio: g._radExt; mostrar: g.activeFocus }
     Keys.onLeftPressed: if (visto > 0) elegir(visto - 1)
     Keys.onRightPressed: if (visto < opciones.length - 1) elegir(visto + 1)
 }

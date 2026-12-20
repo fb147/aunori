@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aunori: acceso sin root a teclados MSI MysticLight (hidraw) para sincronizar el color con el tema.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="1562|1563|1564|1570|1572|1601|1603|1605", MODE="0660", TAG+="uaccess"
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0db0", ATTRS{idProduct}=="1605|1606|1801", MODE="0660", TAG+="uaccess"

@@ -74,17 +74,17 @@ Rectangle {
     }
     readonly property var txt: _textos[idioma] || _textos.en
 
-    // Curvas y tiempos de tema.json (04 §2–3)
-    readonly property var cEntra: [0.16, 1, 0.3, 1, 1, 1]
-    readonly property var cCalma: [0.4, 0, 0.2, 1, 1, 1]
-    readonly property var cSale: [0.4, 0, 1, 1, 1, 1]
-    readonly property int tPaso: 60
-    readonly property int tCascada: 480
-    readonly property int tEntrada: 680
-    readonly property int tSalida: 300
-    readonly property int tVelo: 200
-    readonly property int tHover: 120
-    readonly property int tPulsar: 80
+    // Curvas fluidas HarmonyOS × Slime Rancher 2
+    readonly property var cEntra: [0.14, 1, 0.28, 1, 1, 1]
+    readonly property var cCalma: [0.16, 1, 0.30, 1, 1, 1]
+    readonly property var cSale: [0.30, 0, 0.70, 1, 1, 1]
+    readonly property int tPaso: 65
+    readonly property int tCascada: 560
+    readonly property int tEntrada: 760
+    readonly property int tSalida: 340
+    readonly property int tVelo: 240
+    readonly property int tHover: 220
+    readonly property int tPulsar: 130
 
     property bool iniciado: false
     property bool listaAbierta: false
@@ -203,6 +203,36 @@ Rectangle {
         }
     }
 
+    // Partículas pastel flotando muy despacio en el cielo de entrada (estilo Slime Rancher 2)
+    Repeater {
+        model: [
+            { x: 0.12, y: 0.18, r: 6, c: 0, d: 5200 }, { x: 0.24, y: 0.34, r: 4, c: 1, d: 6400 },
+            { x: 0.36, y: 0.14, r: 5, c: 2, d: 5800 }, { x: 0.64, y: 0.16, r: 6, c: 1, d: 6100 },
+            { x: 0.78, y: 0.26, r: 4, c: 0, d: 5400 }, { x: 0.88, y: 0.42, r: 5, c: 2, d: 6700 },
+            { x: 0.18, y: 0.72, r: 5, c: 1, d: 6000 }, { x: 0.30, y: 0.84, r: 4, c: 0, d: 5600 },
+            { x: 0.72, y: 0.78, r: 6, c: 2, d: 6300 }, { x: 0.85, y: 0.68, r: 4, c: 1, d: 5100 }
+        ]
+        Rectangle {
+            id: mota
+            required property var modelData
+            x: raiz.width * modelData.x - width / 2
+            y: raiz.height * modelData.y - height / 2
+            width: modelData.r * 2; height: modelData.r * 2; radius: modelData.r
+            color: modelData.c === 0 ? raiz.cAcento : (modelData.c === 1 ? raiz.cAcento2 : raiz.cTexto)
+            opacity: 0.20
+            SequentialAnimation on opacity {
+                running: !raiz.saliendo; loops: Animation.Infinite
+                NumberAnimation { to: 0.62; duration: mota.modelData.d; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.14; duration: mota.modelData.d; easing.type: Easing.InOutSine }
+            }
+            SequentialAnimation on scale {
+                running: !raiz.saliendo; loops: Animation.Infinite
+                NumberAnimation { to: 1.35; duration: mota.modelData.d; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.85; duration: mota.modelData.d; easing.type: Easing.InOutSine }
+            }
+        }
+    }
+
     // Grano fino: evita anillos de cuantización en el desenfoque
     Image { anchors.fill: parent; source: "grano.png"; fillMode: Image.Tile; opacity: 0.035; smooth: false }
 
@@ -293,26 +323,26 @@ Rectangle {
         // 1 · relleno de vidrio
         Rectangle {
             id: tarjetaRelleno
-            anchors.fill: parent; radius: 28
-            color: raiz.alfa(raiz.cVidrio, 0.62)
+            anchors.fill: parent; radius: 34
+            color: raiz.alfa(raiz.cVidrio, 0.64)
         }
         // 5 · velo de luz superior
         Rectangle {
-            anchors.fill: parent; radius: 28
+            anchors.fill: parent; radius: 34
             gradient: Gradient {
-                GradientStop { position: 0; color: raiz.alfa(raiz.cTexto, 0.08) }
+                GradientStop { position: 0; color: raiz.alfa(raiz.cTexto, 0.09) }
                 GradientStop { position: 0.42; color: "transparent" }
             }
         }
         // 2 · borde de 1 px
         Rectangle {
-            anchors.fill: parent; radius: 28
+            anchors.fill: parent; radius: 34
             color: "transparent"
-            border.width: 1; border.color: raiz.alfa(raiz.cTexto, 0.16)
+            border.width: 1; border.color: raiz.alfa(raiz.cTexto, 0.18)
         }
         // 3 y 6 · filo especular superior de 1 px + acento sutil
         Rectangle {
-            x: 28; y: 0; width: parent.width - 56; height: 1
+            x: 34; y: 0; width: parent.width - 68; height: 1
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "transparent" }

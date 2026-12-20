@@ -42,6 +42,9 @@ Item {
     readonly property real frac: Math.max(0, Math.min(1, (visto - minimo) / _rango))
     readonly property real punta: Math.max(height, frac * width)
     property bool _pendiente: false
+    property real _chispaValor: -1
+    property double _ultimaChispa: 0
+    property double _ultimoSonido: 0
     function ajustar(v) { const p = paso > 0 ? paso : 1; return Math.max(minimo, Math.min(maximo, minimo + Math.round((v - minimo) / p) * p)) }
     function desdeX(x) { return minimo + Math.max(0, Math.min(1, x / width)) * _rango }
     readonly property real _salto: Math.max(paso, _rango / 20)
@@ -50,9 +53,21 @@ Item {
         const antes = _local, nuevo = ajustar(v)
         _local = nuevo; retiene.restart()
         if (nuevo !== antes && (nuevo <= minimo || nuevo >= maximo) && v !== antes) estiron.restart()
+        if (nuevo !== antes && Tema.conEfectos && !Tema.reducido) {
+            const ahora = Date.now()
+            if (_chispaValor < 0 || Math.abs(nuevo - _chispaValor) >= _rango * 0.03 || ahora - _ultimaChispa >= 110) {
+                _chispaValor = nuevo; _ultimaChispa = ahora
+                chispas.rafaga(punta - height / 2, height / 2, 4, "gesto", nuevo >= antes ? 1 : -1, 0)
+                if (!destelloAnim.running) destelloAnim.restart()
+            }
+        }
         if (envio.running) _pendiente = true; else { cambiado(_local); envio.start() }
     }
     function brillar() {
+        if (tipo === "volumen") {
+            const ahora = Date.now()
+            if (ahora - _ultimoSonido >= 140) { _ultimoSonido = ahora; Avisos.sonar("audio-volume-change") }
+        }
         if (!Tema.conEfectos || Tema.reducido) return
         destelloAnim.restart()
         chispas.rafaga(punta - height / 2, height / 2, 6, "punta")
@@ -93,7 +108,7 @@ Item {
             desde: d.tipo === "brillo" ? Tema.acento2 : Tema.acento
             hasta: d.tipo === "brillo" ? Tema.brilloFin : Tema.acento2
         }
-        Rectangle {   // destello que recorre el relleno al soltar
+        Rectangle {   // destello que recorre el relleno al arrastrar o soltar
             id: destello
             property real t: 0
             visible: destelloAnim.running
@@ -101,8 +116,29 @@ Item {
             x: -width + t * (d.punta + width)
             gradient: Gradient { orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: "transparent" }
-                GradientStop { position: 0.5; color: Tema.alfa(Tema.blanco, 0.40) }
+                GradientStop { position: 0.5; color: Tema.alfa(Tema.blanco, 0.45) }
                 GradientStop { position: 1; color: "transparent" } }
+        }
+        // polvo de luz viajando hacia la punta mientras se usa (igual que el indicador lateral)
+        Repeater {
+            model: 5
+            Rectangle {
+                id: motaD
+                required property int index
+                readonly property real semilla: (index * 0.6180339) % 1
+                width: 2 + (index % 2); height: width; radius: width / 2
+                y: 8 + semilla * (d.height - 16)
+                color: Tema.alfa(Tema.blanco, 0.72)
+                property real t: semilla
+                x: Math.max(0, d.punta - 10) * t
+                visible: (d.encima || d.arrastrando) && !Tema.reducido && Tema.conEfectos
+                opacity: visible ? Math.sin(t * Math.PI) * 0.78 : 0
+                NumberAnimation on t {
+                    running: motaD.visible
+                    from: 0; to: 1; loops: Animation.Infinite
+                    duration: Tema.tiempo("mota") + motaD.semilla * Tema.tiempo("mota_azar")
+                }
+            }
         }
         Shape {   // luz radial en la punta
             visible: Tema.conEfectos
@@ -164,7 +200,7 @@ Item {
     }
     Particulas { id: chispas; anchors.fill: parent; z: 10 }
     NumberAnimation { id: destelloAnim; target: destello; property: "t"; from: 0; to: 1
-                      duration: Tema.tiempo("barrido") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                      duration: Tema.tiempo("destello"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     AnilloFoco { mostrar: d.activeFocus }
     MouseArea {
         id: zona

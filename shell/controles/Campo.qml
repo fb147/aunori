@@ -24,13 +24,13 @@ Item {
 
     Rectangle {
         id: caja
-        width: parent.width; height: 36; radius: 12
+        width: parent.width; height: 36; radius: 18
         color: Tema.boton
         border.width: c.foco || c.error ? 1.5 : 1
         border.color: c.error ? Tema.error : (c.foco ? Tema.alfa(Tema.acento, 0.85) : Tema.bordeSutil)
         Behavior on border.color { MovColor { clave: "hover" } }
         Rectangle {   // hundido: una sombra interior de 1 px arriba
-            x: 10; y: 1; width: parent.width - 20; height: 1
+            x: 16; y: 1; width: parent.width - 32; height: 1
             color: Tema.alfa(Tema.sombra, 0.18)
         }
         // con el foco, solo el borde se enciende (sin anillo: un campo listo para escribir no es una selección)
@@ -63,7 +63,7 @@ Item {
     Item {
         visible: c.secreto
         width: 32; height: 32; x: caja.width - 36; y: 2
-        Rectangle { anchors.fill: parent; radius: 10; color: Tema.alfa(Tema.tinte, ojo.containsMouse ? 0.10 : 0)
+        Rectangle { anchors.fill: parent; radius: 16; color: Tema.alfa(Tema.tinte, ojo.containsMouse ? 0.10 : 0)
                     Behavior on color { MovColor { clave: "hover" } } }
         scale: ojo.pressed ? 0.90 : 1
         Behavior on scale { Mov { clave: "pulsar" } }

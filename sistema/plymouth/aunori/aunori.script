@@ -3,10 +3,11 @@
 # por cuadro con punta luminosa, campo de vidrio, temblor amortiguado y colores exportados por generar.py.
 # Los colores los exporta generar.py (colores.txt / colores.sed) al copiar el tema.
 
-FONDO_R = 0.078; FONDO_G = 0.055; FONDO_B = 0.039;   # lo reescribe el instalador
-TEXTO_R = 0.969; TEXTO_G = 0.945; TEXTO_B = 0.929;   # texto_fuerte (generar.py)
-SEC_R = 0.698; SEC_G = 0.655; SEC_B = 0.624;         # texto_secundario (generar.py)
-ERROR_R = 0.941; ERROR_G = 0.424; ERROR_B = 0.396;   # error (generar.py)
+FONDO_R = 0.071; FONDO_G = 0.075; FONDO_B = 0.161;   # lo reescribe el instalador
+CIELO_R = 0.165; CIELO_G = 0.125; CIELO_B = 0.275;   # degradado superior aterciopelado
+TEXTO_R = 0.980; TEXTO_G = 0.945; TEXTO_B = 0.969;   # texto_fuerte (generar.py)
+SEC_R = 0.722; SEC_G = 0.678; SEC_B = 0.816;         # texto_secundario (generar.py)
+ERROR_R = 0.949; ERROR_G = 0.420; ERROR_B = 0.478;   # error (generar.py)
 TECLADO = "Español (Latinoamérica)";                     # lo reescriben el instalador y aunori-raiz
 MSG_ERROR = "Contraseña incorrecta";                       # lo reescriben el instalador y aunori-raiz
 MSG_TECLADO = "⌨  Teclado: ";                              # lo reescriben el instalador y aunori-raiz
@@ -14,11 +15,30 @@ MSG_AYUDA = "Se cambia en Ajustes › Teclado › Al desbloquear el disco";
 MSG_REINICIANDO = "Reiniciando";
 MSG_APAGANDO = "Apagando";
 
-Window.SetBackgroundTopColor(FONDO_R, FONDO_G, FONDO_B);
+Window.SetBackgroundTopColor(CIELO_R, CIELO_G, CIELO_B);
 Window.SetBackgroundBottomColor(FONDO_R, FONDO_G, FONDO_B);
 
 cx = Window.GetX() + Window.GetWidth() / 2;
 cy = Window.GetY() + Window.GetHeight() / 2;
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+# Motas suaves de luz flotando alrededor (estilo Slime Rancher 2)
+mota_imgs[0] = Image("mota_a.png");
+mota_imgs[1] = Image("mota_b.png");
+mota_imgs[2] = Image("mota_c.png");
+mota_x[0] = 0.16; mota_y[0] = 0.24; mota_p[0] = 0.4;
+mota_x[1] = 0.28; mota_y[1] = 0.68; mota_p[1] = 1.7;
+mota_x[2] = 0.38; mota_y[2] = 0.20; mota_p[2] = 2.9;
+mota_x[3] = 0.66; mota_y[3] = 0.22; mota_p[3] = 4.1;
+mota_x[4] = 0.80; mota_y[4] = 0.36; mota_p[4] = 5.3;
+mota_x[5] = 0.74; mota_y[5] = 0.74; mota_p[5] = 0.9;
+mota_x[6] = 0.20; mota_y[6] = 0.48; mota_p[6] = 2.2;
+mota_x[7] = 0.84; mota_y[7] = 0.60; mota_p[7] = 3.6;
+for (i = 0; i < 8; i++) {
+    motas[i] = Sprite(mota_imgs[i % 3]);
+    motas[i].SetOpacity(0);
+}
 
 emblema.image = Image("emblema.png");
 emblema.sprite = Sprite(emblema.image);
@@ -95,7 +115,7 @@ fun dibujar_campo(n) {
     for (i = 0; i < 16; i++) {
         if (!puntos[i]) puntos[i] = Sprite(punto.image);
         if (i < vis) {
-            puntos[i].SetPosition(campo_x + d + 20 + i * 16, campo_y + 17, 21);
+            puntos[i].SetPosition(campo_x + d + 22 + i * 17, campo_y + 17, 21);
             puntos[i].SetOpacity(campo_op);
         } else {
             puntos[i].SetOpacity(0);
@@ -175,6 +195,12 @@ fun cuadro() {
 
     emblema.sprite.SetOpacity(s);
     halo.sprite.SetOpacity(s * (0.35 + 0.35 * Math.Sin(t * 0.032)));
+    for (i = 0; i < 8; i++) {
+        my = Window.GetY() + sh * mota_y[i] - Math.Sin(t * 0.014 + mota_p[i]) * 14;
+        mx = Window.GetX() + sw * mota_x[i] + Math.Cos(t * 0.010 + mota_p[i]) * 10;
+        motas[i].SetPosition(mx, my, 3);
+        motas[i].SetOpacity(s * (0.28 + 0.38 * (0.5 + 0.5 * Math.Sin(t * 0.028 + mota_p[i]))));
+    }
     if (p.sprite) p.sprite.SetOpacity(s * (0.75 + 0.25 * Math.Sin(t * 0.032)));
 
     if (en_clave) {

@@ -29,7 +29,7 @@ FABRICA: dict[str, dict[str, Any]] = {
     "accesibilidad": {"zoom": 1.0, "texto": 100, "cursor": 24, "contraste": False},
     "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15},
     "apps": {"silenciadas": []},
-    "primer_uso": {"hecho": False, "nombre": "", "recorrido": True, "apoyo": True, "llegada": True},
+    "primer_uso": {"hecho": False, "nombre": "", "recorrido": True, "apoyo": True, "llegada": True, "reabrir": True},
     "idioma": {"codigo": ""},
 }
 CATEGORIAS = {   # apps predeterminadas: tipo → tipos MIME (10, 07 «apps.predeterminada»)
@@ -344,10 +344,14 @@ def escribir_inactividad(e: dict[str, Any]) -> Path:
     """La configuración de hypridle con los minutos de Ajustes › Energía; 0 = nunca."""
     from .base import ruta_repo
     susp = ruta_repo() / "modulos" / "reposo" / "suspender-con-bateria"
+    antes = ruta_repo() / "modulos" / "reposo" / "antes-de-dormir"
+    desp = ruta_repo() / "modulos" / "reposo" / "al-despertar"
     lock_cmd = 'pidof hyprlock || sh -c \'c="${XDG_CACHE_HOME:-$HOME/.cache}/aunori/hyprlock.conf"; [ -f "$c" ] && exec hyprlock -c "$c" || exec hyprlock\''
+    before_sleep = str(antes) if antes.exists() else "loginctl lock-session"
+    after_sleep = str(desp) if desp.exists() else "hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'"
     partes = ["# GENERADO por aunori (Ajustes › Energía): no editar.",
-              "general {", f"    lock_cmd = {lock_cmd}", "    before_sleep_cmd = loginctl lock-session",
-              "    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'", "}"]
+              "general {", f"    lock_cmd = {lock_cmd}", f"    before_sleep_cmd = {before_sleep}",
+              f"    after_sleep_cmd = {after_sleep}", "}"]
     def oyente(minutos, al, vuelta=""):
         if minutos:
             partes.extend(["listener {", f"    timeout = {int(minutos * 60)}", f"    on-timeout = {al}"]

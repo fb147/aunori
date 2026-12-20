@@ -1,7 +1,57 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Aspecto de las ventanas (03 §5.3 y §7): borde degradado acento → acento2, sombra, desenfoque.
 -- Los colores siguen la hora: el motor regenera datos.lua y llama a AUNORI.recargar().
-local A = {}
+-- Modo juego: lo pide el árbitro mientras hay un juego abierto, pero solo apaga desenfoque, sombras y
+-- animaciones mientras un juego está a la vista en alguna pantalla (si lo dejas en otro escritorio,
+-- el resto del escritorio vuelve a verse como siempre). El pedido vive en una global, como AUNORI_SUBS,
+-- para sobrevivir a la recarga de Hyprland (que rehace la tabla AUNORI).
+local A = { en_juego = false, pedido_juego = AUNORI_PEDIDO_JUEGO == true }
+
+local function _aplicar_modo_juego()
+    hl.config({
+        decoration = {
+            blur = { enabled = false },
+            shadow = { enabled = false },
+        },
+        animations = { enabled = false },
+        misc = { mouse_move_focuses_monitor = false },
+    })
+end
+
+local function _juego_a_la_vista()
+    local E = AUNORI.escritorios
+    if not (E and E.es_juego) then return true end   -- sin escritorios todavía: como si se viera
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        local ws = m.active_workspace
+        for _, w in ipairs(ws and hl.get_workspace_windows(ws.id) or {}) do
+            if E.es_juego(w) then return true end
+        end
+    end
+    return false
+end
+
+function A.revisar_juego()
+    local quiere = A.pedido_juego and _juego_a_la_vista()
+    if quiere == A.en_juego then return end
+    A.en_juego = quiere
+    if quiere then
+        _aplicar_modo_juego()
+        return
+    end
+    A.aplicar()
+    if AUNORI.animaciones and AUNORI.animaciones.aplicar then
+        AUNORI.animaciones.aplicar()
+    end
+    hl.config({
+        misc = { mouse_move_focuses_monitor = true },
+    })
+end
+
+function A.modo_juego(activo)
+    A.pedido_juego = activo == true
+    AUNORI_PEDIDO_JUEGO = A.pedido_juego
+    A.revisar_juego()
+end
 
 function A.aplicar()
     local d = AUNORI.datos or {}
@@ -59,7 +109,19 @@ function A.aplicar()
         },
         ecosystem = { no_update_news = true, no_donation_nag = true },
     })
+    if A.en_juego then _aplicar_modo_juego() end
 end
 
 AUNORI.aspecto = A
 A.aplicar()
+
+-- Con un juego pedido, revisar si se ve cada vez que cambia lo que muestran las pantallas
+-- (fuera del evento, para que Hyprland termine de mover o cerrar la ventana primero)
+local function revisar_luego()
+    if not (A.pedido_juego or A.en_juego) then return end
+    hl.timer(function() pcall(A.revisar_juego) end, { timeout = 1, type = "oneshot" })
+end
+for _, ev in ipairs({ "workspace.active", "window.open", "window.destroy", "window.move_to_workspace" }) do
+    AUNORI.on(ev, revisar_luego)
+end
+pcall(revisar_luego)   -- tras una recarga con un juego abierto: vuelve a ponerse solo
