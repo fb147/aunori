@@ -49,7 +49,7 @@ Item {
             LuzViva {   // el mismo fondo de luz, con la paleta de ese tema, a mediodía y quieto
                 anchors.fill: parent
                 visible: m.imagenVista === "" && !m.sinImagen
-                paleta: m.dia; vivo: false; sol: 45; clima: m.climaVista; minuto: 14 * 60; semillaDia: 5
+                paleta: m.dia; vivo: false; rachas: false; sol: 45; clima: m.climaVista; minuto: 14 * 60; semillaDia: 5
                 paisaje: m.paisajeId !== "" ? m.paisajeId : Tema.paisaje
                 serenoActivo: true
                 estiloNombre: m.estiloFondo !== "" ? m.estiloFondo : (Tema.estiloFondo === "imagen" ? "seda" : Tema.estiloFondo)

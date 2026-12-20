@@ -12,6 +12,9 @@
 //   Flor   destellos alargados que caen como pétalos sobre una franja de bruma rosada
 //   Bosque rayos de luz que se mecen, con motas que solo brillan dentro de un rayo
 //   Mar    un horizonte: bajo él, olas largas de luz y un camino de destellos bajo el sol o la luna
+// El viento (03 §6.5): casi siempre calma, con pocas partículas; de vez en cuando una racha (rafaga 0–1)
+// las hace aparecer una a una y, si corre viento, las arrastra (desvio: cuánto empujó, acumulado,
+// para que nada salte) y mece las cintas y los rayos.
 // Reactividad al clima (opcional):
 //  -1 = sin reactividad · 0 = soleado · 1 = nublado · 2 = lluvioso · 3 = tormenta (en automático)
 #version 440
@@ -39,6 +42,8 @@ layout(std140, binding = 0) uniform buf {
     float pPetalos;
     float pRayos;
     float pMarea;
+    float rafaga;       // 0 calma · 1 racha: cuántas partículas del aliento se ven
+    float desvio;       // lo que el viento ya empujó (crece solo mientras sopla)
     vec4 cielo0;        // arriba
     vec4 cielo1;        // en medio
     vec4 cielo2;        // abajo
@@ -67,6 +72,7 @@ float gauss(vec2 p, vec2 c, float r) { vec2 d = p - c; return exp(-dot(d, d) / (
 // Cinta de luz de Aunori: una banda fina de lado a lado que ondula despacio y se tuerce a lo
 // largo; cuerpo suave y dos filos brillantes, más fina (y con filos más vivos) donde gira de canto
 vec3 cinta(vec2 p, float y0, float amp, float fr, float fase, float gr, vec3 ca, vec3 cb, float fu) {
+    fase += desvio * 1.6;   // con viento, la seda corre y se mece un poco más
     float y = y0 + amp * sin(p.x * fr + fase) + amp * 0.45 * sin(p.x * fr * 2.1 - fase * 1.3);
     float d = p.y - y;
     float giro = sin(p.x * fr * 0.62 + fase * 0.7);
@@ -246,19 +252,21 @@ vec3 brasas(vec2 uv, float asp, float T, vec3 brillo) {
     vec3 acc = vec3(0.0);
     for (int l = 0; l < 3; l++) {
         float fl = float(l), esc = 7.0 + fl * 6.0;
-        vec2 q = vec2(uv.x * asp, uv.y) * esc + vec2(0.0, T * (0.10 + 0.05 * fl));
+        vec2 q = vec2(uv.x * asp, uv.y) * esc + vec2(-desvio * (0.8 + 0.3 * fl), T * (0.10 + 0.05 * fl)) * vec2(esc, 1.0);
         vec2 i = floor(q), f = fract(q);
         for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++) {
             vec2 c = i + vec2(float(dx), float(dy));
             float h = hash(c + fl * 7.1 + semilla);
-            if (h < 0.88) continue;
+            float umbral = mix(0.975, 0.865, rafaga);   // en calma, unas pocas; en racha, todas
+            if (h < umbral) continue;
+            float aparece = smoothstep(umbral, umbral + 0.02, h);
             vec2 o = vec2(hash(c + 3.1), hash(c + 8.3));
             o.x += 0.22 * sin(T * 0.35 + h * 40.0);
             float d = length((vec2(float(dx), float(dy)) + o - f) / esc * vec2(1.0, 0.6));
             float r = (0.0028 + 0.0022 * fract(h * 9.1)) * (1.4 - fl * 0.25);
             float vida = 0.55 + 0.45 * sin(T * (0.5 + h) + h * 60.0);
-            acc += mix(o1.rgb, o2.rgb, fract(h * 5.7)) * (exp(-pow(d / r, 2.0)) * 0.9 + exp(-pow(d / (r * 3.5), 2.0)) * 0.30) * vida * (0.45 + 0.2 * fl);
+            acc += mix(o1.rgb, o2.rgb, fract(h * 5.7)) * (exp(-pow(d / r, 2.0)) * 0.9 + exp(-pow(d / (r * 3.5), 2.0)) * 0.30) * vida * (0.45 + 0.2 * fl) * aparece;
         }
     }
     float pozo = gauss(vec2(uv.x * asp, uv.y), vec2(0.12 * asp, 1.05), 0.75);
@@ -270,22 +278,24 @@ vec3 petalos(vec2 uv, float asp, float T, vec3 brillo) {
     vec3 acc = vec3(0.0);
     for (int l = 0; l < 2; l++) {
         float fl = float(l), esc = 5.0 + fl * 4.0;
-        vec2 q = vec2(uv.x * asp, uv.y) * esc - vec2(0.018, 0.027) * (1.0 + 0.3 * fl) * T * esc;
+        vec2 q = vec2(uv.x * asp, uv.y) * esc - (vec2(0.018, 0.027) * T + vec2(desvio, desvio * 0.12)) * (1.0 + 0.3 * fl) * esc;
         vec2 i = floor(q), f = fract(q);
         for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++) {
             vec2 c = i + vec2(float(dx), float(dy));
             float h = hash(c + 4.4 + fl * 3.3 + semilla);
-            if (h < 0.80) continue;
+            float umbral = mix(0.968, 0.785, rafaga);   // en calma, unos pocos; en racha, caen muchos
+            if (h < umbral) continue;
+            float aparece = smoothstep(umbral, umbral + 0.03, h);
             vec2 o = vec2(hash(c + 1.9), hash(c + 5.2)) + 0.10 * vec2(sin(T * 0.3 + h * 20.0), 0.0);
             vec2 d = (vec2(float(dx), float(dy)) + o - f) / esc;
-            float a = h * 6.2831 + T * 0.15 * (h - 0.5);
+            float a = h * 6.2831 + (T * 0.15 + desvio * 9.0) * (h - 0.5);   // con viento giran más
             d = mat2(cos(a), -sin(a), sin(a), cos(a)) * d;
             float r = 0.010 + 0.010 * fract(h * 3.7);
             float e = length(d / vec2(r, r * 0.42));
             float luzP = exp(-e * e) * 0.55 + exp(-e * e * 0.12) * 0.10;
             vec3 colP = mix(mix(o1.rgb, o2.rgb, fract(h * 7.0)), o3.rgb, step(0.92, fract(h * 11.0)));
-            acc += colP * luzP * (0.65 + 0.35 * sin(T * 0.4 + h * 30.0));
+            acc += colP * luzP * (0.65 + 0.35 * sin(T * 0.4 + h * 30.0)) * aparece;
         }
     }
     float franja = exp(-pow((uv.y - 0.74) / 0.16, 2.0)) * (0.55 + 0.45 * fbm(vec2(uv.x * asp * 1.6 - T * 0.02, uv.y * 3.0)));
@@ -298,24 +308,26 @@ vec3 rayos(vec2 uv, float asp, float T, vec3 luz) {
     vec2 p = vec2(uv.x * asp, uv.y);
     vec2 d = p - vec2(mix(0.22, solX, 0.6) * asp, -0.35);
     float ang = atan(d.x, d.y);
-    float mece = 0.035 * sin(T * 0.11) + 0.015 * sin(T * 0.07 + 1.0);
+    float mece = 0.035 * sin(T * 0.11) + 0.015 * sin(T * 0.07 + 1.0) + 0.022 * sin(desvio * 7.0);   // el viento mece las hojas
     float r = smoothstep(0.62, 1.0, 0.5 + 0.5 * sin((ang + mece) * 19.0 + 1.3)) * 0.55
             + smoothstep(0.70, 1.0, 0.5 + 0.5 * sin((ang + mece * 1.5) * 31.0 + 4.1)) * 0.40
             + smoothstep(0.75, 1.0, 0.5 + 0.5 * sin((ang - mece) * 47.0 + 2.2)) * 0.25;
     r *= 0.55 + 0.45 * ruido(vec2(ang * 9.0, T * 0.04));
     r *= smoothstep(1.7, 0.25, length(d)) * smoothstep(-0.1, 0.5, 1.2 - uv.y);
     vec3 acc = mix(o2.rgb, luz, 0.45) * r * 0.27;
-    vec2 q = p * 16.0 + vec2(T * 0.05, T * 0.035);
+    vec2 q = p * 16.0 + vec2(T * 0.05 - desvio * 16.0, T * 0.035);
     vec2 i = floor(q), f = fract(q);
     vec3 m = vec3(0.0);
     for (int dy = -1; dy <= 1; dy++)
     for (int dx = -1; dx <= 1; dx++) {
         vec2 c = i + vec2(float(dx), float(dy));
         float h = hash(c + 9.9 + semilla);
-        if (h < 0.70) continue;
+        float umbral = mix(0.90, 0.68, rafaga);
+        if (h < umbral) continue;
+        float aparece = smoothstep(umbral, umbral + 0.03, h);
         vec2 o = vec2(hash(c + 2.2), hash(c + 7.7)) + 0.15 * vec2(sin(T * 0.25 + h * 17.0), cos(T * 0.2 + h * 23.0));
         float dd = length((vec2(float(dx), float(dy)) + o - f) / 16.0);
-        m += mix(o2.rgb, luz, 0.6) * exp(-pow(dd / 0.0022, 2.0)) * (0.6 + 0.4 * sin(T * 0.6 + h * 50.0));
+        m += mix(o2.rgb, luz, 0.6) * exp(-pow(dd / 0.0022, 2.0)) * (0.6 + 0.4 * sin(T * 0.6 + h * 50.0)) * aparece;
     }
     float moteado = smoothstep(0.55, 0.85, fbm(vec2(p.x * 3.0 + 0.4 * sin(T * 0.08), p.y * 5.0 - T * 0.01))) * smoothstep(0.55, 1.0, uv.y);
     return acc + m * (0.15 + r * 3.2) + o1.rgb * moteado * 0.10;
@@ -338,11 +350,11 @@ vec3 marea(vec2 uv, float asp, float T, vec3 col, float peso, vec3 luz, vec3 bri
                          + amp * 0.5 * sin(uv.x * asp * 7.3 - T * 0.27 + fk * 2.1);
             float dd = uv.y - y;
             float cresta = exp(-pow(dd / (0.0016 + 0.0010 * fk), 2.0));
-            float trozos = smoothstep(0.45, 0.85, ruido(vec2(uv.x * asp * (6.0 + fk * 1.5) - T * 0.05 * (1.0 + fk * 0.2), fk * 7.3)));
+            float trozos = smoothstep(mix(0.55, 0.40, rafaga), 0.85, ruido(vec2(uv.x * asp * (6.0 + fk * 1.5) - (T * 0.05 + desvio * 2.0) * (1.0 + fk * 0.2), fk * 7.3)));
             acc += mix(o2.rgb, luz, 0.4) * cresta * trozos * (0.035 + 0.018 * fk);
             float g = ruido(vec2(uv.x * asp * (90.0 - fk * 8.0) + T * 0.7, fk * 13.0 + T * 0.35));
             float camino = exp(-pow((uv.x - solX) * asp / (0.07 + 0.05 * prof), 2.0));
-            acc += luz * cresta * pow(g, 9.0) * (0.15 + 1.6 * camino);
+            acc += luz * cresta * pow(g, 9.0) * (0.15 + 1.6 * camino) * (0.55 + 0.45 * rafaga);
         }
         float b = ruido(vec2(uv.x * asp * 140.0, uv.y * 600.0 - T * 1.4));
         acc += luz * pow(b, 14.0) * exp(-pow((uv.x - solX) * asp / 0.06, 2.0)) * 1.1 * (1.0 - prof * 0.6);
@@ -404,7 +416,7 @@ void main() {
     // el aliento del tema y, en el Mar, lo que queda bajo el horizonte
     float pesoAliento = clamp(pBrasas + pPetalos + pRayos + pMarea, 0.0, 1.0);
     kAliento = pesoAliento;
-    kPolvo = mix(1.0, 0.55, pesoAliento);
+    kPolvo = mix(1.0, 0.55, pesoAliento) * (0.62 + 0.38 * rafaga);   // en calma, el polvo también baja
     float kCintas = mix(1.0, 0.52, pesoAliento);   // con aliento, la seda queda discreta y deja hablar al tema
     // y sube un poco, al centro del cielo: abajo queda el horizonte encendido (o el mar)
     vec2 uvE = uv + vec2(0.0, 0.10 * pesoAliento);

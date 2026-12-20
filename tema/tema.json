@@ -85,6 +85,8 @@
   "hover_abrir": 280,
   "hover_cerrar": 450,
   "asentar": 500,
+  "racha": 70000,
+  "racha_dura": 9000,
   "idioma_titulo": 1800
  },
  "detalles_ms": {
@@ -94,7 +96,6 @@
   "golpe_vuelve": 640,
   "rebote_sube": 140,
   "rebote_asienta": 380,
-  "brinco_vuelve": 480,
   "pildora_entra": 400,
   "pildora_sale": 480,
   "destello": 760,
@@ -102,6 +103,8 @@
   "mota_azar": 1400,
   "atmosfera": 900,
   "cambio_estilo": 1850,
+  "racha_sube": 2600,
+  "racha_baja": 5600,
   "interruptor": 300,
   "entrada_pausa": 200,
   "entrada_piezas": 480,

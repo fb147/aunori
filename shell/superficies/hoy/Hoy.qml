@@ -164,6 +164,7 @@ PanelWindow {
             Escena {
                 anchors.fill: parent
                 sol: Tema.sol; clima: Tema.clima; semilla: h.semilla
+                rachas: false   // aquí el aliento se ve lleno: es la bienvenida del día
                 vivo: Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"
             }
         }

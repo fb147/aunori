@@ -16,6 +16,7 @@ Item {
     property color tinteEntorno: Tema.acento
     property real fuerzaTinte: 0
     property bool forzarAlta: false
+    property bool rachas: true            // el viento del fondo (03 §6.5); sin él, siempre lleno
     readonly property bool esImagen: estiloNombre === "imagen" && imagenFondo !== ""
     // Con el cargador, resolución nativa: sin dientes de sierra en cintas y brillos. Con batería, al 75 %
     // y ampliada con suavizado: es luz difusa, casi no se nota, y el shader pinta poco más de la mitad
@@ -59,6 +60,7 @@ Item {
         anchors.fill: parent
         sol: e.sol; clima: e.clima; semillaDia: e.semilla; vivo: e.vivo && !e.esImagen
         estiloNombre: e.estiloNombre; tinteEntorno: e.tinteEntorno; fuerzaTinte: e.fuerzaTinte
+        rachas: e.rachas && !e.forzarAlta   // la foto del bloqueo y de la entrada, siempre llena
         opacity: e.esImagen ? 0 : 1
         visible: opacity > 0.01 && status !== ShaderEffect.Error
         Behavior on opacity { Mov { clave: "tema" } }

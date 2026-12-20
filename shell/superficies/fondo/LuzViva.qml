@@ -3,7 +3,11 @@
 // cruza el cielo con la hora (de noche, la luna y unas pocas estrellas); encima, el aliento del
 // tema (Ámbar brasas, Flor pétalos, Bosque rayos entre las hojas, Mar la marea). Mientras se ve, el tiempo
 // avanza 30 veces por segundo y todo se mueve con periodos de minutos; tapado, quieto.
+// El viento (03 §6.5): casi siempre calma, con muy pocas partículas. Cada uno a cuatro minutos llega
+// algo distinto: caen o suben muchas (hojas), corre el viento, o no pasa nada; al abrirse una ventana, a
+// veces, un soplo corto. Sin rachas: la vista previa de un tema y «¿Qué haremos hoy?» (siempre llenas).
 import QtQuick
+import Quickshell.Hyprland
 import qs.comun
 
 ShaderEffect {
@@ -27,6 +31,54 @@ ShaderEffect {
     property real pMarea: _aliento === 3 ? 1 : 0
 
     property real t: (semillaDia % 13) * 37.0
+
+    // ── el viento ──
+    property bool rachas: true
+    property real _rafaga: 0
+    readonly property real rafaga: rachas ? _rafaga : 1   // cuántas partículas del aliento se ven
+    property real viento: 0                     // cuánto sopla ahora (0–1)
+    property real desvio: 0                     // lo que ya empujó: crece solo mientras sopla
+    readonly property bool _conRachas: rachas && vivo && visible && !Tema.reducido && Tema.nivel !== "ninguno"
+    property double _ultima: 0
+    property real _r: 0; property real _v: 0; property int _dura: 0
+    function _racha(r, v, dura) {
+        if (racha.running) return
+        _r = r; _v = v; _dura = dura; _ultima = Date.now()
+        racha.restart()
+    }
+    function _azar(a, b) { return a + Math.random() * (b - a) }
+    Timer {   // la próxima: entre 1 y 3.2 veces «racha»; cuatro de cada diez, hojas; tres, viento; tres, nada
+        id: proxima
+        running: s._conRachas
+        interval: Tema.espera("racha") * s._azar(0.5, 1.6)   // la primera llega antes
+        onTriggered: {
+            const d = Tema.espera("racha_dura") * s._azar(0.6, 1.4), x = Math.random()
+            if (x < 0.40) s._racha(1, 0.18, d)
+            else if (x < 0.70) s._racha(0.55, 1, d)
+            interval = Tema.espera("racha") * s._azar(1, 3.2)
+            restart()
+        }
+    }
+    Connections {   // al abrirse una ventana, a veces, un soplo corto (nunca dos seguidos)
+        target: Hyprland
+        enabled: s._conRachas
+        function onRawEvent(ev) {
+            if (ev.name === "openwindow" && Date.now() - s._ultima > 25000 && Math.random() < 0.5)
+                s._racha(0.6, 0.5, Tema.espera("racha_dura") * 0.4)
+        }
+    }
+    SequentialAnimation {
+        id: racha
+        ParallelAnimation {
+            NumberAnimation { target: s; property: "_rafaga"; to: s._r; duration: Tema.tiempo("racha_sube"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            NumberAnimation { target: s; property: "viento"; to: s._v; duration: Tema.tiempo("racha_sube"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        }
+        PauseAnimation { duration: s._dura }
+        ParallelAnimation {
+            NumberAnimation { target: s; property: "_rafaga"; to: 0; duration: Tema.tiempo("racha_baja"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            NumberAnimation { target: s; property: "viento"; to: 0; duration: Tema.tiempo("racha_baja"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        }
+    }
     // avanza 30 veces por segundo según el reloj real: a 8 por segundo las cintas
     // saltaban unos 4 px y se veía entrecortado; a 30, cada paso es de un píxel o menos y se ve
     // continuo. A 60 la gráfica gastaba 11 W más que quieto; a 30, unos 4
@@ -36,7 +88,9 @@ ShaderEffect {
         onRunningChanged: s._antes = Date.now()
         onTriggered: {
             const ahora = Date.now()
-            s.t = (s.t + Math.min((ahora - s._antes) / 1000, 0.1)) % 40000
+            const dt = Math.min((ahora - s._antes) / 1000, 0.1)
+            s.t = (s.t + dt) % 40000
+            if (s.viento > 0.001) s.desvio = (s.desvio + dt * s.viento * 0.075) % 40000
             s._antes = ahora
         }
     }

@@ -80,6 +80,8 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 | `hover_abrir` | 280 | Pausa antes de abrir el menú de entornos o el calendario al pasar el puntero por la barra |
 | `hover_cerrar` | 450 | Gracia para llegar de la barra al panel abierto así, antes de cerrarlo |
 | `asentar` | 500 | Un control recién abierto se asienta: hasta entonces su estado aparece ya en su sitio, sin animarse (§1.8) |
+| `racha` | 70 000 | Lo mínimo entre dos rachas del fondo (`03` §6.5); la siguiente llega entre 1 y 3.2 veces esto después |
+| `racha_dura` | 9 000 | Lo que dura una racha del fondo, ±40 % |
 | `idioma_titulo` | 1 800 | Cada idioma del título «Choose your language» de la bienvenida, antes de pasar al siguiente (`09` §6.1) |
 
 ### 3.3 Detalles (`detalles_ms`)
@@ -114,12 +116,12 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `onda` · `onda_larga` | 900 · 1100 | Luz de un toque: se enciende donde se pulsó, apenas se abre y se apaga (`Onda`); la larga, el reflejo que cruza un aviso al llegar |
 | `golpe` · `golpe_vuelve` | 300 · 640 | El salto del ícono del muelle al abrir una app: sube con `entra` y aterriza con `rebote` |
 | `rebote_sube` · `rebote_asienta` | 140 · 380 | El toque (§1.8): al soltar, sube a 1 + amplitud y se asienta |
-| `brinco_vuelve` | 480 | El ícono del muelle baja tras el salto de abrir |
 | `pildora_entra` · `pildora_sale` | 400 · 480 | La píldora de la isla aparece y se va |
 | `destello` | 760 | Destello del deslizador |
 | `mota` · `mota_azar` | 2200 · 1400 | Viaje del polvo de luz del deslizador: base más azar por mota |
 | `atmosfera` | 900 | El fondo toma el color del entorno o elemento activo |
 | `cambio_estilo` | 1850 | Ola que pasa de un estilo de fondo a otro (Seda, Velo, Flujo, Bruma) |
+| `racha_sube` · `racha_baja` | 2600 · 5600 | Una racha del fondo llega y se calma (`03` §6.5), con `aunori-calma` |
 
 ### 3.4 Llegada (`llegada_ms`)
 
