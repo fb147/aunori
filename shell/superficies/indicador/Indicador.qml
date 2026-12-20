@@ -25,8 +25,8 @@ PanelWindow {
     readonly property bool aqui: Estado.pantallaFoco === modelData.name
     readonly property var dato: Estado.indicador          // { tipo, valor, mudo, n }
     property bool mostrar: false
-    // en Modo lite todo es instantáneo y sin luz animada (03 §6.6): cada tiempo propio × 0
-    readonly property real ritmo: Tema.modoLite ? 0 : 1
+    // en Modo lite o encima del juego, todo es instantáneo y sin luz animada (03 §6.6): cada tiempo propio × 0
+    readonly property real ritmo: Tema.sinMovimiento ? 0 : 1
     visible: mostrar || caja.opacity > 0.01
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "aunori-indicador"

@@ -37,9 +37,13 @@ Singleton {
     // animaciones (todo tiempo vale 0), sin vidrio esmerilado, sombras ni brillos, y el fondo quieto.
     // Lo pide Ajustes o el árbitro (batería al 20 % o menos, perfil Ahorro de batería: 08 §3.3)
     readonly property bool modoLite: _ap.lite === true || Estado.energia.modo_lite === true
+    // Con el juego a la vista en la pantalla que se usa, lo que sale encima del juego (avisos, el
+    // indicador, los paneles) va al estilo del Modo lite: al instante y sin efectos (08 §3.2)
+    readonly property bool juegoEncima: Jugando.enPantalla(Estado.pantallaFoco)
+    readonly property bool sinMovimiento: modoLite || juegoEncima
     // fuerte · equilibrado · suave · ninguno; con batería al 20 % o menos, ninguno (08 §3.3)
-    property string nivel: modoLite || Estado.energia.efectos_bajos ? "ninguno" : (_ap.efectos || "fuerte")
-    property bool reducido: _ap.movimiento_reducido === true || modoLite
+    property string nivel: sinMovimiento || Estado.energia.efectos_bajos ? "ninguno" : (_ap.efectos || "fuerte")
+    property bool reducido: _ap.movimiento_reducido === true || sinMovimiento
     property bool profundidad: _ap.profundidad !== false && !reducido   // 03 §6.5
     // Ajustes › Accesibilidad y Fecha (05 §16)
     readonly property var _acc: (_json(archivoAjustes) || {}).accesibilidad || ({})
@@ -241,8 +245,8 @@ Singleton {
     })
     function tiempo(clave) {
         const t = datos.tiempos_ms || {}
-        // en Modo lite nada se anima; el envío del deslizador no es una animación, es su ritmo
-        if (modoLite && clave !== "deslizador_envio") return 0
+        // en Modo lite (o encima del juego) nada se anima; el envío del deslizador no es una animación, es su ritmo
+        if (sinMovimiento && clave !== "deslizador_envio") return 0
         if (reducido && clave !== "fondo") return t.reducido || 150
         if (modoSereno && _tiemposSereno[clave] !== undefined) return _tiemposSereno[clave]
         if (t[clave] !== undefined) return t[clave]

@@ -343,6 +343,7 @@ Ver `03` §6.3 y §6.5.
 2. **Ningún `MultiEffect` en una animación infinita.** Desenfoque y sombras animadas solo en transiciones finitas; al terminar, se apagan (`enabled: false`).
 3. **Las capas del shell no se animan dos veces:** Hyprland lleva `no_anim` en ellas y las anima QML, salvo avisos (`slide top`) y vista de grupos (`fade`).
 4. **60 cuadros por segundo** en todas las transiciones con efectos `fuerte`, en la pantalla interna y en la externa a la vez.
+5. **Encima de un juego, nada se anima** (`08` §3.2): con el juego a la vista en la pantalla que se usa, todo aparece en un cuadro, como en el Modo lite (`03` §6.6).
 
 ---
 

@@ -6,11 +6,18 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 
 Singleton {
     id: j
     property string id: ""                   // «steam-1030300», «epic-…» o «» si enfrente no hay juego
+
+    // Las pantallas que muestran un juego ahora: las anota Hyprland en el modo juego (08 §3.2). Solo
+    // con un juego abierto según el árbitro, para que un archivo de antes no deje nada a medias.
+    FileView { id: fPantallas; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/juego.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
+    readonly property var pantallas: { if (!Estado.energia.juego) return []; try { return JSON.parse(fPantallas.text()).pantallas || [] } catch (x) { return [] } }
+    function enPantalla(nombre) { return pantallas.indexOf(nombre) >= 0 }
 
     function plano(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() }
     function deVentana(w) {

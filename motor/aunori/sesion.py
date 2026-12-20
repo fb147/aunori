@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import os
 import signal
 import sys
@@ -173,9 +174,25 @@ def arranque() -> str:
     return r.mensaje
 
 
-def paso(momento: dt.datetime) -> dict[str, Any]:
+def juego_abierto() -> bool:
+    """¿Hay un juego abierto? Lo anota el árbitro en energia.json cada 10 s (08 §3.2)."""
+    try:
+        return bool(json.loads((runtime_dir() / "energia.json").read_text(encoding="utf-8")).get("juego"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def paso(momento: dt.datetime, *, jugando: bool = False, al_dia: bool = False) -> dict[str, Any]:
+    """El paso de cada cuarto de hora. Jugando, solo lo ligero (la hora y el sol para el shell): el
+    clima, los colores, la pantalla de entrada y la de arranque esperan a que se cierre el juego, y
+    entonces se ponen al día (al_dia hace lo de cada hora aunque no sea su cuarto) (08 §3.2)."""
     from . import clima
-    if momento.minute < PASO_MIN or not clima.ultimo():   # el clima, una vez por hora
+    if jugando:
+        e = estado_sesion(momento)
+        escribir_json(runtime_dir() / "sesion.json", e)
+        return e
+    cada_hora = momento.minute < PASO_MIN or al_dia
+    if cada_hora or not clima.ultimo():   # el clima, una vez por hora
         try:
             clima.actualizar()
         except Exception:  # noqa: BLE001 — sin clima el fondo sigue la hora
@@ -183,7 +200,7 @@ def paso(momento: dt.datetime) -> dict[str, Any]:
     tramo = cambio_ritmo(momento)
     ap = apariencia.ajustes()["apariencia"]
     nuevo = "" if ap.get("ritmo", "manual") != "manual" else cambio_diario(momento)
-    if momento.minute < PASO_MIN:
+    if cada_hora:
         try:
             entrada(momento)
         except Exception:  # noqa: BLE001 — la pantalla de entrada no detiene la sesión
@@ -264,18 +281,22 @@ def main() -> int:
     ultimo = None
     sol = None
     rec_minuto = None
+    pendiente = False   # un paso que se hizo jugando: lo pesado queda para cuando se cierre el juego
     while True:
         ahora = dt.datetime.now().astimezone()
         cuarto = siguiente_paso(ahora) - dt.timedelta(minutes=PASO_MIN)
-        if cuarto != ultimo:
+        jugando = juego_abierto()
+        if cuarto != ultimo or (pendiente and not jugando):
             try:
-                e = paso(ahora)
+                e = paso(ahora, jugando=jugando, al_dia=pendiente and not jugando)
                 sol = e.get("sol")
-                try:   # los cuadros del bloqueo que respira, listos antes de bloquear
-                    from . import bloqueo
-                    bloqueo.preparar_respira()
-                except Exception as ex:  # noqa: BLE001
-                    print(f"bloqueo: {ex}", file=sys.stderr, flush=True)
+                pendiente = jugando
+                if not jugando:
+                    try:   # los cuadros del bloqueo que respira, listos antes de bloquear
+                        from . import bloqueo
+                        bloqueo.preparar_respira()
+                    except Exception as ex:  # noqa: BLE001
+                        print(f"bloqueo: {ex}", file=sys.stderr, flush=True)
                 print(f"{e['hora'][11:16]} sol {e['sol']}° · {e['fase']} · {e['paisaje']}", flush=True)
             except Exception as ex:  # noqa: BLE001 — un paso fallido no tumba la sesión
                 print(f"paso fallido: {ex}", file=sys.stderr, flush=True)

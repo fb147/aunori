@@ -6,6 +6,8 @@
 -- cuesta nada detrás de él) y sin desenfoque el vidrio de lo que flota se leía mal (si lo dejas en otro escritorio,
 -- el resto del escritorio vuelve a verse como siempre). El pedido vive en una global, como AUNORI_SUBS,
 -- para sobrevivir a la recarga de Hyprland (que rehace la tabla AUNORI).
+-- Además, en pantalla completa el juego va directo a la pantalla sin que Hyprland lo componga
+-- (direct_scanout), y las pantallas donde se ve quedan en juego.json para el shell (08 §3.2).
 local A = { en_juego = false, pedido_juego = AUNORI_PEDIDO_JUEGO == true }
 
 local function _aplicar_modo_juego()
@@ -15,23 +17,42 @@ local function _aplicar_modo_juego()
         },
         animations = { enabled = false },
         misc = { mouse_move_focuses_monitor = false },
+        render = { direct_scanout = 1 },
     })
 end
 
-local function _juego_a_la_vista()
+-- Las pantallas que muestran un juego ahora (por nombre, en orden)
+local function _pantallas_con_juego()
     local E = AUNORI.escritorios
-    if not (E and E.es_juego) then return true end   -- sin escritorios todavía: como si se viera
+    local lista = {}
     for _, m in ipairs(hl.get_monitors() or {}) do
         local ws = m.active_workspace
-        for _, w in ipairs(ws and hl.get_workspace_windows(ws.id) or {}) do
-            if E.es_juego(w) then return true end
+        local hay = not (E and E.es_juego)   -- sin escritorios todavía: como si se viera
+        for _, w in ipairs(not hay and ws and hl.get_workspace_windows(ws.id) or {}) do
+            if E.es_juego(w) then hay = true; break end
         end
+        if hay and m.name then lista[#lista + 1] = tostring(m.name) end
     end
-    return false
+    table.sort(lista)
+    return lista
+end
+
+-- juego.json: el shell pone al estilo del Modo lite lo que sale encima del juego y el fondo de esa
+-- pantalla espera a que se cierre (solo se escribe si cambió)
+local function _anotar_pantallas(lista)
+    local clave = table.concat(lista, ",")
+    if clave == A._pantallas then return end
+    A._pantallas = clave
+    local B = AUNORI.base
+    if B and B.escribir then
+        pcall(B.escribir, B.rutas.runtime .. "/aunori/juego.json", B.json({ pantallas = lista }) .. "\n")
+    end
 end
 
 function A.revisar_juego()
-    local quiere = A.pedido_juego and _juego_a_la_vista()
+    local pantallas = A.pedido_juego and _pantallas_con_juego() or {}
+    _anotar_pantallas(pantallas)
+    local quiere = #pantallas > 0
     if quiere == A.en_juego then return end
     A.en_juego = quiere
     if quiere then
@@ -44,6 +65,7 @@ function A.revisar_juego()
     end
     hl.config({
         misc = { mouse_move_focuses_monitor = true },
+        render = { direct_scanout = 0 },
     })
 end
 
@@ -127,4 +149,5 @@ end
 for _, ev in ipairs({ "workspace.active", "window.open", "window.destroy", "window.move_to_workspace" }) do
     AUNORI.on(ev, revisar_luego)
 end
+pcall(_anotar_pantallas, {})   -- al cargar, sin juego a la vista (lo de una sesión anterior no vale)
 pcall(revisar_luego)   -- tras una recarga con un juego abierto: vuelve a ponerse solo

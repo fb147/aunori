@@ -246,6 +246,13 @@ es("03-aspecto: modo_juego(true) optimiza compositor sin quitar el desenfoque de
    AUNORI.aspecto.en_juego == true
    and cj.decoration.blur == nil and cj.decoration.shadow.enabled == false
    and cj.animations.enabled == false and cj.misc.mouse_move_focuses_monitor == false)
+local function leer_juego_json()
+    local f = io.open(os.getenv("XDG_RUNTIME_DIR") .. "/aunori/juego.json", "r")
+    if not f then return "" end
+    local t = f:read("a"); f:close(); return t
+end
+es("03-aspecto: modo juego deja el juego sin componer (direct_scanout) y anota sus pantallas",
+   cj.render and cj.render.direct_scanout == 1 and leer_juego_json():find('"pantallas":%["') ~= nil)
 AUNORI.aspecto.aplicar()
 local cj2 = estado.configs[#estado.configs]
 local cj2_base = estado.configs[#estado.configs - 1]
@@ -256,7 +263,8 @@ AUNORI.aspecto.modo_juego(false)
 local cr = estado.configs[#estado.configs]
 es("03-aspecto: modo_juego(false) restaura compositor",
    AUNORI.aspecto.en_juego == false
-   and cr.misc.mouse_move_focuses_monitor == true)
+   and cr.misc.mouse_move_focuses_monitor == true and cr.render.direct_scanout == 0
+   and leer_juego_json() == '{"pantallas":[]}\n')
 
 -- 04-animaciones token generacional
 estado.anims = {}
@@ -652,6 +660,25 @@ es("06-escritorios: es_juego detecta .exe de juegos (con su tienda) y excluye ay
    and not AUNORI.escritorios.es_juego({ class = "explorer.exe" })
    and not AUNORI.escritorios.es_juego({ class = "epicgameslauncher.exe" })
    and not AUNORI.escritorios.es_juego({ class = "zen" }))
+
+-- Modo juego: juego.json lista solo las pantallas donde se ve el juego (el shell lo usa, 08 §3.2)
+do
+    local w_bak, m_bak = estado.windows, {}
+    for i, m in ipairs(estado.monitors) do m_bak[i] = m.active_workspace end
+    estado.monitors[1].active_workspace = { id = 7001 }
+    estado.monitors[2].active_workspace = { id = 7002 }
+    estado.windows = { { address = "0xjuego", class = "steam_app_99", workspace = { id = 7002 } } }
+    AUNORI.aspecto.modo_juego(true)
+    local con = leer_juego_json()
+    estado.windows = {}
+    AUNORI.aspecto.revisar_juego()
+    local sin, sigue = leer_juego_json(), AUNORI.aspecto.en_juego
+    AUNORI.aspecto.modo_juego(false)
+    es("modo juego: anota solo la pantalla del juego y la quita al dejar de verse",
+       con == '{"pantallas":["DP-9"]}\n' and sin == '{"pantallas":[]}\n' and sigue == false)
+    estado.windows = w_bak
+    for i, m in ipairs(estado.monitors) do m.active_workspace = m_bak[i] end
+end
 
 -- Steam abierto en STM-1 (3021); juego de Steam abierto desde Libre (1999991) -> va en silencio a STM-2 (3022)
 estado.windows = {

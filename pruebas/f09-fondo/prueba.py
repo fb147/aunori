@@ -87,5 +87,39 @@ es("arranque: motor y raiz coinciden", validar_accion_raiz("arranque-colores", p
    and all(r.fullmatch(a) for r, a in zip(rr.RE_COLORES_ARRANQUE, partes)))
 es("arranque: cada parte cabe en un argumento", all(len(a) <= rr.MAX_LARGO_ARG for a in partes) and len(partes) <= rr.MAX_ARGS)
 
+# Jugando, la sesión solo hace lo ligero: lo pesado espera y se pone al día al cerrar el juego (08 §3.2)
+import json as _json  # noqa: E402
+import os as _os  # noqa: E402
+_env = {**_os.environ, "HOME": str(T / "jh"), "XDG_CONFIG_HOME": str(T / "jh/config"), "XDG_CACHE_HOME": str(T / "jh/cache"),
+        "XDG_STATE_HOME": str(T / "jh/state"), "XDG_RUNTIME_DIR": str(T / "jh/run"), "AUNORI_SIN_SISTEMA": "1"}
+(T / "jh/run/aunori").mkdir(parents=True)
+(T / "jh/run/aunori/energia.json").write_text('{"perfil": "juego", "juego": "Granja estelar"}', encoding="utf-8")
+_guion = """
+import datetime as dt, json, sys
+sys.path.insert(0, %r)
+from aunori import sesion, apariencia, clima
+hecho = []
+for nombre in ("entrada", "arranque"):
+    setattr(sesion, nombre, lambda *a, n=nombre, **k: hecho.append(n))
+sesion.cambio_ritmo = lambda *a, **k: hecho.append("ritmo") or ""
+sesion.cambio_diario = lambda *a, **k: hecho.append("diario") or ""
+apariencia.aplicar_colores = lambda *a, **k: hecho.append("colores")
+clima.actualizar = lambda *a, **k: hecho.append("clima")
+uno = sesion.juego_abierto()
+sesion.paso(dt.datetime(2026, 12, 20, 21, 0).astimezone(), jugando=True)
+jugando = list(hecho); hecho.clear()
+sesion.paso(dt.datetime(2026, 12, 20, 21, 30).astimezone(), al_dia=True)
+print(json.dumps([uno, jugando, sorted(set(hecho)), (sesion.runtime_dir() / "sesion.json").exists()]))
+""" % str(REPO / "motor")
+_r = subprocess.run([sys.executable, "-I", "-c", _guion], env=_env, capture_output=True, text=True)
+try:
+    _uno, _jugando, _despues, _sesion = _json.loads(_r.stdout.strip().splitlines()[-1])
+except (ValueError, IndexError):
+    _uno, _jugando, _despues, _sesion = None, None, [], False
+    print(_r.stderr[-600:])
+es("jugando: la sesión ve el juego abierto y solo escribe la hora (nada pesado)", _uno is True and _jugando == [] and _sesion)
+es("al cerrar el juego se pone al día: clima, colores, entrada y arranque",
+   {"clima", "colores", "entrada", "arranque"} <= set(_despues))
+
 print(f"F9: {bien} de {total} bien.")
 raise SystemExit(0 if bien == total else 1)

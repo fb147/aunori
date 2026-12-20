@@ -383,6 +383,7 @@ Lo mínimo para la gráfica, para cualquier equipo modesto: cada cambio es **un 
 - **Se pone solo** con batería al 20 % o menos o en el perfil Ahorro de batería (el árbitro lo anota en `energia.json` como `modo_lite`, `08` §3.3); Hyprland lo sigue al cambiar. En Ajustes se dice por qué está encendido.
 - **Equipo modesto** (menos de 6 GB de memoria o 4 hilos o menos): la primera detección (`hardware.json`, `10`) lo deja encendido; después manda lo que se elija en Ajustes.
 - Todo lo demás funciona igual; al apagarlo vuelve todo.
+- **Encima de un juego** el shell usa este mismo estilo (`Tema.sinMovimiento`), solo mientras el juego está a la vista en la pantalla que se usa (`08` §3.2).
 
 ---
 

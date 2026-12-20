@@ -72,10 +72,15 @@ PanelWindow {
     }
     NumberAnimation { id: fundido; target: foto; property: "opacity"; from: 1; to: 0; duration: Tema.reducido ? Tema.tiempo("reducido") : Tema.tiempo("fondo")
                       easing.type: Easing.InOutQuad }
-    onClaveChanged: {
+    // con un juego a la vista en esta pantalla, el cambio (y la foto para el bloqueo) espera a que se cierre
+    readonly property bool conJuego: Jugando.enPantalla(modelData.name)
+    property bool _pendiente: false
+    function _cambiar() {
         cambio.restart()            // primero: con él corriendo, la foto vuelve a tener fuente
         foto.scheduleUpdate()       // la foto toma la escena tal como está ahora
     }
+    onClaveChanged: { if (conJuego) _pendiente = true; else _cambiar() }
+    onConJuegoChanged: if (!conJuego && _pendiente) { _pendiente = false; _cambiar() }
     Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; w.estiloFondo = Tema.estiloFondo; w.imagenFondo = Tema.fondoImagen; fundido.restart(); guardar.restart() } }
 
     // fondo-actual.png para hyprlock y SDDM (siempre a resolución completa para máxima nitidez)
