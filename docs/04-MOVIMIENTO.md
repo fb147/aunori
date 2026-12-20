@@ -240,7 +240,9 @@ Toda la cadena comparte **el mismo color de fondo** (`fondo` del paisaje y la ho
 
 ### 6.1 Arranque (Plymouth)
 
+- **La paleta es la de la sesión:** el paisaje del día (y la variante) cambian cada día; cada hora, si la paleta cambió y el cargador está puesto, la sesión manda sus 11 colores a `aunori-raiz arranque-colores`, que redibuja el emblema, la barra, el campo y las motas y pone el cielo, el fondo y el texto del guion; el initramfs se rehace en segundo plano. Así el arranque, la contraseña del disco, el reinicio y el apagado tienen los mismos colores que la sesión que se cerró y que la pantalla de entrada.
 - Pantalla `fondo` con el emblema de Aunori al centro (un sol sobre dos olas, en degradado `acento → acento2`, 96 px).
+- El campo de la contraseña es el vidrio de la sesión (`03` §5.1): velo lechoso y contorno de luz todo alrededor.
 - Bajo el emblema, una línea fina de progreso que se llena en degradado; nunca texto de systemd.
 - **Contraseña del disco:** el campo aparece bajo el emblema con un fundido de 300 ms. Cada carácter es un punto que aparece en 120 ms. Contraseña rechazada: el campo se desplaza ±6 px tres veces en 300 ms con `aunori-calma` (desplazamiento sin sobrepaso, nunca un rebote) y la línea dice «Contraseña incorrecta».
 - Al aceptar: el emblema se desvanece en 400 ms hacia el color `fondo`.

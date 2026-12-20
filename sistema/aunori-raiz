@@ -475,6 +475,52 @@ def teclado_arranque(args: list[str]) -> str:
     return f"El disco pedirá la contraseña con «{NOMBRES_XKB.get(primero, primero)}» desde el próximo arranque (el arranque se rehace en segundo plano)."
 
 
+GENERAR_ARRANQUE = Path("/usr/lib/aunori/plymouth-generar.py")   # copia del módulo «raiz», de root
+RE_COLORES_ARRANQUE = re.compile(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){10}")
+IMAGENES_ARRANQUE = ("emblema.png", "halo.png", "pista.png", "barra.png", "punta.png", "campo.png",
+                     "punto.png", "mota_a.png", "mota_b.png", "mota_c.png")
+
+
+def arranque_colores(args: list[str]) -> str:
+    """El arranque y el apagado con la paleta de la sesión (04 §6.1): las imágenes y los colores del tema
+    de Plymouth, con los 11 colores del paisaje del día. Las imágenes las dibuja la copia de root del
+    generador (nunca código de quien llama). Si algo cambió, rehace el initramfs en segundo plano: el
+    tema de arranque viaja dentro, para la contraseña del disco."""
+    if len(args) != 1 or not RE_COLORES_ARRANQUE.fullmatch(args[0]):
+        raise Rechazo("arranque-colores requiere 11 colores #rrggbb separados por comas.")
+    if not TEMA_ARRANQUE.exists():
+        return "No hay tema de arranque de Aunori instalado: nada que cambiar."
+    if not GENERAR_ARRANQUE.exists():
+        raise Rechazo("falta el generador del arranque; corre ./actualizar para reinstalar el módulo «raiz».")
+    carpeta = TEMA_ARRANQUE.parent
+    with tempfile.TemporaryDirectory(prefix="aunori-arranque-") as tmp:
+        r = subprocess.run(["python3", "-I", "-B", str(GENERAR_ARRANQUE), tmp, "--colores", args[0]],
+                           capture_output=True, text=True, timeout=120, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+        if r.returncode != 0:
+            raise Rechazo("no se pudieron dibujar las imágenes del arranque: " + (r.stderr or r.stdout).strip()[:200])
+        cambio = False
+        for nombre in IMAGENES_ARRANQUE:
+            nuevo = (Path(tmp) / nombre).read_bytes()
+            destino = carpeta / nombre
+            if not destino.exists() or destino.read_bytes() != nuevo:
+                _escribir_bytes_atomico(destino, nuevo, 0o644)
+                cambio = True
+        lineas = (Path(tmp) / "variables.txt").read_text(encoding="utf-8").splitlines()
+    guion = antes = TEMA_ARRANQUE.read_text(encoding="utf-8")
+    for linea in lineas:
+        clave = linea.split(" = ")[0]
+        if not re.fullmatch(r"(FONDO|CIELO|TEXTO|SEC|ERROR)_R", clave):
+            raise Rechazo("el generador devolvió algo inesperado.")
+        guion = re.sub(rf"^{clave} = .*$", lambda _, l=linea: l, guion, flags=re.M)
+    if guion != antes:
+        _escribir_root(TEMA_ARRANQUE, guion)
+        cambio = True
+    if not cambio:
+        return "El arranque ya tenía los colores del día."
+    _rehacer_initramfs()
+    return "Arranque y apagado con los colores del día (el arranque se rehace en segundo plano)."
+
+
 def cortafuegos_activar(args: list[str]) -> str:
     """Activa el cortafuegos ufw (una sola vía: nunca lo apaga)."""
     if args:
@@ -535,6 +581,7 @@ ACCIONES = {
     "entrada-fondo": entrada_fondo,
     "entrada-idioma": entrada_idioma,
     "teclado-arranque": teclado_arranque,
+    "arranque-colores": arranque_colores,
     "cortafuegos-activar": cortafuegos_activar,
 }
 

@@ -42,7 +42,10 @@ textos = {
 }
 err, tec, ayu, rei, apa = textos.get(cod, textos["en"])
 txt = pathlib.Path(src).read_text(encoding="utf-8")
-txt = re.sub(r"^FONDO_R = .*$", lambda _: f"FONDO_R = {r}; FONDO_G = {g}; FONDO_B = {b};   # {paisaje}", txt, flags=re.M)
+# las cinco líneas de color del paisaje (antes solo el fondo: el cielo quedaba con el de fábrica)
+for linea in (pathlib.Path(dst).parent / "variables.txt").read_text(encoding="utf-8").splitlines():
+    clave = linea.split(" = ")[0]
+    txt = re.sub(rf"^{clave} = .*$", lambda _, l=linea: l, txt, flags=re.M)
 txt = re.sub(r"^TECLADO = .*$", lambda _: f"TECLADO = {json.dumps(teclado, ensure_ascii=False)};   # /etc/vconsole.conf", txt, flags=re.M)
 for k, v in (("MSG_ERROR", err), ("MSG_TECLADO", tec), ("MSG_AYUDA", ayu), ("MSG_REINICIANDO", rei), ("MSG_APAGANDO", apa)):
     txt = re.sub(rf"^{k} = .*$", lambda _, k=k, v=v: f"{k} = {json.dumps(v, ensure_ascii=False)};   # {cod}", txt, flags=re.M)
@@ -153,6 +156,8 @@ if command -v limine-mkinitcpio >/dev/null; then
 else
     root plymouth-set-default-theme -R aunori
 fi
+# la sesión vuelve a mandar los colores del día en su próxima hora (los de aquí son los del paisaje de día)
+[ "$SIMULAR" = 1 ] || rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/aunori/arranque-colores"
 if [ "$SIMULAR" = 1 ]; then
     decir "$(t "[simular] arranque quedaría instalado.")"
 elif [ "$directa" = 1 ]; then

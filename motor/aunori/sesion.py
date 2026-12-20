@@ -135,6 +135,43 @@ def entrada(momento: dt.datetime) -> str:
     return r.mensaje
 
 
+def _con_cargador() -> bool:
+    for f in Path("/sys/class/power_supply").glob("*/online"):
+        try:
+            if f.read_text().strip() == "1":
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def arranque() -> str:
+    """El arranque y el apagado (Plymouth) con los colores del día (04 §6.1), por aunori-raiz. Solo si
+    cambiaron y con el cargador puesto: rehacer el initramfs tarda; sin cargador, se intenta la hora
+    siguiente. Sin aunori-raiz instalado no hace nada."""
+    from .base import AUNORI_RAIZ, llamar_raiz, state_dir
+    if not AUNORI_RAIZ.exists() or not Path("/usr/share/plymouth/themes/aunori/aunori.script").exists():
+        return ""
+    ap = apariencia.ajustes()["apariencia"]
+    g = apariencia._tema("generar_paletas")
+    p = g.paleta_dia(ap["paisaje"], ap["variante"], g.fuente())
+    claves = ("fondo", "encabezado", "acento", "acento2", "enlace", "texto_fuerte", "texto_secundario",
+              "vidrio", "error", "borde_vidrio", "brillo_fin")
+    colores = ",".join(str(p.get(k) or p["fondo"]).lower() for k in claves)
+    marca = state_dir() / "arranque-colores"
+    try:
+        if marca.read_text().strip() == colores:
+            return ""
+    except OSError:
+        pass
+    if not _con_cargador():
+        return ""
+    r = llamar_raiz("arranque-colores", colores)
+    if r.ok:
+        marca.write_text(colores + "\n")
+    return r.mensaje
+
+
 def paso(momento: dt.datetime) -> dict[str, Any]:
     from . import clima
     if momento.minute < PASO_MIN or not clima.ultimo():   # el clima, una vez por hora
@@ -149,6 +186,10 @@ def paso(momento: dt.datetime) -> dict[str, Any]:
         try:
             entrada(momento)
         except Exception:  # noqa: BLE001 — la pantalla de entrada no detiene la sesión
+            pass
+        try:
+            arranque()
+        except Exception:  # noqa: BLE001 — el arranque tampoco
             pass
     ap = apariencia.ajustes()["apariencia"]
     if not nuevo and not tramo:   # apa.paisaje o cambio_ritmo ya regeneraron todo

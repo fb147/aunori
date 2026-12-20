@@ -2,9 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Imágenes del tema de Plymouth (04 §6.1): el emblema (un sol sobre dos ondas de luz, en
 degradado acento → acento2, 96 px), halo, barra de progreso con punta luminosa, campo de vidrio
-y punto de la contraseña, más colores exportados del paisaje elegido (de día).
+y punto de la contraseña, más colores exportados del paisaje elegido (de día) o de los colores de la
+sesión (aunori-raiz arranque-colores, con una copia de este archivo en /usr/lib/aunori/).
 
   python3 generar.py <carpeta> [paisaje]
+  python3 generar.py <carpeta> --colores fondo,encabezado,acento,acento2,enlace,texto_fuerte,
+                                         texto_secundario,vidrio,error,borde_vidrio,brillo_fin
 """
 from __future__ import annotations
 
@@ -134,6 +137,23 @@ def campo_vidrio(w: int, h: int, c_vidrio, c_borde, c_acento2) -> Image.Image:
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((0, 0, W - 1, H - 1), radius=R, outline=c_borde[:3] + (56,), width=k)
 
+    # 3b. Como el vidrio de la sesión (03 §5.1): velo lechoso parejo y contorno de luz todo alrededor,
+    # fuerte arriba, tenue a los lados y de nuevo abajo
+    lechoso = Image.new("RGBA", (W, H), (255, 255, 255, 0))
+    lechoso.putalpha(Image.composite(Image.new("L", (W, H), 13), Image.new("L", (W, H), 0), mask))
+    im = Image.alpha_composite(im, lechoso)
+    contorno = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    aro = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(aro).rounded_rectangle((0, 0, W - 1, H - 1), radius=R, outline=255, width=k)
+    cpx, apx = contorno.load(), aro.load()
+    for y in range(H):
+        v = y / max(1, H - 1)
+        a = 0.46 - 0.38 * min(1.0, v / 0.5) if v < 0.5 else 0.08 + 0.18 * (v - 0.5) / 0.5
+        for x in range(W):
+            if apx[x, y]:
+                cpx[x, y] = top_rgb + (round(255 * a * apx[x, y] / 255),)
+    im = Image.alpha_composite(im, contorno)
+
     # 4. Filo especular superior (tramo recto) + reflejo inferior sutil
     filo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     fpx = filo.load()
@@ -167,11 +187,40 @@ def particula_luz(lado: int, c_rgb) -> Image.Image:
     return im
 
 
+CLAVES = ("fondo", "encabezado", "acento", "acento2", "enlace", "texto_fuerte", "texto_secundario",
+          "vidrio", "error", "borde_vidrio", "brillo_fin")
+
+
+def variables(dia: dict, nombre: str) -> list[str]:
+    """Las cinco líneas de color del guion (aunori.script), ya escritas: el instalador y aunori-raiz las
+    ponen tal cual en lugar de las que empiezan igual."""
+    fr, fg, fb = rgb_norm(dia["fondo"])
+    cr, cg, cb = rgb_norm(dia.get("encabezado", dia["fondo"]))
+    cr, cg, cb = round((fr + cr) / 2, 3), round((fg + cg) / 2, 3), round((fb + cb) / 2, 3)
+    tr, tg, tb = rgb_norm(dia["texto_fuerte"])
+    sr, sg, sb = rgb_norm(dia.get("texto_secundario", dia["texto_fuerte"]))
+    er, eg, eb = rgb_norm(dia["error"])
+    return [f"FONDO_R = {fr}; FONDO_G = {fg}; FONDO_B = {fb};   # {nombre}",
+            f"CIELO_R = {cr}; CIELO_G = {cg}; CIELO_B = {cb};   # {nombre}",
+            f"TEXTO_R = {tr}; TEXTO_G = {tg}; TEXTO_B = {tb};   # {nombre}",
+            f"SEC_R = {sr}; SEC_G = {sg}; SEC_B = {sb};         # {nombre}",
+            f"ERROR_R = {er}; ERROR_G = {eg}; ERROR_B = {eb};   # {nombre}"]
+
+
 def main() -> int:
     destino = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
-    paisaje = sys.argv[2] if len(sys.argv) > 2 else "pradera"
-    pal = json.loads((REPO / "tema/paletas/fuente.json").read_text()) if (REPO / "tema/paletas/fuente.json").exists() else {}
-    dia = ((pal.get("paisajes") or {}).get(paisaje) or {}).get("dia") or {
+    if len(sys.argv) > 3 and sys.argv[2] == "--colores":
+        valores = sys.argv[3].split(",")
+        if len(valores) != len(CLAVES) or not all(len(v) == 7 and v[0] == "#" and all(c in "0123456789abcdef" for c in v[1:]) for v in valores):
+            print("Uso: generar.py <carpeta> --colores " + ",".join(CLAVES) + " (11 colores #rrggbb).", file=sys.stderr)
+            return 2
+        paisaje, pal = "sesión", {}
+        dia_sesion = dict(zip(CLAVES, valores))
+    else:
+        paisaje = sys.argv[2] if len(sys.argv) > 2 else "pradera"
+        pal = json.loads((REPO / "tema/paletas/fuente.json").read_text()) if (REPO / "tema/paletas/fuente.json").exists() else {}
+        dia_sesion = None
+    dia = dia_sesion or ((pal.get("paisajes") or {}).get(paisaje) or {}).get("dia") or {
         "fondo": "#121329", "encabezado": "#3e2858", "acento": "#f06c96", "acento2": "#ffcf86",
         "enlace": "#56cbf5", "texto_fuerte": "#faf1f7", "texto_secundario": "#b8add0",
         "vidrio": "#171835", "error": "#f26b7a", "borde_vidrio": "#f3e6ff", "brillo_fin": "#ffe9c7",
@@ -200,20 +249,10 @@ def main() -> int:
         f"{dia.get('encabezado', dia['fondo'])}\n",
         encoding="utf-8",
     )
-    fr, fg, fb = rgb_norm(dia["fondo"])
-    cr, cg, cb = rgb_norm(dia.get("encabezado", dia["fondo"]))
-    cr, cg, cb = round((fr + cr) / 2, 3), round((fg + cg) / 2, 3), round((fb + cb) / 2, 3)
-    tr, tg, tb = rgb_norm(dia["texto_fuerte"])
-    sr, sg, sb = rgb_norm(dia.get("texto_secundario", dia["texto_fuerte"]))
-    er, eg, eb = rgb_norm(dia["error"])
+    lineas = variables(dia, paisaje)
+    (destino / "variables.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")
     (destino / "colores.sed").write_text(
-        f"s/^FONDO_R = .*/FONDO_R = {fr}; FONDO_G = {fg}; FONDO_B = {fb};   # {paisaje}/\n"
-        f"s/^CIELO_R = .*/CIELO_R = {cr}; CIELO_G = {cg}; CIELO_B = {cb};   # {paisaje}/\n"
-        f"s/^TEXTO_R = .*/TEXTO_R = {tr}; TEXTO_G = {tg}; TEXTO_B = {tb};   # {paisaje}/\n"
-        f"s/^SEC_R = .*/SEC_R = {sr}; SEC_G = {sg}; SEC_B = {sb};         # {paisaje}/\n"
-        f"s/^ERROR_R = .*/ERROR_R = {er}; ERROR_G = {eg}; ERROR_B = {eb};   # {paisaje}/\n",
-        encoding="utf-8",
-    )
+        "".join(f"s/^{l.split(' = ')[0]} = .*/{l}/\n" for l in lineas), encoding="utf-8")
     print(f"Plymouth: imágenes de {paisaje} en {destino}.")
     return 0
 

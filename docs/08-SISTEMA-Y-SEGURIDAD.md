@@ -34,6 +34,8 @@ Lo que Aunori hace con el equipo: root, energía, gráficos, reposo, cifrado, in
 | `logind-boton` | Qué hace una pulsación corta del botón de encendido: `hibernar` (de fábrica), `suspender`, `apagar` o `nada`. La pulsación larga siempre apaga | **Nuevo** |
 | `reposo-config` | Modo de hibernación (`platform` de fábrica, o `shutdown`) y minutos de suspender → hibernar: 5, 10 (de fábrica), 15, 30 o 60 | **Nuevo** |
 | `tema-sistema` | Escribir el tema de SDDM, de Plymouth y el color de carpetas | **Nuevo** |
+| `entrada-fondo` | El fondo de ahora y 8 colores del día para la pantalla de entrada (SDDM) | Existe |
+| `arranque-colores` | 11 colores del día para Plymouth (arranque, contraseña del disco, reinicio y apagado): las imágenes las dibuja la copia de root del generador (`/usr/lib/aunori/plymouth-generar.py`, nunca código de quien llama) y, si algo cambió, el initramfs se rehace en segundo plano. La sesión lo pide solo si la paleta cambió y con el cargador puesto | Existe |
 | `apps-instalar`, `apps-quitar` | pacman, con instantánea previa | **Nuevo** |
 
 ---

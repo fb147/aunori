@@ -53,6 +53,15 @@ for e in ("clasico", "espacial", "minimo"):
 # Plymouth: imágenes del emblema
 subprocess.run([sys.executable, "-I", str(REPO / "sistema/plymouth/aunori/generar.py"), str(T / "ply")], capture_output=True)
 es("Plymouth: emblema y barra", all((T / "ply" / n).exists() for n in ("emblema.png", "barra.png", "campo.png", "punto.png")))
+# con los colores de la sesión (lo que usa aunori-raiz arranque-colores): las 5 líneas del guion
+r = subprocess.run([sys.executable, "-I", str(REPO / "sistema/plymouth/aunori/generar.py"), str(T / "ply2"), "--colores",
+                    ",".join(["#091824", "#0e415f", "#42cde5", "#8df0da", "#fb9685", "#edf6fb", "#9ab9c9", "#0c1f2d", "#f26b7a", "#e9f6fc", "#d6f8f8"])],
+                   capture_output=True, text=True)
+lineas = (T / "ply2" / "variables.txt").read_text().splitlines() if r.returncode == 0 else []
+es("Plymouth: colores de la sesión", [l.split(" = ")[0] for l in lineas] == ["FONDO_R", "CIELO_R", "TEXTO_R", "SEC_R", "ERROR_R"]
+   and lineas[0].startswith("FONDO_R = 0.035;") and (T / "ply2" / "halo.png").exists())
+r = subprocess.run([sys.executable, "-I", str(REPO / "sistema/plymouth/aunori/generar.py"), str(T / "ply3"), "--colores", "#zz"], capture_output=True)
+es("Plymouth: colores malos rechazados", r.returncode == 2 and not (T / "ply3" / "emblema.png").exists())
 
 # aunori-raiz entrada-fondo rechaza lo que no es válido (sin ser root: falla antes de escribir)
 cargador = importlib.machinery.SourceFileLoader("aunori_raiz", str(REPO / "sistema/aunori-raiz"))
@@ -67,6 +76,14 @@ except rr.Rechazo:
 from aunori.base import validar_accion_raiz  # noqa: E402
 es("motor y raiz coinciden", validar_accion_raiz("entrada-fondo", [",".join(["#18130f"] * 8)])[0]
    and not validar_accion_raiz("entrada-fondo", ["../etc"])[0])
+try:
+    rr.arranque_colores([",".join(["#18130f"] * 8)])
+    es("arranque: 8 colores rechazados (pide 11)", False)
+except rr.Rechazo:
+    es("arranque: 8 colores rechazados (pide 11)", True)
+es("arranque: motor y raiz coinciden", validar_accion_raiz("arranque-colores", [",".join(["#18130f"] * 11)])[0]
+   and not validar_accion_raiz("arranque-colores", [",".join(["#18130f"] * 8)])[0]
+   and bool(rr.RE_COLORES_ARRANQUE.fullmatch(",".join(["#18130f"] * 11))))
 
 print(f"F9: {bien} de {total} bien.")
 raise SystemExit(0 if bien == total else 1)
