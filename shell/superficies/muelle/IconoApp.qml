@@ -41,7 +41,7 @@ Item {
     width: 44 * escala; height: 44 * escala
 
     property real hundido: zona.pressed ? 0.88 : 1
-    Behavior on hundido { Mov { clave: "pulsar"; curvaNombre: zona.pressed ? "calma" : (Tema.modoSereno ? "suave" : "calma") } }
+    Behavior on hundido { Mov { clave: "pulsar"; curvaNombre: "calma" } }
     readonly property real flote: Tema.modoSereno ? -(a.escala - 1) * 16 : 0
     Rectangle {   // máscara redondeada solo para carátulas de juegos (sin FBO en los íconos normales)
         id: mascara

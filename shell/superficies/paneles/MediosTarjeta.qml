@@ -18,7 +18,7 @@ Rectangle {
         x: 10; anchors.verticalCenter: parent.verticalCenter
         width: 52; height: 52; radius: 12
         color: Tema.alfa(Tema.acento, 0.25)
-        scale: zCar.pressed ? 0.94 : (zCar.containsMouse ? 1.05 : 1)
+        scale: zCar.pressed ? 0.96 : (zCar.containsMouse ? 1.03 : 1)   // una carátula se acerca apenas, como una tarjeta
         Behavior on scale { Mov { clave: zCar.pressed ? "pulsar" : "hover" } }
         Image { anchors.fill: parent; source: t.p ? t.p.trackArtUrl : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true }
         Icono { anchors.centerIn: parent; visible: !t.p || !t.p.trackArtUrl; nombre: "musica"; lado: 22 }

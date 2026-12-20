@@ -264,10 +264,10 @@ PanelWindow {
                         anchors.horizontalCenter: parent.horizontalCenter; y: 14
                         implicitSize: 52
                         scale: zc.pressed ? 0.91 : (celda.marcada || zc.containsMouse ? 1.09 : 1)
-                        Behavior on scale { Mov { clave: zc.pressed ? "pulsar" : "hover"; curvaNombre: zc.pressed ? "calma" : "suave" } }
+                        Behavior on scale { Mov { clave: zc.pressed ? "pulsar" : "hover"; curvaNombre: "calma" } }
                         transform: Translate {
                             y: (celda.marcada || zc.containsMouse) && !zc.pressed ? -4 : 0
-                            Behavior on y { Mov { clave: "hover"; curvaNombre: "suave" } }
+                            Behavior on y { Mov { clave: "hover"; curvaNombre: "calma" } }
                         }
                         source: celda.modelData.app.juego ? Estado.iconoJuego(celda.modelData.app.juego) : Quickshell.iconPath(celda.modelData.app.icon, "application-x-executable")
                     }

@@ -76,31 +76,16 @@ Item {
             id: batFila
             visible: c.hayBateria
             spacing: 4; anchors.verticalCenter: parent.verticalCenter
-            // Una sola onda verde lenta y clara cuando se conecta el cargador
+            // al conectar el cargador, una luz verde se enciende en la pila y se apaga (sin golpe)
             Connections {
                 target: Latido
-                function onPulsoCargaChanged() { if (!Tema.reducido) pulsoBat.restart() }
-            }
-            ParallelAnimation {
-                id: pulsoBat
-                SequentialAnimation {
-                    NumberAnimation { target: batIco; property: "scale"; from: 1.0; to: 1.24; duration: Tema.tiempo("golpe"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                    NumberAnimation { target: batIco; property: "scale"; to: 1.0; duration: Tema.tiempo("golpe_vuelve"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                }
-                NumberAnimation { target: batHalo; property: "opacity"; from: 0.92; to: 0; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                NumberAnimation { target: batHalo; property: "scale"; from: 0.70; to: 2.25; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                function onPulsoCargaChanged() { luzCarga.lanzar() }
             }
             // la pila se llena según la carga: marco del ícono y relleno de verdad
             Item {
                 id: batIco
                 width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter
-                Rectangle {
-                    id: batHalo
-                    anchors.centerIn: parent; width: 18; height: 18; radius: 9
-                    color: Tema.alfa(Tema.exito, 0.32)
-                    border.width: 1.5; border.color: Tema.alfa(Tema.exito, 0.90)
-                    opacity: 0; visible: opacity > 0.01
-                }
+                Onda { id: luzCarga; recortar: false; color: Tema.exito; fuerza: 0.42; duracion: Tema.tiempo("onda_larga") }
                 Icono { anchors.fill: parent; nombre: "bateria-marco"; lado: 16
                         color: c.carga <= 15 && !c.cargando ? Tema.error : "transparent" }
                 Rectangle {

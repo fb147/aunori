@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Onda zen de Aunori: una sola onda circular lenta que nace desde el punto pulsado (o el centro),
-// se expande con la curva «calma» y se desvanece sin prisa. Con «recortar: true» respeta la forma
-// redondeada del control; con «recortar: false» flota libre alrededor de un botón circular.
+// Luz de un toque (04 §5.5): donde se pulsó (o en el centro) se enciende una luz radial suave
+// que apenas se abre y se apaga sin prisa, como un reflejo en el vidrio. Nada de anillos que
+// crecen fuera del control. Con «recortar: true» queda dentro de la forma redondeada del control;
+// con «recortar: false» es un halo libre alrededor de un botón redondo.
 import QtQuick
-import Quickshell.Widgets
+import QtQuick.Shapes
 
 Item {
     id: o
@@ -12,14 +13,13 @@ Item {
     property bool recortar: true
     property color color: Tema.brilloFin
     property real fuerza: 0.24
-    property real borde: 0.55
     property int duracion: Tema.tiempo("onda")
-    property real desde: 0.16
-    property real hasta: 1.35
 
     property real _cx: width / 2
     property real _cy: height / 2
-    readonly property real _diam: Math.max(width, height, 28) * 1.45
+    property real _t: 0          // 0 → 1: cuánto se abrió
+    property real _luz: 0        // 0 → 1 → 0: cuánto brilla
+    readonly property real _r: Math.max(width, height, 28) * (recortar ? 0.72 : 0.95) * (0.62 + 0.38 * _t)
 
     function lanzar(px, py) {
         if (!Tema.conEfectos || Tema.reducido) return
@@ -28,32 +28,36 @@ Item {
         anim.restart()
     }
 
-    ClippingRectangle {
-        visible: o.recortar && aroR.opacity > 0.01
-        anchors.fill: parent
-        radius: o.radio
-        color: "transparent"
-        Rectangle {
-            id: aroR
-            x: o._cx - width / 2; y: o._cy - height / 2
-            width: o._diam; height: width; radius: width / 2
-            color: Tema.alfa(o.color, o.fuerza * Tema.luz)
-            border.width: 1.5; border.color: Tema.alfa(o.color, o.borde * Tema.luz)
-            opacity: 0
+    Shape {
+        visible: o._luz > 0.01
+        x: o.recortar ? 0 : o._cx - o._r; y: o.recortar ? 0 : o._cy - o._r
+        width: o.recortar ? o.width : 2 * o._r; height: o.recortar ? o.height : 2 * o._r
+        opacity: o._luz
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeWidth: -1; strokeColor: "transparent"
+            fillGradient: RadialGradient {
+                readonly property real cx: o.recortar ? o._cx : o._r
+                readonly property real cy: o.recortar ? o._cy : o._r
+                centerX: cx; centerY: cy; focalX: cx; focalY: cy
+                centerRadius: o._r; focalRadius: 0
+                GradientStop { position: 0; color: Tema.alfa(o.color, Math.min(1, o.fuerza * 1.5) * Tema.luz) }
+                GradientStop { position: 0.45; color: Tema.alfa(o.color, o.fuerza * 0.5 * Tema.luz) }
+                GradientStop { position: 1; color: Tema.alfa(o.color, 0) }
+            }
+            PathRectangle {
+                x: 0; y: 0
+                width: o.recortar ? o.width : 2 * o._r; height: o.recortar ? o.height : 2 * o._r
+                radius: o.recortar ? o.radio : o._r
+            }
         }
-    }
-    Rectangle {
-        id: aroL
-        visible: !o.recortar && opacity > 0.01
-        x: o._cx - width / 2; y: o._cy - height / 2
-        width: Math.max(o.width, o.height, 24); height: width; radius: width / 2
-        color: Tema.alfa(o.color, o.fuerza * Tema.luz)
-        border.width: 1.5; border.color: Tema.alfa(o.color, o.borde * Tema.luz)
-        opacity: 0
     }
     ParallelAnimation {
         id: anim
-        NumberAnimation { target: o.recortar ? aroR : aroL; property: "scale"; from: o.desde; to: o.hasta; duration: o.duracion; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-        NumberAnimation { target: o.recortar ? aroR : aroL; property: "opacity"; from: 0.85; to: 0; duration: o.duracion; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        NumberAnimation { target: o; property: "_t"; from: 0; to: 1; duration: o.duracion; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+        SequentialAnimation {
+            NumberAnimation { target: o; property: "_luz"; from: 0; to: 1; duration: o.duracion * 0.18; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            NumberAnimation { target: o; property: "_luz"; to: 0; duration: o.duracion * 0.82; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        }
     }
 }

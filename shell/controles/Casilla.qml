@@ -12,9 +12,12 @@ Item {
     implicitWidth: fila.implicitWidth; implicitHeight: Math.max(22, fila.implicitHeight)
     activeFocusOnTab: true
     opacity: enabled ? 1 : 0.45
+    // al abrir, el estado aparece ya en su sitio; solo se anima lo que cambia después (04 §1.8)
+    property bool _asentado: false
+    Timer { running: !c._asentado; interval: Tema.espera("asentar"); onTriggered: c._asentado = true }
     function alternar() {
         marcada = !marcada
-        if (marcada && Tema.conEfectos && !Tema.reducido) { chispasC.rafaga(25, 25, 9, "punta"); ondaC.restart() }
+        if (marcada && Tema.conEfectos && !Tema.reducido) chispasC.rafaga(25, 25, 9, "punta")
         cambiada(marcada)
     }
     Keys.onSpacePressed: alternar()
@@ -28,17 +31,6 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             scale: zona.pressed ? 0.90 : 1
             Behavior on scale { Mov { clave: "pulsar" } }
-            Rectangle {
-                id: aroC
-                anchors.centerIn: parent; width: 18; height: 18; radius: 6
-                color: "transparent"; border.width: 1.5; border.color: Tema.brilloFin
-                opacity: 0; visible: opacity > 0.01
-            }
-            ParallelAnimation {
-                id: ondaC
-                NumberAnimation { target: aroC; property: "scale"; from: 0.85; to: 2.15; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                NumberAnimation { target: aroC; property: "opacity"; from: 0.88; to: 0; duration: Tema.tiempo("onda"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-            }
             Particulas { id: chispasC; x: -16; y: -16; width: 50; height: 50; z: 10 }
             Rectangle {
                 anchors.fill: parent; radius: 5
@@ -52,14 +44,14 @@ Item {
                 desde: Tema.acento; hasta: Tema.acento2
                 borde: Tema.alfa(Tema.tinte, 0.30); grosor: 1
                 opacity: c.marcada ? 1 : 0
-                Behavior on opacity { Mov { clave: "interruptor"; curvaNombre: "entra" } }
+                Behavior on opacity { enabled: c._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
             }
             Icono {
                 anchors.centerIn: parent; nombre: "hecho"; lado: 14; color: Tema.sobreAcento
                 opacity: c.marcada ? 1 : 0
-                scale: c.marcada ? 1 : 0.6
-                Behavior on opacity { Mov { clave: "interruptor"; curvaNombre: "entra" } }
-                Behavior on scale { Mov { clave: "interruptor"; curvaNombre: "entra" } }
+                scale: c.marcada ? 1 : 0.8
+                Behavior on opacity { enabled: c._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
+                Behavior on scale { enabled: c._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
             }
             AnilloFoco { radio: 7; mostrar: c.activeFocus }
         }

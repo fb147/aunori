@@ -123,7 +123,7 @@ Column {
             Rectangle {
                 anchors.fill: parent; radius: 26
                 gradient: Gradient { GradientStop { position: 0; color: Tema.acento } GradientStop { position: 1; color: Tema.acento2 } }
-                scale: zp.pressed ? 0.94 : (zp.containsMouse ? 1.05 : 1)
+                scale: zp.pressed ? 0.94 : 1
                 Behavior on scale { Mov { clave: zp.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
                 Icono { anchors.centerIn: parent; nombre: b.p && b.p.isPlaying ? "pausa" : "reproducir"; lado: 22; color: Tema.sobreAcento }
                 MouseArea { id: zp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

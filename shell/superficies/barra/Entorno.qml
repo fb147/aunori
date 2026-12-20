@@ -21,7 +21,7 @@ Item {
     AnilloFoco { mostrar: s.activeFocus }
     implicitWidth: fila.implicitWidth + 20
     implicitHeight: 30
-    scale: zona.pressed ? 0.95 : (zona.containsMouse ? 1.02 : 1)
+    scale: zona.pressed ? 0.96 : 1
     Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
 
     function paso(d) {

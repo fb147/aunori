@@ -16,7 +16,7 @@ Row {
             id: elem
             required property SystemTrayItem modelData
             width: 28; height: 28
-            scale: zona.pressed ? 0.92 : (zona.containsMouse ? 1.06 : 1)
+            scale: zona.pressed ? 0.94 : 1
             Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
             Rectangle { anchors.fill: parent; radius: 14; color: Tema.alfa(Tema.tinte, zona.containsMouse ? 0.12 : 0)
                         Behavior on color { MovColor { clave: "hover" } } }

@@ -162,10 +162,10 @@ PanelWindow {
                         width: 82; height: 82
                         anchors.horizontalCenter: parent.horizontalCenter
                         scale: z.pressed && b.listo ? 0.93 : (b.final_ ? 1.12 : (b.marcado ? 1.08 : (z.containsMouse ? 1.04 : 1)))
-                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: z.pressed ? "calma" : "suave" } }
+                        Behavior on scale { Mov { clave: z.pressed ? "pulsar" : "hover"; curvaNombre: "calma" } }
                         transform: Translate {
                             y: b.marcado ? -6 : (z.containsMouse && b.listo ? -3 : 0)
-                            Behavior on y { Mov { clave: "hover"; curvaNombre: "suave" } }
+                            Behavior on y { Mov { clave: "hover"; curvaNombre: "calma" } }
                         }
                         Shape {   // aura radial suave pastel (acento → enlace → acento2)
                             id: auraBtn
@@ -188,7 +188,7 @@ PanelWindow {
                                 PathRectangle { x: 0; y: 0; width: auraBtn.width; height: auraBtn.height }
                             }
                         }
-                        Onda { id: ondaAp; recortar: false; color: Tema.brilloFin; desde: 0.85; hasta: 1.95 }
+                        Onda { id: ondaAp; recortar: false; color: Tema.brilloFin }
                         Vidrio {
                             anchors.fill: parent; radio: 41; elevado: true; activo: b.marcado
                             Rectangle { anchors.fill: parent; radius: 41; color: Tema.alfa(Tema.acento, b.marcado ? 0.34 : 0)

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Un aviso: ícono de la app, título, texto (3 líneas como máximo) y hasta 3 botones. Entra desde la
-// derecha; arrastrado a la derecha se descarta y deja partículas; hacia arriba se guarda.
+// derecha, se acerca apenas y un reflejo de luz cruza su filo de arriba (como la luz de las cintas
+// del fondo); arrastrado a la derecha se descarta y deja partículas; hacia arriba se guarda.
 // «enCentro»: la misma tarjeta dentro del centro de avisos (sin reloj ni gestos; × lo borra).
 // Un recordatorio lleva el color de su elemento: un velo sobre el vidrio, el filo y su ficha con la
 // insignia de su entorno (CaraAviso), para saber de dónde es sin leerlo.
@@ -25,7 +26,7 @@ Item {
 
     property real entra: enCentro ? 1 : 0
     property bool saliendo: false
-    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) entra = 1; else { animEntra.start(); if (Tema.conEfectos && !Tema.reducido) ondaAvAnim.restart() } }
+    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) entra = 1; else { animEntra.start(); if (Tema.conEfectos && !Tema.reducido) reflejoAnim.restart() } }
     NumberAnimation { id: animEntra; target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos")
                       easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
     SequentialAnimation {
@@ -51,9 +52,10 @@ Item {
         property real dragY: arrastre.active ? Math.min(0, arrastre.translation.y) : 0
         Behavior on dragX { enabled: !arrastre.active; Mov { clave: "avisos"; curvaNombre: "entra" } }
         Behavior on dragY { enabled: !arrastre.active; Mov { clave: "avisos"; curvaNombre: "entra" } }
-        x: dragX + (1 - b.entra) * 60
+        x: dragX + (1 - b.entra) * 32
         y: dragY
-        opacity: b.entra * (1 - Math.min(1, Math.max(0, x) / 260))
+        opacity: Math.min(1, b.entra * 1.4) * (1 - Math.min(1, Math.max(0, x - (1 - b.entra) * 32) / 260))
+        transform: Scale { origin.x: caja.width; origin.y: caja.height / 2; xScale: 0.97 + 0.03 * b.entra; yScale: xScale }
         elevado: true; flotante: true
         radio: 20
         activo: b.aviso.urgencia === 2
@@ -71,23 +73,33 @@ Item {
                 GradientStop { position: 1; color: Tema.alfa(b.tono, 0.12) } }
             border.width: 1; border.color: Tema.alfa(b.tono, 0.85)
         }
-        // Onda radial serena al llegar el aviso
+        // Al llegar: un reflejo cruza el filo de arriba, de izquierda a derecha, y se apaga
         Item {
-            anchors.fill: parent; clip: true
+            id: reflejo
+            property real t: 0
+            visible: reflejoAnim.running
+            x: 20; width: parent.width - 40; height: 3; clip: true
             Rectangle {
-                id: ondaAv
-                x: 29 - width / 2; y: 29 - height / 2
-                width: Math.max(parent.width, 260) * 1.3; height: width; radius: width / 2
-                color: Tema.alfa(b.tono, 0.14 * Tema.luz)
-                border.width: 1.5; border.color: Tema.alfa(Tema.brilloFin, 0.45 * Tema.luz)
-                opacity: 0; visible: opacity > 0.01
+                width: parent.width * 0.5; height: 1
+                x: -width + reflejo.t * (parent.width + width)
+                opacity: Math.sin(reflejo.t * Math.PI)
+                gradient: Gradient { orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Tema.alfa(Tema.brilloFin, 0.95 * Tema.luz) }
+                    GradientStop { position: 1; color: "transparent" } }
             }
-            ParallelAnimation {
-                id: ondaAvAnim
-                NumberAnimation { target: ondaAv; property: "scale"; from: 0.12; to: 1.25; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                NumberAnimation { target: ondaAv; property: "opacity"; from: 0.80; to: 0; duration: Tema.tiempo("onda_larga"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+            Rectangle {   // su luz se derrama apenas bajo el filo
+                y: 1; width: parent.width * 0.5; height: 2
+                x: -width + reflejo.t * (parent.width + width)
+                opacity: Math.sin(reflejo.t * Math.PI) * 0.5
+                gradient: Gradient { orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Tema.alfa(b.tono, 0.55 * Tema.luz) }
+                    GradientStop { position: 1; color: "transparent" } }
             }
         }
+        NumberAnimation { id: reflejoAnim; target: reflejo; property: "t"; from: 0; to: 1; duration: Tema.tiempo("onda_larga")
+                          easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
         // Línea sutil de tiempo restante (se pausa al pasar el puntero encima)
         Item {
             visible: !b.enCentro && !b.saliendo && b.aviso.urgencia < 2

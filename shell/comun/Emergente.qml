@@ -10,7 +10,7 @@ Item {
     property string familia: "barra"     // barra · banner · centrada · muelle · lateral · ficha · puntero
     property real origenX: width / 2     // punto desde el que crece, en coordenadas propias
     property real origenY: familia === "muelle" ? height : (familia === "centrada" ? height / 2 : 0)
-    readonly property var _f: ((Tema.datos.familias || {})[familia]) || ({ escala_min: 0.94, desplazamiento: 0 })
+    readonly property var _f: ((Tema.datos.familias || {})[familia]) || ({ escala_min: 0.96, desplazamiento: 0 })
 
     property real progreso: 0
     states: State { name: "abierto"; when: e.abierto; PropertyChanges { e.progreso: 1 } }

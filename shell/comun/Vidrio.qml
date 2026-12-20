@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Superficie de vidrio con luz (03 §5.1). Capas estáticas, de abajo arriba:
-// relleno · borde · filo especular · reflejo inferior · velo de luz · línea iridiscente · halo · sombra.
+// relleno · borde · filo especular · reflejo inferior · velo de luz · filo de luz · halo · sombra.
 // Nada se anima en bucle; solo cambian los alfas con el puntero. El puntero se mira con un
 // HoverHandler (no exclusivo: sigue encendido sobre los botones de dentro) y la pulsación con un
 // PointHandler pasivo (no roba clics). La sombra y el halo solo existen mientras se ven.
@@ -49,14 +49,14 @@ Item {
              : vidrio.elevado ? Tema.alfa(Tema.vidrioElevado, Tema.contraste ? 0.97 : Tema.alfaElevado)
                               : Tema.alfa(Tema.vidrio, Tema.contraste ? 0.95 : Tema.alfaVidrio)
     }
-    // 5 · velo de luz: tinte 0.07 arriba → transparente al 42 %
+    // 5 · velo de luz: la luz de la escena entra por arriba, con un toque del acento (03 §5.1)
     Rectangle {
         visible: vidrio.elevado
         anchors.fill: parent
         radius: vidrio.radio
         gradient: Gradient {
-            GradientStop { position: 0; color: Tema.alfa(Tema.tinte, 0.07 * vidrio.ef.luz) }
-            GradientStop { position: 0.42; color: "transparent" }
+            GradientStop { position: 0; color: Tema.alfa(Tema.mezcla(Tema.tinte, Tema.acento, 0.35), 0.10 * vidrio.ef.luz) }
+            GradientStop { position: 0.45; color: "transparent" }
         }
     }
     // 7 · luz del puntero: se crea al entrar el puntero y se destruye cuando termina de apagarse
@@ -92,20 +92,24 @@ Item {
             GradientStop { position: 1; color: "transparent" }
         }
     }
-    // 6 · línea iridiscente (solo elevado), multiplicada por luz
-    Rectangle {
-        visible: vidrio.elevado && Tema.conEfectos
-        x: vidrio.radio; y: 0   // solo sobre el tramo recto: en una cápsula no asoma por encima de la curva
-        width: Math.max(0, parent.width - 2 * x); height: 1
-        opacity: vidrio.ef.luz
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.06; color: Tema.alfa(Tema.acento, 0) }
-            GradientStop { position: 0.24; color: Tema.alfa(Tema.acento, 0.55) }
-            GradientStop { position: 0.44; color: Tema.alfa(Tema.acento2, 0.60) }
-            GradientStop { position: 0.64; color: Tema.alfa(Tema.enlace, 0.50) }
-            GradientStop { position: 0.80; color: Tema.alfa(Tema.visitado, 0.45) }
-            GradientStop { position: 0.94; color: Tema.alfa(Tema.visitado, 0) }
+    // 6 · filo de luz (solo elevado): como el borde de las cintas del fondo, acento2 → brillo_fin →
+    // acento en 1 px, y su luz que se derrama dos píxeles hacia dentro; multiplicado por luz
+    Repeater {
+        model: vidrio.elevado && Tema.conEfectos ? 3 : 0
+        Rectangle {
+            required property int index
+            readonly property real k: [1, 0.32, 0.12][index]
+            x: vidrio.radio + index * 2; y: index   // solo sobre el tramo recto: en una cápsula no asoma por la curva
+            width: Math.max(0, vidrio.width - 2 * x); height: 1
+            opacity: vidrio.ef.luz * k
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.04; color: Tema.alfa(Tema.acento2, 0) }
+                GradientStop { position: 0.28; color: Tema.alfa(Tema.acento2, 0.50) }
+                GradientStop { position: 0.50; color: Tema.alfa(Tema.brilloFin, 0.80) }
+                GradientStop { position: 0.72; color: Tema.alfa(Tema.acento, 0.50) }
+                GradientStop { position: 0.96; color: Tema.alfa(Tema.acento, 0) }
+            }
         }
     }
     // 4 · reflejo inferior (solo elevado)

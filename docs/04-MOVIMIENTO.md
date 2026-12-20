@@ -16,6 +16,11 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 5. **Sin rebote ni sobrepaso.** Solo las tres curvas de §2. Nada de `OutBack`, `OutElastic` ni resortes.
 6. **Una sola fuente de tiempos:** `tema/tema.json` (`curvas`, `tiempos_ms` y `esperas_ms`). Hyprland, el shell, SDDM, Plymouth y `hyprlock` leen de ahí; ningún archivo escribe un tiempo a mano. Única excepción: los micromovimientos de los indicadores (§5.4).
 7. **Movimiento reducido** (Ajustes › Accesibilidad): todo pasa a fundidos de 150 ms con `aunori-calma`, sin deslizamientos, escalas, cascadas, partículas ni desenfoque de transición.
+8. **Calma al tocar.**
+   - El puntero enciende luz, no agranda: con el puntero encima, un control aclara su fondo o su borde y nunca cambia de tamaño (las rejillas de apps, el muelle y las tarjetas grandes sí se acercan un poco).
+   - Al pulsar, el control se hunde apenas (0.96) y vuelve con `aunori-calma`.
+   - Un cambio de estado se nota con luz (`Onda`, un relleno que se enciende, un brillo que se queda), nunca con anillos que crecen ni con golpes de escala.
+   - Al abrir un panel, todo aparece ya en su sitio: lo que llega leído un instante después (brillo, perfil, luz nocturna) se coloca sin animarse hasta `asentar`. Solo se anima lo que cambia mientras la persona mira, y solo suena lo que ella pulsó.
 
 ---
 
@@ -71,6 +76,7 @@ Las tres cumplen `y ∈ [0, 1]`. Una prueba revisa que ningún archivo use otra 
 | `selector_muestra` | 1 200 | El selector de entornos se ve tras `Super + ↑/↓` (el cambio ya ocurrió) |
 | `hover_abrir` | 280 | Pausa antes de abrir el menú de entornos o el calendario al pasar el puntero por la barra |
 | `hover_cerrar` | 450 | Gracia para llegar de la barra al panel abierto así, antes de cerrarlo |
+| `asentar` | 500 | Un control recién abierto se asienta: hasta entonces su estado aparece ya en su sitio, sin animarse (§1.8) |
 | `idioma_titulo` | 1 800 | Cada idioma del título «Choose your language» de la bienvenida, antes de pasar al siguiente (`09` §6.1) |
 
 ### 3.3 Detalles (`detalles_ms`)
@@ -102,8 +108,8 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `brillo_ficha` | 700 | El brillo que cruza una ficha (`03` §9.4) |
 | `lupa` | 160 | La lupa del muelle sigue al puntero (`05` §8) |
 | `respirar` | 2000 | Media respiración de la luz detrás del emblema al apagar |
-| `onda` · `onda_larga` | 900 · 1100 | Anillo de luz que crece y se apaga al tocar (`Onda`, casillas, interruptores, avisos, mosaicos) |
-| `golpe` · `golpe_vuelve` | 300 · 640 | Pulso corto de un ícono o cápsula (batería, grupo, mosaico, salto del muelle) y su vuelta |
+| `onda` · `onda_larga` | 900 · 1100 | Luz de un toque: se enciende donde se pulsó, apenas se abre y se apaga (`Onda`); la larga, el reflejo que cruza un aviso al llegar |
+| `golpe` · `golpe_vuelve` | 300 · 640 | El salto del ícono del muelle al abrir una app y su vuelta (lo único que aún se mueve así) |
 | `brinco_vuelve` | 480 | El ícono del muelle baja tras el salto de abrir |
 | `pildora_entra` · `pildora_sale` | 400 · 480 | La píldora de la isla aparece y se va |
 | `destello` | 760 | Destello del deslizador |
@@ -181,14 +187,16 @@ Una pieza común (`Emergente.qml`) anima todos los paneles: crece de `escala_min
 
 | Familia | `escala_min` | Desplazamiento | Origen | Superficies |
 |---|---|---|---|---|
-| Desde la barra | 0.92 | −12 px (baja) | Borde superior, bajo su botón | Calendario, barra de captura, Centro de control, Notificaciones, Atajos, selector de entorno |
-| Banners de la barra | 0.94 | −8 px | Bajo la zona que se señala | Banner de medios, de estado, de reloj, de la cápsula viva |
-| Centradas | 0.94 | 0 | Centro | Ajustes, Todas las apps, Lanzador, Emoji, Portapapeles, Pantallas, formularios y confirmaciones |
-| Desde el muelle | 0.92 | +10 px (sube) | Borde inferior, sobre su ícono | Pila de carpetas, menú de una app |
-| Desde la barra lateral | 0.92 | 0 | Borde izquierdo, junto a la ficha | Menú de un elemento |
+| Desde la barra | 0.96 | −8 px (baja) | Borde superior, bajo su botón | Calendario, barra de captura, Centro de control, Notificaciones, Atajos, selector de entorno |
+| Banners de la barra | 0.97 | −6 px | Bajo la zona que se señala | Banner de medios, de estado, de reloj, de la cápsula viva |
+| Centradas | 0.96 | 0 | Centro | Ajustes, Todas las apps, Lanzador, Emoji, Portapapeles, Pantallas, formularios y confirmaciones |
+| Desde el muelle | 0.96 | +8 px (sube) | Borde inferior, sobre su ícono | Pila de carpetas, menú de una app |
+| Desde la barra lateral | 0.96 | 0 | Borde izquierdo, junto a la ficha | Menú de un elemento |
 | Desde una ficha | 0.14 | 0 | La ficha pulsada | Tarjeta del elemento |
 | Desde el puntero | 0.96 | 0 | El punto del clic | Menús de clic derecho |
 | Transformación del muelle | Del tamaño del muelle al del editor | — | El muelle | Editor de Inicio: 380 ms al entrar, 260 ms al volver |
+
+Las escalas mínimas son cercanas a 1 a propósito: un panel se desliza y se aclara en su sitio, no «salta» desde lejos. Solo la tarjeta de un elemento crece de verdad, porque nace de su ficha.
 
 ### 5.2 Cascadas
 
@@ -205,12 +213,12 @@ Cuando un panel abierto cambia de contenido (pestañas de Ajustes, detalle de un
 ### 5.4 Indicadores de volumen y brillo
 
 - **Forma**: una cápsula de vidrio de 64 × 264 px con el valor arriba; dentro, una pista hundida donde el relleno crece como cápsula, con el ícono abajo.
-- **Entrada** desde el borde derecho: 480 ms, `aunori-entra`, de +40 px a 0, escala 0.85 → 1, desenfoque 6 → 0 px.
-- **Salida** a los 1.5 s: 500 ms, `aunori-sale`, de 0 a +16 px, escala 1 → 0.92, desenfoque 0 → 8 px.
-- **Micromovimientos** (excepción a la regla de `tema.json`; `Indicador.qml` entero queda fuera de la prueba), en cada pulsación:
-  - golpe del ícono: 1 → 1.28 en 158 ms y vuelta en 292 ms;
+- **Entrada** desde el borde derecho: 480 ms, `aunori-entra`, de +40 px a 0, escala 0.94 → 1, desenfoque 6 → 0 px.
+- **Salida** a los 1.5 s: 500 ms, `aunori-sale`, de 0 a +16 px, escala 1 → 0.96, desenfoque 0 → 8 px.
+- **Micromovimientos** (excepción a la regla de `tema.json`; `Indicador.qml` entero queda fuera de la prueba), en cada pulsación, solo luz (§1.8):
   - labio de luz en la punta del relleno (dentro de la cápsula, sin desenfoque que se recorte en cuadro), de 1300 ms;
-  - en 0 % y 100 %, estirón: alto 1.04 → 0.98 → 1.
+  - un destello que recorre el relleno en 620 ms y brillitos que salen de la punta hacia donde va el valor.
+  - Nada rebota: ni golpe del ícono ni estirón en 0 % y 100 %.
 
 ---
 

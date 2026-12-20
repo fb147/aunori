@@ -214,9 +214,10 @@ Item {
                 actual: Estado.energia.perfil === "juego" ? 3 : c.perfilActual
                 onElegido: i => { if (i < 3) c.pedir("perfil", ["energia", "perfil", c.perfiles[i]]); else _pedido = -1 }   // «Juego» solo se muestra: lo pone el árbitro
             }
-            Row {
+            Row {   // el motivo del perfil (sin él no se repite el nombre que ya marca el segmentado)
+                visible: !!Estado.energia.texto || auto.visible
                 width: parent.width; spacing: 8
-                Texto { text: Estado.energia.texto || ([Idioma.t("Ahorro"), Idioma.t("Equilibrado"), Idioma.t("Rendimiento")][c.perfilActual])
+                Texto { text: Estado.energia.texto || ""
                         estilo: "meta"; color: Tema.textoSecundario; leftPadding: 6; width: parent.width - auto.width - 8
                         anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight }
                 Boton { id: auto; visible: !!Estado.energia.manual; mini: true; tipo: "secundario"; texto: Idioma.t("Automático")

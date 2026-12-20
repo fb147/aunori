@@ -17,15 +17,21 @@ Item {
     readonly property int visto: _pedido < 0 ? actual : _pedido
     onActualChanged: _pedido = -1
     Timer { id: olvido; interval: 8000; onTriggered: g._pedido = -1 }
+    // al abrir, el estado aparece ya en su sitio; solo se anima lo que cambia después (04 §1.8)
+    property bool _asentado: false
+    Timer { running: !g._asentado; interval: Tema.espera("asentar"); onTriggered: g._asentado = true }
     function elegir(i) {
         if (i !== visto) Avisos.sonar("toggle-click")
         _pedido = i; olvido.restart(); elegido(i)
     }
     property real anchoMax: parent && parent.parent && parent.parent.anchoControl !== undefined ? parent.parent.anchoControl : 0
-    readonly property real natural: { let s = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) s += it.width } return s }
+    readonly property real natural: { let s = 0; for (let i = 0; i < rep.count; i++) { const it = rep.itemAt(i); if (it) s += it.nat } return s }
     readonly property bool partido: anchoMax > 0 && natural + 6 > anchoMax
+    // con un ancho dado mayor que el natural (Centro de control), las opciones se reparten la fila
+    readonly property bool _lleno: !partido && rep.count > 0 && width > natural + 7
+    readonly property real _celda: _lleno ? (width - 6) / rep.count : 0
     implicitHeight: fila.height + 6
-    implicitWidth: fila.width + 6
+    implicitWidth: (partido ? fila.width : natural) + 6
     activeFocusOnTab: true
 
     readonly property real _radExt: Tema.modoSereno ? 17 : 12
@@ -43,9 +49,9 @@ Item {
         angulo: 90
         desde: Tema.acento; hasta: Tema.acento2
         opacity: 0.85
-        Behavior on x { Mov { clave: "interruptor"; curvaNombre: "entra" } }
-        Behavior on y { Mov { clave: "interruptor"; curvaNombre: "entra" } }
-        Behavior on width { Mov { clave: "interruptor"; curvaNombre: "entra" } }
+        Behavior on x { enabled: g._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
+        Behavior on y { enabled: g._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
+        Behavior on width { enabled: g._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
         Rectangle {   // filo de luz
             x: 8; y: 0; width: Math.max(0, parent.width - 16); height: 1
             gradient: Gradient { orientation: Gradient.Horizontal
@@ -57,14 +63,15 @@ Item {
     Flow {
         id: fila
         x: 3; y: 3
-        width: g.partido ? Math.max(0, g.anchoMax - 6) : g.natural
+        width: g.partido ? Math.max(0, g.anchoMax - 6) : (g._lleno ? g.width - 6 : g.natural)
         Repeater {
             id: rep
             model: g.opciones
             Item {
                 required property var modelData
                 required property int index
-                width: t.implicitWidth + 28; height: 28
+                readonly property real nat: t.implicitWidth + 28
+                width: g._lleno ? g._celda : nat; height: 28
                 scale: z.pressed ? 0.96 : 1
                 Behavior on scale { Mov { clave: "pulsar" } }
                 Rectangle {   // lavado al pasar por las no elegidas

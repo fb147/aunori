@@ -22,7 +22,7 @@ Item {
     readonly property bool encima: zona.containsMouse || simEncima
     implicitHeight: filtro ? 26 : 32
     implicitWidth: fila.implicitWidth + (filtro ? 20 : 28)
-    scale: zona.pressed ? 0.95 : (encima ? 1.02 : 1)
+    scale: zona.pressed ? 0.96 : 1
     Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
 
     Rectangle {

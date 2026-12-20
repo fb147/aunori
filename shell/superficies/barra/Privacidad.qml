@@ -28,12 +28,12 @@ Item {
     readonly property bool activo: mic.length + cam.length > 0
     opacity: activo ? 1 : 0
     visible: opacity > 0.01
-    scale: pz.pressed ? 0.94 : (pz.containsMouse ? 1.04 : (activo ? 1 : 0.85))
+    scale: pz.pressed ? 0.96 : (activo ? 1 : 0.94)
     width: activo ? fila.implicitWidth + 16 : 0
     height: 26
     clip: true
     Behavior on opacity { Mov { clave: "hover" } }
-    Behavior on scale { Mov { clave: pz.pressed ? "pulsar" : "paneles"; curvaNombre: "entra" } }
+    Behavior on scale { Mov { clave: pz.pressed ? "pulsar" : "paneles"; curvaNombre: pz.pressed ? "calma" : "entra" } }
     Behavior on width { Mov { clave: "crecer"; curvaNombre: "entra" } }
 
     Rectangle {

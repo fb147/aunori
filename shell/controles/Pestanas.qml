@@ -15,6 +15,9 @@ Item {   // un Item con la fila dentro: el anillo de foco no puede ir dentro de 
     AnilloFoco { radio: 12; mostrar: p.activeFocus; z: 10 }
     signal elegido(int i)
     implicitWidth: filaP.implicitWidth; implicitHeight: 32
+    // al abrir, el estado aparece ya en su sitio; solo se anima lo que cambia después (04 §1.8)
+    property bool _asentado: false
+    Timer { running: !p._asentado; interval: Tema.espera("asentar"); onTriggered: p._asentado = true }
     width: implicitWidth; height: implicitHeight
     Relleno {   // la píldora de la elegida: se desliza entre pestañas
         readonly property Item el: rp.count > p.actual && p.actual >= 0 ? rp.itemAt(p.actual) : null
@@ -24,8 +27,8 @@ Item {   // un Item con la fila dentro: el anillo de foco no puede ir dentro de 
         angulo: 90
         desde: Tema.alfa(Tema.acento, 0.28); hasta: Tema.alfa(Tema.acento2, 0.18)
         borde: Tema.alfa(Tema.acento2, 0.35); grosor: 1
-        Behavior on x { Mov { clave: "interruptor"; curvaNombre: "entra" } }
-        Behavior on width { Mov { clave: "interruptor"; curvaNombre: "entra" } }
+        Behavior on x { enabled: p._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
+        Behavior on width { enabled: p._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
     }
     Row {
     id: filaP

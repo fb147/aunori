@@ -6,8 +6,8 @@
 // rueda pasa a lo que está detrás, para no atrapar el desplazamiento de Ajustes). Rango, paso y
 // texto propios con minimo/maximo/paso/formato (de fábrica 0–100 de 1 en 1, «N %»).
 // Luz (como el indicador): al soltar, un destello recorre el relleno y saltan chispas
-// en la punta; el ícono da un golpe al empezar a arrastrar; en los extremos la cápsula se estira
-// apenas y vuelve. Todo por evento: en reposo no corre nada.
+// en la punta. Nada rebota ni se estira (04 §1.8). Todo por evento: en reposo no corre nada.
+// Al abrir, el relleno aparece ya en su valor (el brillo llega leído un instante después).
 import QtQuick
 import qs.comun
 import QtQuick.Shapes
@@ -38,6 +38,9 @@ Item {
     readonly property bool _propio: zona.pressed || final.running || envio.running || retiene.running
     readonly property real visto: _propio ? _local : valor
     Timer { id: retiene; interval: 1500 }
+    // al abrir, el estado aparece ya en su sitio; solo se anima lo que cambia después (04 §1.8)
+    property bool _asentado: false
+    Timer { running: !d._asentado; interval: Tema.espera("asentar"); onTriggered: d._asentado = true }
     readonly property real _rango: Math.max(1e-6, maximo - minimo)
     readonly property real frac: Math.max(0, Math.min(1, (visto - minimo) / _rango))
     readonly property real punta: Math.max(height, frac * width)
@@ -52,7 +55,6 @@ Item {
         Estado.deslizando()
         const antes = _local, nuevo = ajustar(v)
         _local = nuevo; retiene.restart()
-        if (nuevo !== antes && (nuevo <= minimo || nuevo >= maximo) && v !== antes) estiron.restart()
         if (nuevo !== antes && Tema.conEfectos && !Tema.reducido) {
             const ahora = Date.now()
             if (_chispaValor < 0 || Math.abs(nuevo - _chispaValor) >= _rango * 0.03 || ahora - _ultimaChispa >= 110) {
@@ -74,14 +76,6 @@ Item {
     }
     Timer { id: envio; interval: Tema.tiempo("deslizador_envio"); onTriggered: if (d._pendiente) { d._pendiente = false; d.cambiado(d._local) } }
 
-    // estirón en los extremos: 3 % hacia el lado al que se empuja, y vuelve
-    property real _estira: 0
-    transform: Scale { origin.x: d.frac >= 0.5 ? 0 : d.width; xScale: 1 + d._estira * 0.03 }
-    SequentialAnimation {
-        id: estiron
-        Mov { target: d; property: "_estira"; to: 1; clave: "pulsar"; curvaNombre: "sale" }
-        Mov { target: d; property: "_estira"; to: 0; clave: "paneles"; curvaNombre: "entra" }
-    }
     Rectangle {   // pista hundida: borde que se enciende con el puntero y sombra interior arriba
         anchors.fill: parent; radius: height / 2
         color: Tema.alfa(Tema.tinte, 0.08)
@@ -101,7 +95,7 @@ Item {
         width: d.punta; height: parent.height
         radius: height / 2
         color: "transparent"
-        Behavior on width { enabled: !zona.pressed; Mov { clave: "hover" } }
+        Behavior on width { enabled: !zona.pressed && d._asentado; Mov { clave: "hover" } }
         Relleno {
             width: d.width; height: d.height
             angulo: 90
@@ -173,11 +167,6 @@ Item {
         x: 12; anchors.verticalCenter: parent.verticalCenter
         nombre: d.icono
         lado: 18
-        SequentialAnimation on scale {   // golpe al empezar a arrastrar
-            id: golpe; running: false
-            Mov { to: 1.18; clave: "pulsar"; curvaNombre: "sale" }
-            Mov { to: 1; clave: "paneles"; curvaNombre: "entra" }
-        }
         color: Tema.sobreAcento   // el relleno mide al menos la altura: siempre queda debajo del ícono (al 1 % también)
     }
     Texto {
@@ -207,7 +196,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onPressed: m => { if (!Tema.reducido) golpe.restart(); d.fijar(d.desdeX(m.x)) }
+        onPressed: m => d.fijar(d.desdeX(m.x))
         onPositionChanged: m => { if (pressed) d.fijar(d.desdeX(m.x)) }
         onReleased: final.restart()
         onWheel: w => { if (!d.conRueda) { w.accepted = false; return } d.fijar(d.visto + (w.angleDelta.y > 0 ? d._salto : -d._salto)); final.restart() }

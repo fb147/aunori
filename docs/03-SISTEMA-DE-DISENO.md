@@ -19,7 +19,7 @@ Aunori se ve como **luz que vive detrás de vidrio**: superficies que dejan ver 
 | **Inclinación** de los widgets de Inicio, hasta 4° | §6.3 |
 | **Fondo de luz** que vive con la hora y el clima | §6.5 |
 | **Voltear** un widget en el modo editar | `09` |
-| **Línea iridiscente** en el borde del vidrio elevado | §5.1 |
+| **Filo de luz** en el borde del vidrio elevado, como el de las cintas del fondo | §5.1 |
 | **Respuesta a cada gesto** | §2, regla 5 |
 | Estela breve tras la pieza arrastrada | §6.1 |
 | El aviso descartado con un gesto se deshace en partículas | `04` §6 |
@@ -246,8 +246,8 @@ Un elemento nuevo toma el siguiente color libre; se cambia en su formulario.
 2. **Borde de 1 px:** `borde_vidrio` a 0.16, o `acento` a 0.55 si está activa.
 3. **Filo especular superior (1 px):** degradado horizontal transparente → `especular` con alfa `brillo` → transparente, recortado `radio × 0.55` a cada lado. Con el puntero encima o activa sube a `min(0.48, brillo × 1.65)`.
 4. **Reflejo inferior (solo elevado, 1 px):** transparente → `acento2` con alfa `brillo × 0.45` → transparente.
-5. **Velo de luz (solo elevado):** degradado vertical de `tinte` a 0.07 arriba a transparente al 42 % de la altura.
-6. **Línea iridiscente (solo elevado, 1 px arriba)**, multiplicada por `luz`: 6 % `acento` 0 · 24 % `acento` 0.55 · 44 % `acento2` 0.60 · 64 % `enlace` 0.50 · 80 % `visitado` 0.45 · 94 % `visitado` 0.
+5. **Velo de luz (solo elevado):** degradado vertical de `tinte` mezclado con 35 % de `acento`, a 0.10 arriba, a transparente al 45 % de la altura: la luz de la escena entra por arriba con el color del tema.
+6. **Filo de luz (solo elevado, 1 px arriba)**, como el borde de las cintas del fondo y multiplicado por `luz`: 4 % `acento2` 0 · 28 % `acento2` 0.50 · 50 % `brillo_fin` 0.80 · 72 % `acento` 0.50 · 96 % `acento` 0. Su luz se derrama dos píxeles hacia dentro (al 32 % y al 12 %).
 7. **Luz del puntero** (§6.1).
 8. **Sombra (solo flotante):** `sombra` a 0.35, desenfoque 0.8, desplazamiento vertical 8 px, estática.
 

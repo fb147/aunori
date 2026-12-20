@@ -2,9 +2,9 @@
 // Indicadores de volumen y brillo (05 §7, 04 §5.4): píldora vertical en el borde derecho de la
 // pantalla con el foco: una cápsula de vidrio con el valor arriba y, dentro, una pista hundida donde el
 // relleno crece como cápsula: acento → acento2 (volumen)
-// o acento2 → brillo_fin (brillo); el ícono va dentro, abajo. Entra en 480 ms desde +40 px (escala 0.85, desenfoque 6 → 0) y se
-// va a los 1.5 s en 500 ms. En cada pulsación: golpe del ícono, aura en la punta y, en 0 y 100 %,
-// un estirón. El volumen se sigue solo (Pipewire); el brillo lo avisa el motor por IPC.
+// o acento2 → brillo_fin (brillo); el ícono va dentro, abajo. Entra en 480 ms desde +40 px (escala 0.94, desenfoque 6 → 0) y se
+// va a los 1.5 s en 500 ms. En cada pulsación: aura en la punta y un destello que recorre el relleno;
+// nada rebota ni se estira. El volumen se sigue solo (Pipewire); el brillo lo avisa el motor por IPC.
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -44,9 +44,8 @@ PanelWindow {
         chispas.rafaga(caja.width / 2, py, Math.min(12, 4 + Math.round(salto / 2)), "gesto", 0, sube ? -1 : 1)
         brillo_corre.restart()
         mostrar = true; espera.restart()
-        golpe.restart(); aura.restart()
+        aura.restart()
         if (!brillo && !(dato.mudo)) Avisos.sonar("audio-volume-change")
-        if (valor <= 0 || valor >= 100) estiron.restart()
     }
 
     Item {
@@ -54,19 +53,19 @@ PanelWindow {
         width: 64; height: 264
         anchors.centerIn: parent
         opacity: w.mostrar ? 1 : 0
-        scale: w.mostrar ? 1 : 0.92
+        scale: w.mostrar ? 1 : 0.96
         transform: Translate { id: corre; x: w.mostrar ? 0 : 16 }
         // entrada y salida con sus propias curvas y tiempos (04 §5.4)
         states: State { name: "dentro"; when: w.mostrar }
         transitions: [
             Transition { to: "dentro"
                 NumberAnimation { target: caja; properties: "opacity"; from: 0; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-                NumberAnimation { target: caja; property: "scale"; from: 0.85; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                NumberAnimation { target: caja; property: "scale"; from: 0.94; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
                 NumberAnimation { target: corre; property: "x"; from: 40; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
                 NumberAnimation { target: caja; property: "desenfoque"; from: 6 / 32; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } },
             Transition { from: "dentro"
                 NumberAnimation { target: caja; properties: "opacity"; to: 0; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
-                NumberAnimation { target: caja; property: "scale"; to: 0.92; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+                NumberAnimation { target: caja; property: "scale"; to: 0.96; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
                 NumberAnimation { target: corre; property: "x"; to: 16; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
                 NumberAnimation { target: caja; property: "desenfoque"; to: 8 / 32; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } }
         ]
@@ -78,7 +77,6 @@ PanelWindow {
             id: pildora
             anchors.fill: parent
             radio: width / 2; elevado: true; flotante: true
-            transform: Scale { id: estira; origin.y: w.valor >= 100 ? pildora.height : 0; yScale: 1 }
 
             Texto {   // el valor, arriba
                 anchors.horizontalCenter: parent.horizontalCenter; y: 12
@@ -166,19 +164,8 @@ PanelWindow {
 
     // ── Micromovimientos (excepción de 04 §5.4: tiempos propios) ──
     SequentialAnimation {
-        id: golpe
-        NumberAnimation { target: ico; property: "scale"; to: 1.28; duration: 158; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-        NumberAnimation { target: ico; property: "scale"; to: 1; duration: 292; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-    }
-    SequentialAnimation {
         id: aura
         NumberAnimation { target: punta; property: "opacity"; to: 1; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
         NumberAnimation { target: punta; property: "opacity"; to: 0.25; duration: 1100; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-    }
-    SequentialAnimation {
-        id: estiron
-        NumberAnimation { target: estira; property: "yScale"; to: 1.04; duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-        NumberAnimation { target: estira; property: "yScale"; to: 0.98; duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-        NumberAnimation { target: estira; property: "yScale"; to: 1; duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     }
 }

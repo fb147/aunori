@@ -12,9 +12,9 @@ Item {
     Keys.onSpacePressed: { onda.lanzar(); b.pulsado() }
     AnilloFoco { mostrar: b.activeFocus }
     implicitWidth: 34; implicitHeight: 34
-    scale: zona.pressed ? 0.90 : (zona.containsMouse ? 1.05 : 1)
+    scale: zona.pressed ? 0.94 : 1
     Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover" } }
-    Onda { id: onda; recortar: false; desde: 0.7; hasta: 1.85 }
+    Onda { id: onda; recortar: false; fuerza: 0.20 }
     Rectangle {
         anchors.fill: parent; radius: width / 2
         color: Tema.alfa(Tema.tinte, zona.pressed ? 0.20 : (zona.containsMouse ? 0.13 : 0.06))

@@ -67,7 +67,7 @@ PanelWindow {
         y: Math.max(8, Math.min(v.height - height - 8, lado === "derecha" ? iy : lado === "abajo" ? iy + ih + 8 : iy - height - 8))
         radio: 16; elevado: true; flotante: true
         opacity: v.abierto ? 1 : 0
-        scale: v.abierto ? 1 : 0.94
+        scale: v.abierto ? 1 : 0.97   // se abre en su sitio, sin saltar (04 §5.1, «desde el puntero»)
         transformOrigin: lado === "derecha" ? Item.Left : (lado === "abajo" ? Item.Top : Item.Bottom)
         Behavior on opacity { Mov { clave: "capas"; curvaNombre: v.abierto ? "entra" : "sale" } }
         Behavior on scale { Mov { clave: "capas"; curvaNombre: v.abierto ? "entra" : "sale" } }

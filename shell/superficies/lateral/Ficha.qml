@@ -37,7 +37,6 @@ Item {
         x: cara.x; y: cara.y; width: cara.width; height: cara.height
         recortar: false
         color: Tema.mezcla(f.base, Tema.blanco, 0.35)
-        desde: 0.78; hasta: 1.85
     }
     Rectangle {   // anillo suave cuando es la activa
         anchors.centerIn: cara; width: 50; height: 50; radius: 17

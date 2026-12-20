@@ -226,8 +226,7 @@ Singleton {
     function ancho(px) { return Math.round(px * Math.max(1, escalaTexto)) }
     function espera(clave) { return (datos.esperas_ms || {})[clave] || 0 }
     function curva(nombre) {   // para easing.bezierCurve
-        if (modoSereno && !reducido) {
-            if (nombre === "suave") return [0.22, 1.16, 0.36, 1.0, 1, 1]
+        if (modoSereno && !reducido) {   // las tres con y ∈ [0, 1]: nada se pasa de largo ni rebota (04 §1.5)
             if (nombre === "entra") return [0.14, 1.0, 0.28, 1.0, 1, 1]
             if (nombre === "sale") return [0.30, 0.0, 0.70, 1.0, 1, 1]
             return [0.16, 1.0, 0.30, 1.0, 1, 1]
