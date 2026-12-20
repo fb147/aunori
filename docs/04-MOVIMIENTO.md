@@ -22,6 +22,7 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
    - **Soltar:** sube a 1 + amplitud en `rebote_sube` (`aunori-entra`) y se asienta en `rebote_asienta` (`aunori-calma`). La amplitud mueve el borde unos 1.2 px, sea cual sea el tamaño: 3 % en un botón redondo, 1.5 % en un mosaico.
    - **Luz del toque:** donde se pulsó se enciende una luz radial suave que apenas se abre y se apaga (`Onda`).
    - **Cambio de estado:** lo que viaja poco se asienta con `aunori-rebote` (la perilla, la gota del escritorio, la palomita); lo que viaja lejos (la píldora de un segmentado o de unas pestañas) llega con `aunori-entra`, para no pasarse del borde. Lo encendido se ilumina. Nunca anillos que crecen fuera del control.
+   - **Lograr algo** (marcar una casilla, tachar una misión o una tarea): la casilla se enciende por dentro (`Onda`) y late una vez con el toque (`latir`); nunca chispas. Las partículas de §7.1 quedan para quitar, agregar o descartar algo con un gesto.
    - **Al abrir un panel, todo aparece ya en su sitio:** lo que llega leído un instante después (brillo, perfil, luz nocturna) se coloca sin animarse hasta `asentar`. Solo se anima lo que cambia mientras la persona mira, y solo suena lo que ella pulsó.
 
 ---

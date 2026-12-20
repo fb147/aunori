@@ -17,7 +17,7 @@ Item {
     Timer { running: !c._asentado; interval: Tema.espera("asentar"); onTriggered: c._asentado = true }
     function alternar() {
         marcada = !marcada
-        if (marcada && Tema.conEfectos && !Tema.reducido) chispasC.rafaga(25, 25, 9, "punta")
+        if (marcada) { luzC.lanzar(); toque.latir() }   // se enciende y late una vez, sin chispas
         cambiada(marcada)
     }
     Keys.onSpacePressed: alternar()
@@ -30,7 +30,6 @@ Item {
             width: 18; height: 18
             anchors.verticalCenter: parent.verticalCenter
             Toque { id: toque; pulsado: zona.pressed; hundir: 0.90 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
-            Particulas { id: chispasC; x: -16; y: -16; width: 50; height: 50; z: 10 }
             Rectangle {
                 anchors.fill: parent; radius: 5
                 color: Tema.alfa(Tema.tinte, zona.containsMouse ? 0.16 : 0.10)
@@ -38,6 +37,7 @@ Item {
                 Behavior on color { MovColor { clave: "hover" } }
                 Behavior on border.color { MovColor { clave: "hover" } }
             }
+            Onda { id: luzC; radio: 5; color: Tema.brilloFin; fuerza: 0.45 }
             Relleno {
                 anchors.fill: parent; radio: 5
                 desde: Tema.acento; hasta: Tema.acento2

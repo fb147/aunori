@@ -111,8 +111,19 @@ PanelWindow {
         id: velo
         anchors.fill: parent
         color: Tema.velo
-        opacity: m.abierto ? 0.72 : 0
-        Behavior on opacity { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
+        // Hyprland desenfoca la capa solo donde pasa de 0.20 (ignore_alpha): el velo arranca ya en 0.24,
+        // así el desenfoque llega con el clic y no salta a mitad del fundido
+        opacity: 0
+        states: State { name: "abierto"; when: m.abierto; PropertyChanges { target: velo; opacity: 0.72 } }
+        transitions: [
+            Transition { to: "abierto"
+                SequentialAnimation {
+                    PropertyAction { target: velo; property: "opacity"; value: 0.24 }
+                    NumberAnimation { target: velo; property: "opacity"; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                } },
+            Transition { from: "abierto"
+                NumberAnimation { target: velo; property: "opacity"; duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } }
+        ]
         MouseArea { anchors.fill: parent; enabled: m.abierto && !m.saliendo; onClicked: m.cerrar() }
     }
 

@@ -129,7 +129,7 @@ PanelWindow {
             Behavior on width { NumberAnimation { duration: Tema.tiempo("recorrido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
             Behavior on height { NumberAnimation { duration: Tema.tiempo("recorrido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
             Rectangle { anchors.fill: parent; anchors.margins: -5; radius: 27; color: "transparent"; border.width: 5; border.color: Tema.alfa(Tema.acento2, 0.25) }
-            Rectangle {   // el segundo anillo que late hacia afuera
+            Rectangle {   // el segundo filo, que respira: se abre apenas y se apaga, sin saltos
                 id: late
                 anchors.centerIn: parent
                 width: parent.width; height: parent.height; radius: 22
@@ -137,8 +137,8 @@ PanelWindow {
                 SequentialAnimation {
                     running: r.abierto && Tema.conEfectos && !Tema.reducido; loops: Animation.Infinite
                     ParallelAnimation {
-                        NumberAnimation { target: late; property: "scale"; from: 1; to: 1.18; duration: Tema.tiempo("anillo"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-                        NumberAnimation { target: late; property: "opacity"; from: 0.8; to: 0; duration: Tema.tiempo("anillo") }
+                        NumberAnimation { target: late; property: "scale"; from: 1; to: 1.07; duration: Tema.tiempo("anillo"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+                        NumberAnimation { target: late; property: "opacity"; from: 0.8; to: 0; duration: Tema.tiempo("anillo"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
                     }
                     PauseAnimation { duration: Tema.tiempo("anillo_pausa") }
                 }

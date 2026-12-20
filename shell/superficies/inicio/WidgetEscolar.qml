@@ -72,11 +72,12 @@ Column {
                 width: w.deTareas ? 20 : 4; height: w.deTareas ? 20 : 28; radius: w.deTareas ? 6 : 2
                 color: w.deTareas ? "transparent" : Tema.elemento(f.el ? f.el.color : "")
                 border.width: w.deTareas ? 1.5 : 0; border.color: Tema.alfa(Tema.textoFuerte, 0.4)
-                Particulas { id: chispasT; x: -16; y: -16; width: 52; height: 52; z: 10 }
+                Onda { id: luzT; radio: 6; color: Tema.brilloFin; fuerza: 0.45 }
+                Toque { id: toqueT; pulsado: false }
                 MouseArea {
                     anchors.fill: parent; anchors.margins: -6; enabled: w.deTareas; cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (Tema.conEfectos && !Tema.reducido) chispasT.rafaga(26, 26, 10, "punta")
+                        luzT.lanzar(); toqueT.latir(2)   // hecha: se enciende y late una vez, sin chispas
                         Avisos.sonar("task-complete")
                         Estado.ordenes([["tareas", "hecha", f.modelData.id, "sí"]], true)
                     }
