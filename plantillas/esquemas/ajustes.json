@@ -60,6 +60,9 @@
     "movimiento_reducido": {
      "type": "boolean"
     },
+    "rendimiento": {
+     "type": "boolean"
+    },
     "sonidos": {
      "type": "boolean"
     },

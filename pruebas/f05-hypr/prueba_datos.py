@@ -84,5 +84,42 @@ from aunori import hypr as hypr_mod  # noqa: E402
 orig_aj = hypr_mod.apariencia.ajustes if hasattr(hypr_mod, "apariencia") else None
 es("a_lua maneja booleano", hypr_mod.a_lua(True) == "true")
 
+# Modo rendimiento (03 §6.6): el de Ajustes y el del árbitro (energia.json) llegan a datos.lua
+(T / "run").mkdir(exist_ok=True)
+ENV["XDG_RUNTIME_DIR"] = str(T / "run")
+
+
+def rendimiento_en_datos():
+    aunori("hypr", "generar")
+    r = subprocess.run(["lua", "-e", f'print(dofile("{datos}").rendimiento)'], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+es("modo rendimiento apagado de fábrica", rendimiento_en_datos() == "false")
+r = aunori("apariencia", "rendimiento", "sí")
+es("aunori apariencia rendimiento sí lo enciende en datos.lua", r["ok"] and rendimiento_en_datos() == "true")
+aunori("apariencia", "rendimiento", "no")
+(T / "run/aunori").mkdir(parents=True, exist_ok=True)
+(T / "run/aunori/energia.json").write_text('{"perfil": "ahorro", "modo_rendimiento": true}', encoding="utf-8")
+es("el del árbitro (Ahorro, batería baja) también llega a datos.lua", rendimiento_en_datos() == "true")
+(T / "run/aunori/energia.json").write_text('{"perfil": "equilibrado", "modo_rendimiento": false}', encoding="utf-8")
+es("y se va al dejar Ahorro", rendimiento_en_datos() == "false")
+
+# Equipo modesto: la primera detección lo enciende; después manda Ajustes
+from aunori import hardware as hw_mod  # noqa: E402
+es("modesto: 4 GB o 4 hilos sí; 16 GB y 8 hilos no",
+   hw_mod.es_modesto(3.8, 8) and hw_mod.es_modesto(15.0, 4) and not hw_mod.es_modesto(15.0, 8) and not hw_mod.es_modesto(0, 0))
+prueba = subprocess.run([sys.executable, "-I", "-c", (
+    "import sys, json; sys.path.insert(0, %r)\n"
+    "from aunori import hardware, datos\n"
+    "a, _ = datos.cargar('ajustes'); a['apariencia'].pop('rendimiento', None); datos.guardar('ajustes', a)\n"
+    "uno = hardware._modo_rendimiento_de_fabrica(True)\n"
+    "a, _ = datos.cargar('ajustes'); a['apariencia']['rendimiento'] = False; datos.guardar('ajustes', a)\n"
+    "dos = hardware._modo_rendimiento_de_fabrica(True)\n"
+    "print(json.dumps([uno, dos, datos.cargar('ajustes')[0]['apariencia']['rendimiento']]))") % str(REPO / "motor")],
+    env=ENV, capture_output=True, text=True)
+es("modesto: se enciende una sola vez y respeta lo que se eligió después",
+   prueba.returncode == 0 and json.loads(prueba.stdout.strip().splitlines()[-1]) == [True, False, False])
+
 print(f"Datos de Hyprland: {bien} de {total}.")
 sys.exit(0 if bien == total else 1)

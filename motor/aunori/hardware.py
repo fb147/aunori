@@ -147,6 +147,34 @@ def _teclado_rgb() -> dict[str, Any]:
         return {"hay": False, "tipo": "", "acceso": False}
 
 
+def _memoria_gb() -> float:
+    for linea in _leer(Path("/proc/meminfo")).splitlines():
+        if linea.startswith("MemTotal:"):
+            return round(int(linea.split()[1]) / 1048576, 1)
+    return 0.0
+
+
+def es_modesto(memoria_gb: float, hilos: int) -> bool:
+    """Equipo modesto (03 §6.6): menos de 6 GB de memoria o 4 hilos o menos. Ahí Aunori empieza en
+    Modo rendimiento (sin animaciones ni efectos); se puede apagar en Ajustes › Apariencia."""
+    return (0 < memoria_gb < 6) or (0 < hilos <= 4)
+
+
+def _modo_rendimiento_de_fabrica(modesto: bool) -> bool:
+    """La primera vez que se ve el equipo (sin «rendimiento» en ajustes.json), un equipo modesto lo
+    empieza encendido. Después manda lo que se elija en Ajustes."""
+    if not modesto:
+        return False
+    from . import datos
+    a, _ = datos.cargar("ajustes")
+    ap = a.setdefault("apariencia", {})
+    if "rendimiento" in ap:
+        return False
+    ap["rendimiento"] = True
+    datos.guardar("ajustes", a)
+    return True
+
+
 def detectar() -> dict[str, Any]:
     """Escribe hardware.json. Un dato que no se pudo leer conserva el que ya había."""
     anterior = cargar_hardware()
@@ -173,12 +201,19 @@ def detectar() -> dict[str, Any]:
         },
         "zona_horaria": _zona_horaria() or str(anterior.get("zona_horaria", "")),
         "idioma": _idioma(loc) or str(anterior.get("idioma", "")),
+        "memoria_gb": _memoria_gb(),
+        "hilos": os.cpu_count() or 0,
     }
+    d["modesto"] = es_modesto(d["memoria_gb"], d["hilos"])
     p = ruta_hardware()
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(tmp, p)
+    try:
+        d["modo_rendimiento_puesto"] = _modo_rendimiento_de_fabrica(d["modesto"])
+    except Exception:  # noqa: BLE001 — sin ajustes todavía: lo decide la próxima detección
+        d["modo_rendimiento_puesto"] = False
     return d
 
 
@@ -188,12 +223,11 @@ def despachar(args: list[str], origen: str) -> Resultado:
         d = detectar()
         gpu = ", ".join(idioma.t("otra") if g["fabricante"] == "otra" else g["fabricante"] for g in d["gpus"]) or idioma.t("sin GPU detectada")
         tipo = idioma.t("portátil") if d["portatil"]["es_portatil"] else idioma.t("equipo de escritorio")
-        return Resultado(
-            True,
-            idioma.t("Hardware detectado: GPU {gpu}; {tipo}; teclado {teclado}.",
-                     gpu=gpu, tipo=tipo, teclado=d["teclado"].get("layout") or idioma.t("sin dato")),
-            d,
-        )
+        texto = idioma.t("Hardware detectado: GPU {gpu}; {tipo}; teclado {teclado}.",
+                         gpu=gpu, tipo=tipo, teclado=d["teclado"].get("layout") or idioma.t("sin dato"))
+        if d.get("modo_rendimiento_puesto"):
+            texto += " " + idioma.t("Equipo modesto: Modo rendimiento encendido (se apaga en Ajustes › Apariencia).")
+        return Resultado(True, texto, d)
     if sub == "ver":
         d = cargar_hardware()
         if not d:

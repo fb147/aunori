@@ -79,6 +79,7 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 
 - Aviso al 20 % (`battery-low`, con «Perfil Ahorro»), aviso crítico al 10 %, **hibernar al 5 %**.
 - Con 20 % o menos y sin cargador, los efectos pasan a `ninguno` (`03` §5.2).
+- Con 20 % o menos y en el perfil Ahorro, el **Modo rendimiento** se pone solo (`03` §6.6): sin animaciones, desenfoque ni sombras; el árbitro lo anota en `energia.json` (`modo_rendimiento`) y, si cambió, regenera los datos de Hyprland.
 
 ---
 

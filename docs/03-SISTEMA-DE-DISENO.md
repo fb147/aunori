@@ -371,6 +371,19 @@ Al cambiar de estilo, una ola de luz cruza la pantalla en 1.85 s: disuelve el es
 
 No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tiempo avanza 30 veces por segundo según el reloj real. Con dos pantallas, solo en la que se usa (la del puntero o el foco); la otra se queda quieta. No se congela de golpe: al dejar de verse se frena en `atmosfera` (900 ms, `calma`) y al volver arranca igual de suave; una racha de viento a medias espera donde iba. Con el cargador se pinta a resolución completa; con batería, al 75 % y ampliado con suavizado (la imagen para el bloqueo siempre sale completa). Con ventanas encima, con el perfil Ahorro, con movimiento reducido o sin efectos, se queda quieto. Interruptor: «Fondo vivo» (clave `profundidad`). Las miniaturas de los temas son este mismo fondo, quieto, a mediodía.
 
+### 6.6 Modo rendimiento
+
+Lo mínimo para la gráfica, para cualquier equipo modesto: cada cambio es **un solo cuadro**, en vez de los 60 a 90 que dibuja una animación a la frecuencia del monitor. Interruptor en Ajustes › Apariencia › Efectos y mosaico en el Centro de control (clave `rendimiento`).
+
+| Dónde | Qué apaga |
+|---|---|
+| Hyprland | Animaciones (`animations.enabled = false`), desenfoque y sombras; ventanas opacas (la transparencia vale 0: nada que mezclar) |
+| Shell | Todo tiempo de `tiempos_ms` vale 0 (salvo `deslizador_envio`, que es el ritmo de envío y no una animación); efectos en `ninguno` (vidrio sin esmerilar, sin sombras, contorno ni brillos); movimiento reducido (sin partículas ni bucles); fondo quieto; el indicador de volumen y brillo, sin luz animada |
+
+- **Se pone solo** con batería al 20 % o menos y en el perfil Ahorro (el árbitro lo anota en `energia.json`, `08` §3.3); Hyprland lo sigue al cambiar. En Ajustes se dice por qué está encendido.
+- **Equipo modesto** (menos de 6 GB de memoria o 4 hilos o menos): la primera detección (`hardware.json`, `10`) lo deja encendido; después manda lo que se elija en Ajustes.
+- Todo lo demás funciona igual; al apagarlo vuelve todo.
+
 ---
 
 ## 7. Formas y espacios

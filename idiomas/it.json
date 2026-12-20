@@ -2976,5 +2976,14 @@
   "{n} GHz": "{n} GHz",
   "Encendido desde hace {t}": "Acceso da {t}",
   "Archivo": "File",
-  "{n} renglones": ["1 riga", "{n} righe"]
+  "{n} renglones": ["1 riga", "{n} righe"],
+  "Modo rendimiento": "Modalità prestazioni",
+  "Encendido ahora para ahorrar batería (≤ 20 %)": "Attivo ora per risparmiare batteria (≤ 20 %)",
+  "Encendido ahora por el perfil Ahorro": "Attivo ora per il profilo Risparmio",
+  "Sin animaciones, vidrio ni sombras, y el fondo quieto: lo mínimo para la gráfica, para equipos modestos. Con batería baja o en Ahorro se enciende solo": "Niente animazioni, vetro né ombre, e lo sfondo fermo: il minimo per la scheda grafica, per computer modesti. Si attiva da solo con batteria scarica o in Risparmio",
+  "En «Ninguno» ahora porque el Modo rendimiento está encendido": "Su «Nessuno» ora perché la Modalità prestazioni è attiva",
+  "Por la batería": "Per la batteria",
+  "Por el perfil Ahorro": "Per il profilo Risparmio",
+  "Equipo modesto: Modo rendimiento encendido (se apaga en Ajustes › Apariencia).": "Computer modesto: Modalità prestazioni attiva (si disattiva in Impostazioni › Aspetto).",
+  "rendimiento ligero sin animaciones equipo modesto lento gráfica gpu batería ahorrar": "prestazioni leggero senza animazioni computer modesto lento grafica gpu batteria risparmiare"
 }

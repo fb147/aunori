@@ -52,7 +52,7 @@ La de `02` §4.1. Además:
 
 ## 4. Detección del equipo
 
-Al instalar y en cada arranque de sesión; resultado en `hardware.json` y `pantallas.json`. Lo que la persona cambie en Ajustes manda sobre lo detectado.
+Al instalar y en cada arranque de sesión; resultado en `hardware.json` y `pantallas.json`. Lo que la persona cambie en Ajustes manda sobre lo detectado. Con menos de 6 GB de memoria o 4 hilos o menos (`modesto`), la primera detección deja encendido el Modo rendimiento (`03` §6.6).
 
 | Qué | Cómo | Qué decide |
 |---|---|---|

@@ -442,6 +442,11 @@ def _aplicar_hardware(perfil: str, bat: dict[str, Any] | None, *, juego_abierto:
     return plan
 
 
+def modo_rendimiento_auto(efectos_bajos: bool, perfil: str) -> bool:
+    """Modo rendimiento automático (03 §6.6): con batería al 20 % o menos y en el perfil Ahorro."""
+    return bool(efectos_bajos) or perfil == "ahorro"
+
+
 def paso() -> dict[str, Any]:
     """Una vuelta del árbitro: decide, aplica si cambió y escribe el motivo."""
     m = memoria()
@@ -488,11 +493,22 @@ def paso() -> dict[str, Any]:
                        idioma.t("Al 5 % el equipo hiberna para no perder nada."), "critical")
             m["avisado"] = nivel
     _guardar(m)
+    modo_rendimiento = modo_rendimiento_auto(efectos_bajos, perfil)
+    try:
+        antes_modo = bool(json.loads((runtime_dir() / "energia.json").read_text(encoding="utf-8")).get("modo_rendimiento"))
+    except (OSError, ValueError, AttributeError):
+        antes_modo = None
     nombre_p = idioma.t(NOMBRES[perfil])
     salida = {"perfil": perfil, "nombre": nombre_p, "motivo": motivo, "texto": f"{nombre_p}: {motivo}",
-              "juego": j, "efectos_bajos": efectos_bajos, "manual": bool(m.get("manual")),
-              "hardware": plan, "hora": _ahora()}
+              "juego": j, "efectos_bajos": efectos_bajos, "modo_rendimiento": modo_rendimiento,
+              "manual": bool(m.get("manual")), "hardware": plan, "hora": _ahora()}
     escribir_json(runtime_dir() / "energia.json", salida)
+    if antes_modo is not None and antes_modo != modo_rendimiento:   # Hyprland lo sigue (el shell lee el archivo)
+        try:
+            from . import hypr
+            hypr.generar(aplicar=True)
+        except Exception:  # noqa: BLE001 — sin Hyprland (pruebas, consola) no pasa nada
+            pass
     if j and not antes_juego:
         _aviso(idioma.t("Perfil Juego"),
                idioma.t("{juego}: toda la potencia hasta que lo cierres. Tus avisos siguen llegando.", juego=j))

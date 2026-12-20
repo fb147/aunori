@@ -128,7 +128,7 @@ Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo
 
 **Se abre** con `Super + T` o clic en la cápsula de estado; nace de la esquina derecha. Ancho 380 px.
 
-- **Mosaicos** (cuadrícula de 2 columnas): Wi-Fi, Bluetooth, No molestar, Luz nocturna, Modo avión, Perfil de energía, Ecualizador, Desechable. El círculo del ícono enciende o apaga; el resto del mosaico abre su **detalle** dentro del mismo panel (lista de redes, dispositivos…), con la transición de `04` §5.3 y una flecha para volver.
+- **Mosaicos** (cuadrícula de 2 columnas): Wi-Fi, Bluetooth, No molestar, Luz nocturna, Modo avión, Perfil de energía, Ecualizador, Desechable, Modo rendimiento (`03` §6.6; dice si está encendido por la batería o por el perfil Ahorro). El círculo del ícono enciende o apaga; el resto del mosaico abre su **detalle** dentro del mismo panel (lista de redes, dispositivos…), con la transición de `04` §5.3 y una flecha para volver.
 - **Deslizadores** de volumen y brillo (`03` §8.5), con arrastre en vivo.
 - **Perfil de energía:** control segmentado Ahorro · Equilibrado · Rendimiento · Automático, con el **motivo** del perfil activo debajo («Rendimiento: lo pidió Steam») (`08`).
 - **Medios:** tarjeta compacta del reproductor activo.
@@ -407,6 +407,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
 - **Teclado y puntero:** `←`/`→` eligen, `Enter` abre o entra (dos veces seguidas entra al último), `1`–`9` abren directo, `Esc` o `↑` cierran el menú. Con el puntero, las tarjetas y opciones responden con lupa como el muelle e inclinación suave; las chispas del fondo se apartan y rodean la tarjeta elegida en su color, y el fondo tiene paralaje leve solo mientras se elige.
 - **Plasma:** si Plasma está instalado, un botón discreto abajo a la derecha cierra la sesión para elegirlo en la pantalla de entrada (en la vista previa solo muestra un aviso).
 - **Movimiento reducido / efectos `ninguno` / perfil de ahorro:** sin chispas, lupa ni paralaje; solo fundidos breves de 150 ms.
+- **Modo rendimiento** (`03` §6.6): sin ninguna animación; todo aparece y se va en un cuadro.
 
 **Criterios:**
 - Al entrar a una sesión nueva, elegir un entorno o elemento lleva a ese lugar y abre lo que corresponde; reiniciar el shell no vuelve a mostrar la pantalla.

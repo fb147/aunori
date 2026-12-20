@@ -127,8 +127,15 @@ Pagina {
     }
     Grupo {
         titulo: Idioma.t("Efectos")
+        // Modo rendimiento (03 §6.6): lo mínimo para la gráfica; con batería baja o en Ahorro se pone solo
+        Fila { aj: p.aj; clave: "rendimiento"; titulo: Idioma.t("Modo rendimiento")
+               detalle: p.ap.rendimiento !== true && Tema.modoRendimiento
+                      ? (Estado.energia.efectos_bajos ? Idioma.t("Encendido ahora para ahorrar batería (≤ 20 %)") : Idioma.t("Encendido ahora por el perfil Ahorro"))
+                      : Idioma.t("Sin animaciones, vidrio ni sombras, y el fondo quieto: lo mínimo para la gráfica, para equipos modestos. Con batería baja o en Ahorro se enciende solo")
+            Interruptor { encendido: p.ap.rendimiento === true; onCambiado: x => p.hacer(["apariencia", "rendimiento", p.si(x)], "rendimiento") } }
         Fila { aj: p.aj; clave: "efectos"; titulo: Idioma.t("Efectos")
-               detalle: Tema.reducido ? Idioma.t("En «Ninguno» ahora porque «Movimiento reducido» está activo en Accesibilidad")
+               detalle: Tema.modoRendimiento ? Idioma.t("En «Ninguno» ahora porque el Modo rendimiento está encendido")
+                      : Tema.reducido ? Idioma.t("En «Ninguno» ahora porque «Movimiento reducido» está activo en Accesibilidad")
                       : Estado.energia.efectos_bajos ? Idioma.t("En «Ninguno» ahora para ahorrar batería (≤ 20 %)")
                       : Idioma.t("Luz y brillos del vidrio; «Ninguno» deja todo opaco")
             Segmentado { readonly property var n: ["fuerte", "equilibrado", "suave", "ninguno"]
@@ -160,7 +167,8 @@ Pagina {
             readonly property var visibles: p.ap.mosaicos || ["wifi", "bt", "nm", "luz"]
             Repeater {
                 model: [["wifi", "Wi-Fi"], ["bt", "Bluetooth"], ["nm", Idioma.t("No molestar")], ["luz", Idioma.t("Luz nocturna")], ["avion", Idioma.t("Modo avión")],
-                        ["vpn", "VPN"], ["microfono", Idioma.t("Micrófono")], ["perfil", Idioma.t("Perfil de energía")], ["despierto", Idioma.t("No dormir")]]
+                        ["vpn", "VPN"], ["microfono", Idioma.t("Micrófono")], ["perfil", Idioma.t("Perfil de energía")], ["despierto", Idioma.t("No dormir")],
+                        ["rendimiento", Idioma.t("Modo rendimiento")]]
                 Chip { required property var modelData
                        readonly property var lista: parent.visibles
                        readonly property bool ultimo: elegido && lista.length <= 1

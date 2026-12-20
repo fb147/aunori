@@ -2975,5 +2975,14 @@
   "{n} GHz": "{n} GHz",
   "Encendido desde hace {t}": "On for {t}",
   "Archivo": "File",
-  "{n} renglones": ["1 line", "{n} lines"]
+  "{n} renglones": ["1 line", "{n} lines"],
+  "Modo rendimiento": "Performance mode",
+  "Encendido ahora para ahorrar batería (≤ 20 %)": "On now to save battery (≤ 20 %)",
+  "Encendido ahora por el perfil Ahorro": "On now because of the Power Saver profile",
+  "Sin animaciones, vidrio ni sombras, y el fondo quieto: lo mínimo para la gráfica, para equipos modestos. Con batería baja o en Ahorro se enciende solo": "No animations, glass or shadows, and a still wallpaper: the least work for the graphics card, for modest computers. Turns on by itself on low battery or in Power Saver",
+  "En «Ninguno» ahora porque el Modo rendimiento está encendido": "Set to “None” now because Performance mode is on",
+  "Por la batería": "Because of the battery",
+  "Por el perfil Ahorro": "Because of the Power Saver profile",
+  "Equipo modesto: Modo rendimiento encendido (se apaga en Ajustes › Apariencia).": "Modest computer: Performance mode on (turn it off in Settings › Appearance).",
+  "rendimiento ligero sin animaciones equipo modesto lento gráfica gpu batería ahorrar": "performance light no animations modest slow computer graphics gpu battery save"
 }

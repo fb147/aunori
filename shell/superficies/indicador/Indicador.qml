@@ -25,6 +25,8 @@ PanelWindow {
     readonly property bool aqui: Estado.pantallaFoco === modelData.name
     readonly property var dato: Estado.indicador          // { tipo, valor, mudo, n }
     property bool mostrar: false
+    // en Modo rendimiento todo es instantáneo y sin luz animada (03 §6.6): cada tiempo propio × 0
+    readonly property real ritmo: Tema.modoRendimiento ? 0 : 1
     visible: mostrar || caja.opacity > 0.01
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "aunori-indicador"
@@ -48,11 +50,11 @@ PanelWindow {
         const mismo = _tipoAntes === dato.tipo && mostrar
         if (mismo && valor !== _antes) subiendo = valor > _antes
         // la franja: en cada cambio, salvo que vaya empezando (con la tecla pulsada, una cada ~0.4 s)
-        if (!corre_luz.running || destello.t > 0.38) corre_luz.restart()
+        if (ritmo > 0 && (!corre_luz.running || destello.t > 0.38)) corre_luz.restart()
         if (mismo && valor === _antes && (valor >= 100 || valor <= 0)) toque.latir()   // al tope: late
         _antes = valor; _tipoAntes = dato.tipo
         mostrar = true; espera.restart()
-        aura.restart()
+        if (ritmo > 0) aura.restart()
         if (!brillo && !(dato.mudo)) Avisos.sonar("audio-volume-change")
     }
 
@@ -67,15 +69,15 @@ PanelWindow {
         states: State { name: "dentro"; when: w.mostrar }
         transitions: [
             Transition { to: "dentro"
-                NumberAnimation { target: caja; properties: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-                NumberAnimation { target: caja; property: "scale"; from: 0.94; to: 1; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-                NumberAnimation { target: corre; property: "x"; from: 40; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
-                NumberAnimation { target: caja; property: "desenfoque"; from: 6 / 32; to: 0; duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } },
+                NumberAnimation { target: caja; properties: "opacity"; from: 0; to: 1; duration: 220 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                NumberAnimation { target: caja; property: "scale"; from: 0.94; to: 1; duration: 480 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                NumberAnimation { target: corre; property: "x"; from: 40; to: 0; duration: 480 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
+                NumberAnimation { target: caja; property: "desenfoque"; from: 6 / 32; to: 0; duration: 480 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } },
             Transition { from: "dentro"
-                NumberAnimation { target: caja; properties: "opacity"; to: 0; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
-                NumberAnimation { target: caja; property: "scale"; to: 0.96; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
-                NumberAnimation { target: corre; property: "x"; to: 16; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
-                NumberAnimation { target: caja; property: "desenfoque"; to: 8 / 32; duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } }
+                NumberAnimation { target: caja; properties: "opacity"; to: 0; duration: 500 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+                NumberAnimation { target: caja; property: "scale"; to: 0.96; duration: 500 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+                NumberAnimation { target: corre; property: "x"; to: 16; duration: 500 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
+                NumberAnimation { target: caja; property: "desenfoque"; to: 8 / 32; duration: 500 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } }
         ]
         layer.enabled: desenfoque > 0.002                   // solo mientras entra o sale: quieta, sin capa extra
         property real desenfoque: 0
@@ -133,7 +135,7 @@ PanelWindow {
                     width: parent.width; radius: width / 2
                     height: w.valor > 0 ? Math.max(width, parent.height * w.valor / 100) : 0
                     // empalma los pasos: con la tecla pulsada sube parejo, sin arrancar y frenar en cada uno
-                    Behavior on height { SmoothedAnimation { velocity: 900; duration: 240; reversingMode: SmoothedAnimation.Eased } }
+                    Behavior on height { enabled: w.ritmo > 0; SmoothedAnimation { velocity: 900; duration: 240; reversingMode: SmoothedAnimation.Eased } }
                     color: "transparent"
                     opacity: w.dato && w.dato.mudo ? 0.35 : 1
                     Rectangle {
@@ -204,7 +206,7 @@ PanelWindow {
     NumberAnimation { id: corre_luz; target: destello; property: "t"; from: 0; to: 1; duration: 900; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     SequentialAnimation {
         id: aura
-        NumberAnimation { target: w; property: "energia"; to: 1; duration: 90; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-        NumberAnimation { target: w; property: "energia"; to: 0; duration: 1200; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
+        NumberAnimation { target: w; property: "energia"; to: 1; duration: 90 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+        NumberAnimation { target: w; property: "energia"; to: 0; duration: 1200 * w.ritmo; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     }
 }

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from . import datos, idioma
-from .base import state_dir, Resultado, cache_dir, config_dir, ejecutar, escribir_atomico, ruta_repo
+from .base import state_dir, Resultado, cache_dir, config_dir, ejecutar, escribir_atomico, ruta_repo, runtime_dir
 
 RE_INTERNA = re.compile(r"^(eDP|LVDS|DSI)(-|$)")
 
@@ -173,6 +173,12 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
     efectos = ap.get("efectos")
     if efectos not in ("fuerte", "equilibrado", "suave", "ninguno"):
         efectos = "fuerte"
+    # Modo rendimiento (03 §6.6): el de Ajustes o el del árbitro (batería baja, perfil Ahorro: 08 §3.3)
+    try:
+        auto = bool(json.loads((runtime_dir() / "energia.json").read_text(encoding="utf-8")).get("modo_rendimiento"))
+    except (OSError, ValueError, AttributeError):
+        auto = False
+    rendimiento = ap.get("rendimiento") is True or auto
     papeles = tema["transparencia"]   # 03 §5.2: la de fábrica de cada papel
     transparencia = papeles["inactiva"] if ap.get("transparencia") is None else ap["transparencia"]
     return {
@@ -191,6 +197,7 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
         "curva_de": tema["curva_de"],
         "reducido": reducido,
         "efectos": efectos,
+        "rendimiento": rendimiento,
         "desenfoque": tema["desenfoque"],
         "ventanas": v,
         "transparencia": max(0, min(40, int(transparencia))),
