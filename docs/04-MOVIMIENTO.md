@@ -219,13 +219,15 @@ Cuando un panel abierto cambia de contenido (pestañas de Ajustes, detalle de un
 ### 5.4 Indicadores de volumen y brillo
 
 - **Forma**: una cápsula de vidrio de 64 × 264 px con el valor arriba; dentro, una pista hundida donde el relleno crece como cápsula, con el ícono abajo.
-- **Entrada** desde el borde derecho: 480 ms, `aunori-entra`, de +40 px a 0, escala 0.94 → 1, desenfoque 6 → 0 px.
-- **Salida** a los 1.5 s: 500 ms, `aunori-sale`, de 0 a +16 px, escala 1 → 0.96, desenfoque 0 → 8 px.
-- **Micromovimientos** (excepción a la regla de `tema.json`; `Indicador.qml` entero queda fuera de la prueba), en cada pulsación, solo luz (§1.8):
-  - labio de luz en la punta del relleno (dentro de la cápsula, sin desenfoque que se recorte en cuadro), de 1300 ms;
-  - un **halo** detrás de la pista (110 × 90 px, `brillo_fin` → `acento2`) que sigue a la punta, ilumina el vidrio alrededor del valor, se enciende con cada cambio y respira despacio (3.2 s) mientras el indicador se ve;
-  - una franja suave (blanco 0.26) que recorre el relleno en 1.1 s con `aunori-calma`, y cuatro motas que suben muy despacio dentro del relleno.
-  - **Nunca chispas** ni brillitos que saltan. Nada se estira: ni golpe del ícono ni estirón en 0 % y 100 %; solo la entrada se asienta con `aunori-rebote`.
+- **Entrada** desde el borde derecho: 480 ms, `aunori-entra`, de +40 px a 0, escala 0.94 → 1, desenfoque 6 → 0 px; la opacidad llega en 220 ms, para que la primera pulsación se vea al instante.
+- **Salida** a los 1.5 s: 500 ms, `aunori-sale`, de 0 a +16 px, escala 1 → 0.96, desenfoque 0 → 8 px. La capa del desenfoque solo existe mientras entra o sale.
+- **El relleno sigue el valor sin escalones:** los pasos se empalman (240 ms, a lo más 900 px/s), aunque la tecla se repita cada 40 ms; lo que va pegado a la punta (halo, labio) sigue al relleno ya animado, sin animación propia que se quede atrás. Las teclas dan un paso relativo directo, sin cargar el motor (07 §5).
+- **Micromovimientos** (excepción a la regla de `tema.json`; `Indicador.qml` entero queda fuera de la prueba), en cada pulsación, solo luz (§1.8). La **energía** sube a 1 en 90 ms y se apaga en 1.2 s con `aunori-calma`; con la tecla pulsada se queda encendida y al soltar se apaga despacio. Enciende:
+  - el labio de luz en la punta del relleno (dentro de la cápsula, sin desenfoque que se recorte en cuadro), que crece 10 px;
+  - un **halo** detrás de la pista (110 × 90 px, `brillo_fin` → `acento2`) que sigue a la punta, ilumina el vidrio alrededor del valor y se derrama fuera de la cápsula, crece 18 % con la energía y respira despacio (3.2 s) mientras el indicador se ve;
+  - el número, que crece 6 % y, en temas oscuros, se aclara hacia `brillo_fin`;
+  - una franja suave (blanco 0.26) que recorre el relleno en 0.9 s con `aunori-calma`, hacia la punta al subir y desde la punta al bajar; con la tecla pulsada vuelve a salir cada ~0.4 s. Cuatro motas suben muy despacio dentro del relleno.
+  - **Nunca chispas** ni brillitos que saltan. Nada se estira; la entrada se asienta con `aunori-rebote` y, al pedir más en 0 % o 100 %, la cápsula late una vez con el toque (§1.8).
 
 ---
 

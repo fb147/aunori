@@ -97,6 +97,7 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
   - el aviso de cada cambio hecho a la vista lleva Deshacer durante 10 s; después, queda en el registro;
   - lo que no se puede deshacer (formatear, vaciar la papelera) lo dice antes de hacerse.
 - **Lo que no se registra:** lecturas, y los cambios de volumen y brillo continuos (solo el valor final de cada arrastre).
+- **Las teclas de volumen y brillo** (`aunori sonido vol ±N --origen atajo`, `aunori pantalla brillo ±N --origen atajo`) dan un paso relativo directo en `motor/bin/aunori`, sin cargar el motor (~35 ms en vez de ~105 ms, sin carreras con la tecla pulsada), y no se registran: son como un arrastre. Si el paso falla, sigue la acción completa, que explica el error.
 
 ---
 

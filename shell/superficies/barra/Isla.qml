@@ -151,7 +151,7 @@ Item {
                         estilo: "meta"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter
                         // si no cabe: una sola pasada hasta el final y de vuelta al principio, nunca en bucle;
                         // en reposo se corta con «…» en vez de quedar mocho a media palabra
-                        width: pasada.running ? implicitWidth : 150
+                        width: pasada.running ? implicitWidth : Math.min(implicitWidth, 150)   // corto: su caja es su texto
                         elide: pasada.running ? Text.ElideNone : Text.ElideRight
                         SequentialAnimation {
                             id: pasada
