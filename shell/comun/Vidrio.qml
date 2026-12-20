@@ -72,7 +72,14 @@ Item {
              : vidrio.elevado ? Tema.alfa(Tema.vidrioElevado, Tema.contraste ? 0.97 : Tema.alfaElevado)
                               : Tema.alfa(Tema.vidrio, Tema.contraste ? 0.95 : Tema.alfaVidrio)
     }
-    // esmerilado: el vidrio toma los colores del tema de un lado a otro, como si dejara pasar la luz del fondo
+    // esmerilado: un velo lechoso parejo (lo que lo hace esmerilado y no vidrio claro) y los colores del
+    // tema de un lado a otro, como si dejara pasar la luz del fondo
+    Rectangle {
+        visible: vidrio.traslucido && !Tema.contraste
+        anchors.fill: parent
+        radius: vidrio.radio
+        color: Tema.alfa(Tema.especular, 0.05)
+    }
     Rectangle {
         visible: vidrio.traslucido && !Tema.contraste
         anchors.fill: parent
