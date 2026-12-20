@@ -12,6 +12,7 @@ Item {
     property real radio: Tema.radios.panel
     property bool elevado: false      // capas 4–6 y relleno más denso
     property bool flotante: false     // sombra (capa 8)
+    property bool sombraCorta: false  // la barra y la lateral: su ventana deja poco sitio, la amplia se recoge
     property bool activo: false       // borde de acento
     property bool conHalo: true
     property real alfa: -1            // ≥ 0: relleno propio (paneles con mucho texto sobre ventanas)
@@ -27,17 +28,30 @@ Item {
     Timer { id: apagandose; interval: Tema.tiempo("halo_aparecer") }   // lo que tarda el halo en apagarse
     PointHandler { id: toque; acceptedButtons: Qt.LeftButton | Qt.RightButton }
 
-    // 8 · sombra flotante (estática; solo se crea si la superficie flota)
+    // 8 · sombra flotante en dos capas (estática; solo si la superficie flota): la amplia la separa del
+    // fondo y la de contacto, corta y más oscura, la asienta. La de contacto solo pinta sombra: el
+    // vidrio no se vuelve más opaco
     Loader {
         active: vidrio.flotante && Tema.conEfectos
         anchors.fill: relleno
         sourceComponent: MultiEffect {
             source: relleno
             shadowEnabled: true
-            shadowColor: Tema.alfa(Tema.sombra, 0.35)
-            shadowBlur: 0.8
-            shadowVerticalOffset: 8
+            shadowColor: Tema.alfa(Tema.sombra, vidrio.sombraCorta ? 0.30 : 0.38)
+            blurMax: vidrio.sombraCorta ? 12 : 36
+            shadowBlur: vidrio.sombraCorta ? 0.7 : 0.9
+            shadowVerticalOffset: vidrio.sombraCorta ? 3 : 10
             shadowHorizontalOffset: 0
+        }
+    }
+    Loader {
+        active: vidrio.flotante && Tema.conEfectos
+        anchors.fill: relleno
+        sourceComponent: RectangularShadow {
+            radius: vidrio.radio
+            blur: 7
+            offset.y: 2
+            color: Tema.alfa(Tema.sombra, 0.34)
         }
     }
     // 1 · relleno

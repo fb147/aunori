@@ -249,7 +249,7 @@ Un elemento nuevo toma el siguiente color libre; se cambia en su formulario.
 5. **Velo de luz (solo elevado):** degradado vertical de `tinte` mezclado con 35 % de `acento`, a 0.10 arriba, a transparente al 45 % de la altura: la luz de la escena entra por arriba con el color del tema.
 6. **Filo de luz (solo elevado, 1 px arriba)**, como el borde de las cintas del fondo y multiplicado por `luz`: 4 % `acento2` 0 · 28 % `acento2` 0.50 · 50 % `brillo_fin` 0.80 · 72 % `acento` 0.50 · 96 % `acento` 0. Su luz se derrama dos píxeles hacia dentro (al 32 % y al 12 %).
 7. **Luz del puntero** (§6.1).
-8. **Sombra (solo flotante):** `sombra` a 0.35, desenfoque 0.8, desplazamiento vertical 8 px, estática.
+8. **Sombra (solo flotante), en dos capas:** la **amplia**, `sombra` a 0.38, desenfoque 0.9 de 36 px, 10 px hacia abajo, separa la superficie del fondo; la **de contacto**, `sombra` a 0.34, desenfoque de 7 px, 2 px hacia abajo, la asienta (solo pinta sombra: no vuelve el vidrio más opaco). Estáticas. Las ventanas que las llevan dejan sitio alrededor (al menos 22 px a los lados y 30 abajo) para que nunca se corten contra su borde; la barra y la barra lateral, que viven pegadas a su ventana, llevan la amplia recogida (`sombraCorta`: 0.30, 8 px, 3 px hacia abajo).
 
 Todas las capas son estáticas: rectángulos con degradado. Nada de efectos en bucle.
 
@@ -380,7 +380,7 @@ No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tie
 | Ventanas de Hyprland | Radio 24, `rounding_power` 4.0, borde 2 px degradado `acento → acento2` a 45°, huecos 7 (dentro) y 12 (fuera), sombra `fondo` alfa `88`, alcance 12, potencia 3 |
 | Barra lateral | Zona reservada 72 px |
 | Muelle | Zona reservada 78 px |
-| Paneles | Radio 22 |
+| Paneles | Radio 26, margen interior 20, separación entre bloques 14 |
 | Editor de Inicio | Radio 26 |
 | Botones | Alto 32 (mini 26), radio = mitad del alto |
 | (+) transparente | Caja 46, radio 27 % |

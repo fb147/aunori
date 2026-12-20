@@ -58,7 +58,7 @@ PanelWindow {
         x: 6; y: 6
         width: v.width - 12; height: 40
         radio: 20
-        flotante: true
+        flotante: true; sombraCorta: true
         // un poco más transparente que el vidrio de fábrica: los colores de los grupos resaltan
         alfa: Tema.alfaBarra
 

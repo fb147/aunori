@@ -20,20 +20,21 @@ PanelWindow {
     WlrLayershell.namespace: "aunori-banners"
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; right: true }
-    margins { top: 54; right: 10 }
-    implicitWidth: Tema.ancho(380)
-    implicitHeight: Math.max(1, pila.implicitHeight + 20)
+    // sitio alrededor para la sombra amplia (03 §5.1): sin él, se cortaba contra el borde de la ventana
+    margins { top: 50; right: 0 }
+    implicitWidth: Tema.ancho(360) + 44
+    implicitHeight: Math.max(1, pila.implicitHeight + 40)
     color: "transparent"
 
     Particulas { id: chispas; anchors.fill: parent }
     Column {
         id: pila
-        x: 10; y: 4
-        spacing: 10
+        x: 22; y: 8
+        spacing: 12
         Repeater {
             model: Avisos.banners
             Banner { required property var modelData; aviso: modelData; width: Tema.ancho(360)
-                     onEstalla: (x, y) => chispas.rafaga(x + 10, y + 4 + mapToItem(pila, 0, 0).y, 16, "gesto", 1, -0.2) }
+                     onEstalla: (x, y) => chispas.rafaga(x + 22, y + 8 + mapToItem(pila, 0, 0).y, 16, "gesto", 1, -0.2) }
         }
     }
 }

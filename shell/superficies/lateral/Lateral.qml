@@ -82,7 +82,7 @@ PanelWindow {
         Behavior on height { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
         anchors.verticalCenter: parent.verticalCenter
         radio: 22
-        flotante: true
+        flotante: true; sombraCorta: true
         Behavior on x { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline
                                           easing.bezierCurve: Tema.curva(v.aLaVista ? "entra" : "sale") } }
 
