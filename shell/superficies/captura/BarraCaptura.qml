@@ -69,9 +69,14 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 60
         width: marco.width; height: marco.height
+        // nace de la barra como los paneles (04 §5.1): baja creciendo y se asienta con un rebote medido
         opacity: c.abierto ? 1 : 0
-        transform: Translate { y: c.abierto ? 0 : -16; Behavior on y { Mov { clave: "paneles"; curvaNombre: "entra" } } }
-        Behavior on opacity { Mov { clave: c.abierto ? "paneles" : "cerrar_ventana"; curvaNombre: c.abierto ? "entra" : "sale" } }
+        scale: c.abierto ? 1 : 0.90
+        transformOrigin: Item.Top
+        transform: Translate { y: c.abierto ? 0 : -14; Behavior on y { Mov { clave: c.abierto ? "paneles" : "cerrar_ventana"; curvaNombre: c.abierto ? "rebote" : "sale" } } }
+        Behavior on scale { NumberAnimation { duration: c.abierto ? Tema.tiempo("paneles") * 1.3 : Tema.tiempo("cerrar_ventana") * 1.2
+                            easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva(c.abierto ? "rebote" : "sale") } }
+        Behavior on opacity { Mov { clave: c.abierto ? "contenido" : "cerrar_ventana"; curvaNombre: c.abierto ? "entra" : "sale" } }
         Vidrio { id: marco; width: col.implicitWidth + 36; height: col.implicitHeight + 32; radio: 28; elevado: true; flotante: true }
         MouseArea { anchors.fill: parent; hoverEnabled: false }
         Column {

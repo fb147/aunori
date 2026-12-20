@@ -96,6 +96,7 @@ Item {
         Behavior on opacity { Mov { clave: "hover" } }
     }
     PopupWindow {   // su nombre, a la derecha de la barra lateral
+        id: tipV
         readonly property bool mostrarTip: zona.containsMouse && f.nombre !== "" && !f.conNombre
         visible: globo.opacity > 0.01
         anchor.item: f
@@ -107,9 +108,10 @@ Item {
             id: globo
             anchors.fill: parent; radius: 14
             opacity: parent.mostrarTip ? 1 : 0
-            scale: parent.mostrarTip ? 1 : 0.92
+            scale: parent.mostrarTip ? 1 : 0.88
+            transformOrigin: Item.Left
             Behavior on opacity { Mov { clave: "hover" } }
-            Behavior on scale { Mov { clave: "hover"; curvaNombre: "entra" } }
+            Behavior on scale { Mov { clave: tipV.mostrarTip ? "paneles" : "hover"; curvaNombre: tipV.mostrarTip ? "rebote" : "sale" } }
             color: Tema.alfa(Tema.vidrioElevado, 0.96)
             border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, 0.6)
             Rectangle {

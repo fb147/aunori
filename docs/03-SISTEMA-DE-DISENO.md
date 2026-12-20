@@ -285,7 +285,7 @@ blur = { enabled = true, size = 5, passes = 2, new_optimizations = true, ignore_
 
 Ligero a propósito: con 8 × 3, a través de una ventana al 70–80 % el paisaje se volvía un tinte liso y la transparencia no se notaba; con 5 × 2 se ven el sol, las cintas y las ventanas de atrás, el texto sigue nítido y el vidrio esmerilado de lo que flota se siente esmerilado (con 4 × 2 quedaba algo claro).
 
-Cada capa del shell lleva `blur = true` e `ignore_alpha = 0.20`, y `no_anim = true` (las anima QML, para no animar dos veces). Excepción: la vista de grupos entra con `fade`. Los avisos también los anima QML (bajan desde la barra, 04 §5.1).
+Las ventanas de apps no se desenfocan (regla `aunori-sin-desenfoque`, salvo Ajustes): son transparentes, sin esmerilar; el desenfoque es solo del vidrio del shell. Cada capa del shell lleva `blur = true` e `ignore_alpha = 0.20`, y `no_anim = true` (las anima QML, para no animar dos veces). Excepción: la vista de grupos entra con `fade`. Los avisos también los anima QML (bajan desde la barra, 04 §5.1).
 
 ### 5.4 Qué superficie lleva qué
 
@@ -300,7 +300,7 @@ Cada capa del shell lleva `blur = true` e `ignore_alpha = 0.20`, y `no_anim = tr
 | Capas centradas (Ajustes, Todas las apps, formularios) | Vidrio elevado completo sobre `velo` |
 | Menús y avisos | Vidrio elevado completo (transparencia de §5.2) |
 | Recorrido de primer uso | Tarjeta de vidrio elevado; el resto, `sombra` a 0.62 |
-| Ventanas de apps | Transparentes con desenfoque: con el ajuste de fábrica, 32, las inactivas al 68 % de opacidad y la activa al 95 %, kitty incluida (opaca por dentro); video, juegos, diseño y pantalla completa siempre opacos |
+| Ventanas de apps | Transparentes **sin desenfoque** (lo de atrás se ve tal cual; solo el vidrio del shell y Ajustes se desenfocan): con el ajuste de fábrica, 32, las inactivas al 68 % de opacidad y la activa al 95 %, kitty incluida (opaca por dentro); video, juegos, diseño y pantalla completa siempre opacos |
 
 ---
 

@@ -9,9 +9,9 @@ local function curvas()
     end
 end
 
-local function anim(hoja, clave, curva, estilo)
+local function anim(hoja, clave, curva, estilo, factor)
     local d = AUNORI.datos or {}
-    local ms = (d.tiempos or {})[clave] or 300
+    local ms = ((d.tiempos or {})[clave] or 300) * (factor or 1)
     if d.reducido then ms, curva = (d.tiempos or {}).reducido or 150, "calma" end
     local bez = (d.curvas and d.curvas[curva]) and ("aunori-" .. curva) or "default"
     local spec = { leaf = hoja, enabled = true, speed = ms / 100, bezier = bez }
@@ -23,11 +23,13 @@ function M.aplicar()
     curvas()
     hl.config({ animations = { enabled = true, workspace_wraparound = false } })
     anim("global", "capas", "calma")
-    anim("windowsIn", "abrir_ventana", "entra", "popin 85%")
-    anim("windowsOut", "cerrar_ventana", "sale", "popin 90%")
+    -- las ventanas nacen como los paneles (04 §5.1): crecen desde el 86 % y se asientan con un rebote
+    -- medido; la luz llega antes. Al cerrarse, todo junto y más rápido
+    anim("windowsIn", "abrir_ventana", "rebote", "popin 86%", 1.15)
+    anim("windowsOut", "cerrar_ventana", "sale", "popin 90%", 0.86)
     anim("windowsMove", "mover_ventana", "entra")
-    anim("fadeIn", "abrir_ventana", "entra")
-    anim("fadeOut", "cerrar_ventana", "sale")
+    anim("fadeIn", "abrir_ventana", "entra", nil, 0.55)
+    anim("fadeOut", "cerrar_ventana", "sale", nil, 0.86)
     anim("fadeSwitch", "borde", "calma")
     anim("fadeShadow", "borde", "calma")
     anim("fadeDim", "borde", "calma")

@@ -131,9 +131,7 @@ PanelWindow {
         anchors.centerIn: parent
         spacing: 30
         opacity: m.abierto ? 1 : 0
-        scale: m.abierto ? 1 : 0.96
-        Behavior on opacity { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
-        Behavior on scale { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
+        Behavior on opacity { NumberAnimation { duration: Tema.tiempo(m.abierto ? "contenido" : "desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva(m.abierto ? "entra" : "sale") } }
 
         Row {
             id: fila
@@ -150,7 +148,9 @@ PanelWindow {
                     readonly property bool final_: m.elegidoFinal === index
                     readonly property bool recoger: m.elegidoFinal >= 0 && !final_
                     spacing: 12
-                    // llegan en cascada y se asientan; al elegir, se recogen hacia el elegido
+                    // llegan una a una y se asientan; al elegir, se recogen hacia el elegido. La entrada y la
+                    // recogida son dos números aparte: con un Behavior sobre la opacidad, cada cuadro de la
+                    // entrada lo reiniciaba y las opciones aparecían casi un segundo tarde
                     property real _entra: m.abierto ? 1 : 0
                     Behavior on _entra {
                         SequentialAnimation {
@@ -158,16 +158,17 @@ PanelWindow {
                             Mov { clave: m.abierto ? "paneles" : "desvanecer"; curvaNombre: m.abierto ? "rebote" : "sale" }
                         }
                     }
-                    opacity: (recoger ? 0 : (listo ? 1 : 0.4)) * b._entra
-                    scale: (recoger ? 0.8 : 1) * (0.90 + 0.10 * b._entra)
+                    property real _rec: recoger ? 1 : 0
+                    Behavior on _rec { SequentialAnimation {
+                        PauseAnimation { duration: b.recoger ? Tema.tiempo("apagado_escalon") * (5 - Math.abs(m.elegidoFinal - b.index)) : 0 }
+                        NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } } }
+                    opacity: (listo ? 1 : 0.4) * Math.min(1, b._entra * 1.6) * (1 - b._rec)
+                    scale: (1 - 0.2 * b._rec) * (0.86 + 0.14 * b._entra)
                     transform: Translate {
                         x: b.recoger ? (m.elegidoFinal - b.index) * 40 : 0
-                        y: (1 - b._entra) * 14
+                        y: (1 - b._entra) * 18
                         Behavior on x { SequentialAnimation { PauseAnimation { duration: Tema.tiempo("apagado_escalon") * (5 - Math.abs(m.elegidoFinal - b.index)) }
                             NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } } } }
-                    Behavior on opacity { SequentialAnimation { PauseAnimation { duration: b.recoger ? Tema.tiempo("apagado_escalon") * (5 - Math.abs(m.elegidoFinal - b.index)) : 0 }
-                        NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } } }
-                    Behavior on scale { NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } }
 
                     Item {
                         width: 82; height: 82

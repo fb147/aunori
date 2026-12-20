@@ -46,8 +46,8 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 
 | Clave | ms | Curva | Qué |
 |---|---|---|---|
-| `abrir_ventana` | 380 | entra | Ventana nueva: `popin 85%` |
-| `cerrar_ventana` | 200 | sale | Ventana que se cierra: `popin 90%`. También cierre de paneles |
+| `abrir_ventana` | 380 | rebote | Ventana nueva: `popin 86%` en `abrir_ventana` × 1.15, se asienta con `aunori-rebote` como los paneles (§5.1); su opacidad llega antes, en × 0.55 con `aunori-entra` |
+| `cerrar_ventana` | 200 | sale | Ventana que se cierra: `popin 90%` en × 0.86, todo junto. También cierre de paneles (× 1.2) |
 | `mover_ventana` | 320 | entra | Reacomodo del mosaico y ventana enviada a otro escritorio |
 | `escritorio` | 380 | entra | Deslizamiento entre escritorios y grupos |
 | `entorno` | 300 | calma | Fundido cruzado al cambiar de entorno; el deslizamiento vuelve a los 30 ms |
@@ -99,7 +99,7 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `parpadeo` | 450 | Parpadeo rápido de una espera: mosaico pedido sin confirmar |
 | `crecer` | 180 | Un panel o un buscador crece cuando llega más contenido |
 | `contenido` · `desvanecer` | 150 · 200 | Un contenido cambia; algo se desvanece al cambiar de modo |
-| `apagado_escalon` | 24 | Retraso entre botones del menú de apagado, al llegar y al recogerse |
+| `apagado_escalon` | 45 | Retraso entre botones del menú de apagado, al llegar (uno a uno) y al recogerse |
 | `cuenta_atras` | 1000 | La barra de una cuenta atrás avanza un segundo |
 | `fila_resalta` · `fila_queda` | 250 · 1100 | La fila de Ajustes a la que se llegó se ilumina y se queda así un momento |
 | `sacudida` | 50 | Contraseña rechazada en el diálogo de permiso: ±6 px, tres veces |
@@ -212,7 +212,7 @@ Las escalas mínimas dejan ver de dónde nace cada panel sin que «salte» desde
 | Dónde | Separación | Cada pieza |
 |---|---|---|
 | Inicio al llegar | 60 ms | 480 ms, desde 26 px abajo, escala 0.96 → 1, desenfoque 0.5 → 0 (se apaga al terminar) |
-| Menú de apagado | 24 ms | `paneles`, desde 14 px abajo, escala 0.90 → 1, y se asienta con `aunori-rebote` |
+| Menú de apagado | 45 ms | `paneles`, desde 18 px abajo, escala 0.86 → 1, y se asienta con `aunori-rebote`; la opacidad llega en el primer 60 % del recorrido. El primero sale con el clic |
 | Listas de un panel | 20 ms, solo las primeras 8 filas | 220 ms, desde 8 px abajo |
 
 ### 5.3 Paneles que cambian de tamaño
@@ -284,7 +284,7 @@ El bloqueo (o la contraseña del disco, tras hibernar) aparece primero. Al entra
 
 ### 6.6 Apagar, reiniciar y cerrar sesión
 
-1. En el menú de apagado, al elegir: los demás botones se recogen hacia el elegido (cascada inversa de 24 ms, `desvanecer`, escala 1 → 0.8 y fundido). El elegido crece a 1.12 con su aura, y la orden sale en cuanto terminan de recogerse.
+1. En el menú de apagado, al elegir: los demás botones se recogen hacia el elegido (cascada inversa de 45 ms, `desvanecer`, escala 1 → 0.8 y fundido). El elegido crece a 1.12 con su aura, y la orden sale en cuanto terminan de recogerse.
 2. Velo `fondo` que cubre todo en 400 ms (`salir`), con el emblema de Aunori apareciendo al centro y una palabra debajo: «Apagando», «Reiniciando» o «Cerrando sesión».
 3. Se pide la orden al sistema. **El total nunca pasa de 600 ms** desde el clic.
 4. **Plymouth de apagado** muestra el mismo emblema sobre el mismo `fondo`: la pantalla no cambia hasta que el equipo se apaga.

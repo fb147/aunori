@@ -47,8 +47,8 @@ Item {
         gradient: Gradient { orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Tema.acento } GradientStop { position: 1; color: Tema.acento2 } }
         // baja apenas desde la isla y se aclara; se va subiendo un poco y desvaneciéndose (sin anillos)
-        opacity: 0; scale: 0.96
-        transform: Translate { id: bajaP; y: -6 }
+        opacity: 0; scale: 0.86
+        transform: Translate { id: bajaP; y: -10 }
         Rectangle {   // filo de luz arriba, como las cintas del fondo
             x: 12; y: 0; width: Math.max(0, parent.width - 24); height: 1
             gradient: Gradient { orientation: Gradient.Horizontal
@@ -69,8 +69,8 @@ Item {
                 NumberAnimation { target: pildora; property: "opacity"; to: 0; duration: Tema.tiempo("pildora_sale"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
                 NumberAnimation { target: bajaP; property: "y"; to: -4; duration: Tema.tiempo("pildora_sale"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
             }
-            PropertyAction { target: pildora; property: "scale"; value: 0.96 }
-            PropertyAction { target: bajaP; property: "y"; value: -6 }
+            PropertyAction { target: pildora; property: "scale"; value: 0.86 }
+            PropertyAction { target: bajaP; property: "y"; value: -10 }
         }
         Connections {
             target: Estado

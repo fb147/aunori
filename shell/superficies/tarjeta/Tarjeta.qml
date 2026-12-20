@@ -84,11 +84,13 @@ PanelWindow {
         width: Math.min(parent.width - 40, Tema.ancho(440)); height: Math.min(parent.height - 120, col.implicitHeight + 40)
         // crece desde la ficha (a la izquierda) y vuelve a ella al cerrar
         transformOrigin: Item.Left
+        // como los paneles (04 §5.1): crece y se asienta con un rebote medido, la luz llega antes
         opacity: t.abierto ? 1 : 0
         scale: t.abierto ? 1 : 0.6
-        Behavior on opacity { NumberAnimation { duration: t.abierto ? Tema.tiempo("paneles") : Tema.tiempo("cerrar_ventana") } }
-        Behavior on scale { NumberAnimation { duration: t.abierto ? Tema.tiempo("paneles") : Tema.tiempo("cerrar_ventana")
-                            easing.type: Easing.BezierSpline; easing.bezierCurve: t.abierto ? Tema.curva("entra") : Tema.curva("sale") } }
+        Behavior on opacity { NumberAnimation { duration: t.abierto ? Tema.tiempo("contenido") : Tema.tiempo("cerrar_ventana") * 1.2
+                              easing.type: Easing.BezierSpline; easing.bezierCurve: t.abierto ? Tema.curva("entra") : Tema.curva("sale") } }
+        Behavior on scale { NumberAnimation { duration: t.abierto ? Tema.tiempo("paneles") * 1.3 : Tema.tiempo("cerrar_ventana") * 1.2
+                            easing.type: Easing.BezierSpline; easing.bezierCurve: t.abierto ? Tema.curva("rebote") : Tema.curva("sale") } }
         focus: t.abierto
         Keys.onEscapePressed: t.cerrar()
         MouseArea { anchors.fill: parent; hoverEnabled: false }   // los clics dentro no cierran sin robar Halo

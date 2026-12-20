@@ -37,10 +37,15 @@ PanelWindow {
         id: caja
         anchors.fill: parent
         anchors.margins: 10
+        // entra desde la orilla creciendo y se asienta con un rebote medido, como los paneles (04 §5.1)
         opacity: v.abierto ? 1 : 0
+        scale: v.abierto ? 1 : 0.92
+        transformOrigin: Item.Right
         transform: Translate { x: v.abierto ? 0 : 40
-            Behavior on x { Mov { clave: "paneles"; curvaNombre: v.abierto ? "entra" : "sale" } } }
-        Behavior on opacity { Mov { clave: v.abierto ? "paneles" : "cerrar_ventana"; curvaNombre: v.abierto ? "entra" : "sale" } }
+            Behavior on x { Mov { clave: v.abierto ? "paneles" : "cerrar_ventana"; curvaNombre: v.abierto ? "rebote" : "sale" } } }
+        Behavior on scale { NumberAnimation { duration: v.abierto ? Tema.tiempo("paneles") * 1.3 : Tema.tiempo("cerrar_ventana") * 1.2
+                            easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva(v.abierto ? "rebote" : "sale") } }
+        Behavior on opacity { Mov { clave: v.abierto ? "contenido" : "cerrar_ventana"; curvaNombre: v.abierto ? "entra" : "sale" } }
         HoverHandler { id: encima }
 
         Vidrio { id: marco; width: parent.width; height: col.implicitHeight + 24; radio: 24; elevado: true; flotante: true }
