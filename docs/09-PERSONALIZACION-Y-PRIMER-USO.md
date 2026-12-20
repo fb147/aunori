@@ -320,7 +320,7 @@ Aparece en la primera sesión mientras `ajustes.json` no diga `primer_uso.hecho`
 
 | # | Paso | Qué tiene |
 |---|---|---|
-| 0 | **Idioma** | Pantalla inicial tipo macOS: título que cicla suavemente entre los cinco idiomas cada ~2 s (se detiene al elegir y respeta movimiento reducido) y lista con el nombre propio de cada idioma (`English`, `Español`, `Português`, `Italiano`, `Русский`), con el del instalador/sistema ya marcado. Al elegir uno, toda la bienvenida cambia al instante y se guarda con `aunori ajustes idioma` |
+| 0 | **Idioma** | Pantalla inicial: título que cicla suavemente entre los cinco idiomas cada ~2 s (se detiene al elegir y respeta movimiento reducido) y lista con el nombre propio de cada idioma (`English`, `Español`, `Português`, `Italiano`, `Русский`), con el del instalador/sistema ya marcado. Al elegir uno, toda la bienvenida cambia al instante y se guarda con `aunori ajustes idioma` |
 | 1 | **Hola** | «Hola, <nombre>» (de la cuenta; editable) y la **ciudad** (buscador de Open-Meteo) para el clima y el sol. «Sin ubicación» deja el clima apagado y el sol en horas fijas |
 | 2 | **Red** | Wi-Fi con contraseña, 802.1X (escuela o empresa), o «Ya tengo red» si hay cable o ya está conectada |
 | 3 | **Paisaje** | Las cinco tarjetas con vista previa viva a la hora actual; «Cambia cada día» encendido; nivel de efectos |

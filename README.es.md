@@ -20,7 +20,7 @@ Aunori incluye **cinco idiomas** integrados en el instalador, el shell, el motor
 - **Italiano** (`it`)
 - **Русский** (`ru`)
 
-El idioma se elige al empezar la instalación, en el primer paso de la bienvenida (pantalla inicial tipo macOS) o en vivo en **Ajustes › Fecha e idioma › Idioma** (todo el escritorio cambia al instante sin reiniciar; las apps siguen el nuevo idioma al volver a entrar).
+El idioma se elige al empezar la instalación, en el primer paso de la bienvenida (una pantalla con un saludo que pasa por los cinco idiomas) o en vivo en **Ajustes › Fecha e idioma › Idioma** (todo el escritorio cambia al instante sin reiniciar; las apps siguen el nuevo idioma al volver a entrar).
 
 ### Cómo contribuir una traducción
 
@@ -41,8 +41,10 @@ Cada idioma vive en un solo archivo JSON al estilo de gettext en [`idiomas/`](id
 - **Modo editar (`Super + E`).** Permite agregar, mover, redimensionar o quitar widgets, apps del muelle, barra lateral y cambiar de paisaje, siempre con Deshacer.
 - **Google opcional (con tu propio cliente).** Sincroniza agenda (Google Calendar + iCal de solo lectura) y pendientes (Google Tasks) en dos direcciones, avisa del correo importante sin leer el cuerpo (solo metadatos) y vincula una carpeta de Drive por elemento con `rclone`.
 - **Energía y reposo.** Árbitro de energía automático (`Ahorro de batería`, `Normal`, `Máximo rendimiento` y `Juego`), avisos de batería, modo «No dormir» temporal e hibernación real en portátiles compatibles.
+- **Modo lite.** Lo mínimo para la gráfica, para cualquier PC modesta: sin animaciones, vidrio esmerilado ni sombras, y el fondo quieto. Se enciende solo con batería baja, en Ahorro de batería y en equipos con menos de 6 GB de memoria o 4 hilos o menos.
+- **El juego primero.** En pantalla completa el juego va directo a la pantalla sin que el escritorio lo componga; lo que aparece encima sale al instante y sin efectos, y el trabajo pesado de Aunori espera a que cierres el juego.
 - **Respaldo opcional** con `restic`: cifrado, con versiones, hacia un disco externo o Drive.
-- **Bienvenida y recorrido.** Bienvenida de 7 pasos (con pantalla inicial de idioma tipo macOS) y recorrido interactivo de 10 pasos para dejar todo listo en dos minutos.
+- **Bienvenida y recorrido.** Bienvenida de 7 pasos (empieza eligiendo el idioma) y recorrido interactivo de 10 pasos para dejar todo listo en dos minutos.
 
 ---
 
