@@ -65,9 +65,7 @@ local function destino_lanzar()
     local a = E.aqui()
     if not a then return nil, nil end
     if not a.d or a.d.tipo == "inicio" then
-        local hay = E.escritorios(a.k, a.e, 0)
-        local n = E.ultimo["0:199:0"] or hay[#hay] or 1
-        local id = E.id(0, 0, 0, n)
+        local id = E.libre(a.m)   -- el Libre de esta pantalla, sin quitarle a otra el suyo
         E.ir(id, a.m)
         return id, a.m
     end

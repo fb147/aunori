@@ -745,6 +745,57 @@ es("06-escritorios: cerrar_todo segundo toque cierra todas las ventanas, limpia 
    r_ct2 == true and cerradas == 2 and next(AUNORI.escritorios.abiertos) == nil
    and table.concat(estado.execs, "\n"):find("workspace-clean", 1, true) ~= nil)
 
+-- Libre con dos pantallas: cada una vuelve al suyo. La laptop en Libre 1 y la externa en Libre 2; la
+-- externa se va a Trabajo y la laptop se usa (el «último Libre» común pasa a ser el 1). Al volver a
+-- Libre desde la externa (la cápsula «Li» o Super + Alt), regresa a su Libre 2 y la laptop no cambia
+local EL = AUNORI.escritorios
+local function L(n) return EL.id(0, 0, 0, n) end
+local function activo(i, id)
+    for j, m in ipairs(estado.monitors) do m.focused = (j == i) end
+    estado.monitors[i].active_workspace = { id = id }
+    for _, fn in ipairs(estado.subs["workspace.active"] or {}) do fn() end
+end
+estado.windows = {
+    { address = "0xl1", class = "kitty", workspace = { id = L(1) } },
+    { address = "0xl2", class = "zen", workspace = { id = L(2) } },
+}
+estado.workspaces = { { id = L(1) }, { id = L(2) }, { id = 202001 } }
+EL.libre_de = {}; EL.ultimo = {}
+EL.entorno["eDP-9"] = 1; EL.entorno["DP-9"] = 1
+activo(2, L(2)); activo(1, L(1))
+EL.entorno["DP-9"] = 2
+activo(2, 202001)          -- la externa entra a Trabajo
+activo(1, L(1))            -- se usa la laptop
+activo(2, 202001)          -- y se vuelve a la externa
+EL.ir_libre("DP-9")
+es("06-escritorios: Libre desde la externa vuelve a su Libre 2 y no le quita el 1 a la laptop",
+   estado.monitors[2].active_workspace.id == L(2) and estado.monitors[1].active_workspace.id == L(1))
+activo(2, 202001)
+estado.dispatches = {}
+EL.grupo_paso(1)           -- Super + Alt + →: de Inicio al siguiente lugar; con un solo grupo, Libre
+es("06-escritorios: Super + Alt a Libre desde la externa tampoco toca la laptop",
+   estado.monitors[2].active_workspace.id == L(2) and estado.monitors[1].active_workspace.id == L(1))
+-- su Libre lo tiene la otra pantalla: va a otro que no esté a la vista o a uno nuevo, nunca al de la laptop
+estado.workspaces = { { id = L(1) }, { id = L(2) }, { id = L(3) }, { id = 202001 } }
+estado.monitors[2].active_workspace = { id = 202001 }
+EL.libre_de["DP-9"] = 1
+es("06-escritorios: si su Libre está a la vista en la laptop, va a otro que no lo esté",
+   EL.libre(estado.monitors[2]) == L(3) or EL.libre(estado.monitors[2]) == L(2))
+estado.workspaces = { { id = L(1) }, { id = 202001 } }
+es("06-escritorios: sin otro Libre fuera de la vista, uno nuevo (el 2) y la laptop sigue en el 1",
+   EL.libre(estado.monitors[2]) == L(2))
+-- mandar una ventana a Libre desde la externa: va al Libre de la externa, no al que muestra la laptop
+estado.workspaces = { { id = L(1) }, { id = L(2) }, { id = 202011 } }
+estado.windows = { { address = "0xw", class = "kitty", title = "k", workspace = { id = 202011 }, monitor = estado.monitors[2] } }
+estado.active_window = estado.windows[1]
+EL.libre_de["DP-9"] = 2
+activo(2, 202011)
+EL.a_libre()
+es("06-escritorios: Super + Shift + 0 en la externa manda la ventana a su Libre 2",
+   estado.windows[1].workspace.id == L(2) and estado.monitors[1].active_workspace.id == L(1))
+estado.monitors[1].focused = true; estado.monitors[2].focused = false
+estado.active_window = nil
+
 -- 08-reglas
 dofile(REPO .. "/hypr/lua/08-reglas.lua")
 local wr = {}

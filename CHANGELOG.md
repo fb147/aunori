@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Libre en dos pantallas, cada una con el suyo:** al volver a Libre desde una pantalla (la cápsula «Li», Super + Alt + ←/→ o una app abierta desde Inicio) regresa al escritorio de Libre que tenía, sin quitarle a la otra pantalla el que está mostrando. Antes se llevaba el de la otra pantalla y esa quedaba en un escritorio nuevo y vacío. Super + Shift + 0 manda la ventana al Libre de su pantalla.
 - **Política de privacidad** ([PRIVACY.md](PRIVACY.md)), en inglés y español; el paso 3 del asistente de Google ahora dice los dos enlaces y el dominio que Google pide para publicar la app.
 - **Plasma de respaldo:** Super+Shift+Q cierra la sesión aunque el escritorio no cargue, y en la pantalla de entrada la lista de sesiones se abre hacia arriba si abajo no cabe (antes, en pantallas bajas, no se podía elegir Plasma).
 - **La luz nocturna se recuerda:** si la dejas encendida, al volver a entrar sigue encendida (con horario a mano; con horario, manda el horario). El brillo y el volumen ya los guarda el sistema.

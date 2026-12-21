@@ -48,7 +48,9 @@ Row {
             activo: r.lugar.tipo !== "inicio" && r.lugar.posicion === modelData.posicion
             actual: activo ? r.lugar.escritorio : 0
             compacto: r.nivel
-            onIr: Estado.ir(Estado.id(r.k, r.ent, modelData.posicion, (modelData.escritorios || [])[0] || 1))
+            // «Li»: cada pantalla vuelve a su Libre, sin quitarle a la otra el que tiene (06 §5)
+            onIr: modelData.posicion === 0 ? Estado.hypr("AUNORI.escritorios.ir_libre('" + r.pantalla + "')")
+                                           : Estado.ir(Estado.id(r.k, r.ent, modelData.posicion, (modelData.escritorios || [])[0] || 1))
             onEscritorio: n => Estado.ir(Estado.id(r.k, r.ent, modelData.posicion, n))
             onNuevo: Estado.hypr("AUNORI.escritorios.nuevo()")
             onMenuPedido: {
@@ -56,7 +58,9 @@ Row {
                 const pos = modelData.posicion, ent = r.ent, k = r.k
                 const destino = Estado.id(k, ent, pos, (modelData.escritorios || [])[0] || (pos === 0 ? 1 : 0))
                 const nombre = pos === 0 ? "Libre" : (el ? el.nombre : modelData.sigla)
-                const ops = [{ texto: Idioma.t("Ir a {nombre}", { nombre: nombre }), icono: "carpeta", hacer: () => Estado.ir(destino) }]
+                const pant = r.pantalla
+                const ops = [{ texto: Idioma.t("Ir a {nombre}", { nombre: nombre }), icono: "carpeta",
+                               hacer: () => pos === 0 ? Estado.hypr("AUNORI.escritorios.ir_libre('" + pant + "')") : Estado.ir(destino) }]
                 if (pos > 0 && (Estado.escritorios.pantallas || []).length > 1)
                     ops.push({ texto: Idioma.t("Pasar a la otra pantalla"), icono: "pantalla",
                                hacer: () => Estado.hypr("AUNORI.escritorios.pasar_grupo(nil, " + ent + ", " + pos + ", " + k + ")") })

@@ -24,6 +24,7 @@ local E = {
     bordes = {},      -- [e][p] → borde del elemento (06 §6.2: su color al 50 % con el acento)
     lista = { 1 },    -- números de los entornos activos, en orden (para el selector)
     abiertos = {},    -- "k:e:p" → true: grupos abiertos aunque se hayan quedado vacíos
+    libre_de = {},    -- pantalla → su último escritorio de Libre (cada pantalla vuelve al suyo)
 }
 local LIBRE, MAX = 0, 9
 local FRANJA_LIBRE = 199   -- la franja común de Libre
@@ -228,6 +229,43 @@ function E.ir(id, mon)
     end
 end
 
+-- El escritorio de Libre que le toca a la pantalla m al entrar a Libre (sin pedir un número): el
+-- último suyo, si ninguna otra pantalla lo está mostrando; si no, otro de Libre que no esté a la
+-- vista (el último usado primero) y, sin ninguno, uno nuevo al final. Así, entrar a Libre desde una
+-- pantalla nunca le quita a la otra el que tiene. Pedir un número (Super + n, sus puntos en la
+-- barra) sí lo trae, y a la otra le da otro (E.ir)
+function E.libre(m)
+    m = m or pantalla()
+    local hay = E.escritorios(0, 0, LIBRE)
+    local existe, fuera = {}, {}
+    for _, n in ipairs(hay) do existe[n] = true end
+    for _, x in ipairs(hl.get_monitors() or {}) do
+        if (not m or x.name ~= m.name) and x.active_workspace then fuera[x.active_workspace.id] = true end
+    end
+    local function sirve(n) return n and existe[n] and not fuera[E.id(0, 0, LIBRE, n)] end
+    local suyo = m and E.libre_de[m.name]
+    local u = E.ultimo[clave(0, 0, LIBRE)]
+    if sirve(suyo) then return E.id(0, 0, LIBRE, suyo) end
+    if sirve(u) then return E.id(0, 0, LIBRE, u) end
+    for i = #hay, 1, -1 do
+        if sirve(hay[i]) then return E.id(0, 0, LIBRE, hay[i]) end
+    end
+    local nuevo = (hay[#hay] or 0) + 1
+    if nuevo <= MAX then return E.id(0, 0, LIBRE, nuevo) end
+    return E.id(0, 0, LIBRE, suyo or u or 1)   -- los 9 a la vista: no queda otro
+end
+
+-- Entrar a Libre en la pantalla m (o la del foco; m puede ser su nombre): la cápsula «Li», Super + Alt
+function E.ir_libre(m)
+    if type(m) == "string" then
+        local nombre = m
+        m = nil
+        for _, x in ipairs(hl.get_monitors() or {}) do if x.name == nombre then m = x end end
+    end
+    m = m or pantalla()
+    if m then E.ir(E.libre(m), m) end
+end
+
 -- El lugar de la pantalla con el foco: { m, k, e, d (o nil si está fuera del mapa), id }
 function E.aqui()
     local m = pantalla()
@@ -421,6 +459,7 @@ function E.grupo_paso(d)
 end
 function E._grupo_ir(a, p)
     if p == "inicio" then return E.inicio() end
+    if p == LIBRE then return E.ir_libre(a.m) end
     local hay = E.escritorios(a.k, a.e, p)
     local n = E.ultimo[clave(a.k, a.e, p)] or (p == LIBRE and 1 or 0)
     local existe = n == 0 and p ~= LIBRE
@@ -489,11 +528,9 @@ function E.a_libre(direccion, en)
         return
     end
     origen[w.address] = a.id
-    local hay = E.escritorios(0, 0, LIBRE)
-    local n = E.ultimo[clave(0, 0, LIBRE)] or hay[#hay] or 1
-    if n > (hay[#hay] or 0) + 1 then n = (hay[#hay] or 0) + 1 end
-    local id = E.id(0, 0, LIBRE, n)
-    E.asegurar(id)
+    local id = E.libre(a.m)
+    local n = E.leer(id).n
+    E.asegurar(id, a.m)
     hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = id, follow = false }))
     B.pildora("En Libre {n}: {nombre} · Super + Shift + 0 la regresa", { n = n, nombre = nombre })
 end
@@ -1113,22 +1150,8 @@ local function rescatar(w)
     if d and d.tipo ~= "inicio" then return end
     local m = w.monitor or pantalla()
     if not m then return end
-    local k, e = AUNORI.pantallas.indice(m.name), entorno_de(m)
-    local hay = E.escritorios(k, e, LIBRE)
-    local n = E.ultimo[clave(k, e, LIBRE)] or hay[#hay] or 1
-    -- si ese Libre está a la vista en otra pantalla, la ventana nueva no se lo lleva:
-    -- va a otro Libre que no esté a la vista o, si no hay, a uno nuevo; así la otra pantalla no cambia
-    local fuera = {}
-    for _, x in ipairs(hl.get_monitors() or {}) do
-        if x.name ~= m.name and x.active_workspace then fuera[x.active_workspace.id] = true end
-    end
-    if fuera[E.id(k, e, LIBRE, n)] then
-        local otro
-        for _, x in ipairs(hay) do if not fuera[E.id(k, e, LIBRE, x)] and not otro then otro = x end end
-        if not otro and (hay[#hay] or 0) + 1 <= MAX then otro = (hay[#hay] or 0) + 1 end
-        n = otro or n
-    end
-    local id = E.id(k, e, LIBRE, n)
+    -- al Libre de esta pantalla; si otra lo está mostrando, la ventana nueva no se lo lleva (E.libre)
+    local id = E.libre(m)
     E.asegurar(id, m)
     -- sin seguirla: Libre puede estar en otra pantalla; E.ir lo trae a esta
     hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = id, follow = false }))
@@ -1193,6 +1216,13 @@ local function compactar()
             table.insert(por_grupo[g].ns, d.n)
         end
     end
+    -- la memoria de una pantalla que apunta a un Libre que ya no existe se olvida antes de renumerar:
+    -- si no, apuntaría al que ocupe su número
+    local libres = {}
+    for _, n in ipairs((por_grupo[clave(0, 0, LIBRE)] or { ns = {} }).ns) do libres[n] = true end
+    for nombre, n in pairs(E.libre_de) do
+        if not libres[n] then E.libre_de[nombre] = nil end
+    end
     local foco = pantalla()
     local foco_nombre = foco and foco.name
     local cambio_foco = false
@@ -1213,6 +1243,11 @@ local function compactar()
                     hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = a_id, follow = false }))
                 end
                 if E.ultimo[g_clave] == n then E.ultimo[g_clave] = i end
+                if g.d.p == LIBRE then
+                    for nombre, x in pairs(E.libre_de) do
+                        if x == n then E.libre_de[nombre] = i end
+                    end
+                end
                 for _, m in ipairs(viendo) do
                     E.ir(a_id, m)
                     cambio_foco = true
@@ -1539,6 +1574,7 @@ on("workspace.removed", function() despues(function() compactar(); E.exportar() 
 on("workspace.active", function()
     local a = E.aqui()
     if a and a.d and a.d.tipo ~= "inicio" then E.ultimo[clave(a.k, a.e, a.d.p)] = a.d.n end
+    if a and a.d and a.d.tipo == "libre" and not a.d.viejo then E.libre_de[a.m.name] = a.d.n end
     if a and not a.d and not (a.m.active_special_workspace) then
         B.anotar("escritorio fuera del mapa: " .. tostring(a.id) .. " → Inicio")
         despues(function() E.ir(E.id(a.k, a.e)) end)
@@ -1606,6 +1642,7 @@ on("hyprland.start", function() E.colocar(false); E.exportar() end)
 if antes then
     E.entorno, E.previo, E._ultimo = antes.entorno or {}, antes.previo or {}, antes._ultimo or {}
     E.ultimo = antes.ultimo or {}   -- el último escritorio de cada grupo: al volver a uno, vuelve ahí
+    E.libre_de = antes.libre_de or {}
     for k in pairs(antes) do rawset(antes, k, nil) end
     setmetatable(antes, { __index = E, __newindex = E })   -- 07 guarda la tabla anterior: ahora apunta a esta
 end
