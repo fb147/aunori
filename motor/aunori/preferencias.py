@@ -25,7 +25,8 @@ from .base import Resultado, cache_dir, config_dir, ejecutar
 FABRICA: dict[str, dict[str, Any]] = {
     "entrada": {"tasa": 25, "retardo": 600, "natural": False, "toque": True, "escribiendo": True,
                 "sensibilidad": 0.0, "numlock": True, "teclado": None,
-                "zurdo": False, "natural_raton": False, "plana": False},   # ratón
+                "zurdo": False, "natural_raton": False, "plana": False,    # ratón
+                "touchpad_raton": False},                                  # se apaga con un ratón conectado (hypr/lua/02-entrada.lua)
     "fecha": {"24h": True, "semana": "lunes"},
     "accesibilidad": {"zoom": 1.0, "texto": 100, "cursor": 24, "contraste": False},
     "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15},
@@ -103,6 +104,23 @@ def _hypr_generar() -> None:
 
 _ULTIMO: dict[str, list[str]] = {}
 
+# Cada preferencia, como se llama en Ajustes: «desplazamiento natural sí», no «natural sí»
+_NOMBRES = {
+    "tasa": "Repeticiones por segundo", "retardo": "Espera antes de repetir (ms)", "natural": "Desplazamiento natural",
+    "toque": "Tocar para hacer clic", "escribiendo": "Desactivar al escribir", "touchpad_raton": "Apagar con un ratón conectado",
+    "sensibilidad": "Sensibilidad", "numlock": "Bloq Num al iniciar", "teclado": "Distribución", "zurdo": "Para zurdos",
+    "natural_raton": "Rueda al revés", "plana": "Aceleración plana", "24h": "Reloj de 24 horas", "semana": "La semana empieza en",
+    "zoom": "Lupa", "texto": "Tamaño del texto", "cursor": "Tamaño del cursor", "contraste": "Más contraste",
+    "atenuar": "Atenuar la pantalla", "bloquear": "Bloquear", "pantalla": "Apagar la pantalla", "suspender": "Suspender", "silenciadas": "Apps silenciadas",
+}
+
+
+def _nombre_de(clave: str) -> str:
+    """En minúscula tras los dos puntos, salvo que sea un nombre propio («Bloq Num», «Num Lock»)."""
+    n = idioma.t(_NOMBRES.get(clave, clave))
+    segunda = (n.split() + ["", ""])[1]
+    return n if segunda[:1].isupper() or n[1:2].isupper() else n[:1].lower() + n[1:]
+
 
 def _cambio_seccion(id_: str, area: str, orden: str, resumen: str, uso: str, nombre: str,
                     hacer, despues=None, describir=None, nota: str = "") -> None:
@@ -128,10 +146,17 @@ def _cambio_seccion(id_: str, area: str, orden: str, resumen: str, uso: str, nom
         claves = _ULTIMO.get(nombre) or []
         if not claves:
             return idioma.t("como estaba")
-        f = lambda x: (idioma.t("sí") if x is True else idioma.t("no") if x is False
-                       else (idioma.t("nunca") if x == 0 and nombre == "energia"
-                             else (", ".join(x) or idioma.t("ninguna")) if isinstance(x, list) else str(x)))
-        return ", ".join(f"{k} {f(v[k])}" for k in claves if k in v)
+        def f(x: Any) -> str:
+            if isinstance(x, bool):
+                return idioma.t("sí" if x else "no")
+            if x == 0 and nombre == "energia":
+                return idioma.t("nunca")
+            if isinstance(x, list):
+                return ", ".join(x) or idioma.t("ninguna")
+            if isinstance(x, dict):                    # el teclado: «us,latam»
+                return " ".join(str(y) for y in x.values() if y)
+            return {"lunes": idioma.t("Lunes"), "domingo": idioma.t("Domingo")}.get(x, str(x))
+        return ", ".join(f"{_nombre_de(k)} {f(v[k])}" for k in claves if k in v)
     accion(id=id_, area=area, orden=orden, resumen=resumen, uso=uso,
            validar=validar, leer=lambda: seccion(nombre),
            aplicar=aplicar, verificar=lambda v: seccion(nombre) == v, describir=describir or describir_, nota=nota)
@@ -148,9 +173,9 @@ def _repeticion(s, args):
 
 
 def _touchpad(s, args):
-    if len(args) != 2 or args[0] not in ("natural", "toque", "escribiendo"):
-        raise ValueError(idioma.t("Uso: aunori entrada touchpad <natural|toque|escribiendo> <sí|no>."))
-    s[args[0]] = _si(args[1])
+    if len(args) != 2 or args[0] not in ("natural", "toque", "escribiendo", "raton"):
+        raise ValueError(idioma.t("Uso: aunori entrada touchpad <natural|toque|escribiendo|raton> <sí|no>."))
+    s["touchpad_raton" if args[0] == "raton" else args[0]] = _si(args[1])
     return s
 
 
@@ -183,7 +208,7 @@ def _teclado(s, args):
 
 for _o, _f, _u, _n in (
         ("repeticion", _repeticion, "<tasa 10–60> <retardo 150–1000>", "cuántas veces por segundo se repite una tecla y a los cuántos ms empieza"),
-        ("touchpad", _touchpad, "<natural|toque|escribiendo> <sí|no>", "natural: desplazarse al revés; toque: tocar es clic; escribiendo: se apaga al escribir"),
+        ("touchpad", _touchpad, "<natural|toque|escribiendo|raton> <sí|no>", "natural: desplazarse al revés; toque: tocar es clic; escribiendo: se apaga al escribir; raton: se apaga con un ratón conectado"),
         ("raton", _raton, "<sensibilidad −1 a 1> | <zurdo|natural|plana> <sí|no>", "0 es la normal; zurdo cambia los botones; plana: sin aceleración"),
         ("numlock", _numlock, "<sí|no>", "números del teclado encendidos al entrar"),
         ("teclado", _teclado, "<distribución> [variante]", "latam, es, us… o varias: us,latam")):

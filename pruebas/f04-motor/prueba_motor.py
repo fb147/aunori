@@ -186,6 +186,54 @@ class Apariencia(unittest.TestCase):
             self.assertTrue(f["orden"].startswith("aunori ") and f["resumen"])
 
 
+class TeclasDelEquipo(unittest.TestCase):
+    """Música y luz del teclado: lo que hacen sus teclas (09 §5.6), con aparatos de mentira."""
+
+    def test_musica_va_a_quien_suena(self):
+        from aunori import sonando
+        pedidos = []
+
+        def falso(*a):
+            if a[:2] == ("-a", "status"):
+                return lista
+            pedidos.append(a)
+            return ""
+        lista = "navegador.1\tPaused\nmusica\tPlaying\nvideo\tStopped\n"
+        self.assertTrue(sonando.mandar("alternar", falso))
+        self.assertEqual(pedidos.pop(), ("-p", "musica", "play-pause"))        # antes, el primero de la lista: el navegador
+        self.assertTrue(sonando.mandar("pausa", falso))
+        self.assertEqual(pedidos.pop(), ("-p", "musica", "pause"))
+        lista = "video\tStopped\nnavegador.1\tPaused\n"
+        sonando.mandar("siguiente", falso)
+        self.assertEqual(pedidos.pop(), ("-p", "navegador.1", "next"))
+        sonando.mandar("pausa", falso)
+        self.assertEqual(pedidos, [])                                          # «pausa» nunca reanuda
+        lista = ""
+        self.assertFalse(sonando.mandar("alternar", falso))
+
+    def test_luz_del_teclado(self):
+        from aunori import equipo
+        with tempfile.TemporaryDirectory() as t:
+            led = Path(t) / "equipo::kbd_backlight"
+            led.mkdir()
+            (led / "max_brightness").write_text("3\n")
+            (led / "brightness").write_text("1\n")
+            antes = equipo.LUCES, equipo.ejecutar, equipo.interfaz
+            equipo.LUCES = Path(t)
+            equipo.ejecutar = lambda o, **k: ((led / "brightness").write_text(o[-1]), subprocess.CompletedProcess(o, 0, "", ""))[1]
+            equipo.interfaz = lambda *a: None
+            try:
+                for pide, queda in (("subir", "2"), ("subir", "3"), ("subir", "3"), ("bajar", "2"), ("alternar", "0"), ("bajar", "0"), ("alternar", "3"), ("40", "1")):
+                    v = equipo._validar_luz_teclado([pide])
+                    equipo._poner_luz_teclado(v)
+                    self.assertEqual((led / "brightness").read_text(), queda, pide)
+                    self.assertTrue(equipo._quedo_luz_teclado(v), pide)
+                with self.assertRaises(ValueError):
+                    equipo._validar_luz_teclado(["mucho"])
+            finally:
+                equipo.LUCES, equipo.ejecutar, equipo.interfaz = antes
+
+
 ENV_REAL = {**os.environ, "XDG_RUNTIME_DIR": RUNTIME_REAL}   # PipeWire vive en el runtime real
 
 

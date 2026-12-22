@@ -39,5 +39,8 @@ Pagina {
             Interruptor { encendido: p.e.toque !== false; onCambiado: x => p.hacer(["entrada", "touchpad", "toque", x ? "sí" : "no"], "toque") } }
         Fila { aj: p.aj; clave: "escribiendo"; titulo: Idioma.t("Desactivar al escribir"); disponible: p.hayTouchpad; motivo: Idioma.t("no hay touchpad")
             Interruptor { encendido: p.e.escribiendo !== false; onCambiado: x => p.hacer(["entrada", "touchpad", "escribiendo", x ? "sí" : "no"], "escribiendo") } }
+        Fila { aj: p.aj; clave: "touchpad-raton"; titulo: Idioma.t("Apagar con un ratón conectado"); detalle: Idioma.t("Al quitar el ratón vuelve solo. La tecla del touchpad lo enciende o apaga cuando quieras")
+               disponible: p.hayTouchpad; motivo: Idioma.t("no hay touchpad")
+            Interruptor { encendido: !!p.e.touchpad_raton; onCambiado: x => p.hacer(["entrada", "touchpad", "raton", x ? "sí" : "no"], "touchpad-raton") } }
     }
 }

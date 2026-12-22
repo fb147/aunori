@@ -116,6 +116,7 @@ ShellRoot {
         target: "indicador"
         function brillo(valor: int): void { Estado.indicar("brillo", valor) }
         function volumen(valor: int): void { Estado.indicar("volumen", valor) }
+        function teclado(valor: int): void { Estado.indicar("teclado", valor) }
     }
     Canal {   // las teclas de volumen, silencio, micrófono y brillo: aquí mismo, sin lanzar nada (07 §5)
         target: "teclas"
@@ -123,6 +124,7 @@ ShellRoot {
         function silencio(): void { Sonido.callar() }
         function microfono(): void { Microfono.callar() }
         function brillo(paso: int): void { Brillo.paso(paso) }
+        function medios(orden: string): void { Medios.orden(orden) }
     }
     // Volumen: cualquier cambio de la salida (teclas, otra app) muestra el indicador, salvo que el
     // Centro de control esté abierto (su deslizador ya lo dice) o el shell recién haya arrancado.

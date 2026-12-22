@@ -132,7 +132,7 @@ def _touchpad() -> bool | None:
         ratones = json.loads(r.stdout).get("mice", [])
     except ValueError:
         return None
-    return any("touchpad" in str(m.get("name", "")).lower() for m in ratones)
+    return any(x in str(m.get("name", "")).lower() for m in ratones for x in ("touchpad", "trackpad", "glidepoint", "bcm5974"))   # como 02-entrada.lua
 
 
 def _teclado_rgb() -> dict[str, Any]:

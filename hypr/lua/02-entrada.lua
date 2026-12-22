@@ -1,6 +1,58 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Teclado (distribución detectada, 10 §4), ratón y touchpad.
-local E = {}
+local B = AUNORI.base
+local E = { raiz = "/sys/class/input" }
+
+-- ── El touchpad (09 §5.6) ──
+-- Se apaga con su tecla y, si se elige en Ajustes, mientras haya un ratón conectado. La tecla manda hasta que se
+-- vuelve a pulsar o cambia el ratón; el ajuste nunca lo deja apagado sin otro ratón con que moverse.
+local antes = B.conservado("entrada")
+local mano, habia = antes.mano, antes.habia      -- lo que pidió la tecla (nada: lo que diga el ajuste) · si había ratón
+B.conserva("entrada", function() return { mano = mano, habia = habia } end)
+
+local function es_tactil(d)
+    local n = (d.name or ""):lower()
+    return n:find("touchpad", 1, true) or n:find("trackpad", 1, true) or n:find("glidepoint", 1, true) or n:find("bcm5974", 1, true)
+end
+-- Un ratón por USB o Bluetooth: mueve en X y en Y y no es táctil. La palanca y el touchpad de la laptop van por otra vía
+local function hay_raton()
+    for n = 0, 31 do
+        local d = E.raiz .. "/mouse" .. n .. "/device/"
+        local via = B.leer(d .. "id/bustype")
+        if via and (via:find("0003", 1, true) or via:find("0005", 1, true)) then
+            local ejes = tonumber((B.leer(d .. "capabilities/rel") or ""):match("(%x+)%s*$") or "0", 16) or 0
+            local tactil = tonumber((B.leer(d .. "capabilities/abs") or ""):match("(%x+)%s*$") or "0", 16) or 0
+            if ejes & 3 == 3 and tactil & 3 == 0 then return true end
+        end
+    end
+    return false
+end
+local function encendido()
+    if mano ~= nil then return mano end
+    return not ((AUNORI.datos.entrada or {}).touchpad_raton and hay_raton())
+end
+local function poner_touchpad()
+    local si, hay = encendido(), false
+    for _, d in ipairs(hl.get_devices() or {}) do
+        if d.type == "pointer" and es_tactil(d) then hl.device({ name = d.name, enabled = si }); hay = true end
+    end
+    return hay
+end
+-- La tecla del teclado: sin «si», alterna
+function E.touchpad(si)
+    if si == nil then si = not encendido() end
+    mano = si
+    if not poner_touchpad() then B.pildora("Este equipo no tiene touchpad")
+    elseif si then B.pildora("Touchpad encendido")
+    else B.pildora("Touchpad apagado") end
+end
+-- Se conectó o quitó un ratón (lo avisa la interfaz, y al arrancar)
+function E.raton()
+    local hay = hay_raton()
+    if habia ~= nil and habia ~= hay then mano = nil end
+    habia = hay
+    poner_touchpad()
+end
 
 function E.aplicar()
     local t = AUNORI.datos.teclado or {}
@@ -37,6 +89,7 @@ function E.aplicar()
         binds = { scroll_event_delay = 120 },
         gestures = { workspace_swipe_create_new = false },
     })
+    pcall(poner_touchpad)
 end
 
 AUNORI.entrada = E

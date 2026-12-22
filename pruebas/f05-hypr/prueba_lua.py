@@ -52,6 +52,8 @@ local estado = {
     exec_reglas = {},
     envs = {},
     zoom = 1,
+    aparatos = { { name = "abc0001:00-touchpad", type = "pointer" }, { name = "abc0001:00-mouse", type = "pointer" }, { name = "un-teclado", type = "keyboard" } },
+    aparato = {},
 }
 
 local function clone(t)
@@ -111,6 +113,8 @@ hl = {
         return h
     end,
     gesture = function() end,
+    get_devices = function() return estado.aparatos end,
+    device = function(t) estado.aparato[t.name] = t.enabled end,
     timer = function(fn, opts)
         local item = { fn = fn, opts = opts }
         table.insert(estado.timers, item)
@@ -244,6 +248,30 @@ es("01-pantallas: igual() acepta highrr/auto sin warning", antes_log == despues_
 
 -- 02-entrada + 03-aspecto
 dofile(REPO .. "/hypr/lua/02-entrada.lua")
+-- El touchpad: con un ratón conectado (si se eligió), con su tecla, y de vuelta al quitar el ratón
+local EN, TP = AUNORI.entrada, "abc0001:00-touchpad"
+EN.raiz = T .. "/aparatos"
+local function aparato(n, via, rel, abs)
+    os.execute("mkdir -p " .. T .. "/aparatos/mouse" .. n .. "/device/id " .. T .. "/aparatos/mouse" .. n .. "/device/capabilities")
+    for f, v in pairs({ ["id/bustype"] = via, ["capabilities/rel"] = rel, ["capabilities/abs"] = abs }) do
+        local h = io.open(T .. "/aparatos/mouse" .. n .. "/device/" .. f, "w"); h:write(v .. "\n"); h:close()
+    end
+end
+aparato(0, "0018", "3", "0"); aparato(1, "0003", "0", "260800000000003")       -- palanca de la laptop; touchpad por USB: no son ratones
+EN.raton()
+es("02-entrada: solo el touchpad se toca, y empieza encendido", estado.aparato[TP] == true and estado.aparato["abc0001:00-mouse"] == nil)
+AUNORI.datos.entrada = { touchpad_raton = true }
+EN.aplicar()
+es("02-entrada: la palanca y un touchpad por USB no cuentan como ratón", estado.aparato[TP] == true)
+aparato(2, "0005", "1943", "0"); EN.raton()
+es("02-entrada: con un ratón Bluetooth se apaga", estado.aparato[TP] == false)
+EN.touchpad()
+es("02-entrada: la tecla lo enciende aunque haya ratón", estado.aparato[TP] == true and pedido("isla", "pildoraCon", "Touchpad encendido"))
+EN.raton()
+es("02-entrada: otro aviso con el mismo ratón respeta la tecla", estado.aparato[TP] == true)
+os.execute("rm -r " .. T .. "/aparatos/mouse2"); EN.touchpad(false); EN.raton()
+es("02-entrada: apagado con la tecla, al quitar el ratón vuelve", estado.aparato[TP] == true)
+AUNORI.datos.entrada = nil
 estado.configs = {}
 dofile(REPO .. "/hypr/lua/03-aspecto.lua")
 local dec = estado.configs[#estado.configs].decoration
@@ -598,6 +626,25 @@ AUNORI.atajos.correr("flotante")
 local res_cmd
 for _, d in ipairs(estado.dispatches) do if d.kind == "wresize" then res_cmd = d.t end end
 es("07-atajos: flotar rota dimensiones con transform%2==1", res_cmd and res_cmd.x == 700 and res_cmd.y == 1120)
+
+-- Las teclas especiales del teclado: hacen lo que llevan dibujado; la de Copilot no apaga el touchpad
+estado.submap = ""
+estado.execs = {}; pulsar("XF86AudioNext"); es("07-atajos: siguiente canción", pedido("teclas", "medios", "siguiente"))
+estado.execs = {}; pulsar("XF86AudioPrev"); es("07-atajos: canción anterior", pedido("teclas", "medios", "anterior"))
+estado.execs = {}; pulsar("XF86AudioPause"); es("07-atajos: «pausa» de los audífonos solo pausa", pedido("teclas", "medios", "pausa"))
+estado.execs = {}; pulsar("XF86TouchpadToggle", { "SUPER", "CTRL" })
+es("07-atajos: la tecla del touchpad, con lo que mande el teclado", pedido("isla", "pildoraCon", "Touchpad apagado"))
+estado.execs = {}; pulsar("XF86TouchpadOff", { "SUPER", "SHIFT" })
+es("07-atajos: la tecla de Copilot llama al asistente", table.concat(estado.execs, "\n"):find("aunori%-asistente tecla abajo") and not pedido("isla", "pildoraCon", "Touchpad apagado"))
+estado.execs = {}; pulsar("XF86Display"); es("07-atajos: la tecla de pantallas abre sus modos", pedido("shell", "alternar", "pantallas"))
+do
+    local usadas, dobles = {}, {}
+    for _, b in ipairs(estado.binds) do
+        local k = b.modo .. "|" .. b.teclas .. "|" .. tostring((b.opts or {}).release or false)
+        if not b.removed then if usadas[k] then dobles[#dobles + 1] = k end; usadas[k] = true end
+    end
+    es("07-atajos: ninguna tecla con dos acciones (" .. table.concat(dobles, ", ") .. ")", #dobles == 0)
+end
 
 -- repetir no escribe log síncrono
 local log_antes = AUNORI.base.leer(T .. "/state/aunori/hypr.log") or ""

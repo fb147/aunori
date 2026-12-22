@@ -33,6 +33,17 @@ Singleton {
         }
     }
 
+    // Las teclas (07 §5): al que suena, o al último que sonó. «pausa» calla todo y nunca reanuda (los audífonos la mandan solos)
+    function orden(cual) {
+        if (cual === "pausa") { lista.filter(p => p.isPlaying && p.canPause).forEach(p => p.pause()); return }
+        const p = activo, puede = { alternar: "canTogglePlaying", siguiente: "canGoNext", anterior: "canGoPrevious" }[cual]
+        if (!p) Estado.pildora(Idioma.t("No hay nada reproduciéndose."))
+        else if (!p[puede]) Estado.pildora(Idioma.t("{app} no lo permite", { app: nombre(p) }))
+        else if (cual === "alternar") p.togglePlaying()
+        else if (cual === "siguiente") p.next()
+        else p.previous()
+    }
+
     function tiempo(s) {
         s = Math.max(0, Math.floor(s || 0))
         const h = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60

@@ -37,7 +37,7 @@ PanelWindow {
     color: "transparent"
     mask: Region {}                                         // no estorba al puntero
 
-    readonly property bool brillo: dato && dato.tipo === "brillo"
+    readonly property bool brillo: dato && dato.tipo !== "volumen"      // el de la pantalla o la luz del teclado
     readonly property real valor: dato ? Math.max(0, Math.min(100, dato.valor)) : 0
 
     Timer { id: espera; interval: 1500; onTriggered: w.mostrar = false }
@@ -196,7 +196,7 @@ PanelWindow {
                     y: parent.height - parent.width / 2 - lado / 2
                     lado: 22
                     color: relleno.height > parent.width * 0.8 ? Tema.sobreAcento : "transparent"
-                    nombre: w.brillo ? "brillo" : (w.dato && (w.dato.mudo || w.valor === 0) ? "silencio" : "volumen")
+                    nombre: w.brillo ? (w.dato.tipo === "teclado" ? "teclado" : "brillo") : (w.dato && (w.dato.mudo || w.valor === 0) ? "silencio" : "volumen")
                 }
             }
         }

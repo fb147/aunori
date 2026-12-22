@@ -304,9 +304,15 @@ Un rol sin app instalada no registra su tecla y su fila ofrece «Elegir app…»
 | `Super + F7` | Siguiente perfil de energía |
 | `Super + F9` · `F10` | Bajar · subir brillo |
 | `Super + F11` | Luz nocturna |
-| `Super + F12` | Reproducir o pausar |
+| `Super + F12` · `Super + Shift + F12` · `Super + Ctrl + F12` | Reproducir o pausar · canción siguiente · canción anterior |
 
-Las teclas multimedia del teclado hacen lo mismo que su par, funcionan con la pantalla bloqueada y no se editan.
+**Teclas especiales del teclado.** Hacen lo que llevan dibujado y no se editan:
+
+- **Con la pantalla bloqueada también:** volumen, silencio, micrófono, brillo, reproducir, siguiente y anterior. Van a quien está sonando (o al último que sonó); sin nadie, la isla dice «No hay nada reproduciéndose.». «Pausa» y «detener» callan todo y nunca reanudan (`13` §10.2).
+- **Touchpad:** su tecla lo apaga y lo enciende; manda hasta volver a pulsarla o conectar o quitar un ratón. Ajustes › Ratón y touchpad › «Apagar con un ratón conectado» lo apaga solo mientras haya un ratón por USB o Bluetooth; al quitarlo, vuelve. Ningún ajuste deja la laptop sin puntero.
+- **Luz del teclado** (subir, bajar, alternar): la de un color, por sus propios niveles; la RGB, la de Ajustes › Teclado. El indicador muestra el valor (`05` §7).
+- **Pantallas** abre los modos (`Super + P`), **bloquear**, **herramientas** abre Ajustes, **buscar** el menú de apps, **captura** la de zona, **No molestar**, y **asistente**, **Copilot** y **dictado** al asistente (`13`).
+- **Navegador, archivos, calculadora, correo y música** abren la app de su rol; sin ninguna instalada, la isla lo dice.
 
 **Gestos:** 3 dedos a los lados (escritorio), arriba (vista de grupos), abajo (escritorio especial); deslizar avisos (`04` §7.5).
 

@@ -473,7 +473,9 @@ local SISTEMA = {
     { "bajar-brillo", "Sistema", S .. " + F9", nil, "Bajar brillo", tecla("brillo", -5, "brightnessctl -c backlight -n2 set 5%-"), { repeating = true } },
     { "subir-brillo", "Sistema", S .. " + F10", nil, "Subir brillo", tecla("brillo", 5, "brightnessctl -c backlight set 5%+"), { repeating = true } },
     { "luz-nocturna", "Sistema", S .. " + F11", nil, "Luz nocturna", aunori("pantalla luz-nocturna alternar") },
-    { "reproducir", "Sistema", S .. " + F12", nil, "Reproducir o pausar", aunori("sonido medios alternar", "playerctl play-pause") },
+    { "reproducir", "Sistema", S .. " + F12", nil, "Reproducir o pausar", tecla("medios", "alternar", "playerctl play-pause") },
+    { "cancion-siguiente", "Sistema", S .. " + SHIFT + F12", nil, "Canción siguiente", tecla("medios", "siguiente", "playerctl next") },
+    { "cancion-anterior", "Sistema", S .. " + CTRL + F12", nil, "Canción anterior", tecla("medios", "anterior", "playerctl previous") },
 }
 
 -- Flechas: foco entre ventanas y mover en el mosaico (una fila cada uno)
@@ -499,9 +501,25 @@ local RANGO_APPS = { "elemento-app", "Elemento activo", S .. " + CTRL + %d", "Su
 local MULTIMEDIA = {
     { "XF86AudioMute", "silenciar" }, { "XF86AudioLowerVolume", "bajar-vol" }, { "XF86AudioRaiseVolume", "subir-vol" },
     { "XF86AudioMicMute", "microfono" }, { "XF86MonBrightnessDown", "bajar-brillo" }, { "XF86MonBrightnessUp", "subir-brillo" },
-    { "XF86AudioPlay", "reproducir" },
+    { "XF86AudioPlay", "reproducir" }, { "XF86AudioNext", "cancion-siguiente" }, { "XF86AudioPrev", "cancion-anterior" },
     -- Los audífonos Bluetooth mandan «pausa» al cambiar a modo de llamada: solo pausa, nunca reanuda (13 §10.2)
-    { "XF86AudioPause", "reproducir", aunori("sonido medios pausa", "playerctl pause") },
+    { "XF86AudioPause", "reproducir", tecla("medios", "pausa", "playerctl -a pause") },
+    { "XF86AudioStop", "reproducir", tecla("medios", "pausa", "playerctl -a pause") },
+}
+-- Las demás teclas especiales hacen lo que llevan dibujado; con la pantalla bloqueada, nada. Un id de la lista o su
+-- acción. La de Copilot manda Super + Shift + F23, y F23 a secas es «touchpad apagado»: por eso van separadas
+local function luz_teclado(que) return aunori("pantalla luz-teclado " .. que) end
+local ESPECIALES = {
+    { "XF86TouchpadToggle", f(function() AUNORI.entrada.touchpad() end), { ignore_mods = true } },
+    { S .. " + CTRL + F24", f(function() AUNORI.entrada.touchpad() end) },
+    { "XF86TouchpadOn", f(function() AUNORI.entrada.touchpad(true) end) }, { "XF86TouchpadOff", f(function() AUNORI.entrada.touchpad(false) end) },
+    { S .. " + SHIFT + XF86TouchpadOff", "asistente" }, { "XF86Assistant", "asistente" }, { "XF86VoiceCommand", "asistente" }, { "XF86Dictate", "dictado" },
+    { "XF86KbdBrightnessUp", luz_teclado("subir"), { repeating = true } }, { "XF86KbdBrightnessDown", luz_teclado("bajar"), { repeating = true } },
+    { "XF86KbdLightOnOff", luz_teclado("alternar") },
+    { "XF86Display", "modos" }, { "XF86ScreenSaver", "bloquear" }, { "XF86Tools", "ajustes" }, { "XF86Search", "apps" },
+    { "XF86DoNotDisturb", "no-molestar" }, { "XF86SelectiveScreenshot", "captura-zona" },
+    { "XF86WWW", "rol-navegador" }, { "XF86HomePage", "rol-navegador" }, { "XF86AudioMedia", "rol-musica" },
+    { "XF86MyComputer", "rol-archivos" }, { "XF86Explorer", "rol-archivos" }, { "XF86Calculator", "rol-calculadora" }, { "XF86Mail", "rol-correo" },
 }
 
 -- ── Propuestos y roles (09 §5.5) ─────────────────────────────────────────────────────
@@ -521,6 +539,8 @@ local ROLES = {
     { "imagenes", "Imágenes", false, { "gwenview", "loupe", "eog", "ristretto" } },
     { "video", "Video", false, { "mpv", "haruna", "celluloid", "vlc" } },
     { "musica", "Música", false, { "spotify", "elisa", "amberol", "rhythmbox" } },
+    { "correo", "Correo", false, { "thunderbird", "geary", "evolution", "kmail" } },
+    { "calculadora", "Calculadora", false, { "kcalc", "gnome-calculator", "qalculate-gtk", "qalculate-qt" } },
 }
 local PROPUESTOS = {
     { "portapapeles", "Portapapeles", S .. " + V", shell("shell", "alternar", "portapapeles") },
@@ -594,7 +614,7 @@ local function limpiar_legado()
     end
     for _, r in ipairs(RANGOS) do for n = 1, 9 do quitar(string.format(r[3], n)) end end
     for n = 1, RANGO_APPS[7] do quitar(string.format(RANGO_APPS[3], n)) end
-    for _, m in ipairs(MULTIMEDIA) do quitar(m[1]) end
+    for _, l in ipairs({ MULTIMEDIA, ESPECIALES }) do for _, m in ipairs(l) do quitar(m[1]) end end
 end
 
 local function sistema()
@@ -645,10 +665,14 @@ local function sistema()
         local par = A.por_id[m[2]]
         reg_sys(m[1], m[3] and resolver(m[3]) or par.accion, { locked = true, repeating = (par.opts or {}).repeating })
     end
+    for _, m in ipairs(ESPECIALES) do
+        local id = type(m[2]) == "string" and m[2]
+        reg_sys(m[1], id and function() if not A.correr(id) then B.pildora("No hay apps instaladas para esto") end end or resolver(m[2]), m[3])
+    end
     -- Bloq Mayús: no consume la tecla, solo avisa al shell para mostrar la píldora y el toque suave
     reg_sys("Caps_Lock", function() B.shell("isla", "mayus") end, { release = true, non_consuming = true, ignore_mods = true })
     -- al soltar la tecla del asistente: si se mantuvo, termina de escuchar (si fue un toque, no hace nada)
-    for _, t in ipairs({ S .. " + space", S .. " + SHIFT + space" }) do
+    for _, t in ipairs({ S .. " + space", S .. " + SHIFT + space", S .. " + SHIFT + XF86TouchpadOff", "XF86Assistant", "XF86VoiceCommand", "XF86Dictate" }) do
         reg_sys(t, function() hl.exec_cmd("aunori-asistente tecla arriba") end, { release = true })
     end
     -- Gestos (09 §5.6): 3 dedos a los lados, arriba y abajo
@@ -726,8 +750,9 @@ end
 -- Correr un atajo por su id, como si se pulsara (el shell y las pruebas)
 function A.correr(id)
     local a = (A.por_id or {})[id]
-    if not a then return end
+    if not a then return false end
     if type(a.accion) == "function" then a.accion() else hl.dispatch(a.accion) end
+    return true
 end
 
 function A.exportar()

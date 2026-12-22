@@ -95,14 +95,15 @@ for _id, _orden, _disp, _res in (("son.silenciar", "silenciar", "@DEFAULT_AUDIO_
 
 
 def medios(args: list[str]) -> Resultado:
-    """Reproductor activo (el último que sonó): alternar, siguiente, anterior. No se deshace."""
-    o = {"alternar": "play-pause", "siguiente": "next", "anterior": "previous", "pausa": "pause"}.get(args[0] if args else "alternar")
-    if not o:
+    """Al reproductor que suena (o al que está en pausa): alternar, siguiente, anterior; pausa calla a todos. No se deshace."""
+    from . import sonando
+    o = args[0] if args else "alternar"
+    if o not in ("alternar", "siguiente", "anterior", "pausa"):
         return Resultado(False, idioma.t("Uso: aunori sonido medios <alternar|siguiente|anterior|pausa>."))
     if not shutil.which("playerctl"):
         return Resultado(False, idioma.t("Falta playerctl para controlar los medios."))
-    r = ejecutar(["playerctl", o], timeout=2)
-    return Resultado(r.returncode == 0, idioma.t("Hecho.") if r.returncode == 0 else idioma.t("No hay nada reproduciéndose."))
+    hay = sonando.mandar(o)
+    return Resultado(hay, idioma.t("Hecho.") if hay else idioma.t("No hay nada reproduciéndose."))
 
 
 # ── Pantalla ─────────────────────────────────────────────────────────────────────────────
@@ -133,6 +134,62 @@ def _poner_brillo(v: int) -> None:
 accion(id="pan.brillo", area="pantalla", orden="brillo", resumen="Brillo", uso="<1–100|+N|-N>",
        validar=_validar_brillo, leer=_brillo, aplicar=_poner_brillo,
        verificar=lambda v: abs(_brillo() - v) <= 2, describir=lambda v: f"{v} %")
+
+
+# La luz del teclado (09 §5.6). La de un color la regula el núcleo (*::kbd_backlight); la RGB toma el color del tema y
+# su brillo es el de Apariencia. Las teclas del teclado valen para las dos.
+LUCES = Path("/sys/class/leds")
+
+
+def _led_teclado() -> tuple[str, int] | None:
+    """El aparato y su nivel más alto (muchos tienen solo 2 o 3)."""
+    for p in sorted(LUCES.glob("*kbd_backlight*")):
+        n = _leer_texto(p / "max_brightness").strip()
+        if n.isdigit() and int(n) > 0:
+            return p.name, int(n)
+    return None
+
+
+def _luz_teclado() -> int:
+    led = _led_teclado()
+    if led:
+        return round(int(_leer_texto(LUCES / led[0] / "brightness").strip() or 0) * 100 / led[1])
+    from . import apariencia, hardware
+    if (hardware.cargar_hardware().get("teclado_rgb") or {}).get("acceso"):
+        return int(apariencia.ajustes()["apariencia"].get("teclado_brillo", 10))
+    raise RuntimeError(idioma.t("Este teclado no tiene una luz que Aunori pueda cambiar."))
+
+
+def _validar_luz_teclado(args: list[str]) -> int:
+    a, ahora, led = args[0] if len(args) == 1 else "", _luz_teclado(), _led_teclado()
+    paso = max(10, 100 / led[1]) if led else 10
+    if a == "alternar":
+        return 0 if ahora else 100 if led else 10
+    if a in ("subir", "bajar"):
+        return round(max(0, min(100, ahora + (paso if a == "subir" else -paso))))
+    if a.isdigit() and int(a) <= 100:
+        return int(a)
+    raise ValueError(idioma.t("Di la luz del teclado: 0 (apagada) a 100, «subir», «bajar» o «alternar»."))
+
+
+def _poner_luz_teclado(v: int) -> None:
+    led = _led_teclado()
+    if led:
+        _ok(ejecutar(["brightnessctl", "-q", "-c", "leds", "-d", led[0], "set", str(round(v * led[1] / 100))], timeout=2), "la luz del teclado")
+    else:
+        from . import apariencia
+        apariencia._poner_teclado_brillo(v)
+    interfaz("indicador", "teclado", v)
+
+
+def _quedo_luz_teclado(v: int) -> bool:
+    led = _led_teclado()
+    return abs(_luz_teclado() - v) <= (50 / led[1] + 1 if led else 0)
+
+
+accion(id="pan.luz_teclado", area="pantalla", orden="luz-teclado", resumen="Luz del teclado", uso="<0–100|subir|bajar|alternar>",
+       validar=_validar_luz_teclado, leer=_luz_teclado, aplicar=_poner_luz_teclado, verificar=_quedo_luz_teclado,
+       describir=lambda v: f"{v} %" if v else idioma.t("apagada"))
 
 
 # Modos de pantalla (Super + P, 05 §12) con Confirmar (05 §14): al cambiar, un temporizador de

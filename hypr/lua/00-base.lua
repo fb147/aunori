@@ -163,6 +163,7 @@ function B.interfaz_lista(pid)
     AUNORI_INTERFAZ = math.floor(pid)
     B.di_desenfoque(true)
     if AUNORI.atajos then AUNORI.atajos.soltar_modo() end   -- recién llegada, no tiene abierto nada que use el teclado
+    if AUNORI.entrada then AUNORI.entrada.raton() end       -- por si se conectó o quitó un ratón sin ella (02-entrada)
 end
 
 -- Una píldora en la isla. La frase en español es la clave: el shell la traduce (Idioma.t) y pone

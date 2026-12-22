@@ -26,7 +26,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `red` | avion, conectar, olvidar, vpn, vpn-importar, vpn-quitar, wifi |
 | `bt` | conectar, desconectar, emparejar, encendido, olvidar (por su nombre o por lo que es: «audífonos») |
 | `sonido` | entrada, microfono, salida, silenciar, vol, vol-entrada |
-| `pantalla` | ajustar (escala, resolución, Hz y lado), brillo, interna, luz-horario, luz-intensidad, luz-nocturna, modo, principal (lectura: conservar, regresar) |
+| `pantalla` | ajustar (escala, resolución, Hz y lado), brillo, interna, luz-teclado, luz-horario, luz-intensidad, luz-nocturna, modo, principal (lectura: conservar, regresar) |
 | `energia` | automatico, boton, hibernar-tras, inactividad, no-dormir, perfil, siguiente, tapa |
 | `sesion` | apagar, bloquear, hibernar, reiniciar, salir, suspender (salir, reiniciar y apagar aceptan `reabrir` o `limpio`; lectura: retomar, descartar) |
 | `avisos` | borrar, no-molestar, no-molestar-horario |
@@ -34,7 +34,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `escritorio` | cerrar-todo, ir, pasar |
 | `panel` | abrir, ajustes, cerrar |
 | `temporizador` | poner, quitar |
-| `entrada` | arranque, numlock, raton, repeticion, teclado, touchpad |
+| `entrada` | arranque, numlock, raton, repeticion, teclado, touchpad (natural, toque, escribiendo, raton: se apaga con un ratón conectado) |
 | `atajos` | activar, agregar, quitar, restaurar, tecla, usar (lectura: choca) |
 | `alm` | expulsar, limpiar |
 | `entorno` | archivar, borrar, crear, desarchivar, editar, entrar, inicio, pausar, sembrar, widget (lectura: aqui, archivos, editor, listar, terminal) |
@@ -115,7 +115,7 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
   - el aviso de cada cambio hecho a la vista lleva Deshacer durante 10 s; después, queda en el registro;
   - lo que no se puede deshacer (formatear, vaciar la papelera) lo dice antes de hacerse.
 - **Lo que no se registra:** lecturas, y los cambios de volumen y brillo continuos (solo el valor final de cada arrastre).
-- **Las teclas de volumen, silencio, micrófono y brillo** las hace la interfaz al momento (`teclas volumen ±5`, PipeWire y `Brillo.qml`), sin lanzar nada: al sostenerlas llegan 25 pasos por segundo y cada uno parte del anterior. No se registran: son como un arrastre. Subir el volumen también quita el silencio. Sin la interfaz, el atajo usa la orden directa (`wpctl`, `brightnessctl`).
+- **Las teclas de volumen, silencio, micrófono, brillo y música** las hace la interfaz al momento (`teclas volumen ±5`, `teclas medios siguiente`; PipeWire, `Brillo.qml` y `Medios.qml`), sin lanzar nada: al sostenerlas llegan 25 pasos por segundo y cada uno parte del anterior. No se registran: son como un arrastre. Subir el volumen también quita el silencio. Sin la interfaz, el atajo usa la orden directa (`wpctl`, `brightnessctl`).
 
 ---
 

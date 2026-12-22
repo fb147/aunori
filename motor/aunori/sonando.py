@@ -12,7 +12,7 @@ import os
 import re
 import shutil
 import subprocess
-from typing import Any
+from typing import Any, Callable
 
 
 def _playerctl(*args: str) -> str:
@@ -24,9 +24,29 @@ def _playerctl(*args: str) -> str:
         return ""
 
 
-def _estados() -> dict[str, str]:
-    lineas = _playerctl("-a", "status", "--format", "{{playerInstance}}\t{{status}}").splitlines()
+def estados(pedir: Callable[..., str] | None = None) -> dict[str, str]:
+    """Cada reproductor y cómo está: Playing, Paused o Stopped."""
+    lineas = (pedir or _playerctl)("-a", "status", "--format", "{{playerInstance}}\t{{status}}").splitlines()
     return dict(x.split("\t", 1) for x in lineas if "\t" in x)
+
+
+MANDOS = {"alternar": "play-pause", "sigue": "play", "siguiente": "next", "anterior": "previous"}
+
+
+def mandar(orden: str, pedir: Callable[..., str] | None = None) -> bool:
+    """A quien suena; si nadie, al que está en pausa. «pausa» calla a todos. (playerctl a secas toma al primero de su
+    lista, suene o no: con un video en pausa y música, «alternar» ponía el video.) False si no hay a quién."""
+    pedir = pedir or _playerctl
+    est = estados(pedir)
+    if not est:
+        return False
+    if orden == "pausa":
+        for q in [q for q, e in est.items() if e == "Playing"]:
+            pedir("-p", q, "pause")
+        return True
+    quien = next((q for como in ("Playing", "Paused") for q, e in est.items() if e == como), next(iter(est)))
+    pedir("-p", quien, MANDOS[orden])
+    return True
 
 
 _PAUSADOS: list[str] = []         # lo que se pausó para escuchar: para la persona, sigue siendo lo que suena
@@ -34,7 +54,7 @@ _PAUSADOS: list[str] = []         # lo que se pausó para escuchar: para la pers
 
 def pausar() -> list[str]:
     """Pausa todo lo que suena y dice qué fue, para reanudarlo."""
-    quienes = [q for q, e in _estados().items() if e == "Playing"]
+    quienes = [q for q, e in estados().items() if e == "Playing"]
     for q in quienes:
         _playerctl("-p", q, "pause")
     _PAUSADOS[:] = [q for q in _PAUSADOS if q not in quienes] + quienes
@@ -53,7 +73,7 @@ def que_suena() -> str:
 
 def reanudar(quienes: list[str]) -> None:
     """Sigue lo que se pausó, si aún está en pausa y no se cerró."""
-    ahora = _estados() if quienes else {}
+    ahora = estados() if quienes else {}
     for q in quienes:
         if ahora.get(q) == "Paused":
             _playerctl("-p", q, "play")

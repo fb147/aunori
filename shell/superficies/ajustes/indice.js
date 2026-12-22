@@ -128,6 +128,7 @@ var FILAS = [
     ["raton", "Desplazamiento natural", "scroll invertido natural dos dedos"],
     ["raton", "Tocar para hacer clic", "tap clic toque touchpad"],
     ["raton", "Desactivar al escribir", "palma escribir touchpad"],
+    ["raton", "Apagar con un ratón conectado", "touchpad desactivar deshabilitar apagar mouse usb externo"],
     ["apps", "Apps predeterminadas", "abrir con navegador correo pdf imágenes video música predeterminado"],
     ["apps", "Abrir al iniciar sesión", "inicio automático arranque autostart"],
     ["energia", "Perfil de energía", "ahorro de batería normal máximo rendimiento equilibrado juego"],

@@ -322,7 +322,9 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
         "Shell", "Capturas", "Ventanas", "Escritorios", "Elemento activo", "Sistema", "Propuestos", "Propios",
         "(sin app instalada)", "Recientes", "Todas", "Internet", "Multimedia", "Oficina", "Juegos", "Desarrollo", "Otras",
     ))
-    for m in re.finditer(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"\s*,\s*(?:\{[^}]+\}|[^,]+)\s*,\s*(?:nil|"([^"]+)")\s*,\s*"([^"]+)"', lua_txt):
+    tabla = lambda n: (re.search(r'local ' + n + r' = \{(.+?)\n\}', lua_txt, re.S) or [0, ""])[1]    # noqa: E731 — cada tabla por su nombre
+    for m in re.finditer(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"\s*,\s*(?:\{[^}]+\}|[^,]+)\s*,\s*(?:nil|"([^"]+)")\s*,\s*"([^"]+)"',
+                         tabla("SISTEMA") + tabla("RANGOS") + (re.search(r'local RANGO_APPS = .+', lua_txt) or [""])[0]):
         sing.add(m.group(1))
         if m.group(2) and any(w in m.group(2) for w in ("toque", "Impr", "clic", "rueda", "flechas", "Espacio")):
             sing.add(m.group(2))
@@ -333,13 +335,10 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
     sing.update(("Espacio", "Impr Pant"))       # NOMBRES: las teclas con nombre propio en cada idioma
     for m in re.finditer(r'primera and "([^"]+)" or nil', lua_txt):
         sing.add(m.group(1))
-    for m in re.finditer(r'local ROLES = \{(.+?)\n\}', lua_txt, re.S):
-        for r in re.findall(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"', m.group(1)):
-            sing.add(r)
-            sing.add("Rol " + r)
-    for m in re.finditer(r'local PROPUESTOS = \{(.+?)\n\}', lua_txt, re.S):
-        for r in re.findall(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"', m.group(1)):
-            sing.add(r)
+    fila = r'(?m)^\s*\{\s*"[^"]+"\s*,\s*"([^"]+)"'       # solo el nombre de cada fila: sus programas no se traducen
+    for r in re.findall(fila, tabla("ROLES")):
+        sing.update((r, "Rol " + r))
+    sing.update(re.findall(fila, tabla("PROPUESTOS")))
     # Píldoras de Hyprland (B.pildora / B.pildora_n en hypr/lua): la frase en español es la clave
     for f in sorted((raiz / "hypr/lua").glob("*.lua")):
         txt = f.read_text(encoding="utf-8")

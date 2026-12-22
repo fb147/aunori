@@ -81,15 +81,17 @@ Singleton {
     property double _ultimoUsb: 0
     property int _fallosUsb: 0
     Timer { id: reabrirUsb; onTriggered: vigiaUsb.running = true }
+    Timer { id: raton; interval: Tema.espera("asentar"); onTriggered: Estado.hypr("AUNORI.entrada.raton()") }   // ¿se apaga el touchpad? (09 §5.6)
     Process {
         id: vigiaUsb
         running: true
-        command: ["udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device"]
+        command: ["udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device", "--subsystem-match=input"]
         // si udevadm se cierra, se vuelve a abrir (cada vez más espaciado; tras 6 fallos seguidos, se deja)
         onExited: if (s._fallosUsb < 6) { s._fallosUsb++; reabrirUsb.interval = 10000 * s._fallosUsb; reabrirUsb.restart() }
         stdout: SplitParser {
             onRead: linea => {
                 s._fallosUsb = 0
+                if (linea.endsWith("(input)")) { if (/\/mouse\d+ /.test(linea)) raton.restart(); return }
                 if (!s._listo) return
                 const esAdd = /\badd\b/.test(linea)
                 const esRem = /\bremove\b/.test(linea)

@@ -122,13 +122,7 @@ def parecido(distancias: list[float], aj: dict[str, Any]) -> str:
 
 def sonando() -> bool:
     """¿Algo suena (un video, una canción)? Por una bocina, podría decir el nombre."""
-    if not shutil.which("playerctl"):
-        return False
-    try:
-        r = subprocess.run(["playerctl", "-a", "status"], capture_output=True, text=True, timeout=2)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return any(x.strip() == "Playing" for x in r.stdout.splitlines())
+    return "Playing" in medios.estados().values()
 
 
 def ahorrando() -> bool:

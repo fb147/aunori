@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, quote_plus, urlsplit
 
-from . import accesos, entornos, idioma, juegos, preferencias
+from . import accesos, entornos, idioma, juegos, preferencias, sonando
 from .acciones import accion
 from .base import ejecutar
 
@@ -507,17 +507,11 @@ accion(id="web.buscar", area="web", orden="buscar", resumen="Buscar en la web", 
 # ── La música ────────────────────────────────────────────────────────────────────────────
 
 def _playerctl(*args: str) -> str:
-    if _sin_sistema() or not shutil.which("playerctl"):
-        return ""
-    try:
-        return subprocess.run(["playerctl", *args], capture_output=True, text=True, timeout=2).stdout.strip()
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
+    return sonando._playerctl(*args)
 
 
 def _reproductores() -> dict[str, str]:
-    lineas = _playerctl("-a", "status", "--format", "{{playerInstance}}\t{{status}}").splitlines()
-    return dict(x.split("\t", 1) for x in lineas if "\t" in x)
+    return sonando.estados(_playerctl)
 
 
 def buscar_cancion(que: str) -> str:
@@ -695,7 +689,7 @@ accion(id="musica.volumen", area="musica", orden="volumen", resumen="Volumen de 
        leer=lambda: None, leer_de=_leer_volumen, aplicar=_aplicar_volumen, describir=_desc_volumen,
        verificar=lambda v: all(abs(_leer_volumen(v)["sonidos"].get(k, n) - n) <= 2 for k, n in v["sonidos"].items()))
 
-CONTROLES = {"pausa": "pause", "sigue": "play", "siguiente": "next", "anterior": "previous"}
+CONTROLES = ("pausa", "sigue", "siguiente", "anterior")
 
 
 def _val_control(args: list[str]) -> str:
@@ -710,15 +704,7 @@ def _val_control(args: list[str]) -> str:
 
 
 def _control(o: str) -> None:
-    if _sin_sistema():
-        return
-    est = _reproductores()
-    if o == "pausa":                                 # todo lo que suene; lo demás, al que suena o al último
-        for q in [q for q, e in est.items() if e == "Playing"]:
-            _playerctl("-p", q, "pause")
-        return
-    q = next((q for q, e in est.items() if e == "Playing"), "")
-    _playerctl(*(["-p", q] if q else []), CONTROLES[o])
+    sonando.mandar(o, _playerctl)
 
 
 accion(id="musica.control", area="musica", orden="control", resumen="Música", uso="<pausa|sigue|siguiente|anterior>", validar=_val_control,
