@@ -4,7 +4,7 @@
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 decir "$(t "Se piden permisos de administrador para quitar:")"
-sed 's/^/    /' "$AUNORI_DIR/modulos/teclado-rgb/archivos"
+mostrar_archivos teclado-rgb
 # shellcheck disable=SC2046
 root rm -f $(cat "$AUNORI_DIR/modulos/teclado-rgb/archivos")
 root udevadm control --reload

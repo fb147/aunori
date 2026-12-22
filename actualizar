@@ -32,6 +32,12 @@ elif [ "$SIMULAR" = 1 ]; then
     decir "$(tn "$_n_cambios" "[simular] git pull --ff-only ({n} cambio nuevo)" "[simular] git pull --ff-only ({n} cambios nuevos)")"
 else
     git pull --ff-only
+    # nada nuevo, y lo que hay ya está aplicado: no se reinicia la interfaz para nada
+    hay="$(git describe --tags --always --dirty 2>/dev/null || true)"
+    if [ "$(git rev-parse HEAD)" = "$antes" ] && [ -n "$hay" ] && [ "$(motor_aunori instalacion ver --json 2>/dev/null | jq -r '.datos.aunori // ""' 2>/dev/null)" = "$hay" ]; then
+        decir "$(t "Ya tienes lo último ({version}). Para volver a aplicarlo: ./instalar --actualizar" version="$hay")"
+        exit 0
+    fi
 fi
 
 # 3. Copia de los datos antes de que el motor los migre (lo hace solo al leerlos, por su campo «version»).
@@ -45,6 +51,12 @@ if compgen -G "$CFG/aunori/*.json" >/dev/null; then
         cp -a "$CFG"/aunori/personal/. "$copia"/personal/ 2>/dev/null || true   # atajos propios y su Lua
         decir "$(t "Copia de los datos en {copia}" copia="${copia/#$HOME/\~}")"
     fi
+fi
+
+# Una instantánea del sistema (08 §9), si se puede sin contraseña: es para volver, no para detener la actualización.
+if [ "$SIMULAR" = 0 ] && [ -x /usr/lib/aunori/aunori-raiz ] &&
+    pkexec --disable-internal-agent /usr/lib/aunori/aunori-raiz instantanea-crear "antes de actualizar Aunori" >/dev/null 2>&1; then
+    decir "$(t "Instantánea del sistema hecha, por si hay que volver.")"
 fi
 
 # 2, 4 y 5: paquetes nuevos, lo generado, y reiniciar el shell y recargar Hyprland (lo hace instalar).

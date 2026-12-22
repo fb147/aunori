@@ -21,7 +21,7 @@ Pagina {
     Grupo {
         Fila { aj: p.aj; clave: "bloquear"; titulo: Idioma.t("Bloquear tras")
                detalle: p.en.bloquear !== undefined && [5, 10, 15, 30, 0].indexOf(p.en.bloquear) < 0 ? Idioma.t("Ahora: {n} min · Pide tu contraseña después de no usarlo", { n: p.en.bloquear }) : Idioma.t("Pide tu contraseña después de no usarlo")
-               disponible: !!p.est.inactividad_activa; motivo: Idioma.t("instala el módulo «reposo»")
+               disponible: !!p.est.inactividad_activa; modulo: "reposo"; detenido: p.falta("reposo") === ""; motivo: detenido ? Idioma.t("su servicio está detenido") : p.moduloNombre("reposo")
             Segmentado { readonly property var v: [5, 10, 15, 30, 0]; opciones: [Idioma.t("5 min"), Idioma.t("10 min"), Idioma.t("15 min"), Idioma.t("30 min"), Idioma.t("Nunca")]
                          actual: v.indexOf(p.en.bloquear)
                          onElegido: i => p.hacer(["energia", "inactividad", "bloquear", v[i] ? String(v[i]) : "nunca"], "bloquear") } }
@@ -42,14 +42,11 @@ Pagina {
         Fila { aj: p.aj; clave: "cortafuegos"; titulo: Idioma.t("Cortafuegos")
                detalle: p.est.cortafuegos
                    ? Idioma.t("Activo ({fw}): bloquea las conexiones que no pediste", { fw: p.est.cortafuegos })
-                   : (p.est.cortafuegos_instalado === "ufw"
-                       ? Idioma.t("Apagado. Puedes activarlo aquí (requiere tu contraseña)")
-                       : p.est.cortafuegos_instalado === "firewalld"
-                           ? Idioma.t("Apagado (firewalld). Actívalo en una terminal: sudo systemctl enable --now firewalld")
-                           : Idioma.t("Apagado o no instalado (sudo pacman -S ufw)"))
-            Boton { mini: true; texto: Idioma.t("Activar")
-                    visible: !p.est.cortafuegos && p.est.cortafuegos_instalado === "ufw"
-                    enabled: p.est.raiz_disponible !== false
-                    onPulsado: p.hacer(["priv", "cortafuegos-activar"], "cortafuegos") } }
+                   : Idioma.t("Apagado. Al activarlo bloquea las conexiones que no pediste")
+            // con aunori-raiz y ufw, de una vez; si falta algo, en una terminal
+            Boton { mini: true; visible: !p.est.cortafuegos
+                    readonly property bool yaMismo: p.est.cortafuegos_instalado === "ufw" && p.est.raiz_disponible !== false
+                    texto: yaMismo ? Idioma.t("Activar") : Idioma.t("Activar…")
+                    onPulsado: p.hacer(yaMismo ? ["priv", "cortafuegos-activar"] : ["sis", "preparar", "cortafuegos"], "cortafuegos") } }
     }
 }

@@ -93,7 +93,7 @@ Column {
         titulo: Idioma.t("Respaldo")
         Fila {
             aj: g.pag.aj; clave: "respaldo"; titulo: Idioma.t("Respaldo")
-            disponible: !!g.r.restic; motivo: Idioma.t("falta restic (sudo pacman -S restic)")
+            disponible: !!g.r.restic; preparar: "respaldo"; motivo: Idioma.t("falta restic")
             detalle: g.r.activo
                 ? (g.r.ultimo_ok
                     ? (g.r.ultimo_error

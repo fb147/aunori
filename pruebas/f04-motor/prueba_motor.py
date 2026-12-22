@@ -350,6 +350,81 @@ class Grabar(unittest.TestCase):
         self.assertEqual(captura._pid_grabacion(), 0)
 
 
+class Modulos(unittest.TestCase):
+    """Los módulos y la actualización desde Ajustes (10 §6 y §8): cuáles están de verdad, y la terminal que los pone."""
+
+    def setUp(self):
+        from aunori import modulos
+        self.m = modulos
+        self.lanzado = []
+        self._lanzar, modulos.lanzar = modulos.lanzar, lambda orden, **k: self.lanzado.append(orden)
+
+    def tearDown(self):
+        self.m.lanzar = self._lanzar
+
+    def _unidad(self, nombre):
+        p = Path(os.environ["XDG_CONFIG_HOME"]) / "systemd" / "user" / nombre
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.touch()
+        self.addCleanup(p.unlink, missing_ok=True)
+        return p
+
+    def test_cuenta_lo_que_hay_no_lo_que_dice_el_registro(self):
+        self.assertFalse(self.m.puesto("asistente"))
+        self.assertEqual(self.m.para_actualizar(["reposo", "asistente"]), [], "los que se quitaron a mano no vuelven solos")
+        self._unidad("aunori-asistente.service")
+        self.assertEqual(self.m.para_actualizar([]), ["asistente"], "y el que se puso a mano se actualiza")
+        self.assertEqual(self.m.para_actualizar(["asistente"]), ["asistente"])
+
+    def test_cada_modulo_tiene_carpeta_nombre_y_como_saber_si_esta(self):
+        en_disco = {p.parent.name for p in (RAIZ / "modulos").glob("*/instalar")}
+        self.assertEqual(en_disco, set(self.m.ORDEN))
+        self.assertEqual(en_disco, set(self.m.textos()))
+        for x in self.m.ORDEN:
+            self.assertTrue(x == "juegos" or x in self.m.EN_LA_CUENTA or (RAIZ / "modulos" / x / "archivos").is_file(), x)
+
+    def test_solo_lo_de_la_lista(self):
+        for malo in ([], ["otro"], ["raiz", "nvidia"], ["raiz; rm -rf ~"]):
+            self.assertRaises(ValueError, self.m.validar, malo)
+        self.assertRaises(ValueError, self.m.validar_preparar, ["cualquiera"])
+        self.assertEqual(self.m.validar_preparar(["respaldo"]), "respaldo")
+
+    def test_la_terminal_dice_si_salio_bien(self):
+        for orden, dice, codigo in ((["true"], "Listo.", 0), (["sh", "-c", "exit 3"], "No terminó: lo de arriba dice por qué.", 3)):
+            self.m.en_terminal("Título", "Qué va a hacer", orden)
+            guion = self.lanzado[-1]
+            guion = guion[guion.index("sh"):]
+            r = subprocess.run(guion, input="\n", capture_output=True, text=True, timeout=10)
+            self.assertEqual(r.returncode, codigo)
+            self.assertTrue(r.stdout.startswith("Qué va a hacer") and dice in r.stdout, r.stdout)
+
+    def test_instalar_uno_no_toca_lo_demas(self):
+        self.m.instalar("asistente")
+        self.assertEqual(self.lanzado[-1][-3:], [str(RAIZ / "instalar"), "--solo", "asistente"])
+        simula = [str(RAIZ / "instalar"), "--simular", "--solo", "asistente"]
+        reg = Path(os.environ["XDG_CONFIG_HOME"]) / "aunori" / "instalacion.json"
+        self.assertFalse(reg.exists())
+        self.assertEqual(subprocess.run(simula, capture_output=True, text=True, timeout=60).returncode, 1, "sin Aunori instalado no hay a qué agregarle")
+        reg.parent.mkdir(parents=True, exist_ok=True)
+        reg.write_text('{"version": 1, "modulos": []}', encoding="utf-8")
+        self.addCleanup(reg.unlink)
+        r = subprocess.run(simula, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("aunori-asistente.service", r.stdout)
+        for ajeno in ("quickshell/aunori", "aunori-shell", "hyprctl", "Programas"):
+            self.assertNotIn(ajeno, r.stdout)
+
+    def test_la_inactividad_con_corriente_y_con_bateria(self):
+        from aunori import preferencias
+        e = {**preferencias.FABRICA["energia"]}
+        self.assertNotIn("suspender-enchufado", preferencias.escribir_inactividad(e).read_text(), "de fábrica, enchufado no se duerme")
+        t = preferencias.escribir_inactividad({**e, "suspender_enchufado": 30}).read_text()
+        self.assertIn("timeout = 1800", t)
+        for x in ("suspender-con-bateria", "suspender-enchufado", "hay-corriente"):
+            self.assertTrue(os.access(RAIZ / "modulos" / "reposo" / x, os.X_OK), x)
+        self.assertIn(subprocess.run([RAIZ / "modulos/reposo/hay-corriente"], timeout=10).returncode, (0, 3))
+
+
 class Volumen(unittest.TestCase):
     """La acción de ejemplo de F4, de verdad: cinco pasos, Deshacer y menos de 150 ms."""
 

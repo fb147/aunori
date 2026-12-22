@@ -9,6 +9,10 @@ Column {
     property string titulo
     property string explica
     readonly property var est: aj ? aj.est : ({})
+    // cómo se llama un módulo para la persona, y si está puesto (motor/aunori/modulos.py)
+    function modulo(id) { return (est.modulos || []).find(m => m.id === id) || null }
+    function falta(id) { const m = modulo(id); return m && !m.puesto ? id : "" }     // «» si ya está: lo que falle es otra cosa
+    function moduloNombre(id) { const m = modulo(id); return m ? "«" + m.nombre + "»" : id }
     function hacer(args, fila, cuenta) { if (aj) aj.hacer(args, fila, cuenta) }
     spacing: 16
     Column {

@@ -58,9 +58,8 @@ Pagina {
     }
     Grupo {
         Fila { aj: p.aj; clave: "impresoras"; titulo: Idioma.t("Impresoras"); disponible: !!p.est.cups
-               motivo: p.est.cups_instalado
-                   ? Idioma.t("el servicio de impresoras (CUPS) está detenido (sudo systemctl enable --now cups)")
-                   : Idioma.t("falta CUPS (sudo pacman -S cups y sudo systemctl enable --now cups)")
+               preparar: "impresoras"; detenido: !!p.est.cups_instalado
+               motivo: p.est.cups_instalado ? Idioma.t("el servicio de impresoras (CUPS) está detenido") : Idioma.t("falta CUPS")
                detalle: p.cargando || p.lista === null ? Idioma.t("Buscando…")
                       : p.lista.length === 0 ? Idioma.t("Ninguna todavía")
                       : Idioma.n(p.lista.length, "1 impresora", "{n} impresoras")

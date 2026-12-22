@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Suspende por inactividad con corriente, si la persona lo pidió (Ajustes › Energía › Suspender enchufado; de fábrica,
+# nunca). Con batería decide «suspender-con-bateria».
+set -uo pipefail
+"$(dirname "$(readlink -f "$0")")/hay-corriente" || exit 0
+exec systemctl suspend

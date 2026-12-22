@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -204,7 +205,6 @@ def _flatpak(app: str) -> bool:
 
 
 def tiendas(juegos: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
-    import shutil
     js = listar() if juegos is None else juegos
     out = []
     for t in TIENDAS:
@@ -332,15 +332,14 @@ def _multilib() -> bool:
 
 
 def _validar_instalar(args: list[str]) -> dict[str, Any]:
-    import shutil, subprocess
+    import subprocess
     t = next((t for t in tiendas([]) if args and t["id"] == _plano(args[0])), None)
     if not t:
         raise ValueError(idioma.t("Uso: aunori juegos instalar <steam|epic|heroic|lutris>."))
     if t["instalada"]:
         raise ValueError(idioma.t("{tienda} ya está instalada.", tienda=t["nombre"]))
     if t["id"] == "steam" and not _multilib():
-        raise ValueError(idioma.t("Steam está en el repositorio multilib, que no está activo. Corre «./instalar --modulos juegos» "
-                                  "en la carpeta de Aunori: lo activa (pide tu contraseña) e instala Steam."))
+        return {"id": t["id"], "nombre": t["nombre"], "paquete": t["paquete"], "via": "modulo"}     # él activa multilib
     if subprocess.run(["pacman", "-Si", t["paquete"]], capture_output=True, timeout=20).returncode == 0:
         return {"id": t["id"], "nombre": t["nombre"], "paquete": t["paquete"], "via": "pacman"}
     if shutil.which("paru"):
@@ -349,12 +348,14 @@ def _validar_instalar(args: list[str]) -> dict[str, Any]:
 
 
 def _instalar(v: dict[str, Any]) -> None:
-    orden = f"sudo pacman -S --needed -- '{v['paquete']}'" if v["via"] == "pacman" else f"paru -S --needed -- '{v['paquete']}'"
-    titulo = idioma.t("Instalar {nombre}", nombre=v["nombre"])
-    m1 = shlex.quote(idioma.t("Aunori: instalar {nombre} (pide tu contraseña).", nombre=v["nombre"]))
-    m2 = shlex.quote(idioma.t("Al terminar aparece sola en Juegos."))
-    m3 = shlex.quote(idioma.t("Intro para cerrar."))
-    lanzar(["kitty", "--title", titulo, "sh", "-c", f"echo {m1}; {orden}; echo; echo {m2}; read -r -p {m3} _"])
+    from . import modulos
+    if v["via"] == "modulo":
+        modulos.instalar("juegos")
+        return
+    modulos.en_terminal(idioma.t("Instalar {nombre}", nombre=v["nombre"]),
+                        idioma.t("Aunori: instalar {nombre} (pide tu contraseña).", nombre=v["nombre"]),
+                        [*(["sudo", "pacman"] if v["via"] == "pacman" else ["paru"]), "-S", "--needed", "--", v["paquete"]],
+                        bien=idioma.t("Listo: aparece sola en Juegos."))
 
 
 # ── Modo juegos ───────────────────────────────────────────────────────────
@@ -379,17 +380,17 @@ def _efi() -> tuple[list[str], dict[str, str], str]:
 
 
 def modo() -> dict[str, Any]:
-    """disponible: hay entrada de EAC; activo: este arranque es el núcleo EAC; fijo: arranca primero."""
+    """disponible: hay entrada de EAC; preparable: no la hay, pero este sistema trae con qué ponerla (CachyOS); activo: este arranque es el núcleo EAC; fijo: arranca primero."""
     import platform
     orden, nombres, _ = _efi()
     eac = next((n for n, t in nombres.items() if t == "CachyOS EAC"), "")
-    return {"disponible": bool(eac), "activo": platform.release().endswith("-eac"),
+    return {"disponible": bool(eac), "preparable": not eac and shutil.which("eac-setup") is not None, "activo": platform.release().endswith("-eac"),
             "fijo": bool(eac) and bool(orden) and orden[0] == eac}
 
 
 def l_modo(args: list[str]) -> Resultado:
     m = modo()
-    texto = (idioma.t("No hay núcleo de Easy Anti-Cheat (se instala con eac-setup).") if not m["disponible"]
+    texto = (idioma.t("No hay núcleo de Easy Anti-Cheat.") if not m["disponible"]
              else idioma.t("Modo juegos: activo.") if m["activo"] else idioma.t("Modo trabajo."))
     return Resultado(True, texto, m)
 
@@ -398,7 +399,7 @@ def _validar_modo(args: list[str]) -> dict[str, Any]:
     if len(args) < 1 or args[0].lower() not in ("sí", "si", "no", "yes", "y", "sim", "sì", "да", "д", "não", "nao", "нет", "н"):
         raise ValueError(idioma.t("Uso: aunori juegos modo <sí|no> [sin-reiniciar]."))
     if not modo()["disponible"]:
-        raise ValueError(idioma.t("Este equipo no tiene el núcleo de Easy Anti-Cheat: instálalo con eac-setup."))
+        raise ValueError(idioma.t("Este equipo no tiene el núcleo de Easy Anti-Cheat."))
     return {"juegos": args[0].lower() in ("sí", "si", "yes", "y", "sim", "sì", "да", "д"), "reiniciar": "sin-reiniciar" not in args[1:]}
 
 

@@ -357,7 +357,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 
 ## 16. Ajustes
 
-**Se abre** con `Super + I`, desde el engrane del Centro de control o con `qs -c aunori ipc call shell ajustes <página>`. Es una **ventana normal**: se abre en el escritorio actual, Hyprland la acomoda junto a lo que haya y se mueve de escritorio o se pone a flotar como cualquier app. Pedirla otra vez la trae al frente. En una ventana angosta, la lista de páginas se angosta y las filas largas bajan de línea.
+**Se abre** con `Super + I`, desde el engrane del Centro de control o con `qs -c aunori ipc call shell ajustes <página>`. Es una **ventana normal**: se abre en el escritorio actual, Hyprland la acomoda junto a lo que haya y se mueve de escritorio o se pone a flotar como cualquier app. Pedirla otra vez la trae al frente. En una ventana angosta, la lista de páginas se angosta y las filas largas bajan de línea; por debajo de 480 px la lista se queda en sus íconos. Si el escritorio está tan lleno que no le dejaría sitio (menos de 520 × 400), sale flotando al centro en vez de apretarse en una franja (`E.ajustes_con_sitio`, `06-escritorios.lua`). Al volver a ella tras más de 2 s en otra cosa, relee el estado: lo que se instaló o cambió fuera ya se ve.
 
 - **Lateral** con buscador arriba y las páginas: Red · Bluetooth · Sonido · Pantallas · Energía · Teclado y atajos · Ratón y touchpad · Impresoras · Almacenamiento · Entornos · Notificaciones · Apariencia · **Cuentas** · **Asistente** (§20) · Apps · Privacidad y seguridad · Fecha e idioma · Accesibilidad · Sistema.
 - **Una página está completa** cuando:
@@ -365,13 +365,16 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
   2. cada control tiene su acción del motor y su nivel (`07`);
   3. cada error se explica en la misma línea, con lo que hay que hacer;
   4. lo que puede dejar la pantalla inservible se aplica con cuenta atrás de 15 s;
-  5. el buscador encuentra cada fila (también por sinónimos);
-  6. lo que el equipo no soporta dice «No disponible» con el motivo.
-- **Teclado y atajos:** si hay un teclado RGB compatible, la fila **Luz del teclado** cambia su brillo (0 la apaga); el color lo da el tema. Sin el permiso del módulo `teclado-rgb`, la fila lo dice y cómo instalarlo.
+  5. el buscador encuentra cada fila (también por sinónimos), y pone primero la página que se llama así, luego las filas que empiezan con lo escrito y al final las que solo coinciden por sus sinónimos;
+  6. lo que el equipo no soporta dice «No disponible» con el motivo;
+  7. si solo falta algo que se puede instalar o encender, la fila trae el botón que lo hace: nadie tiene que copiar una orden. «Instalar…» pone el módulo (`modulo`, `10` §6) o el programa (`preparar`: impresoras, cortafuegos, respaldo, Drive y el núcleo de Easy Anti-Cheat) en una terminal que dice qué corre y cómo terminó; «Encender» arranca el servicio que se detuvo (`detenido`).
+- **Sistema:** además del equipo, el respaldo y el historial, tiene «Actualizar el sistema», «Actualizar Aunori» (con la versión puesta) y **Módulos**: los que sirven en este equipo, con lo que da cada uno y si están (`10` §6 y §8).
+- **Asistente:** sin su módulo solo se ve cómo instalarlo; con el servicio detenido, cómo encenderlo.
+- **Teclado y atajos:** si hay un teclado RGB compatible, la fila **Luz del teclado** cambia su brillo (0 la apaga); el color lo da el tema. Sin el permiso del módulo `teclado-rgb`, la fila lo instala.
 - **Fecha e idioma:** selector en vivo de los cinco idiomas (`English`, `Español`, `Português`, `Italiano`, `Русский`) mediante `aunori ajustes idioma <código>`, con botón **Cerrar sesión ahora** para aplicar `LANG`/`LANGUAGE` a las apps en la siguiente sesión (nunca cierra la sesión sola).
 - El contenido de cada página se detalla en `07` (acciones), `08` (sistema), `09` (apariencia y atajos) y `12` (cuentas).
 
-**Criterios:** las seis condiciones, página por página (`11`).
+**Criterios:** las siete condiciones, página por página (`11`).
 
 ---
 

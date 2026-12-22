@@ -19,7 +19,7 @@ if igual "$SIS/aunori-guardian" "$L/aunori-guardian" && igual "$SIS/aunori-diari
     exit 0
 fi
 decir "$(t "Se piden permisos de administrador para crear:")"
-sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+mostrar_archivos guardian
 root install -D -m 0755 -o root -g root "$SIS/aunori-guardian" "$L/aunori-guardian"
 root install -D -m 0755 -o root -g root "$SIS/aunori-diario" "$L/aunori-diario"
 root install -D -m 0644 -o root -g root "$SIS/comun_reposo.py" "$L/comun_reposo.py"

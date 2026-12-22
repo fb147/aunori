@@ -30,6 +30,20 @@ Pagina {
         return Idioma.t("{idioma} · {voz}, {calidad}", { idioma: m[1] + "-" + m[2], voz: m[3], calidad: cal })
     }
 
+    // sin su módulo, nada de lo de abajo haría algo: solo se ofrece ponerlo
+    readonly property bool puesto: falta("asistente") === ""
+    Grupo {
+        visible: !p.puesto
+        Fila { aj: p.aj; clave: "ast-instalar"; titulo: Idioma.t("Aún no está instalado")
+               detalle: Idioma.t("Se bajan unos 500 MB. Después, en esta página, eliges su voz y con qué IA responde")
+            Boton { mini: true; texto: Idioma.t("Instalar…"); onPulsado: p.hacer(["sis", "modulo", "asistente"], "ast-instalar") } }
+    }
+    Grupo {
+        visible: p.puesto && p.a.encendido === false
+        Fila { aj: p.aj; clave: "ast-parado"; titulo: Idioma.t("El asistente está detenido"); detalle: Idioma.t("No escucha ni contesta hasta que lo enciendas")
+            Boton { mini: true; texto: Idioma.t("Encender"); onPulsado: p.hacer(["sis", "encender", "asistente"], "ast-parado") } }
+    }
+
     // «Escuchar»: suena la muestra con esa voz (la baja antes si no está)
     property string sonando: ""
     property string errorVoz: ""
@@ -54,6 +68,7 @@ Pagina {
     }
 
     Grupo {
+        visible: p.puesto
         Fila { aj: p.aj; clave: "ast-nombre"; titulo: Idioma.t("Nombre")
                detalle: Idioma.t("Cómo se presenta. Escribe y pulsa Intro.")
             Campo { id: nombre; width: Math.min(220, p.width - 40); texto: p.cfg.nombre || ""; pista: Idioma.t("Asistente")
@@ -75,6 +90,7 @@ Pagina {
     Connections { target: Asistente; function onEstadoChanged() { if (Asistente.estado === "respuesta" && p.aj) p.aj.leer() } }
 
     Grupo {
+        visible: p.puesto
         titulo: Idioma.t("Voz")
         Fila { aj: p.aj; clave: "ast-voz"; titulo: Idioma.t("Voz")
                detalle: p.vozActual ? Idioma.t("Responde en voz alta con {voz}", { voz: p.nombreVoz(p.vozActual) })
@@ -142,6 +158,7 @@ Pagina {
     }
 
     Grupo {
+        visible: p.puesto
         titulo: Idioma.t("Inteligencia")
         Fila { aj: p.aj; clave: "ast-ia"; titulo: Idioma.t("IA preferida")
                detalle: {
@@ -211,6 +228,7 @@ Pagina {
     }
 
     Grupo {
+        visible: p.puesto
         titulo: Idioma.t("Modelo y esfuerzo")
         Repeater {      // 13 §4.3: el nombre lo busca el motor en la lista del programa («haiku», «deepseek»)
             model: p.ias.filter(c => c.instalado)
@@ -233,6 +251,7 @@ Pagina {
     }
 
     Grupo {
+        visible: p.puesto
         titulo: Idioma.t("Oído y dictado")
         // 13 §10.5: apagado de fábrica; encendido, el micrófono queda abierto (lo dice el indicador de la barra)
         Fila { aj: p.aj; clave: "ast-palabra"; titulo: Idioma.t("Despertar con su nombre")
@@ -277,10 +296,11 @@ Pagina {
                readonly property var hay: p.a.oidos || []
                readonly property bool bajado: hay.includes("parakeet")
                detalle: p.dicenOido !== "" ? p.dicenOido
+                        : Asistente.relevo !== "" ? Asistente.relevo
                         : p.a.oido === "parakeet" ? Idioma.t("En el equipo, con Parakeet: entiende mejor, va igual con batería y no usa la gráfica. Ocupa cerca de 1,5 GB de memoria")
                         : bajado ? Idioma.t("En el equipo, con {motor}. Parakeet entiende mejor y no usa la gráfica", { motor: p.a.oido })
                         : p.a.oido ? Idioma.t("En el equipo, con {motor}. Parakeet entiende mejor y no usa la gráfica; se baja una vez", { motor: p.a.oido })
-                        : Idioma.t("Falta con qué reconocer la voz: baja Parakeet, o usa «./instalar --modulos asistente».")
+                        : Idioma.t("Falta con qué reconocer la voz: baja Parakeet")
             Row { spacing: 8
                 Boton { mini: true; visible: !oidoFila.bajado; enabled: !bajaOido.running
                         texto: bajaOido.running ? Idioma.t("Bajando…") : Idioma.t("Bajar Parakeet ({mb} MB)", { mb: p.a.parakeet_mb || 671 })
@@ -311,6 +331,7 @@ Pagina {
     }
 
     Grupo {
+        visible: p.puesto
         titulo: Idioma.t("Bitácora")
         Fila { aj: p.aj; clave: "ast-bitacora"; titulo: Idioma.t("Guardar las conversaciones")
                detalle: Idioma.t("En Markdown, en la carpeta del lugar o en Documentos › Conversaciones con IA, para revisar qué hizo")

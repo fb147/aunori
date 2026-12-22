@@ -116,7 +116,7 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 
 1. **Tapa cerrada con pantalla externa:** se sigue trabajando en la otra; la de la laptop se apaga y sus ventanas pasan allá (`06` §5). La pantalla de entrada hace lo mismo.
 2. **Tapa cerrada sin pantalla:** suspende y, a los 10 min, hiberna.
-3. **Inactividad:** a los 9 min todas las pantallas se oscurecen despacio (una capa de la interfaz, no el brillo del panel: los monitores externos también avisan), se bloquea a los 10 y las pantallas se apagan a los 11; con batería suspende a los 15 y hiberna 10 min después; enchufado no se suspende solo.
+3. **Inactividad:** a los 9 min todas las pantallas se oscurecen despacio (una capa de la interfaz, no el brillo del panel: los monitores externos también avisan), se bloquea a los 10 y las pantallas se apagan a los 11; con batería suspende a los 15 y hiberna 10 min después; enchufado no se suspende solo, salvo que se elija en Ajustes › Energía › «Suspender enchufado». Un equipo sin batería es siempre «enchufado»: antes se dormía a los 15 min como si fuera una portátil.
 4. **Batería al 5 %:** hiberna.
 5. **Una orden explícita siempre se cumple.** «No dormir» solo detiene el reposo automático y se apaga solo (1 h, 2 h o al cerrar una app). Nunca queda activo para siempre.
 6. **Guardián de la funda:** tapa cerrada, sin pantalla y despierto 2 min después → hiberna a la fuerza. Con «No dormir», solo si pasa de 90 °C. Si la hibernación falla, apaga de forma ordenada.
@@ -149,7 +149,7 @@ Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, pantalla externa y GP
 | Tapa y botón (§5.2, reglas 1 y 2) | `reposo` | `/etc/systemd/logind.conf.d/90-aunori.conf`; se recarga sin cerrar la sesión |
 | Batería: aviso al 20 %, crítico al 10 %, hibernar al 5 % | `reposo` | `/etc/UPower/UPower.conf.d/90-aunori.conf` |
 | El USB no despierta | `reposo` | Regla de udev `/etc/udev/rules.d/90-aunori-usb.rules`, sin nombres del equipo |
-| Inactividad (§5.2, regla 3) | `reposo` | `hypridle` con `modulos/reposo/hypridle.conf`, en el servicio de usuario `aunori-inactividad`, que cuelga de `hyprland-session.target`: nunca corre en Plasma |
+| Inactividad (§5.2, regla 3) | `reposo` | `hypridle` con `modulos/reposo/hypridle.conf`, en el servicio de usuario `aunori-inactividad`, que cuelga de `hyprland-session.target`: nunca corre en Plasma. «Con corriente» lo dice `modulos/reposo/hay-corriente`, que cuenta también los cargadores USB-C y los inalámbricos |
 | Bloquear | `reposo` y la sesión | `motor/bin/aunori-bloquear`, la única puerta, y el servicio `aunori-bloqueo` (abajo) |
 | Guardián de la funda (§5.2, regla 6) | `guardian` | `/usr/lib/aunori/aunori-guardian`, servicio root que revisa cada 15 s; modo `--prueba` con tapa, pantallas y temperatura falsas |
 | Diario del reposo (§5.3) y comprobación al volver (§5.5) | `guardian` | Gancho `/usr/lib/systemd/system-sleep/aunori-diario`; escribe `/var/log/aunori/reposo.jsonl`, legible sin `sudo` (lo escribe root al dormir y al despertar) |

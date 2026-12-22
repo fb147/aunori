@@ -18,6 +18,9 @@ Pagina {
     readonly property var rc: p.est.reposo_config || ({})
     readonly property bool hayRaiz: !!p.est.raiz_disponible
     readonly property var diario: p.est.reposo_diario || []
+    readonly property bool hayBateria: !!p.est.bateria
+    readonly property bool inactividadParada: p.falta("reposo") === ""
+    readonly property string sinInactividad: inactividadParada ? Idioma.t("su servicio está detenido") : p.moduloNombre("reposo")
 
     Process { id: leeDespierto; running: true
               command: ["sh", "-c", "systemctl --user -q is-active aunori-no-dormir && cat \"$XDG_RUNTIME_DIR/aunori/no-dormir-hasta\" 2>/dev/null"]
@@ -29,7 +32,7 @@ Pagina {
         property string que
         property var valores: [5, 10, 15, 30, 0]
         opciones: valores.map(v => v ? Idioma.t("{n} min", { n: v }) : Idioma.t("Nunca"))
-        actual: valores.indexOf(p.en[que])
+        actual: valores.indexOf(p.en[que.replace("-", "_")])
         onElegido: i => p.hacer(["energia", "inactividad", que, valores[i] ? String(valores[i]) : "nunca"], que)
     }
 
@@ -54,37 +57,44 @@ Pagina {
             Segmentado { opciones: [Idioma.t("No"), Idioma.t("1 hora"), Idioma.t("2 horas")]; readonly property var v: ["no", "1h", "2h"]
                          actual: !p.ndActivo ? 0 : (p.ndDur === "2h" ? 2 : p.ndDur === "1h" ? 1 : -1)
                          onElegido: i => p.hacer(["energia", "no-dormir", v[i]], "despierto") } }
-        Fila { aj: p.aj; clave: "atenuar"; titulo: Idioma.t("Atenuar la pantalla"); disponible: p.hayInactividad; motivo: Idioma.t("instala el módulo «reposo» (./instalar --modulos reposo)")
+        Fila { aj: p.aj; clave: "atenuar"; titulo: Idioma.t("Atenuar la pantalla"); disponible: p.hayInactividad; modulo: "reposo"; detenido: p.inactividadParada; motivo: p.sinInactividad
                detalle: p.en.atenuar !== undefined && [2, 5, 9, 15, 0].indexOf(p.en.atenuar) < 0 ? Idioma.t("Actual: {n} min", { n: p.en.atenuar }) : ""
             Minutos { que: "atenuar"; valores: [2, 5, 9, 15, 0] } }
-        Fila { aj: p.aj; clave: "pantalla"; titulo: Idioma.t("Apagar la pantalla"); disponible: p.hayInactividad; motivo: Idioma.t("instala el módulo «reposo»")
+        Fila { aj: p.aj; clave: "pantalla"; titulo: Idioma.t("Apagar la pantalla"); disponible: p.hayInactividad; modulo: "reposo"; detenido: p.inactividadParada; motivo: p.sinInactividad
                detalle: p.en.pantalla !== undefined && [5, 11, 15, 30, 0].indexOf(p.en.pantalla) < 0 ? Idioma.t("Actual: {n} min", { n: p.en.pantalla }) : ""
             Minutos { que: "pantalla"; valores: [5, 11, 15, 30, 0] } }
+        // sin batería, el que cuenta es «enchufado»: hay una sola fila y es ese
         Fila { aj: p.aj; clave: "suspender"; titulo: Idioma.t("Suspender")
-               detalle: p.en.suspender !== undefined && [10, 15, 30, 60, 0].indexOf(p.en.suspender) < 0 ? Idioma.t("Actual: {n} min · Solo con batería; enchufado no se duerme", { n: p.en.suspender }) : Idioma.t("Solo con batería; enchufado no se duerme")
-               disponible: p.hayInactividad; motivo: Idioma.t("instala el módulo «reposo»")
-            Minutos { que: "suspender"; valores: [10, 15, 30, 60, 0] } }
+               detalle: !p.hayBateria ? Idioma.t("De fábrica, nunca: así no se corta una descarga") : p.en.suspender !== undefined && [10, 15, 30, 60, 0].indexOf(p.en.suspender) < 0 ? Idioma.t("Actual: {n} min · Solo con batería", { n: p.en.suspender }) : Idioma.t("Solo con batería")
+               disponible: p.hayInactividad; modulo: "reposo"; detenido: p.inactividadParada; motivo: p.sinInactividad
+            Minutos { que: p.hayBateria ? "suspender" : "suspender-enchufado"; valores: p.hayBateria ? [10, 15, 30, 60, 0] : [15, 30, 60, 120, 0] } }
+        Fila { aj: p.aj; clave: "suspender-enchufado"; titulo: Idioma.t("Suspender enchufado"); visible: p.hayBateria
+               detalle: Idioma.t("De fábrica, nunca: así no se corta una descarga")
+               disponible: p.hayInactividad; modulo: "reposo"; detenido: p.inactividadParada; motivo: p.sinInactividad
+            Minutos { que: "suspender-enchufado"; valores: [15, 30, 60, 120, 0] } }
     }
     Grupo {
         titulo: Idioma.t("Tapa, botón e hibernación")
         Fila { aj: p.aj; clave: "tapa"; titulo: Idioma.t("Tapa de la laptop")
                disponible: p.hayRaiz && p.est.tiene_tapa !== false
-               motivo: p.est.tiene_tapa === false ? Idioma.t("este equipo no tiene tapa") : Idioma.t("requiere aunori-raiz (./instalar --modulos raiz)")
+               modulo: p.est.tiene_tapa === false ? "" : p.falta("raiz")
+               motivo: p.est.tiene_tapa === false ? Idioma.t("este equipo no tiene tapa") : p.moduloNombre("raiz")
                detalle: Idioma.t("Qué hace la laptop al cerrar la tapa sin pantalla externa")
             Segmentado { readonly property var v: ["suspender-hibernar", "suspender", "hibernar", "nada"]
                          opciones: [Idioma.t("Susp. + hib."), Idioma.t("Suspender"), Idioma.t("Hibernar"), Idioma.t("Nada")]
                          actual: v.indexOf(p.rc.tapa || "")
                          onElegido: i => p.hacer(["energia", "tapa", v[i]], "tapa") } }
         Fila { aj: p.aj; clave: "boton"; titulo: Idioma.t("Botón de encendido")
-               disponible: p.hayRaiz; motivo: Idioma.t("requiere aunori-raiz (./instalar --modulos raiz)")
+               disponible: p.hayRaiz; modulo: p.falta("raiz"); motivo: p.moduloNombre("raiz")
                detalle: Idioma.t("Mantenerlo pulsado 4 s siempre apaga")
             Segmentado { readonly property var v: ["hibernar", "suspender", "apagar", "nada"]
                          opciones: [Idioma.t("Hibernar"), Idioma.t("Suspender"), Idioma.t("Apagar"), Idioma.t("Nada")]
                          actual: v.indexOf(p.rc.boton || "")
                          onElegido: i => p.hacer(["energia", "boton", v[i]], "boton") } }
         Fila { aj: p.aj; clave: "hibernar-tras"; titulo: Idioma.t("Hibernar tras")
-               disponible: p.hayRaiz && !!p.rc.configurado_sleep
-               motivo: !p.hayRaiz ? Idioma.t("requiere aunori-raiz") : Idioma.t("instala el módulo «hibernacion» (requiere swap en disco)")
+               disponible: p.hayBateria && p.hayRaiz && !!p.rc.configurado_sleep
+               modulo: p.hayBateria ? p.falta(p.hayRaiz ? "hibernacion" : "raiz") : ""
+               motivo: !p.hayBateria ? Idioma.t("este equipo no tiene batería") : modulo ? p.moduloNombre(modulo) : Idioma.t("hace falta una partición de intercambio (swap) tan grande como la memoria")
                detalle: p.rc.hibernar_modo ? Idioma.t("Si está suspendido con batería, pasa a hibernar tras este tiempo · modo {modo}", { modo: p.rc.hibernar_modo }) : Idioma.t("Si está suspendido con batería, pasa a hibernar tras este tiempo")
             Segmentado { readonly property var v: ["5", "10", "15", "30", "60"]
                          opciones: v.map(x => Idioma.t("{n} min", { n: x }))
@@ -94,8 +104,9 @@ Pagina {
     Grupo {
         titulo: Idioma.t("Diario del reposo")
         Fila { aj: p.aj; clave: "reposo-diario"; titulo: Idioma.t("Diario del reposo")
-               disponible: p.diario.length > 0; motivo: Idioma.t("aún no hay registros de suspensión o hibernación")
-               detalle: Idioma.t("Las últimas veces que el equipo durmió, y cómo volvió") }
+               disponible: p.diario.length > 0 || p.falta("guardian") === ""; modulo: p.falta("guardian"); motivo: p.moduloNombre("guardian")
+               detalle: p.diario.length > 0 ? Idioma.t("Las últimas veces que el equipo durmió, y cómo volvió")
+                                            : Idioma.t("Aquí verás cada vez que el equipo duerma, y cómo volvió") }
         Repeater {
             model: p.diario
             Fila {
@@ -110,7 +121,8 @@ Pagina {
     // el núcleo de Easy Anti-Cheat; el cambio (con su reinicio) se hace en su panel
     Grupo {
         Fila { aj: p.aj; clave: "modo-juegos"; titulo: Idioma.t("Modo juegos"); disponible: Estado.modoJuegos.disponible !== false
-               motivo: Idioma.t("falta el núcleo de Easy Anti-Cheat (se instala con eac-setup)")
+               preparar: Estado.modoJuegos.preparable ? "nucleo-juegos" : ""
+               motivo: Idioma.t("falta el núcleo para Easy Anti-Cheat, de CachyOS")
                detalle: Estado.modoJuegos.activo ? Idioma.t("Activo: Fortnite y los juegos con antitrampas funcionan; sin hibernación")
                                                  : Idioma.t("Para Fortnite y juegos con Easy Anti-Cheat: reinicia en otro núcleo hasta que lo quites")
             Boton { mini: true; tipo: Estado.modoJuegos.activo ? "secundario" : "principal"

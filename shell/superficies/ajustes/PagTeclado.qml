@@ -61,8 +61,9 @@ Pagina {
                              onSoltado: v => p.hacer(["entrada", "repeticion", String(Math.round(slTasa.visto)), String(Math.round(v))], "repeticion") }
             } }
         Fila { aj: p.aj; clave: "teclado_rgb"; titulo: Idioma.t("Luz del teclado"); visible: p.rgb.hay === true
-               detalle: !p.rgb.acceso ? Idioma.t("Falta el permiso para cambiar su color: instala el módulo con «./instalar --modulos teclado-rgb»")
-                      : slRgb.visto < 1 ? Idioma.t("Apagada") : Idioma.t("Toma el color del tema · {n} %", { n: Math.round(slRgb.visto) })
+               disponible: p.rgb.acceso === true; modulo: p.falta("teclado-rgb")
+               motivo: modulo ? p.moduloNombre("teclado-rgb") : Idioma.t("falta el permiso para cambiarla; vuelve a entrar a la sesión")
+               detalle: slRgb.visto < 1 ? Idioma.t("Apagada") : Idioma.t("Toma el color del tema · {n} %", { n: Math.round(slRgb.visto) })
             Deslizador { id: slRgb; width: 260; tipo: "brillo"; icono: "teclado"; enabled: p.rgb.acceso === true
                          minimo: 0; maximo: 100; paso: 5; conRueda: false
                          valor: p.brilloRgb

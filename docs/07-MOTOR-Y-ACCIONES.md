@@ -58,7 +58,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `priv` | cortafuegos-activar, recientes |
 | `fecha` | formato, ntp, zona |
 | `acc` | ajustar |
-| `sis` | actualizar, instalar |
+| `sis` | actualizar, aunori, encender, instalar, modulo, preparar (las que piden contraseña abren una terminal a la vista, que dice cómo terminó) |
 | `ajustes` | apoyo, bienvenida, idioma, llegada, recorrido |
 | `clima` | olvidar, ubicar (lectura: actualizar, estado) |
 | `respaldo` | activar, carpetas, cuando, destino |

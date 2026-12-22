@@ -26,7 +26,7 @@ if igual "$AUNORI_DIR/sistema/aunori-raiz" /usr/lib/aunori/aunori-raiz \
 fi
 
 decir "$(t "Se piden permisos de administrador para crear:")"
-sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+mostrar_archivos raiz
 root install -D -m 0755 -o root -g root "$AUNORI_DIR/sistema/aunori-raiz" /usr/lib/aunori/aunori-raiz
 # el generador del arranque y su guion, de root: aunori-raiz (arranque-tema) hace el tema con ellos
 root install -d -m 0755 -o root -g root /usr/lib/aunori/plymouth

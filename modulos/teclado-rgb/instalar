@@ -10,7 +10,7 @@ if igual "$REGLA_REPO" "$REGLA"; then
     decir "$(t "La regla del teclado RGB ya está al día.")"
 else
     decir "$(t "Se piden permisos de administrador para crear o poner al día:")"
-    sed 's/^/    /' "$AUNORI_DIR/modulos/teclado-rgb/archivos"
+    mostrar_archivos teclado-rgb
     root install -D -m 0644 -o root -g root "$REGLA_REPO" "$REGLA"
     root udevadm control --reload
     root udevadm trigger --action=change --subsystem-match=hidraw

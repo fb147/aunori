@@ -284,6 +284,8 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
             sing.add(m.group(1))
         for m in re_sh_tn.finditer(txt):
             plur.add(m.group(2).replace('\\"', '"').replace('\\\\', '\\'))
+    for f in sorted((raiz / "modulos").glob("*/archivos")):      # «ruta # explicación»
+        sing.update(l.split(" # ", 1)[1].strip() for l in f.read_text(encoding="utf-8").splitlines() if " # " in l)
     for f in sorted((raiz / "paquetes/programas").glob("*.txt")):
         for line in f.read_text(encoding="utf-8").splitlines():
             if line.startswith("# pregunta: "):

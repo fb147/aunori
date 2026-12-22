@@ -523,6 +523,28 @@ E.mover_lado(1)
 es("06-escritorios: mover_lado en Libre rotado mueve y trae Libre al monitor",
    estado.windows[1].workspace.id == 1999992 and estado.monitors[2].active_workspace.id == 1999992 and estado.monitors[2].focused)
 
+-- Ajustes sin sitio en el mosaico se abre flotando, dentro de la pantalla; con sitio, o si ya flota, se queda como está
+do
+    local m = estado.monitors[1]
+    local antes, girada, ancho_, alto_, esc_, res_ = estado.windows, m.transform, m.width, m.height, m.scale, m.reserved
+    m.transform, m.width, m.height, m.scale, m.reserved = 0, 2560, 1600, 2, { top = 48, bottom = 78, left = 0, right = 0 }
+    local function abre(ancho, alto, flota)
+        local w = { address = "0xaj", class = "org.quickshell", title = "Ajustes", workspace = { id = 1011 }, monitor = m,
+                    size = { x = ancho, y = alto }, floating = flota or false }
+        estado.windows, estado.timers, estado.dispatches = { w }, {}, {}
+        for _, fn in ipairs(estado.subs["window.open"] or {}) do fn(w) end
+        for _, t in ipairs(estado.timers) do t.fn() end
+        local r
+        for _, d in ipairs(estado.dispatches) do if type(d) == "table" and d.kind == "wresize" then r = d.t end end
+        return r
+    end
+    local r = abre(200, 315)
+    es("06-escritorios: Ajustes en una franja se abre flotando y cabe entre la barra y el muelle",
+       r and r.x == 960 and r.y == 650 and r.window == "address:0xaj")
+    es("06-escritorios: con sitio en el mosaico, o ya flotando, no se toca", not abre(700, 600) and not abre(200, 315, true))
+    estado.windows, m.transform, m.width, m.height, m.scale, m.reserved = antes, girada, ancho_, alto_, esc_, res_
+end
+
 -- rescatar lleva ventana de monitor 1 Inicio a Libre en monitor 1 (no monitor 0)
 estado.monitors[1].focused = true; estado.monitors[2].focused = false
 estado.monitors[1].active_workspace = { id = 1001 }

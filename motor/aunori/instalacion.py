@@ -5,7 +5,7 @@ Lo usan `instalar`, `actualizar` y `desinstalar` por medio de `motor_aunori inst
 (modulos/comun.sh), porque corren antes de que la orden `aunori` quede en ~/.local/bin:
 
   ver                          el registro tal como está
-  modulos                      los módulos instalados
+  modulos                      los módulos de esta cuenta que siguen puestos
   programas                    los grupos de programas elegidos (null: instalación de antes, con todos)
   respaldar <fecha> [--simular] --mover <rutas…> --copiar <rutas…>
                                guarda lo que se va a reemplazar en antes-de-aunori/<fecha>/
@@ -196,7 +196,8 @@ def registrar(version: str, modulos: list[str], sistema: list[str], filter_chain
     ahora = ahora_iso()
     previos = [m for m in d.get("modulos") or [] if isinstance(m, str)]
     nuevos = previos + [m for m in modulos if m and m not in previos]
-    sis = sorted(set(d.get("archivos_sistema") or []) | {s for s in sistema if s})
+    # solo rutas: los registros viejos traían también su explicación, entre paréntesis
+    sis = sorted({s.split(" (")[0] for s in d.get("archivos_sistema") or []} | {s for s in sistema if s})
     d.update({
         "version": VERSION,
         "aunori": version,
@@ -284,7 +285,8 @@ def despachar(args: list[str], origen: str) -> Resultado:
         d = cargar()
         return Resultado(bool(d), idioma.t("Registro de la instalación.") if d else idioma.t("Aunori no está instalado aquí (no hay instalacion.json)."), d)
     if sub == "modulos":
-        mods = [m for m in cargar().get("modulos") or [] if isinstance(m, str)]
+        from . import modulos
+        mods = modulos.para_actualizar([m for m in cargar().get("modulos") or [] if isinstance(m, str)])
         return Resultado(True, ", ".join(mods) or idioma.t("Sin módulos."), {"modulos": mods})
     if sub == "programas":
         g = cargar().get("programas")

@@ -282,7 +282,7 @@ def llamar_raiz(accion: str, *args: str, entrada: bytes | None = None) -> Result
     if not valido:
         return Resultado(False, err, {"accion": accion, "rechazada": True})
     if not AUNORI_RAIZ.exists():
-        return Resultado(False, idioma.t("Falta aunori-raiz. Instálalo con «./instalar --modulos raiz»."), {"accion": accion})
+        return Resultado(False, idioma.t("Falta el módulo «Permisos de sistema»: instálalo en Ajustes › Sistema."), {"accion": accion})
     try:
         if entrada is None:
             r = ejecutar(["pkexec", "--disable-internal-agent", str(AUNORI_RAIZ), accion, *lista], timeout=60)

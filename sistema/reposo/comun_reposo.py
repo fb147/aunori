@@ -123,7 +123,7 @@ def bateria() -> dict:
     cargador = False
     for ps in Path("/sys/class/power_supply").glob("*"):
         tipo = leer(ps / "type")
-        if tipo == "Mains" and leer(ps / "online") == "1":
+        if tipo in ("Mains", "USB", "Wireless") and leer(ps / "online") == "1":     # por USB-C no dice «Mains»
             cargador = True
         elif tipo == "Battery" and leer(ps / "scope") != "Device":
             cap = leer(ps / "capacity")

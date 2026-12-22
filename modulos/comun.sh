@@ -27,6 +27,15 @@ hacer() {
     "$@"
 }
 
+# ¿Tiene batería propia? (la de un ratón o un mando no cuenta)
+tiene_bateria() {
+    local d
+    for d in /sys/class/power_supply/*; do
+        [ "$(cat "$d/type" 2>/dev/null)" = Battery ] && [ "$(cat "$d/scope" 2>/dev/null)" != Device ] && return 0
+    done
+    return 1
+}
+
 # ¿El archivo de sistema ya es idéntico a la fuente? (para no pedir sudo de más)
 igual() { [ -f "$2" ] && cmp -s "$1" "$2"; }
 
@@ -64,6 +73,18 @@ t() {
         return 0
     fi
     _idioma_py t "$texto" "$@" || printf '%s' "$texto"
+}
+
+# Lo que un módulo crea o quita (su lista «archivos»), con lo que va tras « # » en el idioma de la persona.
+mostrar_archivos() {
+    local l
+    while IFS= read -r l; do
+        case "$l" in
+            "") ;;
+            *" # "*) printf '    %s (%s)\n' "${l%% # *}" "$(t "${l#* # }")" ;;
+            *) printf '    %s\n' "$l" ;;
+        esac
+    done <"$AUNORI_DIR/modulos/$1/archivos"
 }
 
 # Plurales: tn <cantidad> "<singular>" "<plural>" [clave=valor…]

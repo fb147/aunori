@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Módulo «reposo» (10 §6, 08 §5.6): tapa y botón (logind), batería al 5 % (UPower),
 # USB que no despierta (udev) e inactividad con hypridle (servicio de sesión, solo Hyprland).
+# Sin batería (una computadora de escritorio) solo la inactividad: no pide contraseña ni toca el sistema.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 AQUI="$AUNORI_DIR/modulos/reposo"
@@ -21,11 +22,13 @@ if [ -f "$LOGIND" ] && grep -q '^HandleLidSwitch=suspend-then-hibernate' "$LOGIN
     decir "$(t "La tapa pasa a «sleep» (suspende si el núcleo no deja hibernar).")"
     root /usr/lib/aunori/aunori-raiz logind-tapa suspender-hibernar >/dev/null
 fi
-if [ -f "$LOGIND" ] && igual "$SIS/upower.conf" "$UPOWER" && igual "$SIS/usb.rules" "$USB"; then
+if ! tiene_bateria && [ ! -f "$LOGIND" ]; then
+    decir "$(t "Este equipo no tiene batería: solo la inactividad.")"
+elif [ -f "$LOGIND" ] && igual "$SIS/upower.conf" "$UPOWER" && igual "$SIS/usb.rules" "$USB"; then
     decir "$(t "logind, UPower y udev ya están al día.")"
 else
     decir "$(t "Se piden permisos de administrador para crear o poner al día:")"
-    sed 's/^/    /' "$AQUI/archivos"
+    mostrar_archivos reposo
     # La tapa y el botón solo se escriben la primera vez: después los cambia aunori-raiz (Ajustes).
     if [ ! -f "$LOGIND" ]; then
         root install -D -m 0644 -o root -g root "$SIS/logind.conf" "$LOGIND"

@@ -1,4 +1,4 @@
-~/.config/systemd/user/aunori-asistente.service (enlace)
-~/.local/share/aunori/asistente/modelos/ (modelo de voz)
-~/.local/share/aunori/asistente/parakeet/ (si se bajó Parakeet)
-paquete whisper-cpp (sudo pacman)
+~/.config/systemd/user/aunori-asistente.service
+~/.local/share/aunori/asistente/modelos/ # el modelo que reconoce la voz
+~/.local/share/aunori/asistente/parakeet/ # si se bajó Parakeet
+whisper-cpp # el paquete que reconoce la voz

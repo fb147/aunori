@@ -90,7 +90,7 @@ Pagina {
         readonly property bool _conCorreo: sid === "gmail" && !!p.serv.gmail && p.res.correo !== undefined
         aj: p.aj; clave: "g-" + sid
         disponible: sid !== "drive" || c.rclone !== false
-        motivo: Idioma.t("Drive necesita rclone (sudo pacman -S rclone)")
+        preparar: "drive"; motivo: Idioma.t("falta rclone")
         detalle: faltaPermiso
             ? Idioma.t("Falta permiso de Google para {servicio} · pulsa Reconectar para autorizarlo", { servicio: titulo })
             : fallo

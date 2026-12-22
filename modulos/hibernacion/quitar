@@ -4,7 +4,7 @@
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 decir "$(t "Se piden permisos de administrador para quitar:")"
-sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+mostrar_archivos hibernacion
 # shellcheck disable=SC2046
 root rm -f $(cat "$(dirname "$(readlink -f "$0")")/archivos") /run/systemd/sleep.conf.d/95-aunori-nucleo.conf
 [ "$SIMULAR" = 1 ] && decir "$(t "[simular] módulo hibernacion quedaría quitado.")" || decir "$(t "Módulo hibernacion quitado.")"

@@ -28,7 +28,7 @@ var PAGINAS = [
 
 // [página, título de la fila (igual al de su Fila), sinónimos]
 var FILAS = [
-    ["asistente", "Nombre", "asistente jarvis nombre llamar presentar ia voz"],
+    ["asistente", "Nombre", "asistente nombre llamar presentar ia voz"],
     ["asistente", "Teclas", "asistente super espacio tecla hablar dictar atajo"],
     ["asistente", "Voz", "asistente voz hablar respuesta en voz alta piper sintetizador"],
     ["asistente", "Escuchar las voces", "asistente voz muestra escuchar probar bajar descargar"],
@@ -48,7 +48,7 @@ var FILAS = [
     ["asistente", "Leer archivos", "asistente privacidad leer archivos documentos carpeta permiso word pdf"],
     ["asistente", "Ver la pantalla", "asistente privacidad captura pantalla ventana ver imagen error"],
     ["asistente", "Modo juego", "asistente juego jugar videojuego compañero consejos guía spoilers"],
-    ["asistente", "Despertar con su nombre", "asistente palabra clave despertar nombre manos libres jarvis micrófono"],
+    ["asistente", "Despertar con su nombre", "asistente palabra clave despertar nombre manos libres micrófono"],
     ["asistente", "Oír su nombre con música", "asistente palabra nombre música audífonos bocina escuchar"],
     ["asistente", "Enseñarle mi voz", "asistente voz nombre aprender timbre reconocer llamar entrenar gritar"],
     ["asistente", "Sensibilidad", "asistente palabra clave nombre despertar sensibilidad parecido"],
@@ -137,6 +137,7 @@ var FILAS = [
     ["energia", "Atenuar la pantalla", "oscurecer inactivo"],
     ["energia", "Apagar la pantalla", "pantalla negra inactivo dpms"],
     ["energia", "Suspender", "dormir reposo inactivo suspensión"],
+    ["energia", "Suspender enchufado", "dormir reposo corriente cargador escritorio"],
     ["energia", "Tapa de la laptop", "tapa cerrar suspender hibernar nada reposo"],
     ["energia", "Botón de encendido", "boton encendido apagar suspender hibernar nada"],
     ["energia", "Hibernar tras", "hibernar modo shutdown platform minutos suspender"],
@@ -161,6 +162,8 @@ var FILAS = [
     ["accesibilidad", "Movimiento reducido", "animaciones mareo menos movimiento"],
     ["sistema", "Este equipo", "información procesador memoria versión acerca de"],
     ["sistema", "Actualizar el sistema", "actualizar pacman paquetes actualización"],
+    ["sistema", "Actualizar Aunori", "actualizar version nueva github novedades"],
+    ["sistema", "Módulos", "modulos instalar agregar raiz arranque reposo guardian hibernar nvidia asistente juegos teclado"],
     ["sistema", "Respaldo", "respaldo copia seguridad restic backup versiones"],
     ["sistema", "Qué respaldar", "respaldo carpetas documentos imagenes escritorio datos"],
     ["sistema", "Dónde", "respaldo destino disco externo drive carpeta"],
@@ -189,20 +192,28 @@ var FILAS = [
 
 function _plano(s) { return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
 
-function buscar(q, fnT) {
+// «omite»: las filas que este equipo no muestra. Primero las que se llaman así; luego, las de sus sinónimos
+function buscar(q, fnT, omite) {
     var t = _plano(q).trim()
     if (!t) return []
-    var res = []
+    var palabras = t.split(/\s+/), porOrden = [[], [], [], []]
+    for (var k = 0; k < PAGINAS.length; k++) {
+        var pag = PAGINAS[k], suTitulo = fnT ? fnT(pag.titulo) : pag.titulo, plano = _plano(suTitulo + " " + pag.titulo)
+        if (palabras.every(function (w) { return plano.indexOf(w) >= 0 })) porOrden[0].push({ id: pag.id, titulo: pag.titulo, icono: pag.icono })   // la página misma
+    }
     for (var i = 0; i < FILAS.length; i++) {
         var f = FILAS[i]
+        if (omite && omite.indexOf(f[1]) >= 0) continue
         var p = null
         for (var j = 0; j < PAGINAS.length; j++) if (PAGINAS[j].id === f[0]) p = PAGINAS[j]
         var tit = fnT ? fnT(p.titulo) : p.titulo
         var fila = fnT ? fnT(f[1]) : f[1]
         var sin = fnT ? fnT(f[2]) : f[2]
         var texto = _plano(f[1] + " " + f[2] + " " + p.titulo + (fnT ? " " + fila + " " + sin + " " + tit : ""))
-        if (t.split(/\s+/).every(function (w) { return texto.indexOf(w) >= 0 }))
-            res.push({ id: p.id, titulo: tit, icono: p.icono, fila: fila, filaClave: f[1] })
+        if (!palabras.every(function (w) { return texto.indexOf(w) >= 0 })) continue
+        var nombre = _plano(fila + " " + f[1])
+        var lugar = nombre.indexOf(t) === 0 ? 1 : palabras.every(function (w) { return nombre.indexOf(w) >= 0 }) ? 2 : 3
+        porOrden[lugar].push({ id: p.id, titulo: tit, icono: p.icono, fila: fila, filaClave: f[1] })
     }
-    return res
+    return porOrden[0].concat(porOrden[1], porOrden[2], porOrden[3])
 }

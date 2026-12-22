@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Ajustes › Sistema: este equipo, actualizar, respaldo, primer uso, acerca de Aunori y el registro de acciones
+// Ajustes › Sistema: este equipo, actualizar, módulos, respaldo, primer uso, acerca de Aunori y el registro de acciones
 // (con Deshacer).
 import QtQuick
 import Quickshell
@@ -38,10 +38,7 @@ Pagina {
         Fila { aj: p.aj; titulo: "· " + Idioma.t("Memoria"); detalle: p.s.memoria ? Math.round(p.s.memoria / 1073741824) + " GB" : "" }
         Fila { aj: p.aj; titulo: "· " + Idioma.t("Núcleo y Aunori"); detalle: "Linux " + (p.s.nucleo || "") + " · Aunori " + (p.s.aunori || "") }
     }
-    Grupo {
-        Fila { aj: p.aj; clave: "actualizar"; titulo: Idioma.t("Actualizar el sistema"); detalle: Idioma.t("Abre una terminal que pide tu contraseña y actualiza todo")
-            Boton { mini: true; texto: Idioma.t("Actualizar…"); onPulsado: p.hacer(["sis", "actualizar"], "actualizar") } }
-    }
+    GrupoModulos { pag: p }
     GrupoRespaldo { pag: p }
     Grupo {
         titulo: Idioma.t("Primer uso")

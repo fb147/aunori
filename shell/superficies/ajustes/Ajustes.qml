@@ -22,7 +22,8 @@ FloatingWindow {
     // cerrada desde Hyprland (Super+Q, la X de la vista): trata la cuenta atrás igual que Esc y sincroniza el estado
     onVisibleChanged: if (!visible) { mantener(); if (Estado.ajustesVentana) Estado.ajustesVentana = null }
     // pedida otra vez estando abierta (otra página, un aviso): se trae al frente donde esté
-    function traer() { Estado.hypr("hl.dispatch(hl.dsp.focus({ window = 'title:^" + aj.title.replace(/'/g, "") + "$' }))") }
+    function traer() { Estado.hypr("hl.dispatch(hl.dsp.focus({ window = 'title:^" + aj.title.replace(/'/g, "") + "$' })); AUNORI.escritorios.ajustes_con_sitio()") }
+    readonly property bool franja: width < 480      // con más ventanas al lado: la lista se queda en sus íconos
 
     readonly property var paginas: Indice.PAGINAS
     property string pagina: "red"
@@ -41,7 +42,7 @@ FloatingWindow {
         resaltada = Estado.ajustesVentana.fila || ""
         leer()
         busca.texto = ""
-        if (!resaltada) busca.forceActiveFocus()
+        if (!resaltada) (franja ? lista : busca).forceActiveFocus()
     }
     Component.onCompleted: if (abierto) llegar()
     Connections { target: Estado; function onAjustesVentanaChanged() { const ya = aj.visible; aj.llegar(); if (ya && aj.abierto) traer() } }
@@ -154,6 +155,13 @@ FloatingWindow {
             const nx = carga.item.nextItemInFocusChain(true)
             if (nx && caja.enPagina(nx)) { nx.forceActiveFocus(Qt.TabFocusReason) }
         }
+        // al volver a la ventana se lee otra vez: mientras, pudo cambiar algo en una terminal, un módulo o una app
+        readonly property bool enFrente: Window.active
+        property real _leido: 0
+        onEnFrenteChanged: {
+            if (!enFrente) _leido = Date.now()
+            else if (_leido > 0 && Date.now() - _leido > 2000) aj.leer()
+        }
         // el control elegido siempre a la vista
         readonly property Item foco: Window.activeFocusItem
         onFocoChanged: {
@@ -167,7 +175,7 @@ FloatingWindow {
         }
         Keys.onPressed: ev => {
             const it = caja.foco
-            if (ev.key === Qt.Key_F && (ev.modifiers & Qt.ControlModifier)) { busca.forceActiveFocus(); ev.accepted = true; return }
+            if (ev.key === Qt.Key_F && (ev.modifiers & Qt.ControlModifier)) { if (!aj.franja) busca.forceActiveFocus(); ev.accepted = true; return }
             if (ev.key === Qt.Key_Escape) {
                 if (it && caja.enPagina(it)) caja.aLista()
                 else if (busca.texto) { busca.texto = ""; busca.forceActiveFocus() }
@@ -186,10 +194,11 @@ FloatingWindow {
         // ── Lateral: buscador y páginas ──
         Item {
             id: lado
-            width: Math.min(Math.round(aj.width * 0.4), Tema.ancho(aj.width < 900 ? 222 : 272)); height: parent.height   // ventana angosta: más lugar a la página; texto grande: más ancho
+            width: aj.franja ? 60 : Math.min(Math.round(aj.width * 0.4), Tema.ancho(aj.width < 900 ? 222 : 272)); height: parent.height   // ventana angosta: más lugar a la página; texto grande: más ancho
             Rectangle { anchors.fill: parent; anchors.margins: 6; radius: 22; color: Tema.alfa(Tema.tinte, 0.05) }
             Column {
                 id: cabezaLado
+                visible: !aj.franja
                 x: 16; y: 18; width: parent.width - 32; spacing: 10
                 Texto { text: Idioma.t("Ajustes"); estilo: "titulo_panel"; color: Tema.textoFuerte; leftPadding: 4 }
                 Campo { id: busca; width: parent.width; icono: "buscar"; pista: Idioma.t("Buscar un ajuste")
@@ -206,10 +215,10 @@ FloatingWindow {
             }
             ListView {
                 id: lista
-                anchors { left: parent.left; right: parent.right; top: cabezaLado.bottom; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; topMargin: 10; bottomMargin: 10 }
+                anchors { left: parent.left; right: parent.right; top: aj.franja ? parent.top : cabezaLado.bottom; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; topMargin: aj.franja ? 14 : 10; bottomMargin: 10 }
                 clip: true; spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
-                model: { void Idioma.rev; return busca.texto ? Indice.buscar(busca.texto, s => Idioma.t(s)) : aj.paginas }
+                model: { void Idioma.rev; return busca.texto ? Indice.buscar(busca.texto, s => Idioma.t(s), aj.est.bateria ? [] : ["Suspender enchufado"]) : aj.paginas }
                 keyNavigationEnabled: true
                 highlightFollowsCurrentItem: false
                 // con el teclado en la lista: ↑/↓ abren la página al instante; →, Tab o Intro entran a ella
@@ -217,8 +226,8 @@ FloatingWindow {
                 Keys.onPressed: ev => {
                     if (ev.key === Qt.Key_Right || ev.key === Qt.Key_Tab || ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
                         const r = model[currentIndex]
-                        if (r && r.fila !== undefined) { aj.pagina = r.id; aj.resaltada = ""; aj.resaltada = r.filaClave || r.fila || ""; busca.texto = "" }
-                        else aj.resaltada = ""
+                        aj.resaltada = ""
+                        if (r) { aj.pagina = r.id; aj.resaltada = r.filaClave || r.fila || ""; busca.texto = "" }
                         if (!aj.resaltada) Qt.callLater(caja.aPagina)
                         ev.accepted = true
                     } else if (ev.key === Qt.Key_Up && currentIndex === 0) { busca.forceActiveFocus(); ev.accepted = true }
@@ -235,10 +244,10 @@ FloatingWindow {
                     Behavior on color { MovColor { clave: "hover" } }
                     Toque { pulsado: zl.pressed; hundir: 0.97 }   // el toque de Aunori (04 §1.8)
                     Row {
-                        x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                        x: aj.franja ? 12 : 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                         Icono { nombre: modelData.icono || "ajustes"; lado: 16; anchors.verticalCenter: parent.verticalCenter }
                         Column {
-                            id: colFila
+                            id: colFila; visible: !aj.franja
                             width: parent.width - 26; anchors.verticalCenter: parent.verticalCenter
                             Texto { text: resultado ? modelData.fila : Idioma.t(modelData.titulo); estilo: "control"; color: Tema.textoFuerte
                                     font.weight: sel ? 700 : 400; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
@@ -247,7 +256,7 @@ FloatingWindow {
                         }
                     }
                     MouseArea { id: zl; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { aj.pagina = modelData.id; aj.resaltada = ""; if (resultado) { aj.resaltada = modelData.filaClave || modelData.fila || ""; busca.texto = "" } } }
+                                onClicked: { const r = modelData; aj.pagina = r.id; aj.resaltada = ""; aj.resaltada = r.filaClave || r.fila || ""; busca.texto = "" } }
                 }
                 Texto { visible: lista.count === 0; x: 6; y: 8; width: lista.width - 12; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
                         text: Idioma.t("Nada coincide con «{texto}». Prueba con otra palabra.", { texto: busca.texto }) }
@@ -273,7 +282,7 @@ FloatingWindow {
         // ── La página ──
         Flickable {
             id: hoja
-            anchors { left: lado.right; right: parent.right; top: bannerLector.visible ? bannerLector.bottom : parent.top; bottom: parent.bottom; margins: 22; leftMargin: 18; topMargin: bannerLector.visible ? 12 : 22 }
+            anchors { left: lado.right; right: parent.right; top: bannerLector.visible ? bannerLector.bottom : parent.top; bottom: parent.bottom; margins: aj.franja ? 12 : 22; leftMargin: aj.franja ? 8 : 18; topMargin: bannerLector.visible ? 12 : 22 }
             contentHeight: carga.height + (aj.cuentaFila !== "" ? 80 : 20)
             clip: true
             boundsBehavior: Flickable.StopAtBounds

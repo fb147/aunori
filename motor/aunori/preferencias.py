@@ -20,7 +20,7 @@ from typing import Any
 
 from . import __version__, accesos, datos, idioma
 from .acciones import accion
-from .base import Resultado, cache_dir, config_dir, ejecutar, lanzar
+from .base import Resultado, cache_dir, config_dir, ejecutar
 
 FABRICA: dict[str, dict[str, Any]] = {
     "entrada": {"tasa": 25, "retardo": 600, "natural": False, "toque": True, "escribiendo": True,
@@ -29,7 +29,7 @@ FABRICA: dict[str, dict[str, Any]] = {
                 "touchpad_raton": False},                                  # se apaga con un ratón conectado (hypr/lua/02-entrada.lua)
     "fecha": {"24h": True, "semana": "lunes"},
     "accesibilidad": {"zoom": 1.0, "texto": 100, "cursor": 24, "contraste": False},
-    "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15},
+    "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15, "suspender_enchufado": 0},
     "apps": {"silenciadas": []},
     "primer_uso": {"hecho": False, "nombre": "", "recorrido": True, "apoyo": True, "llegada": True, "reabrir": True},
     "idioma": {"codigo": ""},
@@ -111,7 +111,7 @@ _NOMBRES = {
     "sensibilidad": "Sensibilidad", "numlock": "Bloq Num al iniciar", "teclado": "Distribución", "zurdo": "Para zurdos",
     "natural_raton": "Rueda al revés", "plana": "Aceleración plana", "24h": "Reloj de 24 horas", "semana": "La semana empieza en",
     "zoom": "Lupa", "texto": "Tamaño del texto", "cursor": "Tamaño del cursor", "contraste": "Más contraste",
-    "atenuar": "Atenuar la pantalla", "bloquear": "Bloquear", "pantalla": "Apagar la pantalla", "suspender": "Suspender", "silenciadas": "Apps silenciadas",
+    "atenuar": "Atenuar la pantalla", "bloquear": "Bloquear", "pantalla": "Apagar la pantalla", "suspender": "Suspender", "suspender_enchufado": "Suspender enchufado", "silenciadas": "Apps silenciadas",
 }
 
 
@@ -394,7 +394,8 @@ def escribir_inactividad(e: dict[str, Any]) -> Path:
     oyente(e["atenuar"], "qs -c aunori ipc call isla penumbra true", "qs -c aunori ipc call isla penumbra false")
     oyente(e["bloquear"], "loginctl lock-session")
     oyente(e["pantalla"], "hyprctl dispatch 'hl.dsp.dpms({action = \"off\"})'", "hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'")
-    oyente(e["suspender"], str(susp) if susp.exists() else "systemctl suspend")
+    oyente(e["suspender"], str(susp))
+    oyente(e.get("suspender_enchufado", 0), str(susp.with_name("suspender-enchufado")))
     p = ruta_inactividad()
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("\n".join(partes) + "\n", encoding="utf-8")
@@ -408,13 +409,13 @@ def _reiniciar_inactividad(e: dict[str, Any]) -> None:
 
 
 def _inactividad(s, args):
-    if len(args) != 2 or args[0] not in ("atenuar", "bloquear", "pantalla", "suspender"):
-        raise ValueError(idioma.t("Uso: aunori energia inactividad <atenuar|bloquear|pantalla|suspender> <minutos|nunca>."))
-    s[args[0]] = 0 if args[1] == "nunca" else int(_numero(args[1], 1, 240, "Los minutos"))
+    if len(args) != 2 or args[0] not in ("atenuar", "bloquear", "pantalla", "suspender", "suspender-enchufado"):
+        raise ValueError(idioma.t("Uso: aunori energia inactividad <atenuar|bloquear|pantalla|suspender|suspender-enchufado> <minutos|nunca>."))
+    s[args[0].replace("-", "_")] = 0 if args[1] == "nunca" else int(_numero(args[1], 1, 240, "Los minutos"))
     return s
 
 
-_cambio_seccion("energia.inactividad", "energia", "inactividad", "Inactividad", "<atenuar|bloquear|pantalla|suspender> <minutos|nunca>",
+_cambio_seccion("energia.inactividad", "energia", "inactividad", "Inactividad", "<atenuar|bloquear|pantalla|suspender|suspender-enchufado> <minutos|nunca>",
                 "energia", _inactividad, _reiniciar_inactividad, nota="a los cuántos minutos sin usarla; pantalla: se apaga")
 
 
@@ -1127,26 +1128,58 @@ for _t in ("salida", "entrada"):
 
 # ── Sistema ──────────────────────────────────────────────────────────────────────────────
 
-def _actualizar(v):
-    if v:
-        import shlex
-        titulo = idioma.t("Actualizar el sistema")
-        m1 = shlex.quote(idioma.t("Aunori: actualizar el sistema (pide tu contraseña)."))
-        m2 = shlex.quote(idioma.t("Listo. Intro para cerrar."))
-        lanzar(["kitty", "--title", titulo, "sh", "-c", f"echo {m1}; sudo pacman -Syu; echo; read -r -p {m2} _"])
+def _de_modulos(orden: str) -> Any:
+    """Lo de modulos.py: nada que hacer al leer; al aplicar, abre su terminal."""
+    def aplicar(v: Any) -> None:
+        from . import modulos
+        if v:
+            getattr(modulos, orden)(*([v] if isinstance(v, str) else []))
+    return aplicar
+
+
+def _val_modulo(args: list[str]) -> str:
+    from . import modulos
+    return modulos.validar(args)
+
+
+def _val_encender(args: list[str]) -> str:
+    from . import modulos
+    return modulos.validar_encender(args)
+
+
+def _encendido(m: Any) -> bool:
+    from . import modulos
+    return not m or modulos.encendido(m)
+
+
+def _val_preparar(args: list[str]) -> str:
+    from . import modulos
+    return modulos.validar_preparar(args)
 
 
 accion(id="sis.actualizar", area="sis", orden="actualizar", resumen="Actualización abierta", uso="", nota="abre una terminal que pide la contraseña",
-       validar=lambda a: True, leer=lambda: None, aplicar=_actualizar, deshacible=False, inocua=True,
+       validar=lambda a: True, leer=lambda: None, aplicar=_de_modulos("actualizar_sistema"), deshacible=False, inocua=True,
        verificar=lambda v: True, describir=lambda v: idioma.t("en una terminal") if v else "")
+accion(id="sis.aunori", area="sis", orden="aunori", resumen="Actualización de Aunori abierta", uso="", nota="trae lo nuevo de Aunori y lo aplica, en una terminal",
+       validar=lambda a: True, leer=lambda: None, aplicar=_de_modulos("actualizar_aunori"), deshacible=False, inocua=True,
+       verificar=lambda v: True, describir=lambda v: idioma.t("en una terminal") if v else "")
+accion(id="sis.modulo", area="sis", orden="modulo", resumen="Instalación de un módulo abierta", uso="<módulo>", nota="lo instala en una terminal; puede pedir la contraseña",
+       validar=_val_modulo, leer=lambda: None, aplicar=_de_modulos("instalar"), deshacible=False, inocua=True,
+       verificar=lambda v: True, describir=lambda v: idioma.t("{paquete} en una terminal", paquete=v) if v else "")
+accion(id="sis.encender", area="sis", orden="encender", resumen="Servicio encendido", uso="<asistente|reposo>",
+       validar=_val_encender, leer=lambda: None, aplicar=_de_modulos("encender"), deshacible=False, inocua=True,
+       verificar=_encendido, describir=lambda v: str(v or ""))
+accion(id="sis.preparar", area="sis", orden="preparar", resumen="Preparación abierta", uso="<impresoras|cortafuegos|respaldo|drive|nucleo-juegos>",
+       nota="instala y enciende lo que le falta, en una terminal que pide la contraseña",
+       validar=_val_preparar, leer=lambda: None, aplicar=_de_modulos("preparar"), deshacible=False, inocua=True,
+       verificar=lambda v: True, describir=lambda v: idioma.t("{paquete} en una terminal", paquete=v) if v else "")
 
 
 def _instalar(paquete: str) -> None:
-    import shlex
-    titulo = idioma.t("Instalar {paquete}", paquete=paquete)
-    m1 = shlex.quote(idioma.t("Aunori: instalar {paquete} (pide tu contraseña).", paquete=paquete))
-    m2 = shlex.quote(idioma.t("Listo. Intro para cerrar."))
-    lanzar(["kitty", "--title", titulo, "sh", "-c", f"echo {m1}; sudo pacman -S --needed -- '{paquete}'; echo; read -r -p {m2} _"])
+    from . import modulos
+    if paquete:
+        modulos.en_terminal(idioma.t("Instalar {paquete}", paquete=paquete), idioma.t("Aunori: instalar {paquete} (pide tu contraseña).", paquete=paquete),
+                            ["sudo", "pacman", "-S", "--needed", "--", paquete])
 
 
 def _val_paquete(args: list[str]) -> str:
@@ -1337,11 +1370,16 @@ def _equipo() -> dict[str, Any]:
 
 
 def _asistente() -> dict[str, Any]:
-    from . import asistente_ajustes
+    from . import asistente_ajustes, modulos
     try:
-        return asistente_ajustes.estado()
+        return {**asistente_ajustes.estado(), "encendido": modulos.encendido("asistente")}
     except Exception:  # noqa: BLE001 — sin asistente, Ajustes sigue
         return {}
+
+
+def _modulos() -> list[dict[str, Any]]:
+    from . import modulos
+    return modulos.estado()
 
 
 def estado(args: list[str]) -> Resultado:
@@ -1371,7 +1409,7 @@ def estado(args: list[str]) -> Resultado:
               "cortafuegos": _cortafuegos_activo, "cups": _cups_activo, "idioma": _idioma_sistema,
               "reposo_config": _reposo_config, "reposo_diario": _reposo_diario,
               "inactividad": lambda: ejecutar(["systemctl", "--user", "is-active", "--quiet", "aunori-inactividad"], timeout=5).returncode == 0,
-              "asistente": _asistente}
+              "asistente": _asistente, "modulos": _modulos}
     with ThreadPoolExecutor(max_workers=len(tareas)) as ex:
         fut = {k: ex.submit(f) for k, f in tareas.items()}
         pred_raw = dict(zip(CATEGORIAS, ex.map(predeterminada, list(CATEGORIAS))))
@@ -1394,7 +1432,7 @@ def estado(args: list[str]) -> Resultado:
         "raiz_disponible": AUNORI_RAIZ.exists(), "tiene_tapa": _tiene_tapa(),
         "reposo_config": r["reposo_config"], "reposo_diario": r["reposo_diario"],
         "discos": r["discos"], "cups": r["cups"], "cups_instalado": bool(shutil.which("lpstat")),
-        "inactividad_activa": r["inactividad"], "asistente": r["asistente"],
+        "inactividad_activa": r["inactividad"], "asistente": r["asistente"], "modulos": r["modulos"],
         "sistema": {"nombre": so.get("PRETTY_NAME", "").strip('"'), "nucleo": Path("/proc/sys/kernel/osrelease").read_text().strip(),
                     "cpu": cpu, "memoria": mem, "equipo": Path("/proc/sys/kernel/hostname").read_text().strip(), "aunori": r["aunori_v"]},
         "vpn": activa_vpn["nombre"] if activa_vpn else "", "vpn_activa": bool(activa_vpn and activa_vpn["activa"]), "vpns": lista_vpns,

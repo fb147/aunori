@@ -1623,9 +1623,30 @@ local function a_pantalla_completa(w)
         end
     end, { timeout = 400, type = "oneshot" })
 end
+-- Ajustes (05 §16) es una ventana como las demás, pero en un escritorio lleno le tocaba una franja donde no se puede
+-- usar: si el mosaico no le da sitio, se abre flotando, al centro
+local AJUSTES = { ancho = 960, alto = 680, poco_ancho = 520, poco_alto = 400 }
+function E.ajustes_con_sitio()
+    for _, w in ipairs(hl.get_windows() or {}) do
+        local t = tostring(w.class or "") == "org.quickshell" and w.size
+        if t and not w.floating and (w.fullscreen or 0) == 0 and (t.x < AJUSTES.poco_ancho or t.y < AJUSTES.poco_alto) then
+            local cual, m = "address:" .. w.address, w.monitor or hl.get_active_monitor()
+            local s, girada = (m.scale and m.scale > 0) and m.scale or 1, (tonumber(m.transform) or 0) % 2 == 1
+            local r = m.reserved or {}                 -- lo que ocupan la barra y el muelle
+            local mw = (girada and m.height or m.width) / s - (r.left or 0) - (r.right or 0) - 24
+            local mh = (girada and m.width or m.height) / s - (r.top or 0) - (r.bottom or 0) - 24
+            hl.dispatch(hl.dsp.window.float({ action = "on", window = cual }))
+            hl.dispatch(hl.dsp.window.resize({ x = math.floor(math.min(AJUSTES.ancho, mw)), y = math.floor(math.min(AJUSTES.alto, mh)), window = cual }))
+            hl.dispatch(hl.dsp.window.center({ window = cual }))
+            return true
+        end
+    end
+    return false
+end
 on("window.fullscreen", function(w) al_mosaico(w) end)
 on("window.open", function(w)
     al_mosaico(w)
+    if w and w.class == "org.quickshell" then despues(E.ajustes_con_sitio) end
     local movido = ubicar_juego(w) or ubicar_lanzamiento(w)
     a_pantalla_completa(w)
     despues(function() if not movido then rescatar(w) end; E.exportar() end)

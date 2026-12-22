@@ -571,7 +571,7 @@ def cortafuegos_activar(args: list[str]) -> str:
         raise RuntimeError("ufw no está instalado en este equipo.")
     correr(["ufw", "--force", "enable"], timeout=30)
     if subprocess.run(["systemctl", "cat", "ufw.service"], capture_output=True).returncode == 0:
-        correr(["systemctl", "enable", "ufw.service"], timeout=15)
+        correr(["systemctl", "enable", "--now", "ufw.service"], timeout=30)      # sin «--now» se veía «apagado» hasta reiniciar
     return "Cortafuegos (ufw) activado."
 
 

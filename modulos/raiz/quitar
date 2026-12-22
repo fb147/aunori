@@ -5,7 +5,7 @@ set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 
 decir "$(t "Se piden permisos de administrador para quitar:")"
-sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+mostrar_archivos raiz
 root rm -f /usr/lib/aunori/aunori-raiz \
     /usr/share/polkit-1/rules.d/90-aunori.rules \
     /usr/lib/tmpfiles.d/aunori.conf \

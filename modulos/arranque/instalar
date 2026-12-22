@@ -69,7 +69,7 @@ fi
 [ -e /var/lib/aunori/arranque-pendiente ] && rehacer=1
 
 decir "$(t "Se piden permisos de administrador para crear:")"
-sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+mostrar_archivos arranque
 root install -d -m 0755 /usr/share/sddm/themes/aunori /var/lib/aunori/entrada
 root install -m 0644 "$AUNORI_DIR"/sistema/sddm/aunori/{Main.qml,metadata.desktop,grano.png,hyprland.lua} "$tmp/theme.conf" /usr/share/sddm/themes/aunori/
 root ln -sfn /var/lib/aunori/entrada/theme.conf.user /usr/share/sddm/themes/aunori/theme.conf.user

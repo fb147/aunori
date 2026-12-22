@@ -249,7 +249,7 @@ def _val_servicio(args: list[str]) -> dict[str, Any]:
         raise ValueError(idioma.t("Uso: aunori cuentas servicio <calendar|tasks|drive|gmail> <sí|no>."))
     si = args[1].lower() in ("sí", "si", "yes", "y", "sim", "sì", "да", "д")
     if args[0] == "drive" and si and not shutil.which("rclone"):
-        raise ValueError(idioma.t("Drive necesita rclone: sudo pacman -S rclone."))
+        raise ValueError(idioma.t("Drive necesita rclone: instálalo desde Ajustes › Cuentas."))
     s = dict(estado_cuentas()["google"]["servicios"])
     s[args[0]] = si
     return s
@@ -410,7 +410,7 @@ def _val_vincular(args: list[str]) -> dict[str, str]:
     if not el or not el.get("carpeta"):
         raise ValueError(idioma.t("Di el elemento (su id) con carpeta: aunori cuentas vincular <elemento> [carpeta en Drive|quitar]."))
     if not shutil.which("rclone"):
-        raise ValueError(idioma.t("Drive necesita rclone: sudo pacman -S rclone."))
+        raise ValueError(idioma.t("Drive necesita rclone: instálalo desde Ajustes › Cuentas."))
     v = dict(estado_cuentas()["google"].get("drive") or {})
     if len(args) > 1 and args[1] == "quitar":
         v.pop(el["carpeta"], None)

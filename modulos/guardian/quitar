@@ -4,7 +4,7 @@
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 decir "$(t "Se piden permisos de administrador para quitar:")"
-sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
+mostrar_archivos guardian
 root systemctl disable --now aunori-guardian.service || true
 # shellcheck disable=SC2046
 root rm -f $(cat "$(dirname "$(readlink -f "$0")")/archivos")

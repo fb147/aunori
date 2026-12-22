@@ -52,7 +52,7 @@ def _env(c: dict[str, Any]) -> dict[str, str]:
 
 def _restic(c: dict[str, Any], *args: str, timeout: int = 7200) -> subprocess.CompletedProcess:
     if not shutil.which("restic"):
-        raise RuntimeError(idioma.t("Falta restic: sudo pacman -S restic."))
+        raise RuntimeError(idioma.t("Falta restic: instálalo desde Ajustes › Sistema › Respaldo."))
     return subprocess.run(["restic", *args], env=_env(c), capture_output=True, text=True, timeout=timeout)
 
 
@@ -136,7 +136,7 @@ def _v_activar(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     si = preferencias._si(args[0]) if args else True
     if si:
         if not shutil.which("restic"):
-            raise ValueError(idioma.t("Falta restic: sudo pacman -S restic."))
+            raise ValueError(idioma.t("Falta restic: instálalo desde Ajustes › Sistema › Respaldo."))
         if not antes["carpetas"]:
             raise ValueError(idioma.t("Primero elige qué carpetas respaldar."))
         if not antes["destino"]:
