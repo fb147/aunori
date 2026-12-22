@@ -116,10 +116,10 @@ Singleton {
     property bool abiertoConTeclado: false
     onPanelChanged: { if (panel) { abiertoConTeclado = tecladoTomado; soltarTeclado() } else abiertoConTeclado = false
                       if (!panel || panel.nombre !== "atajos") atajosAgregar = false
-                      if (!panel && _ultimoPanel && !porHover) _hoverCerrado = _ultimoPanel; _ultimoPanel = panel ? panel.nombre : "" }
+                      if (!panel && _ultimoPanel && !porHover) _hoverCerrado = _encimaDe ? _ultimoPanel : ""; _ultimoPanel = panel ? panel.nombre : "" }
     onBuscadorChanged: if (buscador) soltarTeclado()
     onSelectorChanged: { if (selector) { abiertoConTeclado = tecladoTomado; soltarTeclado() }
-                         if (!selector && _ultimoSelector && !porHover) _hoverCerrado = "entornos"; _ultimoSelector = selector || "" }
+                         if (!selector && _ultimoSelector && !porHover) _hoverCerrado = _encimaDe ? "entornos" : ""; _ultimoSelector = selector || "" }
     Connections { target: Hyprland; function onFocusedWorkspaceChanged() { e.soltarTeclado() } }
     property string selector: ""; property int selectorElegido: 0; property bool selectorTeclado: false
     readonly property string pantallaFoco: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
@@ -257,11 +257,11 @@ Singleton {
     // Pasar el puntero por la barra abre lo de esa zona (el menú de entornos, el calendario, los escritorios de un grupo) tras una pausa corta; si se abrió así, se cierra al salir de la barra y del panel. Con clic queda abierto. «datos»: de qué parte de la zona es (un grupo y dónde está)
     property bool porHover: false; property var _hoverPedido: null
     // Cerrado con clic o Esc con el puntero encima, la zona «recibía» otra vez el puntero y se reabría sola: no se abre por hover hasta que el puntero salga
-    property string _hoverCerrado: ""; property string _ultimoPanel: ""; property string _ultimoSelector: ""   // los ponen onPanelChanged y onSelectorChanged
-    function quitarHover(nombre) { abrirHover.stop(); porHover = false; if (panel && panel.nombre === nombre) panel = null; _hoverCerrado = nombre }   // ya se eligió con un clic
+    property string _hoverCerrado: ""; property string _encimaDe: ""; property string _ultimoPanel: ""; property string _ultimoSelector: ""   // los ponen onPanelChanged y onSelectorChanged
+    function quitarHover(nombre) { abrirHover.stop(); porHover = false; if (panel && panel.nombre === nombre) panel = null; _hoverCerrado = _encimaDe ? nombre : "" }   // ya se eligió con un clic (si fue dentro del panel, el puntero ya no está en la zona)
     function hoverBarra(nombre, dentro, pantalla, datos) {
+        const zona = nombre + (datos ? datos.posicion : ""); _encimaDe = dentro ? zona : _encimaDe === zona ? "" : _encimaDe   // la salida de una zona puede llegar después de la entrada a la otra: entonces no cuenta
         if (nombre === _hoverCerrado) { if (!dentro) _hoverCerrado = ""; return }
-        const zona = nombre + (datos ? datos.posicion : "")   // la salida de una zona puede llegar después de la entrada a la otra: entonces no cuenta
         if (dentro) { _hoverPedido = { nombre: nombre, pantalla: pantalla, datos: datos, zona: zona }; abrirHover.restart(); cierreHover.stop() }
         else if (!_hoverPedido || _hoverPedido.zona === zona) { abrirHover.stop(); if (porHover) cierreHover.restart() }
     }

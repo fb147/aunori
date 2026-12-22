@@ -38,17 +38,7 @@ PanelWindow {
     readonly property var modelo: el ? Estado.modelo((Estado.entornos.find(x => x.id === el.entorno) || {}).plantilla) : ({})
     readonly property var pendientes: el ? Estado.tareas.filter(x => x.elemento === el.id)
         .sort((a, b) => (a.hecha - b.hecha) || ((a.fecha || "9") < (b.fecha || "9") ? -1 : ((a.fecha || "9") > (b.fecha || "9") ? 1 : 0))) : []
-    readonly property string proxima: {
-        if (!el || !(el.horario || []).length) return ""
-        const dias = Idioma.meta("dias")
-        const hoy = (new Date().getDay() + 6) % 7 + 1, ahora = Qt.formatTime(new Date(), "HH:mm")
-        const l = el.horario.slice().sort((a, b) => ((a.dia - hoy + 7) % 7) - ((b.dia - hoy + 7) % 7) || (a.inicio < b.inicio ? -1 : (a.inicio > b.inicio ? 1 : 0)))
-        const h = l.find(x => x.dia !== hoy || x.fin > ahora) || l[0]
-        const raw = dias[h.dia - 1] || ""
-        const diaNom = Idioma.codigo === "en" ? raw : raw.toLowerCase()
-        return h.dia === hoy ? Idioma.t("Próxima clase: hoy a las {hora}", { hora: h.inicio })
-                             : Idioma.t("Próxima clase: {dia} a las {hora}", { dia: diaNom, hora: h.inicio })
-    }
+    readonly property string proxima: Semana.textoProxima(el)
     readonly property string tareas: ({ pendiente: Idioma.t("Pendientes"), entrega: Idioma.t("Entregas"), tarea: Idioma.t("Tareas"), "misión": Idioma.t("Misiones") })[t.modelo.tarea] || Idioma.t("Pendientes")
     readonly property string _tareaSing: ({ pendiente: Idioma.t("Pendiente"), entrega: Idioma.t("Entrega"), tarea: Idioma.t("Tarea"), "misión": Idioma.t("Misión") })[t.modelo.tarea] || Idioma.t("Pendiente")
     FileView { id: fMisiones; path: t.visible && t.tienda ? (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aunori/juegos/misiones.json" : ""

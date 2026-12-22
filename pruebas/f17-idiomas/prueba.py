@@ -213,6 +213,15 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
             if doc:
                 sing.add(doc.strip())
 
+    # y el nombre de cada acción, del catálogo ya armado: las que se declaran en un bucle no se ven leyendo el código
+    import importlib
+    import pkgutil
+    import aunori
+    for m in pkgutil.iter_modules(aunori.__path__):
+        importlib.import_module(f"aunori.{m.name}")
+    from aunori.acciones import CATALOGO
+    sing.update(a.resumen for a in CATALOGO.values() if a.resumen)
+
     # 3. Instalador, actualizar, desinstalar y módulos bash
     archivos_sh = [raiz / "instalar", raiz / "actualizar", raiz / "desinstalar", raiz / "modulos/comun.sh"]
     for d in sorted((raiz / "modulos").iterdir()):

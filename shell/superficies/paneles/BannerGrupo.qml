@@ -13,6 +13,7 @@ Column {
     property int posicion: -1
     property bool vivo: true
     spacing: 12
+    Component.onCompleted: Abiertas.alDia()
     readonly property var mapa: Estado.pantalla(ventana ? ventana.name : "")
     readonly property var grupo: Medidas.lista(mapa.grupos).find(g => g.posicion === posicion) || null
     readonly property var el: posicion > 0 ? Estado.elementoEn(mapa.entorno || 1, posicion) : null

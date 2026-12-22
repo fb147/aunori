@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Lo que cada elemento tiene cerca (05 §6 y §7): sus pendientes de la semana, si está en clase ahora y su próxima
+// clase. Sale de tareas.json y de los horarios de elementos.json, y se mueve con el minuto de Tema.
+pragma Singleton
+import QtQuick
+import Quickshell
+
+Singleton {
+    id: s
+    readonly property date _reloj: { const m = Tema.minuto; return new Date() }
+    readonly property string hora: Qt.formatTime(_reloj, "HH:mm")
+    readonly property int hoy: (_reloj.getDay() + 6) % 7 + 1           // 1 = lunes, como en los horarios
+    readonly property string fecha: Qt.formatDate(_reloj, "yyyy-MM-dd")
+    readonly property string _tope: { const d = new Date(_reloj); d.setDate(d.getDate() + 7); return Qt.formatDate(d, "yyyy-MM-dd") }
+    function _min(h) { return parseInt(h) * 60 + parseInt(h.slice(3)) }
+
+    // sin hacer, de aquí a siete días, vencidos o sin fecha
+    function pendientes(id) { return id ? Estado.tareas.filter(x => !x.hecha && x.elemento === id && (!x.fecha || x.fecha <= _tope)) : [] }
+    function urgente(id) { return pendientes(id).some(x => x.fecha && x.fecha <= fecha) }   // para hoy, o ya se pasó
+    // la clase que está pasando: hasta cuándo y cuánto lleva (0 a 1)
+    function clase(x) {
+        const h = ((x && x.horario) || []).find(c => c.dia === hoy && c.inicio <= hora && c.fin > hora)
+        return h ? { fin: h.fin, parte: (_min(hora) - _min(h.inicio)) / Math.max(1, _min(h.fin) - _min(h.inicio)) } : null
+    }
+    // la que sigue: { dias (0 = hoy), dia, inicio }
+    function proxima(x) {
+        const l = ((x && x.horario) || []).map(c => ({ dia: c.dia, inicio: c.inicio, dias: c.dia === hoy && c.inicio <= hora ? 7 : (c.dia - hoy + 7) % 7 }))
+        return l.sort((a, b) => a.dias - b.dias || (a.inicio < b.inicio ? -1 : 1))[0] || null
+    }
+    function diaDe(n) { const d = Idioma.meta("dias")[n - 1] || ""; return Idioma.codigo === "en" ? d : d.toLowerCase() }
+    function textoProxima(x) {
+        const c = clase(x), p = proxima(x)
+        return c ? Idioma.t("En clase hasta las {hora}", { hora: c.fin }) : !p ? ""
+             : p.dias === 0 ? Idioma.t("Próxima clase: hoy a las {hora}", { hora: p.inicio })
+             : p.dias === 1 ? Idioma.t("Próxima clase: mañana a las {hora}", { hora: p.inicio })
+             : Idioma.t("Próxima clase: {dia} a las {hora}", { dia: diaDe(p.dia), hora: p.inicio })
+    }
+    // en una línea corta, bajo su nombre: «Hoy a las 10:00 · 2 pendientes»
+    function resumen(x) {
+        const t = Estado.tiendaDe(x), l = []
+        if (t) {
+            const n = Estado.juegos.filter(j => (j.origen || "").toLowerCase() === t.id).length
+            return !t.instalada ? Idioma.t("Sin instalar") : n ? Idioma.n(n, "1 juego", "{n} juegos") : ""
+        }
+        const c = clase(x), p = proxima(x), n = pendientes((x || {}).id).length
+        if (c) l.push(Idioma.t("En clase hasta las {hora}", { hora: c.fin }))
+        else if (p && p.dias === 0) l.push(Idioma.t("Hoy a las {hora}", { hora: p.inicio }))
+        else if (p && p.dias === 1) l.push(Idioma.t("Mañana a las {hora}", { hora: p.inicio }))
+        if (n) l.push(Idioma.n(n, "1 pendiente", "{n} pendientes"))
+        return l.join(" · ")
+    }
+}

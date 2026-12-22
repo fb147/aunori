@@ -3811,5 +3811,22 @@
   "¿Ves el número {codigo} en su pantalla?": "Vedi il numero {codigo} sul suo schermo?",
   "¿Ves este mismo número en su pantalla?": "Vedi questo stesso numero sul suo schermo?",
   "vincular emparejar conectar audífonos bocina ratón teclado control mando teléfono olvidar dispositivos": "associare connettere cuffie cassa mouse tastiera controller telefono rimuovere dispositivi bluetooth",
-  "visible descubrible detectable nombre teléfono": "visibile rilevabile nome telefono"
+  "visible descubrible detectable nombre teléfono": "visibile rilevabile nome telefono",
+  "Abrir su carpeta": "Apri la sua cartella",
+  "En clase hasta las {hora}": "A lezione fino alle {hora}",
+  "Hoy a las {hora}": "Oggi alle {hora}",
+  "Mañana a las {hora}": "Domani alle {hora}",
+  "Próxima clase: mañana a las {hora}": "Prossima lezione: domani alle {hora}",
+  "Toda la biblioteca": "Tutta la libreria",
+  "Ver su tarjeta": "Vedi la sua scheda",
+  "{n} pendientes": [
+    "1 attività",
+    "{n} attività"
+  ],
+  "Tarea nueva": "Nuova attività",
+  "Tarea cambiada": "Attività modificata",
+  "Misión nueva": "Nuova missione",
+  "Apuntes del juego": "Appunti del gioco",
+  "Nota agregada en el Inicio": "Nota aggiunta alla Home",
+  "Notas del Inicio cambiadas": "Note della Home modificate"
 }

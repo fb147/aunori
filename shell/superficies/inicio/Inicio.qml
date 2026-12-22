@@ -4,7 +4,6 @@
 // widgets de la plantilla, que entran en cascada cada vez que se llega. En un escritorio vacío
 // (no Inicio) muestra solo una tarjeta discreta: «Escritorio 2 de Álgebra».
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -113,7 +112,7 @@ PanelWindow {
             boundsBehavior: Flickable.StopAtBounds
             // si no cabe (escala 2.0, muchos widgets), el borde se desvanece en vez de cortar un widget contra el muelle
             layer.enabled: mascara.activa
-            layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara; maskSpreadAtMin: 1 }
+            layer.effect: Desvanece { maskSource: mascara }
             NumberAnimation { id: bajar; target: hoja; property: "contentY"; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
             Column {
                 id: col

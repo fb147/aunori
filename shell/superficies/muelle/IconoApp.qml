@@ -14,7 +14,6 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import QtQuick.Window
 import Quickshell
-import Quickshell.Hyprland
 import qs.comun
 
 Item {
@@ -25,22 +24,13 @@ Item {
     property string idAtajo
     property bool carpeta: false
     property var juego: null                // un juego del entorno Juegos
-    property real escala: 1                 // la lupa, del muelle
+    property real base: 1                   // lo que se encogen todos cuando no caben
+    property real escala: 1                 // lo que mide: la base por la lupa, del muelle
     readonly property int pixeles: 44 * (Screen.devicePixelRatio > 2 ? 8 : 4)
 
     readonly property var entrada: Estado.entrada(app)
-    readonly property string clase: app.split(" ")[0].toLowerCase()
-    readonly property int ventanas: {
-        if (carpeta || juego || !app) return 0
-        let n = 0
-        const ts = Hyprland.toplevels.values
-        for (let i = 0; i < ts.length; i++) {
-            const o = ts[i].lastIpcObject || {}
-            const c = (o.class || "").toLowerCase()
-            if (c === clase || c.indexOf(clase) >= 0 || (entrada && c === (entrada.startupClass || "").toLowerCase())) n++
-        }
-        return n
-    }
+    readonly property string clase: Abiertas.claseDe(app)
+    readonly property int ventanas: carpeta || juego || !app ? 0 : Abiertas.de(app).length
     width: 44 * escala; height: 44 * escala
 
     property real hundido: zona.pressed ? 0.88 : 1
@@ -74,7 +64,7 @@ Item {
             PathRectangle { x: 0; y: 0; width: 64; height: 28; radius: 14 }
         }
     }
-    readonly property real flote: Tema.modoSereno ? -(a.escala - 1) * 16 : 0
+    readonly property real flote: Tema.modoSereno ? -(a.escala / a.base - 1) * 16 : 0
     Rectangle {   // máscara redondeada solo para carátulas de juegos (sin FBO en los íconos normales)
         id: mascara
         width: 44; height: 44; radius: 10
@@ -142,7 +132,7 @@ Item {
     // etiqueta de vidrio con el puntero: sube 6 px y crece de 0.9 a 1 mientras aparece
     Rectangle {
         id: etiqueta
-        readonly property bool ver: zona.containsMouse || a.elegidaTeclado
+        readonly property bool ver: (zona.containsMouse && !(Estado.panel && Estado.panel.nombre === "app")) || a.elegidaTeclado   // la vista previa ya dice su nombre
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.top; bottomMargin: 6 }
         width: et.implicitWidth + 16; height: 24; radius: 12
         color: Tema.alfa(Tema.vidrioElevado, 0.95)
@@ -165,6 +155,7 @@ Item {
     }
     property var tienda: null   // un lanzador de Juegos: abre su tienda como su elemento
     signal menuPedido()
+    signal encima(bool dentro)   // el puntero, si tiene ventanas: su vista previa
     // lo mismo que un clic (también con el teclado, Super + W e Intro)
     function pulsoLanzar(nueva) {
         // solo respira si de verdad se abre una ventana (sin ninguna aún, o clic medio: otra)
@@ -192,7 +183,9 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        onContainsMouseChanged: if (a.ventanas > 0 || !containsMouse) a.encima(containsMouse)
         onClicked: ev => {
+            Estado.quitarHover("app")
             if (ev.button === Qt.RightButton) { a.menuPedido(); return }
             if (ev.button === Qt.MiddleButton && !a.carpeta && !a.juego && !a.tienda) { a.pulsoLanzar(true); a._enPantalla("AUNORI.atajos.nueva(" + JSON.stringify(a.app) + ")") } else a.activar()
         }

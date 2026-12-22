@@ -174,5 +174,27 @@ es("un lugar renombrado fuera de Aunori recupera su biografía; un archivo parec
    migrar() == 0 and r.stdout.strip() == "CONTEXTO Física.md" and (fis / "CONTEXTO Física.md").is_file()
    and not (fis / "CONTEXTO Fisica vieja.md").exists() and (fis / "CONTEXTOS viejos.md").is_file())
 
+# ── Un nombre repetido en dos entornos, y lo que se guarda al ligar un pendiente o un evento ──
+numeros = {e["id"]: e["numero"] for e in datos("entornos")["entornos"]}
+aunori("entorno", "crear", "trabajo", "Obra")
+aunori("elemento", "agregar", "obra", "Física")
+numeros = {e["id"]: e["numero"] for e in datos("entornos")["entornos"]}
+
+
+def cual(quien, donde):
+    r = subprocess.run([sys.executable, "-IB", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from aunori import entornos as e; "
+                        "e.lugar = lambda: {'entorno': int(sys.argv[3])}; print(e.elemento(e.foto(), sys.argv[2])['id'])",
+                        str(REPO / "motor"), quien, str(numeros[donde])], env=ENV, capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+es("con un nombre repetido, gana el del entorno donde estás; con su id, siempre ese",
+   (cual("Física", "escuela"), cual("Física", "obra"), cual("fisica", "obra"), cual("fisica-2", "escuela")) == ("fisica", "fisica-2", "fisica", "fisica-2"))
+aunori("tareas", "agregar", "leer", "-", "Física")
+aunori("agenda", "agregar", "parcial", "mañana", "10:00", "11:00", "Física")
+es("un pendiente y un evento quedan ligados por el id, no por el nombre",
+   datos("tareas")["tareas"][-1].get("elemento") == "fisica" and datos("agenda")["eventos"][-1].get("elemento") == "fisica")
+es("si el elemento no existe, lo dice y no guarda nada", not aunori("tareas", "agregar", "x", "-", "Nadie")["ok"] and len(datos("tareas")["tareas"]) == 1)
+
 print(f"Motor de entornos: {bien} de {total}.")
 raise SystemExit(0 if bien == total else 1)

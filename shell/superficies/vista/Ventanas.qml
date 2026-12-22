@@ -43,7 +43,7 @@ PanelWindow {
         else if (fin > fl.contentX + fl.width) fl.contentX = Math.max(0, Math.min(fl.contentWidth - fl.width, fin - fl.width))
     }
     Connections { target: Estado; function onVentanaElegidaChanged() { if (v.abierto) v.asegurarVisible() } }
-    onAbiertoChanged: if (abierto) Qt.callLater(asegurarVisible)
+    onAbiertoChanged: if (abierto) { Abiertas.alDia(); Qt.callLater(asegurarVisible) }
 
     Rectangle {
         id: velo
@@ -113,7 +113,7 @@ PanelWindow {
                                 IconoImagen { width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter
                                             source: Quickshell.iconPath(c.entrada ? c.entrada.icon : (c.o.class || ""), "application-x-executable") }
                                 Texto { width: parent.width - 24; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
-                                        text: c.o.title || c.o.class || ""; estilo: "meta"; color: Tema.textoFuerte }
+                                        text: c.modelData.title || c.o.class || ""; estilo: "meta"; color: Tema.textoFuerte }
                             }
                             MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: v.entrar(c.modelData) }

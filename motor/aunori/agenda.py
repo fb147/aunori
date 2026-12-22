@@ -80,7 +80,8 @@ def _agregar(args: list[str]) -> dict[str, Any]:
     ev = {"id": secrets.token_hex(4), "titulo": args[0].strip()[:120], "fecha": _fecha(args[1]),
           "hora": _hora(args[2]) if len(args) > 2 else "", "fin": _hora(args[3]) if len(args) > 3 else ""}
     if len(args) > 4 and args[4]:
-        ev["elemento"] = args[4]
+        from . import entornos                      # aquí: entornos también usa los eventos
+        ev["elemento"] = entornos.elemento(entornos.foto(), " ".join(args[4:]))["id"]
     if ev["fin"] and ev["hora"] and ev["fin"] <= ev["hora"]:
         raise ValueError(idioma.t("La hora de fin va después de la de inicio."))
     a["eventos"].append(ev)

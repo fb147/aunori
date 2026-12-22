@@ -492,7 +492,7 @@ La cápsula de rendimiento de la barra dice el perfil con su ícono: `hoja` Ahor
 
 ### 9.4 Fichas de elementos
 
-Degradado a 160° del color del elemento (78 % con blanco → el color al 50 % → 78 % con negro). Sigla blanca, peso 700, tamaño 0.3 × el lado. Filo blanco de 1 px a 0.30 arriba, oscuro a 0.20 abajo, sombra 0 3 8. Con el puntero, un brillo a 115° la cruza en 700 ms. Sin clase hoy: saturación 0.55 y brillo 0.9 (nunca gris).
+Degradado a 160° del color del elemento (78 % con blanco → el color al 50 % → 78 % con negro). Sigla blanca, peso 700, tamaño 0.3 × el lado. Filo blanco de 1 px a 0.30 arriba, oscuro a 0.20 abajo, sombra 0 3 8. Con el puntero crece a 1.05. Su globo de pendientes mide 18 px, arriba a la derecha: vidrio elevado, o acento si uno es para hoy. En clase, una línea de 26 × 3 px abajo se llena con ella.
 
 ---
 

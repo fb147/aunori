@@ -202,20 +202,18 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
 **Qué es.** Los elementos (materias, proyectos, colecciones) del entorno de esa pantalla. Solo aparece **dentro de un grupo**; en Inicio y en Libre se aparta (`04` §4.2).
 
 - **Ficha** de 44 px por elemento (`03` §9.4), con:
-  - un globo con el número de pendientes y entregas de la semana (de `tareas.json`, que se concilia con Google Tasks, `12`);
+  - un globo con sus pendientes de aquí a siete días, vencidos o sin fecha (de `tareas.json`, que se concilia con Google Tasks, `12`); con el color de acento si uno es para hoy o ya se pasó;
   - un punto si su grupo está abierto;
-  - latido si está en clase ahora;
-  - apagada (saturación 0.55) si hoy no tiene clase.
+  - en clase, una línea abajo que se llena con ella.
+- **Puntero encima:** la columna se despliega con los nombres y, debajo de cada uno, lo que tiene cerca: «Hoy a las 10:00 · 2 pendientes», «En clase hasta las 13:54», «12 juegos».
 - **Clic:** va a su grupo (lo abre si está cerrado). Si ya es el grupo activo, abre su tarjeta (§7).
-- **Puntero encima:** etiqueta al momento; a los 400 ms, vista previa con la próxima clase, las entregas y las tareas.
-- **Clic derecho:** abrir, ver tarjeta, abrir carpeta, escritorio nuevo, cerrar grupo, «Editar la barra lateral…», «Quitar del entorno…».
+- **Clic derecho:** ir o abrir, ver su tarjeta, abrir su carpeta, escritorio nuevo (si es el activo), cerrar, «Editar…», «Editar la barra lateral…» (ahí se ordenan), «Quitar del entorno…».
 - **Al final, siempre, el (+)** «Agregar materia» (o proyecto, o colección, según la plantilla). Sin elementos, su etiqueta queda fija.
-- Si no caben, se desplazan con la rueda; las fichas se ordenan arrastrando (`04` §7.2).
-- Hasta que exista `elementos.json`, las fichas son los grupos abiertos del entorno.
+- **Si no caben**, se desplazan con la rueda: siempre asoma media ficha y ese borde se desvanece, para que se note que hay más, y la activa (o la marcada con el teclado) queda a la vista.
 
 **Criterios:**
 - Entra y sale por la izquierda según el mapa; entre dos grupos no se mueve.
-- El globo coincide con las entregas y tareas pendientes de la semana, también las creadas en el teléfono tras sincronizar.
+- El globo coincide con los pendientes de la semana, también los creados en el teléfono tras sincronizar.
 - Con 15 elementos se puede llegar a todos con la rueda y el teclado.
 
 ---
@@ -242,15 +240,15 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
 
 **Qué es.** Las apps del entorno de esa pantalla, más las del elemento en el que se está.
 
-- **Tramo del elemento** (solo dentro de un grupo, a la izquierda, separado por una línea): la pila «Carpetas» (subcarpetas del elemento en rejilla de 3 columnas) y las apps propias del elemento.
-- **Tramo del entorno:** las apps fijas del entorno, solo las instaladas.
+- **Tramo del elemento** (solo dentro de un grupo, a la izquierda, separado por una línea): su carpeta y sus apps propias.
+- **Tramo del entorno:** las apps fijas del entorno, solo las instaladas. En Juegos, además, sus tiendas y todos sus juegos.
 - **Lupa** hasta 138 % (radio de influencia 140 px, 160 ms).
 - **Indicador** bajo cada app con ventanas: un punto por ventana, hasta 3.
-- **Clic:** abre la app aquí o enfoca su ventana en este escritorio. **Clic medio:** otra ventana. **Clic derecho:** ventana nueva aquí, sus ventanas abiertas, quitar del muelle, «Todas las apps», «Editar el muelle…».
-- **Puntero 400 ms:** vista previa de sus ventanas.
+- **Clic:** abre la app aquí o enfoca su ventana en este escritorio. **Clic medio:** otra ventana. **Clic derecho:** ventana nueva aquí, mandarla a Libre o regresarla, quitar del muelle, «Todas las apps», «Editar el muelle…».
+- **Puntero encima** (con ventanas abiertas): la vista previa de sus ventanas en vivo, las usadas hace menos primero, con su título y dónde está cada una. Clic: ir a ella, aunque esté en otro entorno; × o clic medio: cerrarla.
+- **Si no caben**, los íconos se encogen hasta 30 px; si ni así, los últimos van en un «+N» con su menú. Nada se sale de la pantalla (`pruebas/f06-barras/muelle.sh`).
 - **Al final, el (+)** «Fijar una app en el muelle». Con el muelle vacío, la etiqueta «Fija aquí las apps» queda fija.
 - No lleva «Todas las apps» (está en el teclado).
-- Hasta que existan los entornos, el tramo del entorno son las apps de los roles instaladas.
 
 **Criterios:**
 - Una app ya abierta en este escritorio se enfoca en lugar de abrir otra.
@@ -347,7 +345,7 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 
 | Superficie | Se abre con | Qué tiene |
 |---|---|---|
-| **Vista de grupos** | `Super + Tab`, 3 dedos arriba | Los grupos de esa pantalla con miniaturas en vivo de sus escritorios; con Super sostenido, Tab avanza y Shift+Tab retrocede; al soltar Super, Intro o clic, se entra; × cierra un grupo |
+| **Vista de grupos** | `Super + Tab`, 3 dedos arriba | Los grupos de esa pantalla con miniaturas en vivo de sus escritorios; con Super sostenido, Tab avanza y Shift+Tab retrocede; al soltar Super, Intro o clic, se entra; × cierra un grupo. Cada ventana lleva el ícono de su app. Con más grupos de los que caben, la rueda los recorre y el marcado queda a la vista |
 | **Selector de entornos** | `Super + Ctrl + ↑/↓` sostenido | Lista vertical de entornos con su ícono y color; al soltar Super se entra (fundido) |
 | **Cambiador de ventanas** | `Alt + Tab` | Primero las ventanas del grupo actual; al soltar Alt se entra; clic derecho, acciones de ventana |
 | **Captura** | `Super + Impr Pant` | Barra: zona, ventana y pantalla en grande; grabar, texto o QR y color al lado; esperar (ya, 3 o 10 s), «Editar al terminar» (Satty) y «Micrófono al grabar». Se graba con la GPU a 60 fps y con el sonido del sistema (`gpu-screen-recorder`; sin él, `wf-recorder`). La zona se elige con los colores del paisaje. Al capturar: vista previa abajo a la derecha con Editar, Abrir, Carpeta y Borrar; se va sola a los 7 s. Mientras graba, cápsula «Grabando» con Detener |

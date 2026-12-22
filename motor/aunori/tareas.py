@@ -49,7 +49,8 @@ def _agregar(args: list[str]) -> dict[str, Any]:
     x = {"id": secrets.token_hex(4), "texto": args[0].strip()[:200], "hecha": False,
          "fecha": _fecha(args[1]) if len(args) > 1 and args[1] not in ("", "-") else ""}
     if len(args) > 2 and args[2]:
-        x["elemento"] = args[2]
+        from . import entornos                      # por su id, su nombre o su sigla: guardado tal cual no salía en ningún lado
+        x["elemento"] = entornos.elemento(entornos.foto(), " ".join(args[2:]))["id"]
     t["tareas"].append(x)
     t["_que"] = (idioma.t("«{texto}» para el {fecha}", texto=x["texto"], fecha=x["fecha"])
                  if x["fecha"] else f"«{x['texto']}»")

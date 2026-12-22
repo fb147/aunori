@@ -3810,5 +3810,22 @@
   "¿Ves el número {codigo} en su pantalla?": "Do you see the number {codigo} on its screen?",
   "¿Ves este mismo número en su pantalla?": "Do you see this same number on its screen?",
   "vincular emparejar conectar audífonos bocina ratón teclado control mando teléfono olvidar dispositivos": "pair connect headphones speaker mouse keyboard controller phone forget devices bluetooth",
-  "visible descubrible detectable nombre teléfono": "visible discoverable name phone"
+  "visible descubrible detectable nombre teléfono": "visible discoverable name phone",
+  "Abrir su carpeta": "Open its folder",
+  "En clase hasta las {hora}": "In class until {hora}",
+  "Hoy a las {hora}": "Today at {hora}",
+  "Mañana a las {hora}": "Tomorrow at {hora}",
+  "Próxima clase: mañana a las {hora}": "Next class: tomorrow at {hora}",
+  "Toda la biblioteca": "Whole library",
+  "Ver su tarjeta": "View its card",
+  "{n} pendientes": [
+    "1 to-do",
+    "{n} to-dos"
+  ],
+  "Tarea nueva": "New task",
+  "Tarea cambiada": "Task changed",
+  "Misión nueva": "New quest",
+  "Apuntes del juego": "Game notes",
+  "Nota agregada en el Inicio": "Note added to Home",
+  "Notas del Inicio cambiadas": "Home notes changed"
 }

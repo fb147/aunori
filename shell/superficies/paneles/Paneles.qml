@@ -34,10 +34,11 @@ PanelWindow {
 
     function cerrar() { Estado.panel = null }
     readonly property bool centro: mostrado === "calendario" || mostrado === "medios" || mostrado === "misiones"
-    // lo de un grupo sale bajo él, y se mueve si el puntero pasa a otro
-    readonly property bool deGrupo: mostrado === "grupo"
+    // lo de un grupo de la barra sale bajo él, y las ventanas de una app, sobre su ícono del muelle; se mueve si el puntero pasa a otro
+    readonly property bool deApp: mostrado === "app"
+    readonly property bool deGrupo: mostrado === "grupo" || deApp
     property var grupo: ({ posicion: -1, x: 0 })
-    readonly property var _datos: Estado.panel && Estado.panel.pantalla === modelData.name && Estado.panel.nombre === "grupo" ? Estado.panel.datos : null
+    readonly property var _datos: Estado.panel && Estado.panel.pantalla === modelData.name && (Estado.panel.nombre === "grupo" || Estado.panel.nombre === "app") ? Estado.panel.datos : null
     on_DatosChanged: if (_datos) grupo = _datos
     readonly property int ancho: deGrupo ? (carga.item && carga.item.ideal ? carga.item.ideal + 40 : 240) : mostrado === "estado" ? 300 : mostrado === "calendario" ? 420 : mostrado === "atajos" ? 440 : mostrado === "portapapeles" ? 440 : mostrado === "misiones" ? 400 : (mostrado === "medios" ? 400 : 380)
 
@@ -49,10 +50,10 @@ PanelWindow {
         // un clic dentro lo deja abierto aunque el puntero se vaya (pasa a ser como abierto con clic)
         MouseArea { anchors.fill: parent; z: 1000; onPressed: m => { Estado.porHover = false; m.accepted = false } }
         abierto: v.abierto
-        familia: "barra"
+        familia: v.deApp ? "muelle" : "barra"
         width: Math.min(v.width - 20, v.deGrupo ? v.ancho : Tema.ancho(v.ancho)); height: marco.height
         x: v.deGrupo ? Math.max(10, Math.min(v.width - width - 10, v.grupo.x - width / 2)) : v.centro ? (v.width - width) / 2 : v.width - width - 10
-        y: 54
+        y: v.deApp ? v.height - 84 - height : 54
         origenX: v.deGrupo ? v.grupo.x - x : v.centro ? width / 2 : width - 30
         Behavior on x { enabled: v.deGrupo && v.abierto && alcance._listoAlt; Mov { clave: "paneles"; curvaNombre: "entra" } }
         Behavior on width { enabled: v.deGrupo && v.abierto && alcance._listoAlt; Mov { clave: "paneles"; curvaNombre: "entra" } }
@@ -111,7 +112,7 @@ PanelWindow {
                                        : v.mostrado === "juegos" ? cJuegos
                                        : v.mostrado === "misiones" ? cMisiones
                                        : v.mostrado === "microfono" ? cMicrofono : v.mostrado === "bluetooth" ? cBluetooth
-                                       : v.mostrado === "grupo" ? cGrupo : v.mostrado === "estado" ? cEstado
+                                       : v.mostrado === "app" ? cApp : v.mostrado === "grupo" ? cGrupo : v.mostrado === "estado" ? cEstado
                                        : v.mostrado === "rendimiento" ? cRendimiento : null
                     }
                 }
@@ -128,6 +129,7 @@ PanelWindow {
     Component { id: cMisiones; MisionesJuego { } }
     Component { id: cRendimiento; Rendimiento { } }
     Component { id: cGrupo; BannerGrupo { ventana: v.modelData; posicion: v.grupo.posicion; vivo: v.abierto } }
+    Component { id: cApp; BannerApp { app: v.deApp ? String(v.grupo.posicion) : ""; nombre: v.grupo.nombre || ""; vivo: v.abierto; cabe: v.width } }
     Component { id: cEstado; BannerEstado { } }
     Component { id: cBluetooth; Column { width: parent.width; spacing: 10
                                          Texto { text: "Bluetooth"; estilo: "titulo_panel"; color: Tema.textoFuerte }

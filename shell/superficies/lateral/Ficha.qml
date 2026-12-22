@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ficha de 44 px de un elemento (03 §9.4): degradado a 160° de su color (más claro → el color → más
 // oscuro), sigla blanca 700, filo de luz arriba; la activa con anillo de acento2. Un punto si su
-// grupo está abierto. Con el puntero, su nombre al momento a la derecha; con la barra desplegada
-//, el nombre va junto a la ficha y toda la fila responde.
+// grupo está abierto; arriba, cuántos pendientes tiene (con acento si uno es para hoy) y, en clase, una línea abajo
+// que se llena con ella. Con el puntero, su nombre a la derecha; con la barra desplegada, el nombre y lo que tiene
+// cerca van junto a la ficha y toda la fila responde.
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -20,6 +21,10 @@ Item {
     property real ancho: 44
     property bool atenuada: false           // una tienda sin instalar: apagada y con «↓»
     property string imagen: ""              // un juego: su ícono en lugar de la sigla
+    property string detalle: ""             // «Hoy a las 10:00 · 2 pendientes»
+    property int cuenta: 0                  // pendientes de la semana
+    property bool urgente: false            // uno es para hoy (o ya se pasó)
+    property real avance: -1                // en clase: cuánto lleva, de 0 a 1
     signal pulsado()
     signal menuPedido()
     implicitWidth: conNombre ? ancho : 44; implicitHeight: 44
@@ -73,6 +78,21 @@ Item {
         IconoImagen { id: img; anchors.centerIn: parent; width: 30; height: 30
                     visible: f.imagen !== "" && status === Image.Ready
                     source: f.imagen ? Quickshell.iconPath(f.imagen, true) : "" }
+        Rectangle {   // la clase en curso
+            visible: f.avance >= 0
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 5 }
+            width: 26; height: 3; radius: 1.5; color: Tema.alfa(Tema.blanco, 0.30)
+            Rectangle { width: Math.max(3, parent.width * Math.min(1, f.avance)); height: 3; radius: 1.5; color: Tema.blanco }
+        }
+    }
+    Rectangle {   // sus pendientes de la semana
+        visible: f.cuenta > 0 && !f.atenuada
+        x: 44 - width + 5; y: -5
+        width: Math.max(18, cuantos.implicitWidth + 9); height: 18; radius: 9
+        color: f.urgente ? Tema.acento : Tema.vidrioElevado
+        border.width: 1; border.color: f.urgente ? Tema.alfa(Tema.blanco, 0.45) : Tema.alfa(Tema.bordeVidrio, 0.8)
+        Texto { id: cuantos; anchors.centerIn: parent; text: f.cuenta > 9 ? "9+" : f.cuenta; estilo: "meta"; font.weight: 700
+                color: f.urgente ? Tema.sobreAcento : Tema.textoFuerte }
     }
     Rectangle {   // sin instalar: «↓» en la esquina
         visible: f.atenuada
@@ -88,12 +108,12 @@ Item {
         anchors { left: parent.left; leftMargin: -4; verticalCenter: parent.verticalCenter }
         color: Tema.acento2
     }
-    Texto {
+    Column {
         x: 56; anchors.verticalCenter: parent.verticalCenter; width: f.ancho - 60
-        text: f.nombre; elide: Text.ElideRight
-        estilo: "control"; font.weight: f.activa ? 700 : 500; color: Tema.textoFuerte
-        opacity: f.conNombre ? 1 : 0
+        opacity: f.conNombre ? 1 : 0; visible: opacity > 0.01
         Behavior on opacity { Mov { clave: "hover" } }
+        Texto { width: parent.width; text: f.nombre; elide: Text.ElideRight; estilo: "control"; font.weight: f.activa ? 700 : 500; color: Tema.textoFuerte }
+        Texto { width: parent.width; visible: f.detalle !== ""; text: f.detalle; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario }
     }
     PopupWindow {   // su nombre, a la derecha de la barra lateral
         id: tipV

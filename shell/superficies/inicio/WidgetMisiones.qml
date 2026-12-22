@@ -6,7 +6,6 @@
 // La lista tiene un alto fijo (filasVisibles): con más misiones se desplaza y sus bordes se desvanecen,
 // en vez de crecer y encoger todo el Inicio. Una misión nueva baja la lista hasta ella.
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
@@ -121,7 +120,7 @@ Column {
         interactive: contentHeight > height + 1
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: mascaraLista.activa
-        layer.effect: MultiEffect { maskEnabled: true; maskSource: mascaraLista; maskSpreadAtMin: 1 }
+        layer.effect: Desvanece { maskSource: mascaraLista }
         delegate: Item {
             id: f
             required property var modelData

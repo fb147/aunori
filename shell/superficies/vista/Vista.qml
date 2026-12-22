@@ -30,7 +30,10 @@ PanelWindow {
     readonly property real escala: 0.16                     // miniatura: 16 % de la pantalla
     readonly property real mw: modelData.width * escala
     readonly property real mh: modelData.height * escala
+    readonly property int orilla: 48                        // alrededor de las tarjetas: su sombra y lo que crece la marcada
+    readonly property int filas: Math.max(1, Math.floor((height - 2 * orilla - 64 + 10) / (mh + 10)))   // escritorios a lo alto; los demás, en otra columna
 
+    onAbiertoChanged: if (abierto) Abiertas.alDia()
     function cerrar() {
         Estado.vista = ""
         Estado.hypr("hl.dispatch(hl.dsp.submap('reset'))")
@@ -50,21 +53,39 @@ PanelWindow {
         abierto: v.abierto
         familia: "centrada"
         anchors.centerIn: parent
-        width: Math.min(v.width - 80, lista.implicitWidth); height: Math.min(v.height - 96, lista.implicitHeight)
+        width: Math.min(v.width, lista.implicitWidth + 2 * v.orilla); height: Math.min(v.height, lista.implicitHeight + 2 * v.orilla)
 
         Texto { visible: v.grupos.length === 0; anchors.centerIn: parent; estilo: "titulo_vacio"; color: Tema.textoVivo
                 text: Idioma.t("No hay grupos abiertos en {entorno}", { entorno: Estado.entorno(v.numero).nombre }) }
 
         Flickable {
+            id: rollo
             anchors.fill: parent
-            contentWidth: lista.implicitWidth
-            contentHeight: lista.implicitHeight
+            // con muchos grupos: el marcado siempre a la vista, el borde por donde siguen se desvanece y la rueda recorre
+            layer.enabled: mascara.activa
+            layer.effect: Desvanece { maskSource: mascara }
+            function ver(i, ya) {
+                const f = grupos.itemAt(i); if (!f || width <= 0) return
+                const x = Math.max(0, Math.min(contentWidth - width, v.orilla + f.x + f.width / 2 - width / 2))
+                if (ya) contentX = x; else if (Math.abs(x - contentX) > 1) { correr.to = x; correr.restart() }
+            }
+            NumberAnimation { id: correr; target: rollo; property: "contentX"; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+            Connections { target: Estado; function onVistaElegidoChanged() { if (v.abierto) rollo.ver(Estado.vistaElegido - 1, false) } }
+            Connections { target: v; function onAbiertoChanged() { if (v.abierto) Qt.callLater(() => rollo.ver(Math.max(0, Estado.vistaElegido - 1), true)) } }
+            WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                           onWheel: ev => { const d = ev.angleDelta.x || ev.angleDelta.y
+                                            rollo.contentX = Math.max(0, Math.min(Math.max(0, rollo.contentWidth - rollo.width), rollo.contentX - d)) } }
+            contentWidth: lista.implicitWidth + 2 * v.orilla
+            contentHeight: lista.implicitHeight + 2 * v.orilla
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            MouseArea { width: rollo.contentWidth; height: rollo.contentHeight; onClicked: v.cerrar() }   // entre las tarjetas: también es fuera
             Row {
                 id: lista
+                x: v.orilla; y: v.orilla
                 spacing: 18
                 Repeater {
+                    id: grupos
                     model: v.grupos
                     Vidrio {
                         id: tarjeta
@@ -121,9 +142,10 @@ PanelWindow {
                             }
                         }
 
-                        Column {
+                        Grid {
                             id: cols
                             x: 14; y: 50; spacing: 10
+                            columns: Math.max(1, Math.ceil((tarjeta.modelData.escritorios || []).length / v.filas))
                             Item {
                                 visible: (tarjeta.modelData.escritorios || []).length === 0
                                 width: v.mw; height: v.mh
@@ -147,6 +169,7 @@ PanelWindow {
                                     width: v.mw
                                     vivo: v.abierto
                                     actual: zm.containsMouse || ((v.mapa.lugar || {}).escritorio === modelData && tarjeta.aqui)
+                                    Icono { visible: mini.modelData === 0; anchors.centerIn: parent; nombre: "casa"; lado: 26; opacity: 0.32 }
                                     Texto { anchors { left: parent.left; bottom: parent.bottom; margins: 8 }
                                             text: mini.modelData === 0 ? Idioma.t("Inicio") : mini.modelData; estilo: "meta"; font.weight: 700; color: Tema.textoVivo }
                                     MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -158,5 +181,6 @@ PanelWindow {
                 }
             }
         }
+        MascaraBordes { id: mascara; horizontal: true; hoja: rollo; anchors.fill: rollo; arribaPx: 60; abajoPx: 60 }
     }
 }

@@ -3,7 +3,6 @@
 // proyecto o colección. Lo singular frente a lo general del Inicio del entorno: su promedio, sus
 // exámenes con fecha, sus entregas y sus carpetas (los widgets de «inicio_elemento» de la plantilla).
 import QtQuick
-import QtQuick.Effects
 import qs.comun
 import qs.controles
 
@@ -30,7 +29,7 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: mascara.activa   // si no cabe, el borde se desvanece en vez de cortar (MascaraBordes)
-        layer.effect: MultiEffect { maskEnabled: true; maskSource: mascara; maskSpreadAtMin: 1 }
+        layer.effect: Desvanece { maskSource: mascara }
 
         Column {
             id: col

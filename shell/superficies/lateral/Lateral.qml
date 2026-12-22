@@ -40,7 +40,7 @@ PanelWindow {
         function onLateralMover(d) {
             if (!v.conTeclado || v.cuantas === 0) return
             if (v.marcada < 0) {   // empieza en la activa
-                const i = v.fichas.findIndex(x => v.dentro && x.posicion === v.lugar.posicion)
+                const i = v.activa
                 v.marcada = i >= 0 ? (i + d + v.cuantas) % v.cuantas : (d > 0 ? 0 : v.cuantas - 1)
             } else v.marcada = (v.marcada + d + v.cuantas) % v.cuantas
         }
@@ -58,6 +58,7 @@ PanelWindow {
     Timer { id: recoger; interval: Tema.espera("hover_cerrar"); onTriggered: { if (!encima.hovered) { v.desplegada = false; v.asomada = false } } }
     readonly property var fichas: Estado.elementosDe(mapa.entorno || 1)
     // En Juegos también son elementos: uno por tienda (Epic, Steam); los juegos van al muelle
+    readonly property int activa: dentro ? fichas.findIndex(x => x.posicion === lugar.posicion) : -1
     readonly property var abiertos: (mapa.grupos || []).map(g => g.posicion)
     readonly property var modelo: Estado.modelo(Estado.entorno(mapa.entorno || 1).plantilla)
 
@@ -78,7 +79,11 @@ PanelWindow {
         Behavior on width { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
         PointHandler { id: presion; acceptedButtons: Qt.AllButtons }
         HoverHandler { id: encima; onHoveredChanged: hovered ? (desplegar.restart(), recoger.stop()) : (desplegar.stop(), recoger.restart()) }
-        height: Math.min(v.height - 16, lista.implicitHeight + 24 + (v.desplegada ? pistaLateral.implicitHeight + 16 : 0))
+        // si no caben todas, se corta a media ficha: así se nota que sigue (fichas de 44, separación 8)
+        readonly property real margenes: 4 + (v.desplegada ? pistaLateral.implicitHeight + 18 : 12)
+        readonly property real tope: v.height - 16
+        height: lista.implicitHeight + margenes <= tope ? lista.implicitHeight + margenes
+                                                        : margenes + 32 + 52 * Math.floor((tope - margenes - 32) / 52)
         Behavior on height { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
         anchors.verticalCenter: parent.verticalCenter
         radio: 22
@@ -86,17 +91,32 @@ PanelWindow {
         Behavior on x { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline
                                           easing.bezierCurve: Tema.curva(v.aLaVista ? "entra" : "sale") } }
 
+        MascaraBordes { id: masFichas; hoja: desplazamiento; anchors.fill: desplazamiento; arribaPx: 26; abajoPx: 26 }
         Flickable {
             id: desplazamiento
-            anchors { top: parent.top; topMargin: 12; left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: v.desplegada ? pistaLateral.implicitHeight + 18 : 12 }
+            anchors { top: parent.top; topMargin: 4; left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: columna.margenes - 4 }
             contentWidth: width
             contentHeight: lista.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            // más fichas de las que caben: el borde por donde siguen se desvanece, y la activa (o la marcada con el teclado) queda a la vista
+            layer.enabled: masFichas.activa
+            layer.effect: Desvanece { maskSource: masFichas }
+            function ver(i) {
+                const f = fichero.itemAt(i); if (!f || height <= 0) return
+                const y = Math.max(0, Math.min(contentHeight - height, f.y < contentY + 26 ? f.y - 30 : f.y + f.height > contentY + height - 26 ? f.y + f.height + 30 - height : contentY))
+                if (Math.abs(y - contentY) > 1) { correr.to = y; correr.restart() }
+            }
+            NumberAnimation { id: correr; target: desplazamiento; property: "contentY"; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+            Connections { target: v; function onMarcadaChanged() { if (v.marcada >= 0) desplazamiento.ver(v.marcada) } function onActivaChanged() { alVer.restart() } }
+            onHeightChanged: alVer.restart()
+            onContentHeightChanged: alVer.restart()
+            Timer { id: alVer; interval: 60; onTriggered: if (!encima.hovered && v.activa >= 0) desplazamiento.ver(v.activa) }
 
             Column {
                 id: lista
                 x: 6
+                topPadding: 8   // el globo de la primera ficha sobresale
                 width: columna.width - 12
                 spacing: 8
                 Item {   // el título, solo desplegada: crece con la columna, sin empujar de golpe las fichas bajo el puntero
@@ -105,6 +125,7 @@ PanelWindow {
                     Texto { id: titulo; x: 6; bottomPadding: 2; text: Idioma.t(v.modelo.elementos || "Elementos"); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
                 }
                 Repeater {
+                    id: fichero
                     model: v.fichas.length
                     Ficha {
                         required property int index
@@ -120,9 +141,17 @@ PanelWindow {
                         activa: v.dentro && v.lugar.posicion === modelData.posicion
                         readonly property var tienda: Estado.tiendaDe(modelData)
                         atenuada: !!tienda && !tienda.instalada
+                        readonly property var clase: Semana.clase(modelData)
+                        detalle: Semana.resumen(modelData)
+                        cuenta: Semana.pendientes(modelData.id).length
+                        urgente: cuenta > 0 && Semana.urgente(modelData.id)
+                        avance: clase ? clase.parte : -1
                         onMenuPedido: menu.abrir(this, [
                             abierta ? { texto: Idioma.t("Ir a {nombre}", { nombre: modelData.nombre }), icono: "carpeta", hacer: () => Estado.irA(modelData.id, v.modelData.name) }
                                     : { texto: Idioma.t("Abrir {nombre}", { nombre: modelData.nombre }), icono: "carpeta", hacer: () => Estado.irA(modelData.id, v.modelData.name) },
+                            { texto: Idioma.t("Ver su tarjeta"), icono: "hoja", hacer: () => Estado.tarjeta = { id: modelData.id, pantalla: v.modelData.name } },
+                            ...(modelData.carpeta ? [{ texto: Idioma.t("Abrir su carpeta"), icono: "carpeta", hacer: () => Estado.orden(["elemento", "carpeta", modelData.id]) }] : []),
+                            ...(activa ? [{ texto: Idioma.t("Escritorio nuevo"), icono: "mas", hacer: () => Estado.hypr("AUNORI.escritorios.nuevo()") }] : []),
                             ...(abierta ? [{ texto: Idioma.t("Cerrar {nombre} y sus ventanas…", { nombre: modelData.nombre }), icono: "cerrar",
                                              hacer: () => Estado.formulario = { tipo: "cerrar-grupo", id: modelData.id, nombre: modelData.nombre, pantalla: v.modelData.name } }] : []),
                             { texto: Idioma.t("Editar…"), icono: "lapiz", hacer: () => Estado.formulario = { tipo: "editar-elemento", id: modelData.id, pantalla: v.modelData.name } },

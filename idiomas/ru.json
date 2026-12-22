@@ -3886,5 +3886,23 @@
   "¿Ves el número {codigo} en su pantalla?": "Видите число {codigo} на его экране?",
   "¿Ves este mismo número en su pantalla?": "Видите это же число на его экране?",
   "vincular emparejar conectar audífonos bocina ratón teclado control mando teléfono olvidar dispositivos": "связать подключить наушники колонка мышь клавиатура геймпад телефон удалить устройства bluetooth",
-  "visible descubrible detectable nombre teléfono": "видимый обнаружить имя телефон"
+  "visible descubrible detectable nombre teléfono": "видимый обнаружить имя телефон",
+  "Abrir su carpeta": "Открыть его папку",
+  "En clase hasta las {hora}": "Занятие до {hora}",
+  "Hoy a las {hora}": "Сегодня в {hora}",
+  "Mañana a las {hora}": "Завтра в {hora}",
+  "Próxima clase: mañana a las {hora}": "Следующее занятие: завтра в {hora}",
+  "Toda la biblioteca": "Вся библиотека",
+  "Ver su tarjeta": "Открыть его карточку",
+  "{n} pendientes": [
+    "{n} задача",
+    "{n} задачи",
+    "{n} задач"
+  ],
+  "Tarea nueva": "Новая задача",
+  "Tarea cambiada": "Задача изменена",
+  "Misión nueva": "Новая цель",
+  "Apuntes del juego": "Заметки об игре",
+  "Nota agregada en el Inicio": "Заметка добавлена на Главную",
+  "Notas del Inicio cambiadas": "Заметки на Главной изменены"
 }

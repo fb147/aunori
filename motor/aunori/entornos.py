@@ -53,11 +53,21 @@ def entorno(f: dict[str, Any], quien: str) -> dict[str, Any]:
 
 
 def elemento(f: dict[str, Any], quien: str) -> dict[str, Any]:
+    """Por su id (lo que manda la interfaz) o por su nombre o sigla; si dos entornos tienen uno que se llama
+    igual, el del entorno en el que se está."""
+    todos = f["elementos"]["elementos"]
+    exacto = next((x for x in todos if x["id"] == quien), None)
+    if exacto:
+        return exacto
     q = _plano(quien)
-    for x in f["elementos"]["elementos"]:
-        if q in (x["id"], _plano(x["nombre"]), _plano(x["sigla"])):
-            return x
-    raise ValueError(idioma.t("No hay un elemento «{quien}».", quien=quien))
+    iguales = [x for x in todos if q in (x["id"], _plano(x["nombre"]), _plano(x["sigla"]))]
+    if not iguales:
+        raise ValueError(idioma.t("No hay un elemento «{quien}».", quien=quien))
+    if len(iguales) > 1:
+        n = lugar().get("entorno")
+        aqui = next((e["id"] for e in f["entornos"]["entornos"] if e["numero"] == n), None)
+        return next((x for x in iguales if x["entorno"] == aqui), iguales[0])
+    return iguales[0]
 
 
 def de_entorno(f: dict[str, Any], e: dict[str, Any]) -> list[dict[str, Any]]:

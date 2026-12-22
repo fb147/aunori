@@ -50,6 +50,14 @@ Rectangle {
                 captureSource: m.vivo ? parent.modelData.wayland : null
                 live: m.vivo
             }
+            Image {   // de qué app es: tan chicas, muchas ventanas se parecen
+                readonly property var entrada: Estado.entrada(parent.o.class || "")
+                readonly property real lado: Math.min(22, parent.width * 0.4, parent.height * 0.5)
+                visible: lado >= 10
+                anchors { right: parent.right; bottom: parent.bottom; margins: 5 }
+                width: lado; height: lado; sourceSize: Qt.size(44, 44); mipmap: true
+                source: visible ? Quickshell.iconPath(entrada ? entrada.icon : (parent.o.class || "").toLowerCase(), "application-x-executable") : ""
+            }
         }
     }
 }

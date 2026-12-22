@@ -6,7 +6,6 @@
 // Cada cosa es una tarjeta con su clase (texto, enlace con su sitio, color con su muestra, imagen) y
 // llegan en cascada al abrir; al copiar, la tarjeta se enciende antes de cerrarse.
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
@@ -172,7 +171,7 @@ Column {
         highlightMoveDuration: 120
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: mascaraP.activa
-        layer.effect: MultiEffect { maskEnabled: true; maskSource: mascaraP; maskSpreadAtMin: 1 }
+        layer.effect: Desvanece { maskSource: mascaraP }
         delegate: Rectangle {
             id: fila
             required property var modelData
