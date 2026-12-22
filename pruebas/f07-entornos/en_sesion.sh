@@ -24,7 +24,7 @@ T=$(mktemp -d)
 ANTES=" $(hyprctl clients -j | python3 -I -c 'import json,sys;print(" ".join(c["address"] for c in json.load(sys.stdin)))') "
 
 # los nombres esperados son los de la pantalla principal: el foco va ahí primero
-hyprctl eval 'hl.dispatch(hl.dsp.focus({ monitor = AUNORI.pantallas.principal()[1].name }))' >/dev/null; sleep 0.6
+hyprctl eval 'hl.dispatch(hl.dsp.focus({ monitor = AUNORI.pantallas.principal().name }))' >/dev/null; sleep 0.6
 CREADO=$(aunori entorno crear vacia "Prueba F7" --json | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["datos"]["registro"])')
 AGREGADO=$(aunori elemento agregar "Prueba F7" "Radio" PRB Jade "$T/Radio" --json | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["datos"]["registro"])')
 ARRANQUE=$(aunori elemento arranque prb "kitty --title aunori-prueba-f7" --json | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["datos"]["registro"])')

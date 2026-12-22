@@ -14,6 +14,7 @@ Singleton {
     // Contadores de pulso para que la barra anime suavemente cuando cambia el estado
     property int pulsoCarga: 0
     property int pulsoUsb: 0
+    property bool penumbra: false           // sin usar el equipo: está por bloquearse (lo dice hypridle, módulo «reposo»)
 
     property bool _listo: false
     Timer { id: gracia; interval: 3200; running: true; onTriggered: s._listo = true }
@@ -22,7 +23,7 @@ Singleton {
     // de dormir; «despertar», el de después. Si el de después no llegara, el respaldo de 60 s lo devuelve
     // (el reloj de los Timer no avanza durante el reposo: cuenta desde que se vuelve).
     function dormir() { _listo = false; gracia.stop(); trasReposo.interval = 60000; trasReposo.restart() }
-    function despertar() { _listo = false; gracia.stop(); trasReposo.interval = 8000; trasReposo.restart() }
+    function despertar() { _listo = false; gracia.stop(); trasReposo.interval = 8000; trasReposo.restart(); penumbra = false }
     Timer { id: trasReposo; onTriggered: s._listo = true }
 
     // ── 1. Sonido de bienvenida una sola vez por sesión real de Hyprland ──

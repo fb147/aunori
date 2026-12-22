@@ -84,13 +84,14 @@ La dirección del deslizamiento la decide Hyprland comparando números de escrit
 
 | Lugar | Número | Nombre |
 |---|---|---|
-| Inicio del entorno `e` en la pantalla principal | `1000·e + 1` | `inicio` |
+| Inicio del entorno `e` en la pantalla 0 | `1000·e + 1` | `inicio` |
 | Escritorio `n` (1–9) del elemento en la posición `p` del entorno `e` | `1000·e + 10·p + n` | `<sigla>-<n>` |
 | Escritorio `n` de Libre, **común a todos los entornos y todas las pantallas** | `9·200000 + 199·1000 + 990 + n` = `1999990 + n`: más alto que todo número de cualquier pantalla, así Libre siempre se desliza desde la derecha | `libre-<n>` |
-| Pantalla extra número `k` | el mismo `+ 200000·k` | sufijo `-ext<k>` |
+| Lo mismo en la pantalla número `k` (1–8) | el mismo `+ 200000·k` | sufijo `-ext<k>` |
 
 - `e` es el entorno **del elemento**, no el activo. Cuenta desde 1: así todo número menor que 1000 está fuera del mapa y la red de seguridad lo reconoce. `p` va de 1 a 97.
-- La pantalla principal es la interna (`eDP*`, `LVDS*`, `DSI*`) o, si no hay, la primera por posición.
+- **El número de cada pantalla es suyo mientras dure la sesión.** El 0 es de la interna (`eDP*`, `LVDS*`, `DSI*`), aunque esté apagada; en un equipo sin pantalla propia, de la primera por la izquierda. Las demás toman el siguiente libre. Quitar una no cambia el de las otras y, si vuelve, recupera el suyo: por eso sus escritorios la esperan.
+- **La principal** es la que se elige en Ajustes › Pantallas; si no está conectada o no se eligió, la interna, y si no hay, la del número más bajo. No cambia ningún número: dice dónde empieza la sesión y a dónde van las ventanas de una que se desconecta.
 - Cada escritorio se registra con su regla (número, nombre, pantalla) **antes** de crearse. Cualquier escritorio fuera del mapa se corrige solo y queda anotado.
 - Lo que se ve en la barra es la **posición** (1, 2, 3…), nunca el número interno.
 
@@ -117,9 +118,12 @@ La dirección del deslizamiento la decide Hyprland comparando números de escrit
 - **Cada pantalla es independiente:** su entorno, sus grupos, sus escritorios, su Inicio y sus barras. Cambiar algo en una nunca mueve la otra: se juega en una mientras en la otra sigue a la vista un render o un reporte. El motor y los atajos usan el entorno de la pantalla con el foco.
 - **Libre es uno para todas, y cada pantalla vuelve al suyo:** al entrar a Libre sin pedir un número (la cápsula «Li» de la barra, `Super + Alt + ←/→`, una app abierta desde Inicio), cada pantalla regresa al último escritorio de Libre que mostró. Si otra pantalla lo tiene a la vista, no se lo quita: va a otro de Libre que no esté a la vista o, si no hay, a uno nuevo. Un escritorio pedido por su número (`Super + número` desde Inicio, sus puntos en la barra) sí viene a la pantalla donde se le llama; si otra lo mostraba, esa no sale de Libre: pasa a otro escritorio de Libre que no esté a la vista o, si no hay, a uno nuevo vacío; solo con los 9 ocupados vuelve a su Inicio. Es la bandeja común: **`Super + Shift + 0`** manda la ventana al Libre de esa pantalla desde cualquier entorno, y desde Libre la regresa a donde estaba (o a donde estabas antes de venir). Un archivo abierto viaja con su ventana.
 - **Las órdenes del teclado** actúan sobre la pantalla del cursor; las de la barra, sobre la suya.
-- **Al conectar una pantalla** entra en el último entorno que tuvo, o en el de la principal si es nueva. El escritorio vacío que Hyprland crea al conectar se reemplaza por el lugar del mapa que toca.
-- **Al desconectarla**, sus escritorios pasan a la principal detrás de los del mismo grupo, con un fundido, y se recuerda de dónde venían. **Al reconectarla**, vuelven.
-- **`Super + P`:** Solo laptop · Duplicar · Extender · Solo externa, con Confirmar pantallas (15 s).
+- **Al desconectar una** (el cable, la tapa o `Super + P`), las ventanas de sus escritorios pasan a la principal, detrás de las del mismo grupo, con un fundido; la isla dice cuántas llegaron. Lo que estabas usando te sigue.
+- **Al reconectarla**, cada ventana vuelve a su lugar y cada pantalla a lo que mostraba. Conectar algo nunca quita el foco. La que se llevó a otro grupo mientras tanto se queda donde se puso; una que parpadea al despertar no mueve nada. Una pantalla nueva entra en el entorno de la principal, a su frecuencia más alta.
+- **Siempre queda una encendida.** Si se va la única que lo estaba, se enciende la que haya. El modo de `Super + P` vale mientras la otra siga conectada (con 10 s de margen, por si el equipo está despertando): enchufar una pantalla siempre la enciende.
+- **Tapa cerrada con otra pantalla:** la de la laptop se apaga y sus ventanas pasan a la otra; al abrirla, vuelven.
+- **Nunca encimadas ni separadas.** El lugar de cada una se guarda respecto a las que había; con otra combinación, si se enciman o queda un hueco que el puntero no cruza, se juntan: cada una del lado en que estaba.
+- **`Super + P`:** solo la de la laptop · Duplicar · Extender · solo la externa, con Confirmar pantallas (15 s). En una PC de escritorio, la principal hace de laptop: «Solo la principal» y «Solo la otra».
 - **`Super + Ctrl + Shift + ←/→`** manda la ventana a la otra pantalla (al mismo grupo, o a Libre si allá no está).
 - **`Super + Alt + Shift + ←/→`** (o clic derecho en la cápsula del grupo) pasa **el grupo entero**, con todos sus escritorios y ventanas, a la otra pantalla; la isla dice «ALG → HDMI-A-1».
 - **`Super + Shift + P`** pasa **el entorno entero** (todos sus grupos abiertos) a la otra pantalla. Si la otra ya tenía ventanas, las dos pantallas se intercambian.
@@ -204,7 +208,7 @@ El entorno guarda su `numero` (la `e` del mapa) y el elemento su `posicion` (la 
 
 - Cada fila de §7 se recorre en vivo y sale como dice.
 - Cada regla de §4, una por una, con teclado y con ratón.
-- Con dos pantallas: cambiar entorno, grupo o escritorio en una no mueve la otra; desconectar y reconectar devuelve cada escritorio a su pantalla.
+- Con dos pantallas: cambiar entorno, grupo o escritorio en una no mueve la otra; desconectar y reconectar devuelve cada ventana a su lugar. `pruebas/f05-hypr/prueba_pantallas.py` lo recorre con cables, tapa, modos y recargas al azar.
 - Crear, editar, pausar, archivar y borrar un entorno y un elemento desde la interfaz, con Deshacer en cada paso.
 - Ninguna ventana termina en Inicio.
 - Reiniciar el shell a la mitad no pierde los grupos abiertos.

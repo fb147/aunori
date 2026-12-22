@@ -314,7 +314,7 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 |---|---|---|---|
 | **Todas las apps** | `Super` (toque corto) | Cuadrícula de íconos con búsqueda de foco inmediato; sin escribir, por grupos (Recientes, Todas, Internet…, Ctrl + ←/→); las flechas recorren, Intro abre; clic derecho o Ctrl + Intro: fijar en el muelle | Escribir 3 letras e Intro abre la primera coincidencia en menos de 100 ms |
 | **Portapapeles** | `Super + V` o su botón en la barra | Panel de la barra: historial con búsqueda; cada cosa es una tarjeta con filo de luz y su clase arriba (un enlace con su sitio, un color con su muestra, una imagen con su miniatura, cuántos renglones); llegan en cascada al abrir y la marcada lleva una barrita de luz; al copiar, la tarjeta se enciende y el panel se cierra; × o Supr borra uno; vaciar con confirmación | Nunca guarda lo marcado como contraseña |
-| **Pantallas** | `Super + P` | Solo laptop · Duplicar · Extender · Solo externa | Cada cambio pasa por Confirmar pantallas (§14) |
+| **Pantallas** | `Super + P` | Solo laptop · Duplicar · Extender · Solo externa (en una PC de escritorio: Solo la principal · … · Solo la otra). El dibujo pone la otra del lado en que está. Lo que ahora no se puede sale apagado y dice por qué: falta otra pantalla, o la laptop está cerrada | Cada cambio pasa por Confirmar pantallas (§14) |
 | **Ajustes** | `Super + I` | §16 | — |
 
 ---

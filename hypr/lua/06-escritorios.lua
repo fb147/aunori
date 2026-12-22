@@ -8,13 +8,7 @@
 --   pantalla extra k: + 200000·k. Cada pantalla tiene su propio entorno.  e cuenta desde 1: todo número < 1000 está fuera del mapa.
 -- Cada escritorio se registra con su regla (número, nombre, pantalla) antes de crearse.
 local B = AUNORI.base
--- Se puede volver a cargar en una sesión abierta (sin recargar Hyprland): quita sus eventos
--- de la carga anterior y se queda con lo que ya sabía de cada pantalla
-for _, s in ipairs(AUNORI.subs_escritorios or {}) do pcall(function() s:remove() end) end
-local subs = {}
-AUNORI.subs_escritorios = subs
-local function on(evento, fn) local s = AUNORI.on(evento, fn); subs[#subs + 1] = s; return s end
-local antes = AUNORI.escritorios
+local on = AUNORI.on
 local E = {
     entorno = {},     -- pantalla → su entorno (cada una el suyo)
     siglas = {},      -- [e][p] → sigla (la registra el motor al abrir un elemento)
@@ -152,7 +146,7 @@ local function entorno_de(m)
     if not E.entorno[m.name] then   -- tras recargar: el del lugar donde está
         local d = E.leer(m.active_workspace and m.active_workspace.id)
         if d and d.tipo ~= "libre" then E.entorno[m.name] = d.e return d.e end
-        local p = AUNORI.pantallas.por_indice(0)
+        local p = AUNORI.pantallas.principal()
         E.entorno[m.name] = (p and E.entorno[p.name]) or ((AUNORI.datos or {}).mapa or {}).ultimo or 1
     end
     return E.entorno[m.name]
@@ -677,7 +671,7 @@ end
 -- ── Traslado entre pantallas (grupo entero, entorno entero o intercambio) ─────────────
 
 local function otra_pantalla(m_ref, lado)
-    local lista = AUNORI.pantallas.principal()
+    local lista = AUNORI.pantallas.lista()
     if #lista < 2 then return nil, nil end
     if type(lado) == "string" then      -- por su nombre, con tres o más pantallas
         for _, m in ipairs(lista) do
@@ -706,7 +700,7 @@ end
 local function otra_o_avisar(m_ref, lado)
     local m, k = otra_pantalla(m_ref, lado)
     if m and k ~= nil then return m, k end
-    if #AUNORI.pantallas.principal() < 2 then B.pildora("No hay otra pantalla conectada")
+    if #AUNORI.pantallas.lista() < 2 then B.pildora("No hay otra pantalla conectada")
     elseif lado == -1 then B.pildora("No hay otra pantalla a la izquierda")
     elseif lado == 1 then B.pildora("No hay otra pantalla a la derecha") end
     return nil, nil
@@ -967,32 +961,24 @@ function E.ventana_otra_pantalla(lado)
     return true
 end
 
--- Al conectar un monitor externo: si la laptop tiene trabajo abierto y la nueva pantalla está vacía,
+-- Al conectar otra pantalla: si en la principal hay trabajo abierto y la nueva está vacía,
 -- ofrece pasarlo con un aviso discreto con botón de acción (sin ventana modal).
 function E.ofrecer_traslado(mon_nuevo)
-    local lista = AUNORI.pantallas.principal()
+    local lista = AUNORI.pantallas.lista()
     if #lista < 2 then return false end
-    local m0 = AUNORI.pantallas.por_indice(0)
-    if not m0 then return false end
-    local m_dest, k_dest
-    if mon_nuevo and mon_nuevo.name and mon_nuevo.name ~= m0.name then
-        k_dest = AUNORI.pantallas.indice(mon_nuevo.name)
-        m_dest = AUNORI.pantallas.por_indice(k_dest)
-    end
-    if not m_dest or k_dest == 0 then
-        m_dest, k_dest = lista[2], 1
-    end
-    if not m_dest or k_dest == 0 then return false end
+    local m_dest = mon_nuevo and AUNORI.pantallas.por_indice(AUNORI.pantallas.indice(mon_nuevo.name)) or lista[2]
+    local m0 = m_dest.name ~= lista[1].name and lista[1] or lista[2]     -- de la que ya se usaba a la nueva
+    local k0, k_dest = AUNORI.pantallas.indice(m0.name), AUNORI.pantallas.indice(m_dest.name)
     local e0 = entorno_de(m0)
-    if _ventanas_en_entorno(0, e0) == 0 or _ventanas_en_entorno(k_dest, entorno_de(m_dest)) > 0 then
+    if _ventanas_en_entorno(k0, e0) == 0 or _ventanas_en_entorno(k_dest, entorno_de(m_dest)) > 0 then
         return false
     end
-    local gs = _grupos_propios(0, e0)
+    local gs = _grupos_propios(k0, e0)
     local siglas_l = {}
     for _, p in ipairs(gs) do siglas_l[#siglas_l + 1] = sigla(e0, p) end
     local ent_nom = (E.nombres_entorno and E.nombres_entorno[e0]) or ("Entorno " .. e0)
     local detalle = #siglas_l > 0 and (ent_nom .. " (" .. table.concat(siglas_l, ", ") .. ")") or ent_nom
-    B.shell("avisos", "ofrecerTraslado", detalle, m_dest.name, 0, k_dest)
+    B.shell("avisos", "ofrecerTraslado", detalle, m_dest.name, k0, k_dest)
     return true
 end
 
@@ -1220,7 +1206,7 @@ function E.ordenar()
                     siguiente = siguiente + 1
                 end
                 local id = E.id(0, 0, LIBRE, nuevos[ws.id])
-                E.asegurar(id, w.monitor or AUNORI.pantallas.por_indice(0))
+                E.asegurar(id, w.monitor or AUNORI.pantallas.principal())
                 hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = id, follow = false }))
             elseif not d or d.tipo == "inicio" then
                 local m = w.monitor or pantalla()
@@ -1332,25 +1318,6 @@ local function grupo_vacio()
     end
 end
 
--- Cada pantalla en su lugar del mapa (al arrancar y al conectar o quitar una): con fundido
-function E.colocar(fundido)
-    local hacer = function()
-        local lista = AUNORI.pantallas.principal()
-        for i = #lista, 1, -1 do                         -- la principal al final: queda con el foco
-            local m = lista[i]
-            local k = i - 1
-            local d = E.leer(m.active_workspace and m.active_workspace.id)
-            if not d or d.viejo or (d.k ~= k and d.tipo ~= "libre") then
-                local id = E.id(k, entorno_de(m))
-                E.asegurar(id, m)
-                hl.dispatch(hl.dsp.focus({ monitor = m.name }))
-                hl.dispatch(hl.dsp.focus({ workspace = id }))
-            end
-        end
-    end
-    if fundido then AUNORI.animaciones.con_fundido(hacer) else hacer() end
-end
-
 -- ── Estado para el shell (barra, barra lateral): $XDG_RUNTIME_DIR/aunori/escritorios.json ──
 
 local pendiente = false
@@ -1361,19 +1328,19 @@ function E.exportar()   -- agrupado: varias llamadas seguidas escriben una sola 
 end
 
 function E.escribir_estado()
-    local salida = { version = 1, pantallas = {} }
-    for k, m in ipairs(AUNORI.pantallas.principal()) do
-        local e = entorno_de(m)
+    local salida = { version = 1, base = AUNORI.pantallas.base(), pantallas = {} }
+    for i, m in ipairs(AUNORI.pantallas.lista()) do
+        local e, k = entorno_de(m), AUNORI.pantallas.indice(m.name)
         local d = E.leer(m.active_workspace and m.active_workspace.id)
         local grupos = {}
         local hay_libre = false
-        for _, p in ipairs(E.grupos(k - 1, e)) do
+        for _, p in ipairs(E.grupos(k, e)) do
             if p == LIBRE then hay_libre = true end
-            local ns = E.escritorios(k - 1, e, p)
+            local ns = E.escritorios(k, e, p)
             local apps = {}   -- por escritorio, las clases de sus ventanas (sin repetir, hasta 3): sus íconos en la barra
             for i, n in ipairs(ns) do
                 local vistas, l = {}, {}
-                for _, w in ipairs(hl.get_workspace_windows(E.id(k - 1, e, p, n)) or {}) do
+                for _, w in ipairs(hl.get_workspace_windows(E.id(k, e, p, n)) or {}) do
                     local c = w.class or ""
                     if c ~= "" and not vistas[c] and #l < 3 then vistas[c] = true; l[#l + 1] = c end
                 end
@@ -1388,7 +1355,7 @@ function E.escribir_estado()
             grupos[#grupos + 1] = { posicion = LIBRE, sigla = "libre", escritorios = {}, apps = {} }
         end
         salida.pantallas[#salida.pantallas + 1] = {
-            nombre = m.name, indice = k - 1, entorno = e, foco = m.focused == true,
+            nombre = m.name, indice = k, principal = i == 1, entorno = e, foco = m.focused == true,
             -- el Inicio de un elemento es un lugar de su grupo, el escritorio 0
             lugar = d and { tipo = d.tipo == "portada" and "grupo" or d.tipo, posicion = d.p, escritorio = d.n } or { tipo = "fuera" },
             grupos = grupos,
@@ -1523,7 +1490,7 @@ function E.destino_juego(k_preferido, tienda_nombre)
     if not p_dest then return nil end
 
     -- Pantalla: 1) la que se pida explícitamente o la del foco actual (si muestra Juegos o donde estás),
-    -- 2) si no, otra pantalla que esté mostrando Juegos, 3) si no, la principal (0).
+    -- 2) si no, otra pantalla que esté mostrando Juegos, 3) si no, la principal.
     local a = E.aqui()
     local k_dest = k_preferido
     if not k_dest and a and a.e == e_juegos then k_dest = a.k end
@@ -1533,7 +1500,10 @@ function E.destino_juego(k_preferido, tienda_nombre)
         end
     end
     if not k_dest and a then k_dest = a.k end
-    k_dest = k_dest or 0
+    if not k_dest then
+        local m = AUNORI.pantallas.principal()
+        k_dest = m and AUNORI.pantallas.indice(m.name) or 0
+    end
 
     -- Escritorio dentro del grupo de la tienda: el primer hueco sin otras ventanas
     local n_dest = 1
@@ -1675,73 +1645,14 @@ on("workspace.active", function()
     E.exportar()
 end)
 on("monitor.focused", function() despues(function() E.recordar(); borde(); E.exportar() end) end)
-on("monitor.added", function(mon)
-    despues(function()
-        E.colocar(true)
-        E.exportar()
-        hl.timer(function() pcall(E.ofrecer_traslado, mon) end, { timeout = 700, type = "oneshot" })
-    end)
+
+-- Tras recargar Hyprland, cada pantalla sigue en su entorno y cada grupo en su último escritorio
+local antes = B.conservado("escritorios")
+for _, c in ipairs({ "entorno", "ultimo", "previo", "libre_de" }) do E[c] = antes[c] or E[c] end
+B.conserva("escritorios", function()
+    return { entorno = E.entorno, ultimo = E.ultimo, previo = E.previo, libre_de = E.libre_de }
 end)
--- Al desconectar una pantalla: sus escritorios quedan en la que sigue, pero con el número de
--- la pantalla que ya no está y la barra no los muestra. Cada ventana pasa a la principal, a su mismo
--- entorno y grupo (Libre, una materia, un proyecto), en escritorios nuevos al final de ese grupo
-function E.recoger(n)   -- n: cuántas pantallas quedan (para probar sin desconectar nada)
-    local n_pant = n or #AUNORI.pantallas.principal()
-    local huerfanos = {}
-    for _, ws in ipairs(hl.get_workspaces() or {}) do
-        local d = E.leer(ws.id)
-        if d and d.k >= n_pant and d.tipo ~= "inicio" and #(hl.get_workspace_windows(ws.id) or {}) > 0 then
-            huerfanos[#huerfanos + 1] = { id = ws.id, d = d }
-        end
-    end
-    table.sort(huerfanos, function(a, b) return a.id < b.id end)
-    local siguiente = {}   -- grupo de destino → siguiente número libre
-    for _, h in ipairs(huerfanos) do
-        local d = h.d
-        local g = clave(0, d.e, d.p)
-        if not siguiente[g] then
-            local hay = E.escritorios(0, d.e, d.p)
-            siguiente[g] = (hay[#hay] or 0) + 1
-        end
-        local n = math.min(siguiente[g], MAX)
-        siguiente[g] = siguiente[g] + 1
-        local destino = E.id(0, d.e, d.p, n)
-        E.asegurar(destino, AUNORI.pantallas.por_indice(0))
-        for _, w in ipairs(hl.get_workspace_windows(h.id) or {}) do
-            hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = destino, follow = false }))
-        end
-        if d.tipo == "grupo" then E.abiertos[clave(0, d.e, d.p)] = true end
-        B.anotar("pantalla desconectada: escritorio " .. h.id .. " → " .. destino)
-    end
-    -- los grupos abiertos de esa pantalla siguen abiertos en la principal
-    local migrar = {}
-    for g in pairs(E.abiertos) do
-        local gk, ge, gp = g:match("^(%-?%d+):(%-?%d+):(%-?%d+)$")
-        if tonumber(gk) and tonumber(gk) >= n_pant then
-            migrar[#migrar + 1] = { g = g, nuevo = "0:" .. ge .. ":" .. gp }
-        end
-    end
-    for _, x in ipairs(migrar) do
-        E.abiertos[x.g] = nil
-        E.abiertos[x.nuevo] = true
-    end
-    guardar_abiertos()
-end
-
-on("monitor.removed", function() despues(function() pcall(E.recoger); E.colocar(true); E.exportar() end) end)
-on("hyprland.start", function() E.colocar(false); E.exportar() end)
-
-if antes then
-    E.entorno, E.previo, E._ultimo = antes.entorno or {}, antes.previo or {}, antes._ultimo or {}
-    E.ultimo = antes.ultimo or {}   -- el último escritorio de cada grupo: al volver a uno, vuelve ahí
-    E.libre_de = antes.libre_de or {}
-    for k in pairs(antes) do rawset(antes, k, nil) end
-    setmetatable(antes, { __index = E, __newindex = E })   -- 07 guarda la tabla anterior: ahora apunta a esta
-end
+E.clave, E.entorno_de, E.guardar_abiertos = clave, entorno_de, guardar_abiertos   -- para 10-conexion
 AUNORI.escritorios = E
 
--- Cargada en una sesión ya abierta (enlace nuevo o recarga): ordenar lo que haya y colocar las pantallas
 E.aplicar()
-if #(hl.get_monitors() or {}) > 0 then
-    despues(function() E.ordenar(); E.colocar(false); E.exportar() end)
-end

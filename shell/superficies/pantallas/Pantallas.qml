@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Modos de pantalla (Super + P, 05 §12): cuatro tarjetas — Solo laptop, Duplicar, Extender, Solo
-// externa —; ←/→ eligen, Intro aplica, Esc cierra. Luego, Confirmar pantallas (05 §14):
+// Modos de pantalla (Super + P, 05 §12): cuatro tarjetas — solo la de aquí, Duplicar, Extender, solo la
+// otra —; ←/→ eligen, Intro aplica, Esc cierra. Luego, Confirmar pantallas (05 §14):
 // «¿Conservar esta configuración?» con la cuenta atrás de 15 s; Revertir vuelve al momento. El
 // temporizador real corre en systemd --user (lo pone el motor): revierte aunque el shell falle.
 import QtQuick
@@ -31,13 +31,15 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
 
-    readonly property var modos: [
-        { m: "interna", t: Idioma.t("Solo laptop"), d: Idioma.t("Solo la pantalla del equipo.") },
-        { m: "duplicar", t: Idioma.t("Duplicar"), d: Idioma.t("Lo mismo en las dos: para presentar.") },
-        { m: "extender", t: Idioma.t("Extender"), d: Idioma.t("Más espacio: la externa a la derecha.") },
-        { m: "externa", t: Idioma.t("Solo externa"), d: Idioma.t("Apaga la del equipo; usa solo la externa.") }]
+    readonly property var modos: Monitores.modos
     property int elegido: -1           // nada marcado hasta el puntero o el teclado; el modo actual lleva su contorno
     readonly property int actualIdx: Math.max(0, modos.findIndex(x => x.m === actual))
+    // por qué no se puede usar un modo ahora; "" si se puede
+    function impide(i) {
+        if (i > 0 && !hayOtra) return Idioma.t("Conecta otra pantalla para usar este modo.")
+        return cerrada && modos[i].m !== "externa" ? Idioma.t("La laptop está cerrada: su pantalla se enciende al abrirla.") : ""
+    }
+    function intro() { if (!eleccion) conservar(); else if (elegido >= 0 && !impide(elegido)) aplicar(elegido) }
     function mover(d) { elegido = elegido < 0 ? actualIdx : (elegido + d + 4) % 4 }
     property string actual: ""
     property int quedan: 15
@@ -47,17 +49,22 @@ PanelWindow {
     onConfirmaChanged: if (confirma) { quedan = s.totalSeg; cuenta.restart(); teclas.forceActiveFocus() } else cuenta.stop()
     Process {
         id: leer
-        command: ["sh", "-c", "hyprctl monitors all -j"]
+        command: ["sh", "-c", "hyprctl monitors all -j; echo '|'; cat /proc/acpi/button/lid/*/state 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: {
-            let ms = []; try { ms = JSON.parse(text) } catch (e) {}
-            const ext = ms.filter(m => !/^(eDP|LVDS|DSI)/.test(m.name)), int = ms.filter(m => /^(eDP|LVDS|DSI)/.test(m.name))
-            s.actual = !ext.length || ext.every(m => m.disabled) ? "interna" : int.length && int.every(m => m.disabled) ? "externa"
-                     : ext.some(m => (m.mirrorOf || "none") !== "none") ? "duplicar" : "extender"
-            s.hayExterna = ext.length > 0
+            const partes = text.split("\n|\n")
+            let ms = []; try { ms = JSON.parse(partes[0]) } catch (e) {}
+            const aqui = ms.find(m => Monitores.interna(m.name)) || ms.find(m => m.name === Monitores.base) || ms[0], otras = ms.filter(m => m !== aqui)
+            const vivas = otras.filter(m => !m.disabled)
+            s.actual = !vivas.length ? "interna" : aqui.disabled ? "externa" : vivas.some(m => (m.mirrorOf || "none") !== "none") ? "duplicar" : "extender"
+            s.hayOtra = otras.length > 0
+            s.cerrada = (partes[1] || "").indexOf("closed") >= 0
+            s.antes = vivas.length > 0 && !aqui.disabled && vivas[0].x < aqui.x
             s.elegido = -1
         } }
     }
-    property bool hayExterna: false
+    property bool hayOtra: false
+    property bool cerrada: false           // la tapa
+    property bool antes: false             // la otra está a la izquierda: así se dibuja
     Timer { id: cuenta; interval: 1000; repeat: true; onTriggered: { s.quedan--; if (s.quedan <= 0) { stop(); Estado.pantallasConfirmar = null } } }
 
     function aplicar(i) {
@@ -78,8 +85,8 @@ PanelWindow {
         Keys.onLeftPressed: if (s.eleccion) s.mover(-1)
         Keys.onRightPressed: if (s.eleccion) s.mover(1)
         Keys.onTabPressed: if (s.eleccion) s.mover(1)
-        Keys.onReturnPressed: s.eleccion ? (s.elegido >= 0 && (s.elegido === 0 || s.hayExterna) && s.aplicar(s.elegido)) : s.conservar()
-        Keys.onEnterPressed: s.eleccion ? (s.elegido >= 0 && (s.elegido === 0 || s.hayExterna) && s.aplicar(s.elegido)) : s.conservar()
+        Keys.onReturnPressed: s.intro()
+        Keys.onEnterPressed: s.intro()
         Keys.onEscapePressed: s.eleccion ? Estado.pantallasModo = "" : s.revertir()
     }
 
@@ -109,7 +116,7 @@ PanelWindow {
                     id: t
                     required property var modelData
                     required property int index
-                    readonly property bool listo: modelData.m === "interna" || s.hayExterna
+                    readonly property bool listo: s.impide(index) === ""
                     width: 150; height: 120; radius: 20
                     opacity: listo ? 1 : 0.4
                     color: s.elegido === index ? Tema.alfa(Tema.acento, 0.24) : Tema.alfa(Tema.tinte, 0.05)
@@ -121,9 +128,9 @@ PanelWindow {
                     // dibujo del modo: uno o dos rectángulos
                     Item {
                         anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 90; height: 46
-                        Rectangle { visible: t.modelData.m !== "externa"; x: t.modelData.m === "interna" ? 25 : (t.modelData.m === "duplicar" ? 10 : 0); y: 6
+                        Rectangle { visible: t.modelData.m !== "externa"; x: t.modelData.m === "interna" ? 25 : t.modelData.m === "duplicar" ? 10 : s.antes ? 50 : 0; y: 6
                                     width: 40; height: 28; radius: 5; color: Tema.alfa(Tema.acento, 0.5); border.width: 1.5; border.color: Tema.acento }
-                        Rectangle { visible: t.modelData.m !== "interna"; x: t.modelData.m === "externa" ? 22 : (t.modelData.m === "duplicar" ? 30 : 44); y: 0
+                        Rectangle { visible: t.modelData.m !== "interna"; x: t.modelData.m === "externa" ? 22 : t.modelData.m === "duplicar" ? 30 : s.antes ? 0 : 44; y: 0
                                     width: 46; height: 34; radius: 5; color: Tema.alfa(Tema.acento2, t.modelData.m === "duplicar" ? 0.35 : 0.5); border.width: 1.5; border.color: Tema.acento2 }
                     }
                     Texto { anchors.horizontalCenter: parent.horizontalCenter; y: 76; text: t.modelData.t; estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
@@ -135,7 +142,7 @@ PanelWindow {
         }
         Texto { x: 24; y: 200; width: parent.width - 48; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
                 text: s.elegido < 0 ? Idioma.t("Ahora: {modo} · elige otro con el puntero o con ←/→ e Intro", { modo: s.modos[s.actualIdx].t })
-                    : !s.hayExterna && s.elegido > 0 ? Idioma.t("Conecta otra pantalla para usar este modo.") : s.modos[s.elegido].d }
+                    : s.impide(s.elegido) || s.modos[s.elegido].d }
     }
 
     // ── Confirmar ──

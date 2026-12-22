@@ -26,7 +26,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `red` | avion, conectar, olvidar, vpn, vpn-importar, vpn-quitar, wifi |
 | `bt` | conectar, desconectar, emparejar, encendido, olvidar (por su nombre o por lo que es: «audífonos») |
 | `sonido` | entrada, microfono, salida, silenciar, vol, vol-entrada |
-| `pantalla` | ajustar (escala, resolución, Hz y lado), brillo, interna, luz-horario, luz-intensidad, luz-nocturna, modo (lectura: conservar, regresar) |
+| `pantalla` | ajustar (escala, resolución, Hz y lado), brillo, interna, luz-horario, luz-intensidad, luz-nocturna, modo, principal (lectura: conservar, regresar) |
 | `energia` | automatico, boton, hibernar-tras, inactividad, no-dormir, perfil, siguiente, tapa |
 | `sesion` | apagar, bloquear, hibernar, reiniciar, salir, suspender (salir, reiniciar y apagar aceptan `reabrir` o `limpio`; lectura: retomar, descartar) |
 | `avisos` | borrar, no-molestar, no-molestar-horario |

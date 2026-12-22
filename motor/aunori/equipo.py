@@ -16,6 +16,7 @@ import shutil
 from pathlib import Path
 import subprocess
 import time
+from typing import Any, Iterable
 
 from . import datos, idioma
 from .acciones import accion, lectura
@@ -138,6 +139,7 @@ accion(id="pan.brillo", area="pantalla", orden="brillo", resumen="Brillo", uso="
 # systemd --user vuelve al modo anterior en 15 s salvo que se pulse «Conservar». Así revierte
 # aunque el shell falle.
 MODOS = {"interna": "Solo laptop", "duplicar": "Duplicar", "extender": "Extender", "externa": "Solo externa"}
+MODOS_PC = {**MODOS, "interna": "Solo la principal", "externa": "Solo la otra"}      # una PC de escritorio
 UNIDAD_CONFIRMAR = "aunori-pantallas-confirmar"
 
 
@@ -150,19 +152,43 @@ def _monitores() -> list[dict]:
         return []
 
 
-def _partes() -> tuple[list[dict], list[dict]]:
+def _partes(ms: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
+    """(la de aquí, las otras). La de aquí es la de la laptop; en una PC de escritorio, la que dice Hyprland (la principal)."""
     from .hypr import RE_INTERNA
-    ms = _monitores()
-    return [m for m in ms if RE_INTERNA.match(m["name"])], [m for m in ms if not RE_INTERNA.match(m["name"])]
+    ms = _monitores() if ms is None else ms
+    aqui = [m for m in ms if RE_INTERNA.match(m["name"])]
+    if not aqui and ms:
+        base = _escritorios().get("base")
+        aqui = [m for m in ms if m["name"] == base] or ms[:1]
+    return aqui, [m for m in ms if m not in aqui]
+
+
+def _escritorios() -> dict:
+    """El mapa vivo que escribe Hyprland (hypr/lua/06-escritorios.lua)."""
+    import json
+    try:
+        v = json.loads(_leer_texto(runtime_dir() / "escritorios.json") or "{}")
+    except ValueError:
+        return {}
+    return v if isinstance(v, dict) else {}
+
+
+def _con_laptop() -> bool:
+    from .hypr import RE_INTERNA
+    return any(RE_INTERNA.match(m["name"]) for m in _monitores())
+
+
+def _nombre_modo(modo: str) -> str:
+    return idioma.t((MODOS if _con_laptop() else MODOS_PC).get(modo, modo))
 
 
 def _modo() -> str:
-    internas, externas = _partes()
-    if not externas or all(m.get("disabled") for m in externas):
+    aqui, otras = _partes()
+    if not otras or all(m.get("disabled") for m in otras):
         return "interna"
-    if internas and all(m.get("disabled") for m in internas):
+    if aqui and all(m.get("disabled") for m in aqui):
         return "externa"
-    if any((m.get("mirrorOf") or "none") != "none" for m in externas):
+    if any((m.get("mirrorOf") or "none") != "none" for m in otras):
         return "duplicar"
     return "extender"
 
@@ -175,34 +201,32 @@ def _confirmar_en(args: list[str]) -> int:
     return max(5, min(60, int(n))) if n.isdigit() else 15
 
 
+def _con_la_tapa_abierta() -> None:
+    """Con la tapa cerrada la pantalla de la laptop no se enciende: se dice, en vez de fallar sin explicar."""
+    if any("closed" in _leer_texto(p) for p in Path("/proc/acpi/button/lid").glob("*/state")):
+        raise ValueError(idioma.t("La laptop está cerrada: su pantalla se enciende al abrirla."))
+
+
+def _leer_texto(p: Path) -> str:
+    try:
+        return p.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
 def _validar_modo(args: list[str]) -> dict:
     if not args or args[0] not in MODOS:
         raise ValueError(idioma.t("Di el modo: {modos}.", modos=", ".join(MODOS)))
-    internas, externas = _partes()
-    if args[0] != "interna" and not externas:
+    if args[0] != "externa":
+        _con_la_tapa_abierta()
+    if args[0] != "interna" and not _partes()[1]:
         raise ValueError(idioma.t("Solo hay una pantalla conectada."))
-    if args[0] in ("interna", "duplicar") and not internas:
-        raise ValueError(idioma.t("Este equipo no tiene pantalla interna."))
     return {"modo": args[0], "confirmar": _confirmar_en(args[1:])}
 
 
-def _lua_modo(modo: str) -> list[str]:
-    internas, externas = _partes()
-    base = internas[0]["name"] if internas else ""
-    lua = []
-    for m in internas:
-        lua.append(f"hl.monitor({{ output = '{m['name']}', disabled = {'true' if modo == 'externa' else 'false'},"
-                   f" mode = 'highrr', position = '0x0', scale = 'auto' }})")
-    for m in externas:
-        if modo == "interna":
-            lua.append(f"hl.monitor({{ output = '{m['name']}', disabled = true }})")
-        elif modo == "duplicar":
-            lua.append(f"hl.monitor({{ output = '{m['name']}', mode = 'preferred', position = 'auto', scale = 'auto', mirror = '{base}' }})")
-        else:
-            g = _guardado(m["name"])   # lo elegido en Ajustes (modo, escala, lado) se respeta
-            lua.append(f"hl.monitor({{ output = '{m['name']}', disabled = false, mode = '{g.get('modo') or 'preferred'}',"
-                       f" position = '{'0x0' if modo == 'externa' else (g.get('posicion') or 'auto-right')}', scale = '{g.get('escala') or 'auto'}' }})")
-    return lua
+def _hyprland_modo(modo: str):
+    """Cuáles se encienden lo decide Hyprland (hypr/lua/01-pantallas.lua), que también cuida que nunca queden todas apagadas."""
+    return ejecutar(["hyprctl", "eval", f"AUNORI.pantallas.poner('{modo}')"], timeout=5)
 
 
 def _vuelve_sola(orden: list[str], anterior: str, segundos: int) -> bool:
@@ -222,23 +246,23 @@ def _vuelve_sola(orden: list[str], anterior: str, segundos: int) -> bool:
 def _poner_modo(v) -> None:
     modo, confirmar = (v, 0) if isinstance(v, str) else (v["modo"], int(v["confirmar"]))   # al deshacer vuelve a uno que ya servía
     anterior = _modo()
-    _ok(ejecutar(["hyprctl", "eval", "; ".join(_lua_modo(modo))], timeout=5), "las pantallas")
-    if confirmar and anterior != modo and not _vuelve_sola(["modo", anterior], idioma.t(MODOS[anterior]), confirmar):
+    _ok(_hyprland_modo(modo), "las pantallas")
+    if confirmar and anterior != modo and not _vuelve_sola(["modo", anterior], _nombre_modo(anterior), confirmar):
         # sin la vuelta automática no se cambia: con la externa negra no habría salida
-        ejecutar(["hyprctl", "eval", "; ".join(_lua_modo(anterior))], timeout=5)
+        _hyprland_modo(anterior)
         raise RuntimeError(idioma.t("no pude programar la vuelta automática; dejé el modo como estaba"))
 
 
 accion(id="pan.modo", area="pantalla", orden="modo", resumen="Modo de pantalla",
        uso="<interna|duplicar|extender|externa>", validar=_validar_modo, leer=_modo, aplicar=_poner_modo,
        verificar=lambda v: _esperar(lambda: _modo() == (v if isinstance(v, str) else v["modo"]), 3),
-       describir=lambda v: idioma.t(MODOS.get(v if isinstance(v, str) else v["modo"], str(v))),
+       describir=lambda v: _nombre_modo(v if isinstance(v, str) else v["modo"]),
        nota="con dos pantallas: interna es solo la laptop; externa, solo la otra; duplicar, lo mismo en las dos")
 
 
 def _validar_interna(args: list[str]) -> dict:
     internas, externas = _partes()
-    if not internas:
+    if not _con_laptop():
         raise ValueError(idioma.t("Este equipo no tiene pantalla interna."))
     a = (args[0] if args else "alternar").lower()
     activa_ahora = not all(m.get("disabled") for m in internas)
@@ -252,6 +276,8 @@ def _validar_interna(args: list[str]) -> dict:
         raise ValueError(idioma.t("Di «sí», «no» o «alternar»."))
     if not encender and not externas:
         raise ValueError(idioma.t("Solo está la pantalla de la laptop; conéctale otra para apagarla."))
+    if encender:
+        _con_la_tapa_abierta()
     modo = ("extender" if externas else "interna") if encender else "externa"
     return {"modo": modo, "encender": encender, "confirmar": _confirmar_en(args[1:])}
 
@@ -297,12 +323,52 @@ def _guardar_pantalla(nombre: str, **cambios) -> None:
     datos.guardar("pantallas", v)
 
 
+def _al_dia() -> None:
+    """Hyprland vuelve a leer lo guardado: es lo que pondrá al abrir la tapa o reconectar una pantalla."""
+    from . import hypr
+    hypr.generar()
+
+
+def _principal() -> str:
+    v, _ = datos.cargar("pantallas")
+    return next((str(x.get("nombre") or "") for x in v.get("pantallas", []) if x.get("principal")), "")
+
+
+def _validar_principal(args: list[str]) -> str:
+    from . import dispositivos
+    p = dispositivos.pantalla(" ".join(args))
+    if p["apagada"]:
+        raise ValueError(idioma.t("{nombre} está apagada: enciéndela para que sea la principal.", nombre=p["nombre"]))
+    return p["id"]
+
+
+def _poner_principal(nombre: str) -> None:
+    v, _ = datos.cargar("pantallas")
+    if not any(x.get("nombre") == nombre for x in v.get("pantallas", [])):
+        _guardar_pantalla(nombre)
+        v, _ = datos.cargar("pantallas")
+    for x in v["pantallas"]:
+        x["principal"] = x.get("nombre") == nombre
+    datos.guardar("pantallas", v)
+    _al_dia()
+
+
+def _nombre_de(salida: str) -> str:
+    from . import dispositivos
+    return next((p["nombre"] for p in dispositivos.pantallas() if p["id"] == salida), salida)
+
+
+accion(id="pan.principal", area="pantalla", orden="principal", resumen="Pantalla principal", uso="<pantalla>",
+       validar=_validar_principal, leer=lambda: _principal() or None, aplicar=_poner_principal, verificar=lambda v: _principal() == v,
+       describir=_nombre_de, nota="ahí empieza la sesión y ahí se juntan las ventanas de una pantalla que se desconecta")
+
+
 def _lado_actual(nombre: str = "") -> str:
-    internas, externas = _partes()
-    ext = [m for m in externas if not m.get("disabled") and (not nombre or m["name"] == nombre)]
-    if not internas or not ext:
+    aqui, otras = _partes()
+    ext = [m for m in otras if not m.get("disabled") and (not nombre or m["name"] == nombre)]
+    if not aqui or aqui[0].get("disabled") or not ext:
         return ""
-    i, e = internas[0], ext[0]
+    i, e = aqui[0], ext[0]
     if e["x"] >= i["x"] + _logico(i)[0] - 1:
         return "derecha"
     if e["x"] + _logico(e)[0] <= i["x"] + 1:
@@ -310,11 +376,24 @@ def _lado_actual(nombre: str = "") -> str:
     return "abajo" if e["y"] > i["y"] else "arriba"
 
 
-def _posicion(lado: str, interna: dict, externa: dict) -> str:
-    iw, ih = _logico(interna)
-    ew, eh = _logico(externa)
-    ix, iy = interna.get("x", 0), interna.get("y", 0)   # relativa a donde esté la laptop, no a 0x0
-    return {"izquierda": f"{ix - ew}x{iy}", "derecha": f"{ix + iw}x{iy}", "arriba": f"{ix}x{iy - eh}", "abajo": f"{ix}x{iy + ih}"}[lado]
+def _rect(m: dict) -> tuple[int, int, int, int]:
+    return (m.get("x", 0), m.get("y", 0), *_logico(m))
+
+
+def _posicion(lado: str, aqui: dict, m: dict, otras: Iterable[dict] = ()) -> tuple[int, int]:
+    """Dónde va «m» de ese lado de la de aquí. Si ahí ya hay otra pantalla, detrás de ella: encimadas, Hyprland se confunde."""
+    w, h = _logico(m)
+    def junto(r: tuple[int, int, int, int]) -> tuple[int, int]:
+        return {"izquierda": (r[0] - w, r[1]), "derecha": (r[0] + r[2], r[1]), "arriba": (r[0], r[1] - h), "abajo": (r[0], r[1] + r[3])}[lado]
+    x, y = junto(_rect(aqui))
+    rects = [_rect(o) for o in otras]
+    for _ in rects:
+        choca = next((r for r in rects if x < r[0] + r[2] and r[0] < x + w and y < r[1] + r[3] and r[1] < y + h), None)
+        if not choca:
+            break
+        nx, ny = junto(choca)
+        x, y = (nx, y) if lado in ("izquierda", "derecha") else (x, ny)
+    return x, y
 
 
 def _ajuste_actual(nombre: str, que: str) -> str:
@@ -441,13 +520,15 @@ def _validar_ajuste(args: list[str]) -> dict:
         lado = next((k for k, ns in dispositivos.LADOS.items() if dispositivos.limpio(valor) in ns), "")
         if not lado:
             raise ValueError(idioma.t("Lado: {lados}.", lados=", ".join(LADOS)))
-        otras = [x for x in dispositivos.pantallas() if not x["interna"] and not x["apagada"]]
-        if p["interna"] and len(otras) == 1:       # «la laptop a la izquierda» es la otra a la derecha
+        aqui = _partes()[0][:1]
+        base = aqui[0]["name"] if aqui and not aqui[0].get("disabled") else ""
+        otras = [x for x in dispositivos.pantallas() if x["id"] != base and not x["apagada"]]
+        if not base or not otras:
+            raise ValueError(idioma.t("Con una sola pantalla encendida no hay lado que elegir."))
+        if p["id"] == base and len(otras) == 1:       # «la laptop a la izquierda» es la otra a la derecha
             p, lado = otras[0], {"izquierda": "derecha", "derecha": "izquierda", "arriba": "abajo", "abajo": "arriba"}[lado]
-        if p["interna"]:
-            raise ValueError(idioma.t("El lado se elige para la otra pantalla, no para la de la laptop."))
-        if not _partes()[0]:
-            raise ValueError(idioma.t("No hay pantalla interna con la cual acomodarla."))
+        if p["id"] == base:
+            raise ValueError(idioma.t("El lado se elige para las otras pantallas: {nombre} es la referencia.", nombre=p["nombre"]))
         valor = lado
     elif que == "escala":
         valor, aviso = _leer_escala(valor, p["m"], p["nombre"])
@@ -466,38 +547,83 @@ def _anterior_ajuste(v: dict) -> dict | None:
 
 def _aplicar_ajuste(v: dict) -> None:
     nombre, que, valor = v["id"], v["que"], v["valor"]
-    m = next((m for m in _monitores() if m["name"] == nombre), None)
+    todas = _monitores()
+    m = next((m for m in todas if m["name"] == nombre), None)
     if not m:
         raise ValueError(idioma.t("{nombre} ya no está conectada.", nombre=v["nombre"]))
     g = _guardado(nombre)
-    modo = g.get("modo") or f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
+    modo = g.get("modo") or _modo_texto(m)
     escala = g.get("escala") or m["scale"]
-    posicion = g.get("posicion") or f"{m['x']}x{m['y']}"
     anterior = _ajuste_actual(nombre, que)
     if que == "modo":
         modo = valor
     elif que == "escala":
         escala = float(valor)
-    lado = valor if que == "lado" else (g.get("lado") or (_lado_actual(nombre) if not v["interna"] else ""))
-    internas = _partes()[0]
-    if lado and internas and not v["interna"]:
+    x, y = m["x"], m["y"]
+    lado = valor if que == "lado" else _su_lado(m, todas)
+    aqui = _partes(todas)[0][:1]
+    if lado and aqui:
         # la posición se recalcula con el tamaño nuevo: cambiar modo o escala no deja hueco entre pantallas
-        w, h = (int(x) for x in re.match(r"(\d+)x(\d+)", str(modo)).groups()) if re.match(r"\d+x\d+", str(modo)) else (m["width"], m["height"])
-        posicion = _posicion(lado, internas[0], {**m, "width": w, "height": h, "scale": float(escala) if str(escala) != "auto" else m["scale"]})
-    _guardar_pantalla(nombre, modo=modo, escala=escala, posicion=posicion, **({"lado": lado} if lado else {}))
+        x, y = _posicion(lado, aqui[0], _como_quedara(m, modo, escala), _las_otras(todas, nombre))
+    _guardar_pantalla(nombre, modo=modo, escala=escala, posicion=f"{x}x{y}", **({"lado": lado} if lado else {}))
     if v["interna"] and que != "escala":
+        _al_dia()
         return   # modo y Hz: al entrar de nuevo (01-pantallas.lua lee pantallas.json en la primera carga)
     if v["interna"]:
-        # la escala sí en caliente: con el modo que ya está puesto, sin tocar resolución ni Hz
-        modo = f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
-        posicion = f"{m['x']}x{m['y']}"
-    lua = f"hl.monitor({{ output = '{nombre}', disabled = false, mode = '{modo}', position = '{posicion}', scale = '{escala}' }})"
-    _ok(ejecutar(["hyprctl", "eval", lua], timeout=5), "la pantalla")
+        modo = _modo_texto(m)     # la escala sí en caliente: con el modo que ya está puesto, sin tocar resolución ni Hz
+    reglas = [_regla(nombre, modo, f"{x}x{y}", escala)]
+    if aqui and aqui[0]["name"] == nombre:
+        nueva = {**_como_quedara(m, modo, escala), "x": x, "y": y}
+        vecinas = _recolocar(nueva, todas)      # si crece, primero se apartan las otras; si encoge, se acercan después
+        reglas = vecinas + reglas if _logico(nueva) > _logico(m) else reglas + vecinas
+    _al_dia()
+    _ok(ejecutar(["hyprctl", "eval", " ".join(reglas)], timeout=5), "la pantalla")
     if v["confirmar"] and anterior and anterior != valor:
         etiqueta = idioma.t("escala {pct} %", pct=round(float(anterior) * 100)) if que == "escala" else idioma.t(anterior)
         if not _vuelve_sola(["ajustar", nombre, que, anterior], etiqueta, int(v["confirmar"])) and que == "modo":
             _aplicar_ajuste({**v, "valor": anterior, "confirmar": 0})   # podría quedar negra y sin salida
             raise RuntimeError(idioma.t("no pude programar la vuelta automática; dejé el modo como estaba"))
+
+
+def _modo_texto(m: dict) -> str:
+    return f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
+
+
+def _regla(nombre: str, modo: str, posicion: str, escala: Any) -> str:
+    return f"hl.monitor({{ output = '{nombre}', disabled = false, mode = '{modo}', position = '{posicion}', scale = '{escala}' }})"
+
+
+def _como_quedara(m: dict, modo: str, escala: Any) -> dict:
+    r = re.match(r"(\d+)x(\d+)", str(modo))
+    return {**m, **({"width": int(r[1]), "height": int(r[2])} if r else {}), **({"scale": float(escala)} if str(escala) != "auto" else {})}
+
+
+def _las_otras(todas: list[dict], nombre: str) -> list[dict]:
+    """Las encendidas que ocupan lugar, menos la de aquí y la que se está acomodando."""
+    aqui = _partes(todas)[0][:1]
+    return [o for o in todas if o["name"] != nombre and o not in aqui and not o.get("disabled") and (o.get("mirrorOf") or "none") == "none"]
+
+
+def _su_lado(m: dict, todas: list[dict]) -> str:
+    """De qué lado de la de aquí está; la de aquí no tiene."""
+    if m in _partes(todas)[0]:
+        return ""
+    return _guardado(m["name"]).get("lado") or _lado_actual(m["name"])
+
+
+def _recolocar(aqui: dict, todas: list[dict]) -> list[str]:
+    """La de aquí cambió de tamaño: las otras se mueven con ella, cada una de su lado, sin huecos ni encimarse."""
+    reglas, puestas = [], []
+    for o in _las_otras(todas, aqui["name"]):
+        lado = _su_lado(o, todas)
+        if not lado:
+            continue
+        x, y = _posicion(lado, aqui, o, puestas)
+        puestas.append({**o, "x": x, "y": y})
+        if (x, y) != (o["x"], o["y"]):
+            _guardar_pantalla(o["name"], posicion=f"{x}x{y}", lado=lado)
+            reglas.append(_regla(o["name"], _modo_texto(o), f"{x}x{y}", o["scale"]))
+    return reglas
 
 
 def _verificar_ajuste(v: dict) -> bool:

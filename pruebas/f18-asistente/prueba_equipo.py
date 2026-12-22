@@ -397,6 +397,41 @@ except ValueError as _ex:
 es("sin «Máximo rendimiento», la tecla lo salta y pedirlo dice por qué no", _eq._validar_perfil(["siguiente"]) == "ahorro" and "no tiene el perfil «Máximo rendimiento»" in _dijo, _dijo)
 _arb.perfiles_equipo = _antes_p
 
+# ── Pantallas: de qué lado está cada una, y una PC de escritorio (06 §5) ─────────────────
+def pan(nombre):
+    return next(m for m in equipo()["monitores"] if m["name"] == nombre)
+
+
+def tercera(**x):
+    return {**equipo_falso.OTRA, "id": 2, "name": "DP-9", "model": "B24", "x": 3200, **x}
+
+
+fabrica()
+r = hace("pantalla", "ajustar", "laptop", "escala", "1.6")
+es("al agrandar la laptop, la otra se aparta: ni hueco ni encimadas", r.ok and pan("eDP-9")["scale"] == 1.6 and pan("HDMI-A-9")["x"] == 1600, (r.mensaje, pan("HDMI-A-9")["x"]))
+r = hace("pantalla", "ajustar", "laptop", "escala", "2")
+es("… y al achicarla, se acerca", r.ok and pan("HDMI-A-9")["x"] == 1280, pan("HDMI-A-9")["x"])
+fabrica(monitores=[equipo_falso.LAPTOP, equipo_falso.OTRA, tercera(x=-1920)])
+r = hace("pantalla", "ajustar", "DP-9", "lado", "derecha")
+es("dos del mismo lado: la segunda va después de la primera", r.ok and pan("DP-9")["x"] == 1280 + 1920 and pan("HDMI-A-9")["x"] == 1280, (r.mensaje, pan("DP-9")["x"]))
+r = hace("pantalla", "ajustar", "laptop", "escala", "1.6")
+es("… y siguen en fila cuando cambia la laptop", r.ok and (pan("HDMI-A-9")["x"], pan("DP-9")["x"]) == (1600, 3520), (pan("HDMI-A-9")["x"], pan("DP-9")["x"]))
+es("dos monitores iguales se distinguen", [x["nombre"] for x in D.pantallas([{**equipo_falso.OTRA, "name": n, "x": i} for i, n in enumerate(("DP-8", "DP-9"))])]
+   == ["Acme A27V5 (DP-8)", "Acme A27V5 (DP-9)"])
+(T / "run/aunori").mkdir(exist_ok=True)
+(T / "run/aunori/escritorios.json").write_text(json.dumps({"version": 1, "base": "DP-9", "pantallas": []}), encoding="utf-8")
+fabrica(monitores=[{**equipo_falso.OTRA, "x": 0, "focused": True}, tercera(x=1920)], base="DP-9")
+r = hace("pantalla", "modo", "interna", "sin-confirmar")
+es("PC de escritorio: «solo la principal» apaga la otra", r.ok and "Solo la principal" in r.mensaje and pan("HDMI-A-9")["disabled"] and not pan("DP-9")["disabled"], r.mensaje)
+r = hace("pantalla", "modo", "duplicar", "sin-confirmar")
+es("… y se puede duplicar", r.ok and pan("HDMI-A-9")["mirrorOf"] == "DP-9", r.mensaje)
+r = hace("pantalla", "modo", "extender", "sin-confirmar")
+r = hace("pantalla", "ajustar", "HDMI-A-9", "lado", "derecha")
+es("… y acomodar la otra a su lado", r.ok and pan("HDMI-A-9")["x"] == 1920 * 2 and pan("DP-9")["x"] == 1920, (r.mensaje, pan("HDMI-A-9")["x"]))
+fabrica(monitores=[equipo_falso.LAPTOP])
+es("con una sola no hay lado que elegir", "Con una sola pantalla" in hace("pantalla", "ajustar", "laptop", "lado", "derecha").mensaje)
+fabrica()
+
 print(f"Asistente, el equipo: {bien} de {total}.")
 if bien != total:
     print("  carpetas de la prueba:", T)

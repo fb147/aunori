@@ -85,6 +85,7 @@ var FILAS = [
     ["pantallas", "Horas", "luz nocturna horario desde hasta horas"],
     ["pantallas", "Encender un rato", "luz nocturna temporizador apagar hasta mañana minutos"],
     ["pantallas", "Varias pantallas", "monitor externo duplicar extender proyector hdmi segunda"],
+    ["pantallas", "Pantalla principal", "monitor principal primera cuál empieza sesión ventanas"],
     ["pantallas", "Resolución", "resolución tamaño pantalla monitor píxeles"],
     ["pantallas", "Frecuencia", "hz hercios frecuencia refresco fluido 144 240"],
     ["pantallas", "Escala", "escala tamaño textos zoom hidpi"],

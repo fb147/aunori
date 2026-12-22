@@ -29,6 +29,7 @@ import qs.superficies.editor
 import qs.superficies.ajustes
 import qs.superficies.bienvenida
 import qs.superficies.hoy
+import qs.superficies.reposo
 import qs.superficies.asistente
 import Quickshell.Services.Polkit
 
@@ -175,6 +176,7 @@ ShellRoot {
         function mayus(): void { Latido.revisarMayus() }
         function dormir(): void { Latido.dormir() }          // lo llaman los ganchos del módulo «reposo»
         function despertar(): void { Latido.despertar() }
+        function penumbra(si: bool): void { Latido.penumbra = si }   // y este, hypridle: está por bloquearse
         function sonido(nombre: string): void { Avisos.sonar(nombre) }
     }
     Canal {
@@ -375,6 +377,11 @@ ShellRoot {
         pedir: Estado.ofrecerApoyo
         Variants { model: Quickshell.screens; Apoyo {} }
     }
+    SuperficieDiferida {
+        id: supPenumbra
+        pedir: Latido.penumbra
+        Variants { model: Quickshell.screens; Penumbra {} }
+    }
     // «¿Qué haremos hoy?» (05 §19): solo vive mientras la llegada está activa (incluye su fundido de salida)
     LazyLoader {
         id: sup25
@@ -382,9 +389,3 @@ ShellRoot {
         Variants { model: Quickshell.screens; Hoy {} }
     }
 }
-
-
-
-
-
-

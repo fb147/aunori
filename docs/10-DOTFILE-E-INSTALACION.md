@@ -56,7 +56,7 @@ Al instalar y en cada arranque de sesión; resultado en `hardware.json` y `panta
 
 | Qué | Cómo | Qué decide |
 |---|---|---|
-| Pantallas | `/sys/class/drm` al instalar; `hyprctl monitors -j` en sesión | Principal (interna o primera), extras, resoluciones de los fondos, escala inicial. Lo hace `aunori hypr pantallas`; lo elegido en Ajustes (modo, escala, posición) se conserva |
+| Pantallas | `/sys/class/drm` al instalar; `hyprctl monitors -j` en sesión | Principal (la elegida en Ajustes; si no, la interna o la primera), extras, resoluciones de los fondos, escala inicial. Lo hace `aunori hypr pantallas`; lo elegido en Ajustes (modo, escala, posición) se conserva |
 | GPU | `lspci -nnk` | Ofrece el módulo `nvidia` |
 | Portátil | Batería y tapa en `/sys` y `/proc/acpi` | Ofrece `reposo`, `hibernacion` y `guardian` |
 | Retroiluminación | `/sys/class/backlight`, `kbd_backlight` | Brillo interno; sin él, brillo por DDC en las externas |

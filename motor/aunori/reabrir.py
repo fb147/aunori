@@ -455,6 +455,7 @@ def preparar(clientes: list[dict[str, Any]] | None = None,
         lug = p.get("lugar") or {}
         item = {
             "k": int(p.get("indice", 0)),
+            "salida": str(p.get("nombre") or ""),
             "e": int(p.get("entorno", 1)),
             "tipo": lug.get("tipo", "inicio"),
             "p": lug.get("posicion"),
@@ -497,13 +498,14 @@ def descartar() -> Resultado:
 
 # ── Retomar la sesión guardada ──────────────────────────────────────────────────────────
 
-def _monitores_actuales() -> int:
-    r = ejecutar(["hyprctl", "monitors", "-j"], timeout=3)
+def _pantallas_ahora() -> tuple[dict[str, int], int]:
+    """El número de cada pantalla encendida y el de la principal: los da Hyprland en escritorios.json."""
     try:
-        ms = json.loads(r.stdout or "[]")
-        return max(1, len(ms))
-    except ValueError:
-        return 1
+        ps = json.loads((runtime_dir() / "escritorios.json").read_text(encoding="utf-8")).get("pantallas") or []
+    except (OSError, ValueError, AttributeError):
+        ps = []
+    numeros = {str(p.get("nombre") or ""): int(p.get("indice", 0)) for p in ps}
+    return numeros or {"": 0}, next((int(p.get("indice", 0)) for p in ps if p.get("principal")), min(numeros.values(), default=0))
 
 
 def _cmd_con_entorno(v: dict[str, Any], ent: dict[str, Any] | None, elem: dict[str, Any] | None) -> str:
@@ -524,8 +526,17 @@ def _cmd_con_entorno(v: dict[str, Any], ent: dict[str, Any] | None, elem: dict[s
     return f"{prefijo} {v['cmd']}"
 
 
-def construir_lua_retomar(snap: dict[str, Any], n_pantallas: int, foto: dict[str, Any] | None = None) -> tuple[str, int]:
-    """Construye el bloque Lua que prepara escritorios y relanza cada app en su lugar exacto."""
+def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int], int], foto: dict[str, Any] | None = None) -> tuple[str, int]:
+    """Construye el bloque Lua que prepara escritorios y relanza cada app en su lugar exacto.
+    «pantallas»: el número de cada una y el de la principal, como los da _pantallas_ahora."""
+    ahora, principal = pantallas
+    salidas = {int(p.get("k", 0)): p.get("salida") for p in snap.get("pantallas") or []}
+
+    def aqui(k: int) -> int:
+        """El número que hoy tiene esa pantalla; si no está, el de la principal (en una sesión guardada sin nombres, vale el número)."""
+        salida = salidas.get(k)
+        return ahora.get(salida, principal) if salida else k if k in ahora.values() else principal
+
     foto = _foto_entornos() if foto is None else foto
     ents_por_num = {e["numero"]: e for e in foto.get("entornos", {}).get("entornos", []) if e.get("estado", "activo") == "activo"}
     elems_por_ep: dict[tuple[int, int], dict[str, Any]] = {}
@@ -536,22 +547,22 @@ def construir_lua_retomar(snap: dict[str, Any], n_pantallas: int, foto: dict[str
 
     lineas: list[str] = ["local E = AUNORI.escritorios"]
 
-    # 1) Entorno de cada pantalla disponible
+    # 1) Entorno de cada pantalla que hoy está
     for p in snap.get("pantallas") or []:
         k = int(p.get("k", 0))
         e = int(p.get("e", 1))
-        if 0 <= k < n_pantallas and e in ents_por_num:
+        esta = salidas[k] in ahora if salidas.get(k) else k in ahora.values()
+        k = aqui(k)
+        if esta and e in ents_por_num:
             lineas.append(f"do local m = AUNORI.pantallas.por_indice({k}); if m then E.entorno[m.name] = {e} end end")
 
-    # 2) Grupos abiertos (si faltan pantallas externas, bajan a la principal k=0)
+    # 2) Grupos abiertos (los de una pantalla que falta, en la principal)
     asegurados: set[int] = set()
     for g in snap.get("grupos") or []:
         e, pos = int(g.get("e", 0)), int(g.get("p", 0))
         if (e, pos) not in elems_por_ep:
             continue
-        k = int(g.get("k", 0))
-        if k >= n_pantallas or k < 0:
-            k = 0
+        k = aqui(int(g.get("k", 0)))
         sig = g.get("sigla") or elems_por_ep[(e, pos)].get("sigla", "")
         if sig:
             lineas.append(f"E.siglas[{e}] = E.siglas[{e}] or {{}}; E.siglas[{e}][{pos}] = {json.dumps(sig, ensure_ascii=False)}")
@@ -568,9 +579,7 @@ def construir_lua_retomar(snap: dict[str, Any], n_pantallas: int, foto: dict[str
         if not cmd:
             continue
         tipo = v.get("tipo", "libre")
-        k = int(v.get("k", 0))
-        if k >= n_pantallas or k < 0:
-            k = 0
+        k = aqui(int(v.get("k", 0)))
         e = int(v.get("e", 0))
         pos = v.get("p")
         n = int(v.get("n", 1) or 1)
@@ -589,9 +598,7 @@ def construir_lua_retomar(snap: dict[str, Any], n_pantallas: int, foto: dict[str
 
     # 4) Llevar la vista al lugar con foco guardado
     foco = snap.get("foco") or {}
-    fk = int(foco.get("k", 0))
-    if fk >= n_pantallas or fk < 0:
-        fk = 0
+    fk = aqui(int(foco.get("k", 0)))
     ftipo = foco.get("tipo", "inicio")
     fe = int(foco.get("e", 0))
     fp = foco.get("p")
@@ -642,7 +649,7 @@ def retomar() -> Resultado:
     if not ventanas:
         return Resultado(True, idioma.t("No había ventanas guardadas para retomar."))
 
-    codigo, total = construir_lua_retomar(snap, _monitores_actuales())
+    codigo, total = construir_lua_retomar(snap, _pantallas_ahora())
     if total == 0:
         return Resultado(True, idioma.t("No había ventanas guardadas para retomar."))
 

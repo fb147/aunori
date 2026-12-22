@@ -24,7 +24,7 @@ PanelWindow {
     property bool quieto: false             // «qs ipc call fondo quieto <s>» (pruebas de reposo)
     readonly property var mapa: Estado.pantalla(modelData.name)
     readonly property bool enInicio: (mapa.lugar || {}).tipo === "inicio"
-    readonly property bool principal: (mapa.indice || 0) === 0
+    readonly property bool principal: mapa.principal !== false       // sin mapa todavía, cualquiera sirve
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === modelData.name) || null
     readonly property bool aLaVista: enInicio || (!!monitor && !!monitor.activeWorkspace && monitor.activeWorkspace.toplevels.values.length === 0)
     // con dos pantallas, el fondo vivo solo se mueve en la que se usa (la del puntero o el foco):

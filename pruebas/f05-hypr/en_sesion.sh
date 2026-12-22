@@ -49,7 +49,7 @@ n_libres() { hyprctl workspaces -j | python3 -I -c 'import json,sys;print(sum(1 
 cumple() { total=$((total + 1)); if eval "$2"; then bien=$((bien + 1)); else echo "  falla: $1"; fi; }
 
 # los ids esperados son los de la pantalla principal (k = 0): el foco va ahí primero
-ev 'hl.dispatch(hl.dsp.focus({ monitor = AUNORI.pantallas.principal()[1].name }))' 0.6
+ev 'hl.dispatch(hl.dsp.focus({ monitor = AUNORI.pantallas.principal().name }))' 0.6
 # los grupos de prueba (entornos 8 y 9) que quedaron «abiertos» de otra corrida no cuentan
 ev 'for g in pairs(AUNORI.escritorios.abiertos) do local e = tonumber(g:match("^%-?%d+:(%-?%d+):")); if e == 8 or e == 9 then AUNORI.escritorios.abiertos[g] = nil end end' 0.3
 ev 'AUNORI.escritorios.entorno_cambiar(9)' 1;              es "entorno de prueba: su Inicio" "9001 inicio"

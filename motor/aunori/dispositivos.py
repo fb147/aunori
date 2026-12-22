@@ -125,9 +125,10 @@ def pantallas(monitores: list[dict[str, Any]] | None = None) -> list[dict[str, A
         orden = sorted(activas, key=lambda x: centro(x)[eje])
         orden[0]["lado"], orden[-1]["lado"] = ("izquierda", "derecha") if eje == 0 else ("arriba", "abajo")
         out.sort(key=lambda x: (x["apagada"], centro(x)[eje] if not x["apagada"] else 0))
-    for x in out:
-        x["nombre"] = nombre_pantalla(x["m"], x["interna"])
-        x["nombres"] = [plano(x["nombre"]), plano(str(x["m"].get("description") or "")), *(INTERNA if x["interna"] else EXTERNA)]
+    llamadas = [nombre_pantalla(x["m"], x["interna"]) for x in out]
+    for x, n in zip(out, llamadas):
+        x["nombre"] = f"{n} ({x['id']})" if llamadas.count(n) > 1 else n       # dos monitores iguales
+        x["nombres"] = [plano(n), plano(str(x["m"].get("description") or "")), *(INTERNA if x["interna"] else EXTERNA)]
         if len(activas) == 1 and not x["apagada"]:      # con una sola, «mi monitor» es esa
             x["nombres"] += ["monitor", "principal", "main", "display"]
         if len(activas) == 2 and not x["apagada"] and not x["foco"]:

@@ -62,7 +62,13 @@ ESTADO = ""
 
 
 def _lua(e, codigo):
-    """hl.monitor({ output = 'X', mode = …, scale = … }): lo que cambia de cada pantalla."""
+    """hl.monitor({ output = 'X', mode = …, scale = … }) y AUNORI.pantallas.poner('modo'): lo que cambia de cada pantalla."""
+    for modo in re.findall(r"AUNORI\.pantallas\.poner\('(\w+)'\)", codigo):
+        dentro = [x for x in e["monitores"] if x["name"].startswith("eDP")] or [x for x in e["monitores"] if x["name"] == e.get("base")]
+        for x in e["monitores"]:
+            interna = x in dentro
+            x["disabled"] = modo == ("externa" if interna else "interna")
+            x["mirrorOf"] = dentro[0]["name"] if modo == "duplicar" and not interna else "none"
     for m in re.finditer(r"hl\.monitor\(\{(.*?)\}\)", codigo):
         c = dict(re.findall(r"(\w+) = '?([^',]+?)'?(?:,| *$)", m[1].strip()))
         x = next(x for x in e["monitores"] if x["name"] == c["output"])

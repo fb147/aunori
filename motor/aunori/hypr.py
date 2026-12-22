@@ -127,14 +127,15 @@ def pantallas_detectar() -> Resultado:
     if not lista:
         return Resultado(False, idioma.t("No encontré pantallas conectadas."))
     lista.sort(key=lambda p: (not p["interna"], p["posicion"]))
-    for i, p in enumerate(lista):
-        p["principal"] = i == 0
     v, _ = datos.cargar("pantallas")
     conocidas = {p["nombre"]: p for p in v.get("pantallas", [])}
     for p in lista:   # lo que ya se eligió en Ajustes se respeta
         conocidas[p["nombre"]] = {**p, **{k: conocidas[p["nombre"]][k] for k in ("modo", "escala", "posicion")
                                           if p["nombre"] in conocidas and k in conocidas[p["nombre"]]}}
     v["pantallas"] = list(conocidas.values())
+    principales = [p["nombre"] for p in v["pantallas"] if p.get("principal")]   # una sola: la elegida en Ajustes o, si no hay, la de la laptop
+    for p in v["pantallas"]:
+        p["principal"] = p["nombre"] == (principales[0] if len(principales) == 1 else lista[0]["nombre"])
     datos.guardar("pantallas", v)
     return Resultado(True, idioma.t("Pantallas: {lista}.", lista=", ".join(f"{p['nombre']} {p['modo']}" for p in lista)),
                      {"pantallas": lista})
@@ -192,6 +193,7 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
         "zoom": acc["zoom"],
         "touchpad": bool(hw.get("touchpad", False)),
         "pantallas": pant,
+        "tapa": f"/proc/acpi/button/lid/{tapa}/state" if (tapa := (hw.get("portatil") or {}).get("tapa")) else "",
         "curvas": curvas,
         "tiempos": tiempos,
         "curva_de": tema["curva_de"],

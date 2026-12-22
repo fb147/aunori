@@ -117,8 +117,7 @@ end
 -- Un mensaje es un destino, su función y lo que lleve: B.shell("vista", "elegir", 2). Va como un evento
 -- propio de Hyprland, que la interfaz ya escucha: llega en 0.1 ms, en orden y sin lanzar nada. Ella dice
 -- cuál es su proceso al arrancar (Ordenes.qml). Si no corre o el mensaje no cabe (Hyprland corta sus
--- eventos a 1024 bytes), va por «qs ipc call»: 50 ms y sin orden garantizado, pero llega. Su número de
--- proceso vive en una global, como AUNORI_SUBS, para sobrevivir a la recarga de Hyprland.
+-- eventos a 1024 bytes), va por «qs ipc call»: 50 ms y sin orden garantizado, pero llega.
 local TOPE_EVENTO = 1000
 function B.interfaz_viva()
     local f = AUNORI_INTERFAZ and io.open("/proc/" .. AUNORI_INTERFAZ .. "/comm", "r")
@@ -176,6 +175,42 @@ end
 function B.pildora_n(n, singular, plural, datos)
     B.shell("isla", "pildoraN", math.floor(n), singular, plural, B.json(datos or {}))
 end
+
+-- ── Lo que sobrevive a una recarga ───────────────────────────────────────────────────
+-- Al recargar, Hyprland empieza el Lua de cero: las globales se pierden. Cada parte dice qué quiere
+-- conservar (B.conserva) y al volver a cargar lo recoge (B.conservado). Vale solo dentro de la misma
+-- sesión de Hyprland: su firma va en el archivo.
+local RUTA_RECARGA = B.rutas.runtime .. "/aunori/recarga.lua"
+local FIRMA = os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or ""
+local conservan, anterior = {}, nil
+local function literal(v)
+    local t = type(v)
+    if t == "string" then return string.format("%q", v) end
+    if t == "number" or t == "boolean" then return tostring(v) end
+    if t ~= "table" then return "nil" end
+    local p = {}
+    for k, x in pairs(v) do p[#p + 1] = "[" .. literal(k) .. "]=" .. literal(x) end
+    return "{" .. table.concat(p, ",") .. "}"
+end
+function B.conserva(nombre, fn) conservan[nombre] = fn end
+function B.conservado(nombre)
+    if not anterior then
+        local t = FIRMA ~= "" and B.leer_datos(RUTA_RECARGA)
+        anterior = t and t.firma == FIRMA and t or {}
+    end
+    return anterior[nombre] or {}
+end
+function B.conservar()
+    local t = { firma = FIRMA }
+    for nombre, fn in pairs(conservan) do
+        local ok, v = pcall(fn)
+        if ok and type(v) == "table" then t[nombre] = v end
+    end
+    B.escribir(RUTA_RECARGA, "return " .. literal(t) .. "\n")
+end
+AUNORI.on("config.unload", B.conservar)
+AUNORI_INTERFAZ = AUNORI_INTERFAZ or B.conservado("base").interfaz
+B.conserva("base", function() return { interfaz = AUNORI_INTERFAZ } end)
 
 -- Los datos que genera el motor; con valores mínimos si todavía no existen.
 B.ruta_datos = B.rutas.cache .. "/aunori/hypr/datos.lua"

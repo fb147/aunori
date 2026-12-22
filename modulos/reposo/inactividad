@@ -10,4 +10,6 @@ python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from aunori.preferen
 f="$cache/hypridle.conf"
 [ -f "$f" ] || f="$cache/hypridle.base.conf"
 [ -f "$f" ] || f="$(dirname "$(readlink -f "$0")")/hypridle.conf"
+# si se reinició estando la pantalla en penumbra, nadie más la aclararía
+timeout 3 qs -c aunori ipc call isla penumbra false >/dev/null 2>&1 &
 exec /usr/bin/hypridle -c "$f"

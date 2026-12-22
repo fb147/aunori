@@ -15,11 +15,11 @@ Pagina {
     titulo: Idioma.t("Pantallas")
     explica: Idioma.t("Brillo, luz nocturna, y la resolución, frecuencia, escala y lugar de cada pantalla.")
     readonly property var lista: p.est.pantallas || []
-    readonly property int activas: lista.filter(x => !x.disabled).length
+    readonly property var encendidas: lista.filter(x => !x.disabled && x.mirrorOf === "none")
     readonly property var noche: Object.assign({ intensidad: 53, horario: "manual", desde: "21:00", hasta: "07:00", apagar: "" },
                                                (Estado.ajustes.pantalla || {}).noche || {})
     function kelvin(i) { return Math.round((6020 - 32.2 * Math.max(10, Math.min(100, i))) / 10) * 10 }
-    readonly property var modos: ["interna", "duplicar", "extender", "externa"]
+    readonly property var modos: Monitores.modos.map(x => x.m)
     // Hyprland solo acepta escalas que dejan un tamaño lógico entero (en pasos de 1/120): en 2560 × 1600,
     // 150 % y 175 % no existen. Por pantalla: la válida más cercana a cada meta, sin repetir
     function escalasDe(m) {
@@ -38,7 +38,7 @@ Pagina {
     }
     function textoEscala(x) { return String(Math.round(x * 1e6) / 1e6) }
     function esInterna(m) { return /^(eDP|LVDS|DSI)/.test((m && m.name) || "") }
-    readonly property var interna: lista.find(m => esInterna(m)) || null
+    readonly property var aqui: lista.find(m => esInterna(m)) || lista.find(m => m.name === Monitores.base) || null     // la de referencia
     // lo guardado (para la interna: lo que se aplicará al volver a entrar)
     FileView { id: fGuardado; path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aunori/pantallas.json"
                watchChanges: true; onFileChanged: reload(); printErrors: false }
@@ -74,14 +74,14 @@ Pagina {
             Segmentado { opciones: [Idioma.t("A mano"), Idioma.t("Con el sol"), Idioma.t("Horario")]; actual: Math.max(0, ["manual", "sol", "fijo"].indexOf(p.noche.horario))
                          onElegido: i => p.hacer(["pantalla", "luz-horario", ["manual", "sol", p.noche.desde + "-" + p.noche.hasta][i]], "luz-horario") } }
         Fila { aj: p.aj; clave: "luz-horas"; titulo: Idioma.t("Horas"); visible: p.noche.horario === "fijo"
-            Flow { width: Math.min(440, p.width - 60); spacing: 6
+            Flow { width: Math.min(520, p.width - 60); spacing: 6
                 Repeater { model: ["20:00-06:00", "21:00-07:00", "22:00-07:00", "23:00-08:00"]
                     Chip { required property string modelData; texto: Idioma.t("{desde} a {hasta}", { desde: modelData.split("-")[0], hasta: modelData.split("-")[1] || "" })
                            elegido: modelData === p.noche.desde + "-" + p.noche.hasta
                            icono: elegido ? "hecho" : "luna"
                            onPulsado: p.hacer(["pantalla", "luz-horario", modelData], "luz-horas") } } } }
         Fila { aj: p.aj; clave: "luz-hasta"; titulo: Idioma.t("Encender un rato"); detalle: Idioma.t("Se apaga sola al terminar")
-            Flow { width: Math.min(440, p.width - 60); spacing: 6
+            Flow { width: Math.min(520, p.width - 60); spacing: 6
                 Repeater { model: [["30min", Idioma.t("30 min")], ["1h", Idioma.t("1 hora")], ["2h", Idioma.t("2 horas")], ["mañana", Idioma.t("Hasta mañana")]]
                     Chip { required property var modelData; texto: modelData[1]; icono: "luna"
                            onPulsado: p.hacer(["pantalla", "luz-nocturna", "hasta", modelData[0]], "luz-hasta") } } } }
@@ -90,9 +90,15 @@ Pagina {
         Fila { aj: p.aj; clave: "modo"; titulo: Idioma.t("Varias pantallas"); disponible: p.lista.length > 1
                motivo: Idioma.t("conecta una segunda pantalla para elegir cómo se usa")
                detalle: Idioma.t("Si algo sale mal, vuelve solo en 15 s")
-            Segmentado { opciones: [Idioma.t("Solo esta"), Idioma.t("Duplicar"), Idioma.t("Extender"), Idioma.t("Solo la otra")]
+            Segmentado { opciones: Monitores.modos.map(x => x.t)
                          actual: Math.max(0, p.modos.indexOf(p.est.modo_pantallas || "interna"))
                          onElegido: i => p.hacer(["pantalla", "modo", p.modos[i]], "modo") } }
+        // dónde empieza la sesión y a dónde van las ventanas de una que se desconecta
+        Fila { aj: p.aj; clave: "principal"; titulo: Idioma.t("Pantalla principal"); visible: p.encendidas.length > 1
+               detalle: Idioma.t("Ahí empieza tu sesión. Si desconectas otra, sus ventanas pasan a esta y regresan cuando vuelva")
+            Segmentado { opciones: p.encendidas.map(x => Monitores.nombre(x.name))
+                         actual: p.encendidas.findIndex(x => Estado.pantalla(x.name).principal === true)
+                         onElegido: i => p.hacer(["pantalla", "principal", p.encendidas[i].name], "principal") } }
     }
 
     // ── Cada pantalla ──
@@ -105,11 +111,8 @@ Pagina {
             readonly property bool interna: p.esInterna(m)
             readonly property bool apagada: !!m.disabled
             readonly property var sv: p.guardadoDe(m.name || "")
-            readonly property string _nombrePan: m.model || m.description || m.name || ""
-            titulo: interna && apagada ? Idioma.t("Esta laptop · {nombre} · Apagada", { nombre: _nombrePan })
-                  : interna ? Idioma.t("Esta laptop · {nombre}", { nombre: _nombrePan })
-                  : apagada ? Idioma.t("{nombre} · Apagada", { nombre: _nombrePan })
-                  : _nombrePan
+            readonly property string _nombrePan: Monitores.nombre(m.name) === m.name && m.model ? m.model : Monitores.nombre(m.name)     // apagada, solo la conoce Hyprland
+            titulo: apagada ? Idioma.t("{nombre} · Apagada", { nombre: _nombrePan }) : _nombrePan
             // modos: «1920x1080@60.00Hz» → resoluciones y sus frecuencias
             readonly property var todos: (m.availableModes || []).map(x => { const r = /^(\d+)x(\d+)@([\d.]+)Hz$/.exec(x); return r ? { w: +r[1], h: +r[2], hz: +r[3] } : null }).filter(x => x)
             readonly property var resoluciones: {
@@ -149,10 +152,10 @@ Pagina {
             }
 
             Fila { aj: p.aj; clave: "pan-" + g.m.name
-                   titulo: g.m.name || Idioma.t("Pantalla")
+                   titulo: Idioma.t("Ahora"); Texto { text: g.m.name || ""; estilo: "meta"; color: Tema.textoTenue }
                    detalle: g.apagada
-                       ? Idioma.t("Apagada en el modo actual («{modo}»)", { modo: ({ interna: Idioma.t("Solo esta"), duplicar: Idioma.t("Duplicar"), extender: Idioma.t("Extender"), externa: Idioma.t("Solo la otra") })[p.est.modo_pantallas || "interna"] || (p.est.modo_pantallas || "interna") })
-                       : Idioma.t("Ahora: {w} × {h} · {hz} Hz · escala {escala} %", { w: g.m.width || 0, h: g.m.height || 0, hz: Math.round(g.m.refreshRate || 60), escala: Math.round((g.m.scale || 1) * 100) }) }
+                       ? Idioma.t("Apagada en el modo actual («{modo}»)", { modo: (Monitores.modos.find(x => x.m === p.est.modo_pantallas) || Monitores.modos[0]).t })
+                       : Idioma.t("{w} × {h} · {hz} Hz · escala {escala} %", { w: g.m.width || 0, h: g.m.height || 0, hz: Math.round(g.m.refreshRate || 60), escala: Math.round((g.m.scale || 1) * 100) }) }
             Fila { aj: p.aj; clave: "pan-" + g.m.name + "-modo"; titulo: Idioma.t("Resolución"); visible: !g.apagada && g.resoluciones.length > 0
                    detalle: g.interna ? Idioma.t("En esta pantalla se aplica al volver a entrar") : Idioma.t("Si no se ve bien, vuelve sola en 15 s")
                 Flow {
@@ -206,29 +209,29 @@ Pagina {
                                        else { g.seguro = true; olvidaSeguro.restart() } }
                 }
             }
-            // ── de qué lado está (solo la externa, con la laptop como referencia; oculto si duplicado o una sola) ──
+            // ── de qué lado de la de aquí está (oculto si duplicado o una sola) ──
             Fila { aj: p.aj; clave: "pan-" + g.m.name + "-lado"; titulo: Idioma.t("Dónde está")
-                   visible: !g.interna && !!p.interna && !g.apagada && !p.interna.disabled
-                            && g.m.mirrorOf === "none" && p.interna.mirrorOf === "none" && p.activas > 1
-                   detalle: Idioma.t("Toca el lugar de esta pantalla respecto a la laptop: el puntero pasa por ese borde")
+                   visible: !!p.aqui && g.m.name !== p.aqui.name && !g.apagada && !p.aqui.disabled && g.m.mirrorOf === "none" && p.aqui.mirrorOf === "none"
+                   detalle: Idioma.t("Toca su lugar respecto a «{nombre}»: el puntero pasa por ese borde", { nombre: Monitores.nombre(p.aqui ? p.aqui.name : "") })
                 Item {
                     id: mapa
                     width: 260; height: 150
                     readonly property string lado: {
-                        const i = p.interna; if (!i) return ""
+                        const i = p.aqui; if (!i) return ""
                         const iw = ((i.transform || 0) % 2 ? (i.height || 0) : (i.width || 0)) / (i.scale || 1)
                         const gw = ((g.m.transform || 0) % 2 ? (g.m.height || 0) : (g.m.width || 0)) / (g.m.scale || 1)
                         if ((g.m.x || 0) >= (i.x || 0) + iw - 1) return "derecha"
                         if ((g.m.x || 0) + gw <= (i.x || 0) + 1) return "izquierda"
                         return (g.m.y || 0) > (i.y || 0) ? "abajo" : "arriba"
                     }
-                    // la laptop al centro
+                    // la de aquí, al centro
                     Rectangle {
                         id: laptop
                         width: 74; height: 46; radius: 8; anchors.centerIn: parent
                         gradient: Gradient { GradientStop { position: 0; color: Tema.alfa(Tema.acento, 0.55) } GradientStop { position: 1; color: Tema.alfa(Tema.acento2, 0.45) } }
                         border.width: 1; border.color: Tema.alfa(Tema.tinte, 0.4)
-                        Texto { anchors.centerIn: parent; text: Idioma.t("Laptop"); estilo: "meta"; font.weight: 700; color: Tema.sobreAcento }
+                        Texto { anchors.centerIn: parent; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                                text: Monitores.nombre(p.aqui ? p.aqui.name : ""); estilo: "meta"; font.weight: 700; color: Tema.sobreAcento }
                     }
                     Repeater {
                         model: [{ l: "izquierda", x: 0, y: 52 }, { l: "derecha", x: 186, y: 52 }, { l: "arriba", x: 93, y: 0 }, { l: "abajo", x: 93, y: 104 }]

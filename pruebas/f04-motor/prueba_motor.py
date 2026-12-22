@@ -240,7 +240,7 @@ class ReabrirSesion(unittest.TestCase):
             {"address": "0x6", "mapped": True, "class": "steam_app_123", "pid": 0, "workspace": {"id": 3011}},
             {"address": "0x7", "mapped": True, "class": "org.quickshell", "pid": 0, "workspace": {"id": 1999991}},
         ]
-        esc = {"pantallas": [{"indice": 1, "entorno": 5, "foco": True, "lugar": {"tipo": "grupo", "posicion": 5, "escritorio": 1}}]}
+        esc = {"pantallas": [{"nombre": "DP-9", "indice": 1, "entorno": 5, "foco": True, "lugar": {"tipo": "grupo", "posicion": 5, "escritorio": 1}}]}
 
         snap = reabrir.preparar(clientes=clientes, escritorios=esc, foto=foto)
         self.assertIsNotNone(snap)
@@ -261,15 +261,20 @@ class ReabrirSesion(unittest.TestCase):
         self.assertTrue(r.ok)
         self.assertFalse(reabrir.ruta().exists())
 
-        # Lua de retomar: con 2 pantallas mantiene k=1; con 1 pantalla baja a k=0
-        lua2, n2 = reabrir.construir_lua_retomar(snap, n_pantallas=2, foto=foto)
+        # Lua de retomar: cada ventana a la pantalla donde estaba, aunque hoy tenga otro número; si no está, a la principal
+        lua2, n2 = reabrir.construir_lua_retomar(snap, ({"eDP-9": 0, "DP-9": 1}, 0), foto=foto)
         self.assertEqual(n2, snap["total"])
         self.assertIn("205041 silent", lua2)
         self.assertIn("QT_QPA_PLATFORMTHEME=kde", lua2)
-        lua1, n1 = reabrir.construir_lua_retomar(snap, n_pantallas=1, foto=foto)
+        lua3, _ = reabrir.construir_lua_retomar(snap, ({"eDP-9": 0, "HDMI-9": 1, "DP-9": 2}, 0), foto=foto)
+        self.assertIn("405041 silent", lua3)
+        self.assertNotIn("205041 silent", lua3)
+        lua1, n1 = reabrir.construir_lua_retomar(snap, ({"eDP-9": 0}, 0), foto=foto)
         self.assertEqual(n1, snap["total"])
-        self.assertIn("5041 silent", lua1)
+        self.assertIn('"5041 silent', lua1)
         self.assertNotIn("205041 silent", lua1)
+        vieja = {**snap, "pantallas": [{k: v for k, v in p.items() if k != "salida"} for p in snap["pantallas"]]}   # guardada por una versión sin nombres
+        self.assertIn("205041 silent", reabrir.construir_lua_retomar(vieja, ({"eDP-9": 0, "DP-9": 1}, 0), foto=foto)[0])
 
     def test_validacion_sesion_reabrir(self):
         from aunori import reabrir

@@ -114,9 +114,9 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 
 ### 5.2 Reglas automáticas
 
-1. **Tapa cerrada con pantalla externa:** se sigue trabajando.
+1. **Tapa cerrada con pantalla externa:** se sigue trabajando en la otra; la de la laptop se apaga y sus ventanas pasan allá (`06` §5). La pantalla de entrada hace lo mismo.
 2. **Tapa cerrada sin pantalla:** suspende y, a los 10 min, hiberna.
-3. **Inactividad:** se atenúa a los 9 min, se bloquea a los 10, la pantalla se apaga a los 10.5; con batería suspende a los 15 y hiberna 10 min después; enchufado no se suspende solo.
+3. **Inactividad:** a los 9 min todas las pantallas se oscurecen despacio (una capa de la interfaz, no el brillo del panel: los monitores externos también avisan), se bloquea a los 10 y las pantallas se apagan a los 11; con batería suspende a los 15 y hiberna 10 min después; enchufado no se suspende solo.
 4. **Batería al 5 %:** hiberna.
 5. **Una orden explícita siempre se cumple.** «No dormir» solo detiene el reposo automático y se apaga solo (1 h, 2 h o al cerrar una app). Nunca queda activo para siempre.
 6. **Guardián de la funda:** tapa cerrada, sin pantalla y despierto 2 min después → hiberna a la fuerza. Con «No dormir», solo si pasa de 90 °C. Si la hibernación falla, apaga de forma ordenada.

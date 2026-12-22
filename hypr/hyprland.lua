@@ -17,7 +17,7 @@ end
 
 local partes = {
     "00-base", "01-pantallas", "02-entrada", "03-aspecto", "04-animaciones",
-    "05-capas", "06-escritorios", "07-atajos", "08-reglas", "09-arranque",
+    "05-capas", "06-escritorios", "07-atajos", "08-reglas", "09-arranque", "10-conexion",
 }
 for _, p in ipairs(partes) do
     local ok, err = pcall(dofile, AUNORI.dir .. "/lua/" .. p .. ".lua")

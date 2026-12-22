@@ -117,6 +117,7 @@ hl = {
         return item
     end,
     get_monitors = function() return estado.monitors end,
+    get_monitor = function(n) for _, m in ipairs(estado.monitors) do if m.name == n then return m end end end,
     get_active_monitor = function()
         for _, m in ipairs(estado.monitors) do if m.focused then return m end end
         return estado.monitors[1]
@@ -355,11 +356,6 @@ estado.monitors[1].focused = false; estado.monitors[1].active_workspace = { id =
 estado.monitors[2].focused = true;  estado.monitors[2].active_workspace = { id = 201011 }
 E.cerrar_aqui()   -- monitor 2 tiene 0 ventanas en p=1 -> cierra SOLO monitor 2 sin tocar 0x1 en monitor 1
 es("06-escritorios: cerrar_aqui en k=1 no cierra ventana de k=0", #estado.windows == 1 and estado.windows[1].address == "0x1")
-
--- E.recoger sin mutar en pairs()
-E.abiertos = { ["1:1:1"] = true, ["1:2:1"] = true, ["0:1:2"] = true }
-E.recoger(1)
-es("06-escritorios: recoger migra E.abiertos sin mutar en pairs", E.abiertos["0:1:1"] and E.abiertos["0:2:1"] and E.abiertos["0:1:2"] and not E.abiertos["1:1:1"] and not E.abiertos["1:2:1"])
 
 -- E.pasar_grupo: mueve todos los escritorios de un grupo (p=1) de k=0 a k=1 y deja k=0 en p=2
 estado.monitors[1].x = 0; estado.monitors[2].x = 1600

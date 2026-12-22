@@ -366,7 +366,7 @@ def escribir_inactividad(e: dict[str, Any]) -> Path:
         if minutos:
             partes.extend(["listener {", f"    timeout = {int(minutos * 60)}", f"    on-timeout = {al}"]
                           + ([f"    on-resume = {vuelta}"] if vuelta else []) + ["}"])
-    oyente(e["atenuar"], "brightnessctl -s set 10%", "brightnessctl -r")
+    oyente(e["atenuar"], "qs -c aunori ipc call isla penumbra true", "qs -c aunori ipc call isla penumbra false")
     oyente(e["bloquear"], "loginctl lock-session")
     oyente(e["pantalla"], "hyprctl dispatch 'hl.dsp.dpms({action = \"off\"})'", "hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'")
     oyente(e["suspender"], str(susp) if susp.exists() else "systemctl suspend")
