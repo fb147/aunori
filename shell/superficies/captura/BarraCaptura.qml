@@ -33,7 +33,7 @@ PanelWindow {
     readonly property var opciones: [
         { o: "zona", t: Idioma.t("Zona"), i: "recorte", grande: true }, { o: "ventana", t: Idioma.t("Ventana"), i: "ventana", grande: true },
         { o: "pantalla", t: Idioma.t("Pantalla"), i: "pantalla", grande: true },
-        { o: "grabar", t: Estado.grabando ? Idioma.t("Detener") : Idioma.t("Grabar"), i: Estado.grabando ? "pausa" : "video" },
+        { o: "grabar", t: Grabacion.activa ? Idioma.t("Detener") : Idioma.t("Grabar"), i: Grabacion.activa ? "pausa" : "video" },
         { o: "texto", t: Idioma.t("Texto o QR"), i: "hoja" }, { o: "color", t: Idioma.t("Color"), i: "sol" }]
     readonly property var esperas: [0, 3, 10]
     property int elegido: -1     // nada marcado hasta el puntero o ←/→
@@ -44,7 +44,7 @@ PanelWindow {
         const o = opciones[i].o
         pendiente = opciones[i].grande
             ? ["captura", o].concat(Estado.capturaEsperar ? ["esperar=" + Estado.capturaEsperar] : [], Estado.capturaEditar ? ["editar"] : [])
-            : ["captura", o].concat(o === "grabar" && Estado.capturaMicro && !Estado.grabando ? ["micro"] : [])
+            : ["captura", o].concat(o === "grabar" && Estado.capturaMicro && !Grabacion.activa ? ["micro"] : [])
         Estado.captura = ""; espera.restart()
     }
     Timer { id: espera; interval: 320; onTriggered: Estado.orden(c.pendiente) }   // la barra ya no sale en la foto

@@ -409,7 +409,7 @@ local SISTEMA = {
     { "panel-atajos", "Shell", S .. " + F8", nil, "Panel de Atajos", shell("shell", "alternar", "atajos") },
     { "misiones", "Shell", S .. " + SHIFT + G", nil, "Misiones del juego", shell("shell", "alternar", "misiones") },
     { "apagado", "Shell", S .. " + Escape", "Super + Esc", "Menú de apagado", shell("shell", "alternar", "apagado") },
-    { "salir", "Shell", S .. " + SHIFT + Q", nil, "Cerrar sesión", si_no(shell("shell", "abrir", "apagado"), 'hyprctl dispatch "hl.dsp.exit()"') },   -- sin el shell, cierra la sesión igual (en Lua, «dispatch exit» a secas falla)
+    { "salir", "Shell", S .. " + SHIFT + Q", nil, "Cerrar sesión", si_no(shell("shell", "abrir", "salir"), 'hyprctl dispatch "hl.dsp.exit()"') },   -- sin el shell, cierra la sesión igual (en Lua, «dispatch exit» a secas falla)
     { "bloquear", "Shell", S .. " + L", nil, "Bloquear", bloquear },
     -- Capturas
     { "captura-zona", "Capturas", { "Print", S .. " + SHIFT + S", S .. " + X" }, "Impr Pant · Super + Shift + S · Super + X", "Captura de zona", aunori("captura zona", CAP .. 'g="$(slurp)" && grim -g "$g" "$f" && wl-copy < "$f"') },
@@ -734,8 +734,7 @@ local function personales()
             activo = en_path(tostring(x.valor):match("^%S+") or "")
             accion = abrir_aqui(x.valor)
             if not activo then detalle = "(sin app instalada)" end
-        elseif x.tipo == "carpeta" then accion = function() hl.exec_cmd("xdg-open " .. B.q(x.valor)) end
-        elseif x.tipo == "web" then accion = function() hl.exec_cmd("xdg-open " .. B.q(x.valor)) end
+        elseif x.tipo == "carpeta" or x.tipo == "web" then accion = function() hl.exec_cmd("gio open " .. B.q(x.valor)) end
         elseif x.tipo == "accion" then accion = resolver(ACCIONES[x.valor])
         end
         local con_tecla = tiene_tecla(x.tecla)

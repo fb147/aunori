@@ -71,7 +71,8 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: r._leer(text) }
     }
     Timer {
-        interval: r.detalle ? 2000 : 5000; repeat: true; triggeredOnStart: true
+        // el uso sale de comparar dos lecturas: la segunda, en seguida (si no, la barra decía 0 % los primeros 5 s)
+        interval: r.detalle ? 2000 : r.historia.length ? 5000 : 800; repeat: true; triggeredOnStart: true
         running: (r.enBarra || r.detalle) && !Latido.bloqueada
         onTriggered: if (!medir.running) medir.running = true
     }

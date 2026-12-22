@@ -27,7 +27,7 @@ from typing import Any
 
 from . import idioma
 from .acciones import accion, lectura
-from .base import Resultado, config_dir, ejecutar, escribir_atomico, state_dir
+from .base import Resultado, abrir, config_dir, ejecutar, escribir_atomico, state_dir
 
 AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
@@ -188,7 +188,7 @@ def _conectar(_v: Any) -> None:
         "code_challenge": reto, "code_challenge_method": "S256", "access_type": "offline", "prompt": "consent"})
     hilo = threading.Thread(target=lambda: [srv.handle_request() for _ in range(5) if not llegado], daemon=True)
     hilo.start()
-    subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    abrir(url)
     hilo.join(300)
     srv.server_close()
     if "code" not in llegado:

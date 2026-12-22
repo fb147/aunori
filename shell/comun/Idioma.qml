@@ -88,6 +88,10 @@ Singleton {
         return Qt.locale(_locales[codigo] || "en_US")
     }
 
+    // 1.5 o 1,5: como escribe la región del sistema si habla este idioma (es_ES no es es_MX); si no, como el idioma
+    readonly property string _decimal: { void rev; const s = Qt.locale(); return s.name.slice(0, 2) === codigo ? s.decimalPoint : locale.decimalPoint }
+    function num(x, decimales) { return Number(x).toFixed(decimales || 0).replace(".", _decimal) }
+
     function nombreDe(cod) {
         const f = disponibles.find(x => x.codigo === cod)
         return f ? f.nombre : cod

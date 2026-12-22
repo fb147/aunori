@@ -24,13 +24,12 @@ import datetime as dt
 import json
 import os
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
 from . import datos, idioma
 from .acciones import accion
-from .base import Resultado, escribir_json, state_dir
+from .base import Resultado, escribir_json, lanzar, state_dir
 
 BASE = {"activos": True, "eventos": 30, "clases": 10, "entregas": "08:00"}
 GUARDAR_DIAS = 3
@@ -195,14 +194,12 @@ def avisar(r: dict[str, Any]) -> None:
     if r["elemento"]:
         base += ["-h", f"string:x-aunori-elemento:{r['elemento']}"]
     if not r["elemento"]:
-        subprocess.Popen(base + [r["titulo"], r["texto"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
+        lanzar(base + [r["titulo"], r["texto"]])
         return
     aunori = shutil.which("aunori") or str(Path(__file__).resolve().parents[1] / "bin" / "aunori")
     sh = 'r=$("$@"); [ "$r" = abrir ] && exec "$AUNORI" grupo ir "$ELEMENTO"'
-    subprocess.Popen(["sh", "-c", sh, "sh", *base, "-A", f"abrir={idioma.t('Abrir')}", r["titulo"], r["texto"]],
-                     env={**os.environ, "AUNORI": aunori, "ELEMENTO": r["elemento"]},
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    lanzar(["sh", "-c", sh, "sh", *base, "-A", f"abrir={idioma.t('Abrir')}", r["titulo"], r["texto"]],
+           env={**os.environ, "AUNORI": aunori, "ELEMENTO": r["elemento"]})
 
 
 def paso(ahora: dt.datetime) -> list[str]:

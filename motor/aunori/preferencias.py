@@ -20,7 +20,7 @@ from typing import Any
 
 from . import __version__, accesos, datos, idioma
 from .acciones import accion
-from .base import Resultado, cache_dir, config_dir, ejecutar
+from .base import Resultado, cache_dir, config_dir, ejecutar, lanzar
 
 FABRICA: dict[str, dict[str, Any]] = {
     "entrada": {"tasa": 25, "retardo": 600, "natural": False, "toque": True, "escribiendo": True,
@@ -1133,8 +1133,7 @@ def _actualizar(v):
         titulo = idioma.t("Actualizar el sistema")
         m1 = shlex.quote(idioma.t("Aunori: actualizar el sistema (pide tu contraseña)."))
         m2 = shlex.quote(idioma.t("Listo. Intro para cerrar."))
-        subprocess.Popen(["kitty", "--title", titulo, "sh", "-c",
-                          f"echo {m1}; sudo pacman -Syu; echo; read -r -p {m2} _"], start_new_session=True)
+        lanzar(["kitty", "--title", titulo, "sh", "-c", f"echo {m1}; sudo pacman -Syu; echo; read -r -p {m2} _"])
 
 
 accion(id="sis.actualizar", area="sis", orden="actualizar", resumen="Actualización abierta", uso="", nota="abre una terminal que pide la contraseña",
@@ -1147,8 +1146,7 @@ def _instalar(paquete: str) -> None:
     titulo = idioma.t("Instalar {paquete}", paquete=paquete)
     m1 = shlex.quote(idioma.t("Aunori: instalar {paquete} (pide tu contraseña).", paquete=paquete))
     m2 = shlex.quote(idioma.t("Listo. Intro para cerrar."))
-    subprocess.Popen(["kitty", "--title", titulo, "sh", "-c",
-                      f"echo {m1}; sudo pacman -S --needed -- '{paquete}'; echo; read -r -p {m2} _"], start_new_session=True)
+    lanzar(["kitty", "--title", titulo, "sh", "-c", f"echo {m1}; sudo pacman -S --needed -- '{paquete}'; echo; read -r -p {m2} _"])
 
 
 def _val_paquete(args: list[str]) -> str:

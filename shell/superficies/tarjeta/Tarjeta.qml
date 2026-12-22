@@ -227,7 +227,7 @@ PanelWindow {
                         Texto { x: 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 36; elide: Text.ElideMiddle
                                 text: modelData.split("/").pop(); estilo: "control"; color: Tema.texto }
                         MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: { Quickshell.execDetached(["gio", "open", modelData]); t.cerrar() } }
+                                    onClicked: { Abrir.cosa(modelData); t.cerrar() } }
                     }
                 }
                 Texto { visible: archivos.lista.length === 0; text: Idioma.t("Su carpeta todavía está vacía."); estilo: "base"; color: Tema.textoSecundario }

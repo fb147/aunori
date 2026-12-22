@@ -844,9 +844,7 @@
   "Google: {servicios} (al terminar, a conectar)": "Google: {servicios} (al termine, connessione)",
   "Grabaciones": "Registrazioni",
   "Grabación cancelada.": "Registrazione annullata.",
-  "Grabación detenida; está en Videos/Grabaciones.": "Registrazione interrotta; si trova in Videos/Grabaciones.",
   "Grabando {con} en {archivo}. Detén con Super + Alt + X o desde la isla.": "Registrazione di {con} in {archivo}. Ferma con Super + Alt + X o dall'Isola.",
-  "Grabando · Detener": "In registrazione · Ferma",
   "Grabar": "Registra",
   "Grabar o detener": "Registra o ferma",
   "Grande": "Grande",
@@ -3893,5 +3891,16 @@
   "{app} no lo permite": "{app} non lo permette",
   "Apps silenciadas": "App silenziate",
   "Espera antes de repetir (ms)": "Attesa prima di ripetere (ms)",
-  "Repeticiones por segundo": "Ripetizioni al secondo"
+  "Repeticiones por segundo": "Ripetizioni al secondo",
+  "Copiar": "Copia",
+  "El grabador todavía está terminando de escribir el video.": "Il registratore sta ancora finendo di scrivere il video.",
+  "Falta gpu-screen-recorder para grabar la pantalla.": "Manca gpu-screen-recorder per registrare lo schermo.",
+  "Grabación detenida.": "Registrazione fermata.",
+  "Grabación guardada en {archivo}.": "Registrazione salvata in {archivo}.",
+  "Guardado · {tiempo} · {megas} MB": "Salvato · {tiempo} · {megas} MB",
+  "La grabación se cortó y no quedó ningún video": "La registrazione si è interrotta e non è rimasto alcun video",
+  "Video a la papelera": "Video nel cestino",
+  "Video copiado": "Video copiato",
+  "{tiempo} · Detener": "{tiempo} · Ferma",
+  "Se cortó · {tiempo}": "Interrotta · {tiempo}"
 }

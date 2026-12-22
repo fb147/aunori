@@ -4,6 +4,7 @@
 definió ni importó (eso solo truena al llegar a esa línea, ya en el equipo de alguien) y que no importe de más."""
 import ast
 import builtins
+import re
 import subprocess
 import symtable
 import sys
@@ -12,6 +13,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 SIEMPRE = set(dir(builtins)) | {"__file__", "__name__", "__doc__"}
 mal: list[str] = []
+# lo que se abre para la persona va con base.lanzar(): dentro del servicio que lo pide, se cerraría con él
+A_MANO = re.compile(r"""(?:Popen|run|ejecutar)\(\[["'](?:xdg-open|gio["'], ["']open|kitty|satty|hyprsunset|wl-copy["'](?!, ["']--clear))|Popen\([^)]*notify-send""")
 
 
 def nombres(f: str, src: str) -> None:
@@ -52,6 +55,7 @@ for f in sorted({*RAIZ.glob("motor/aunori/*.py"), *RAIZ.glob("motor/bin/*"), *RA
     rel, primera = str(f.relative_to(RAIZ)), src.split("\n", 1)[0]
     if f.suffix == ".py" or primera.startswith("#!") and "python" in primera:
         total += 1
+        mal += [f"{rel}:{src[:m.start()].count(chr(10)) + 1}: ábrelo con base.lanzar()" for m in A_MANO.finditer(src) if not rel.endswith("/base.py")]
         try:
             nombres(rel, src)
         except SyntaxError as ex:

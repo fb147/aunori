@@ -29,7 +29,7 @@ Column {
     }
     Timer { interval: 5000; repeat: true; running: s.vivo && s.visible && !Latido.bloqueada; triggeredOnStart: true; onTriggered: medir.running = true }
 
-    function _gb(b) { return (b / 1073741824).toFixed(b < 10737418240 ? 1 : 0) }
+    function _gb(b) { return Idioma.num(b / 1073741824, b < 10737418240 ? 1 : 0) }
     function _leer(t) {
         const l = t.trim().split("\n")
         if (l.length < 4) return

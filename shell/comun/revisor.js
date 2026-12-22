@@ -49,11 +49,43 @@ function _textos(item, out, vistos) {
     }
 }
 
+// ── Sombras cortadas ──
+// La sombra de un vidrio que flota (Vidrio.qml, capa 8) necesita sitio dentro de su ventana; si la orilla queda cerca,
+// se ve un rectángulo recto alrededor. Se calcula cuánta queda justo en el corte. En la orilla de la pantalla no cuenta.
+function _vidrios(item, out) {
+    if (!item || item.width === undefined) return
+    if (item.flotante === true && item.sombraCorta !== undefined && _visible(item)) out.push(item)
+    const hijos = item.children || []
+    for (let i = 0; i < hijos.length; i++) _vidrios(hijos[i], out)
+}
+function _queda(d, difumina, fuerza) {   // la sombra a «d» px del vidrio: la cola de una campana de Gauss
+    const z = d / (difumina / 2) / Math.SQRT2, t = 1 / (1 + 0.3275911 * Math.abs(z))
+    const e = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z)
+    return fuerza * (z >= 0 ? e / 2 : 1 - e / 2)
+}
+function _sombras(v, hallazgos) {
+    const vs = [], raiz = v.contentItem, a = v.anchors || {}, m = v.margins || {}
+    _vidrios(raiz, vs)
+    for (const o of vs) {
+        const g = o.mapToItem(raiz, 0, 0), g2 = o.mapToItem(raiz, o.width, o.height)
+        const b = o.sombraCorta ? 12 : 30, baja = o.sombraCorta ? 3 : 10, k = o.sombraCorta ? 0.30 : 0.40
+        const orillas = { izquierda: [g.x, 0, a.left && !m.left], derecha: [raiz.width - g2.x, 0, a.right && !m.right],
+                          arriba: [g.y, -baja, a.top && !m.top], abajo: [raiz.height - g2.y, baja, a.bottom && !m.bottom] }
+        for (const lado in orillas) {
+            const [d, corre, enLaOrilla] = orillas[lado]
+            if (enLaOrilla || d < -1) continue               // pegada a la orilla de la pantalla, o asomando a medias
+            const q = _queda(d - corre, b, k)
+            if (q > 0.02) hallazgos.push({ tipo: "sombra cortada", texto: lado + ", a " + Math.round(d) + " px", donde: _ruta(o), sobra: Math.round(q * 100) })
+        }
+    }
+}
+
 // ventanas: lista de QsWindow; devuelve hallazgos {tipo, texto, donde, sobra}
 function revisar(ventanas) {
     const hallazgos = []
     for (const v of ventanas) {
         if (!v || !v.visible || !v.contentItem) continue
+        _sombras(v, hallazgos)
         const ts = []
         _textos(v.contentItem, ts, [])
         const cajas = []

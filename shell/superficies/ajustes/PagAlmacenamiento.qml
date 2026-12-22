@@ -13,8 +13,8 @@ Pagina {
         b = Number(b || 0)
         if (b < 1024) return b + " B"
         if (b < 1048576) return Math.round(b / 1024) + " KB"
-        if (b < 1073741824) return (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + " MB"
-        return (b / 1073741824).toFixed(b < 10737418240 ? 1 : 0) + " GB"
+        if (b < 1073741824) return Idioma.num(b / 1048576, b < 10485760 ? 1 : 0) + " MB"
+        return Idioma.num(b / 1073741824, b < 10737418240 ? 1 : 0) + " GB"
     }
     Grupo {
         titulo: Idioma.t("Discos")

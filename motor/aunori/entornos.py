@@ -15,7 +15,6 @@ import json
 import os
 import re
 import shlex
-import subprocess
 import shutil
 import sys
 import time
@@ -25,7 +24,7 @@ from typing import Any
 
 from . import datos, idioma
 from .acciones import accion, lectura
-from .base import Resultado, ejecutar, ruta_repo, runtime_dir
+from .base import Resultado, abrir, ejecutar, lanzar, ruta_repo, runtime_dir
 
 # ── Lectura ──────────────────────────────────────────────────────────────────────────────
 
@@ -986,17 +985,13 @@ def migrar_contextos(f: dict[str, Any] | None = None) -> int:
     return n
 
 
-def _env_app(extra: dict[str, str] | None = None) -> dict[str, str]:
-    """Entorno limpio para apps lanzadas por Aunori: restaura QT_QPA_PLATFORMTHEME si el shell lo vació."""
-    env = dict(os.environ if extra is None else extra)
-    if not env.get("QT_QPA_PLATFORMTHEME"):
-        env["QT_QPA_PLATFORMTHEME"] = "kde"
-    return env
+def _env_app() -> dict[str, str]:
+    """El entorno para las apps, con el tema de Qt de la sesión (el servicio de la interfaz lo lleva vacío)."""
+    return {**os.environ, "QT_QPA_PLATFORMTHEME": os.environ.get("QT_QPA_PLATFORMTHEME") or "kde"}
 
 
 def _abrir_con(cosa: str) -> Resultado:
-    # sin shell: un nombre con $(…) o comillas es solo un nombre
-    subprocess.Popen(["xdg-open", cosa], env=_env_app(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    abrir(cosa)
     return Resultado(True, idioma.t("Abierto: {cosa}.", cosa=cosa))
 
 
@@ -1040,7 +1035,7 @@ def _lanzar_contextual(orden: list[str], cwd: str, env: dict[str, str]) -> None:
         r = ejecutar(["hyprctl", "eval", f'hl.exec_cmd({json.dumps(cmd_sh, ensure_ascii=False)}, {{ workspace = "{ws} silent" }})'], timeout=3)
         if r.returncode == 0:
             return
-    subprocess.Popen(orden, cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    lanzar(orden, cwd=cwd, env=env)
 
 
 def archivos(args: list[str]) -> Resultado:

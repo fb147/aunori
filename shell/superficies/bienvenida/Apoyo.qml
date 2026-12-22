@@ -29,7 +29,7 @@ PanelWindow {
     implicitWidth: caja.width + 20; implicitHeight: caja.height + 28
     color: "transparent"
     function responder(apoyar) {
-        if (apoyar) Quickshell.execDetached(["xdg-open", Estado.urlKofi])
+        if (apoyar) Abrir.cosa(Estado.urlKofi)
         if (apoyar || nunca.marcada) Estado.orden(["ajustes", "apoyo", "no"])
         Estado.ofrecerApoyo = false
     }

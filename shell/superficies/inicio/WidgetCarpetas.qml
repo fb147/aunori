@@ -43,8 +43,8 @@ Column {
         const rol = Estado.atajos.find(a => a.id === "rol-archivos" && a.activo && a.app)
         const ent = rol ? Estado.entrada(rol.app) : null
         const bin = ent && ent.command && ent.command.length ? ent.command[0] : (rol ? rol.app : "")
-        if (bin && /dolphin|nautilus|thunar|nemo|pcmanfm|caja/i.test(bin)) Quickshell.execDetached([bin, r])
-        else Quickshell.execDetached(["xdg-open", r])
+        if (bin && /dolphin|nautilus|thunar|nemo|pcmanfm|caja/i.test(bin)) Abrir.app([bin, r])
+        else Abrir.cosa(r)
     }
 
     Flow {
@@ -73,7 +73,7 @@ Column {
                         text: (fa.modelData.ruta.indexOf("/") > 0 ? fa.modelData.ruta.split("/").slice(0, -1).join(" › ") + " · " : "") + w.hace(fa.modelData.cuando) }
             }
             MouseArea { id: za; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: Quickshell.execDetached(["xdg-open", w.ruta + "/" + fa.modelData.ruta]) }
+                        onClicked: Abrir.cosa(w.ruta + "/" + fa.modelData.ruta) }
         }
     }
     Boton { mini: true; tipo: "secundario"; texto: w.elemento ? Idioma.t("Abrir {nombre}", { nombre: w.elemento.nombre }) : Idioma.t("Abrir carpeta"); onPulsado: w.abrir(w.ruta) }

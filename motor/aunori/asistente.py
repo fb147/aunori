@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import acciones, asistente_cosas, asistente_equipo, biografia, cerebros, encargos, entornos, idioma, sonando
-from .base import carpetas_xdg, config_dir, escribir_atomico, ruta_repo, runtime_dir
+from .base import abrir, carpetas_xdg, config_dir, escribir_atomico, ruta_repo, runtime_dir
 
 MAX_ACCIONES = 5
 MAX_VUELTAS_BUSCAR = 2
@@ -593,8 +593,7 @@ def revisar_abrir(cosa: str) -> dict[str, Any]:
 def _abrir(destino: str) -> dict[str, Any]:
     if os.environ.get("AUNORI_SIN_SISTEMA") != "1":
         try:
-            subprocess.Popen(["xdg-open", destino], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True)
+            abrir(destino)
         except OSError as ex:
             return {"ok": False, "mensaje": str(ex)}
     return {"ok": True, "mensaje": idioma.t("Abierto: {cosa}.", cosa=_corto(destino))}

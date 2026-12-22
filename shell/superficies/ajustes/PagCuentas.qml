@@ -68,7 +68,7 @@ Pagina {
         largo.command = ["aunori"].concat(args).concat(["--json", "--origen", "shell"]); largo.running = true
     }
     Timer { interval: 3000; repeat: true; running: p.visible; triggeredOnStart: true; onTriggered: if (!leer.running) leer.running = true }
-    function abrir(url) { Quickshell.execDetached(["xdg-open", url]) }
+    function abrir(url) { Abrir.cosa(url) }
     function hace(iso) {
         if (!iso) return Idioma.t("nunca")
         const d = new Date(iso)
@@ -225,7 +225,7 @@ Pagina {
                 detalle: (modelData.hora || "").slice(0, 16).replace("T", " ")
                 Row { spacing: 6
                     Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir")
-                            onPulsado: if (modelData.ruta) Quickshell.execDetached(["xdg-open", modelData.ruta]) }
+                            onPulsado: if (modelData.ruta) Abrir.cosa(modelData.ruta) }
                     Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Descartar")
                             onPulsado: p.hacer(["cuentas", "conflicto-descartar", modelData.archivo], "conf-" + modelData.archivo) }
                 }

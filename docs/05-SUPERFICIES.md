@@ -321,9 +321,9 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 
 ## 13. Menú de apagado
 
-**Se abre** con `Super + Esc` o el botón de la barra. Velo desenfocado a pantalla completa.
+**Se abre** con `Super + Esc` o el botón de la barra; `Super + Shift + Q` lo abre con «Cerrar sesión» marcado (Intro sale). Velo desenfocado a pantalla completa.
 
-- Seis botones circulares de 82 px en vidrio, con ícono de 30 px: Bloquear, Suspender, **Hibernar** (elegido al abrir), Cerrar sesión, Reiniciar, Apagar.
+- Seis botones circulares de 82 px en vidrio, con ícono de 30 px: Bloquear, Suspender, Hibernar, Cerrar sesión, Reiniciar, Apagar. Al abrir no hay ninguno marcado; la primera flecha marca Hibernar (Suspender si no se puede).
 - El elegido sube 5 px, crece a 1.06 con un rebote medido, se tiñe de su tono al 0.34 y lleva aura. ←/→ eligen, Intro ejecuta, Esc cancela. Al elegir apagar, reiniciar o cerrar sesión, la orden sale en cuanto los demás botones se recogen (`desvanecer`), sin esperas de más.
 - Debajo del elegido, una línea que explica qué hará («Guarda todo y apaga del todo; vuelve como estaba»).
 - **«Volver a abrir las ventanas al volver a entrar»:** una casilla debajo de los botones (encendida de fábrica; la tecla `R` la cambia). Con Cerrar sesión, Reiniciar o Apagar, Aunori anota qué apps había y en qué grupo y escritorio vivían antes de pedirles cerrarse (`~/.local/state/aunori/sesion-guardada.json`; nunca diálogos, portales ni juegos). Al volver, «¿Qué haremos hoy?» ofrece la tarjeta **Retomar sesión** (§19), o la sesión vuelve sola si esa pantalla está apagada. La sesión guardada se reemplaza en la siguiente salida.
@@ -349,7 +349,7 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 | **Vista de grupos** | `Super + Tab`, 3 dedos arriba | Los grupos de esa pantalla con miniaturas en vivo de sus escritorios; con Super sostenido, Tab avanza y Shift+Tab retrocede; al soltar Super, Intro o clic, se entra; × cierra un grupo. Cada ventana lleva el ícono de su app. Con más grupos de los que caben, la rueda los recorre y el marcado queda a la vista |
 | **Selector de entornos** | `Super + Ctrl + ↑/↓` sostenido | Lista vertical de entornos con su ícono y color; al soltar Super se entra (fundido) |
 | **Cambiador de ventanas** | `Alt + Tab` | Primero las ventanas del grupo actual; al soltar Alt se entra; clic derecho, acciones de ventana |
-| **Captura** | `Super + Impr Pant` | Barra: zona, ventana y pantalla en grande; grabar, texto o QR y color al lado; esperar (ya, 3 o 10 s), «Editar al terminar» (Satty) y «Micrófono al grabar». Se graba con la GPU a 60 fps y con el sonido del sistema (`gpu-screen-recorder`; sin él, `wf-recorder`). La zona se elige con los colores del paisaje. Al capturar: vista previa abajo a la derecha con Editar, Abrir, Carpeta y Borrar; se va sola a los 7 s. Mientras graba, cápsula «Grabando» con Detener |
+| **Captura** | `Super + Impr Pant` | Barra: zona, ventana y pantalla en grande; grabar, texto o QR y color al lado; esperar (ya, 3 o 10 s), «Editar al terminar» (Satty) y «Micrófono al grabar». Se graba con la GPU a 60 fps y con el sonido del sistema (`gpu-screen-recorder`, que sin codificador en la gráfica usa el procesador; si no puede, `wf-recorder`). La zona se elige con los colores del paisaje. Al capturar: vista previa abajo a la derecha con Editar, Abrir, Carpeta y Borrar; se va sola a los 7 s. Mientras graba, cápsula en la isla con el tiempo y Detener: sigue al proceso que graba, así que se quita si se cae y vuelve si la interfaz se reinicia. Al terminar, la misma vista previa con el primer cuadro, lo que dura y lo que pesa, y Copiar en vez de Editar; si se cortó, lo dice y conserva lo que alcanzó a guardar |
 
 Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); las superficies no toman el teclado.
 

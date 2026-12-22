@@ -860,9 +860,7 @@
   "Google: {servicios} (al terminar, a conectar)": "Google: {servicios} (conectar ao finalizar)",
   "Grabaciones": "Gravações",
   "Grabación cancelada.": "Gravação cancelada.",
-  "Grabación detenida; está en Videos/Grabaciones.": "Gravação encerrada; salva em Vídeos/Gravações.",
   "Grabando {con} en {archivo}. Detén con Super + Alt + X o desde la isla.": "Gravando {con} em {archivo}. Pare com Super + Alt + X ou pela Ilha.",
-  "Grabando · Detener": "Gravando · Parar",
   "Grabar": "Gravar",
   "Grabar o detener": "Gravar ou parar",
   "Grande": "Grande",
@@ -3893,5 +3891,16 @@
   "{app} no lo permite": "{app} não permite isso",
   "Apps silenciadas": "Apps silenciados",
   "Espera antes de repetir (ms)": "Espera antes de repetir (ms)",
-  "Repeticiones por segundo": "Repetições por segundo"
+  "Repeticiones por segundo": "Repetições por segundo",
+  "Copiar": "Copiar",
+  "El grabador todavía está terminando de escribir el video.": "O gravador ainda está terminando de escrever o vídeo.",
+  "Falta gpu-screen-recorder para grabar la pantalla.": "Falta o gpu-screen-recorder para gravar a tela.",
+  "Grabación detenida.": "Gravação parada.",
+  "Grabación guardada en {archivo}.": "Gravação salva em {archivo}.",
+  "Guardado · {tiempo} · {megas} MB": "Salvo · {tiempo} · {megas} MB",
+  "La grabación se cortó y no quedó ningún video": "A gravação foi interrompida e nenhum vídeo ficou salvo",
+  "Video a la papelera": "Vídeo na lixeira",
+  "Video copiado": "Vídeo copiado",
+  "{tiempo} · Detener": "{tiempo} · Parar",
+  "Se cortó · {tiempo}": "Interrompida · {tiempo}"
 }

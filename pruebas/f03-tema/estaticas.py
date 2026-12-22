@@ -32,6 +32,9 @@ for f in qml:
         # editor salía vacío). Se permite solo si comprueba que está
         if "parent.parent" in l and "undefined" not in l:
             fallos.append(f"{rel}:{n}: «parent.parent»: ponle un id")
+        # lo que se abre para la persona, con Abrir: dentro del servicio de la interfaz se cerraría con ella
+        if "execDetached" in l and re.search(r"xdg-open|gio\W+open|dolphin|kitty|wl-copy", l):
+            fallos.append(f"{rel}:{n}: ábrelo con Abrir.cosa() o Abrir.app()")
 
 # «Estado.x», «Tema.x»…: si x no existe, QML da undefined y no avisa. Todo lo que se pide a un dato compartido
 # tiene que estar declarado en él

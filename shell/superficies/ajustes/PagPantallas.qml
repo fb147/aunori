@@ -181,7 +181,7 @@ Pagina {
                     Repeater {
                         model: g.frecuencias
                         Chip { required property var modelData
-                               texto: (Math.abs(modelData - Math.round(modelData)) < 0.05 ? Math.round(modelData) : modelData.toFixed(2)) + " Hz"
+                               texto: (Math.abs(modelData - Math.round(modelData)) < 0.05 ? Math.round(modelData) : Idioma.num(modelData, 2)) + " Hz"
                                elegido: g.res.w === g.elegido.w && g.res.h === g.elegido.h && Math.abs(modelData - g.elegido.hz) < 0.5
                                onPulsado: g.pedir("modo", g.modo(g.res.w, g.res.h, modelData), "pan-" + g.m.name + "-hz") }
                     }

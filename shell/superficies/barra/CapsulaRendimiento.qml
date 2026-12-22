@@ -21,7 +21,7 @@ Item {
 
     readonly property string perfil: Estado.energia.perfil || ""
     readonly property bool exigido: Recursos.temp >= 90 || Recursos.cpu >= 0.9
-    function dec(x) { return x < 10 ? x.toFixed(1).replace(".", ",") : String(Math.round(x)) }
+    function dec(x) { return Idioma.num(x, x < 9.95 ? 1 : 0) }
     // «hueco»: el ancho reservado de cada cifra. Sin él, de «9,8%» a «12%» la cápsula cambiaba de ancho en
     // cada lectura y empujaba lo que tiene a la izquierda
     readonly property var datos: {
@@ -30,7 +30,7 @@ Item {
         if (c.vatios !== "") d.push({ e: "", v: c.vatios, hueco: "0,0 W" })
         return d
     }
-    readonly property string vatios: Recursos.vatios > 0 ? (Recursos.vatios < 10 ? Recursos.vatios.toFixed(1).replace(".", ",") : Math.round(Recursos.vatios)) + " W" : ""
+    readonly property string vatios: Recursos.vatios > 0 ? dec(Recursos.vatios) + " W" : ""
 
     Toque { id: toque; pulsado: zona.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
     Rectangle {

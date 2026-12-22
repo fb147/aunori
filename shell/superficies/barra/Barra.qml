@@ -15,7 +15,7 @@ PanelWindow {
     contentItem.opacity: Llegada.vela   // «¿Qué haremos hoy?» (05 §19): escondida mientras se elige
     WlrLayershell.keyboardFocus: foco ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors { top: true; left: true; right: true }
-    implicitHeight: 58
+    implicitHeight: 62      // 16 px bajo la cápsula: lo que necesita su sombra para no cortarse
     exclusiveZone: 48
     mask: Region { item: capsula }
     color: "transparent"

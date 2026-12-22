@@ -19,12 +19,11 @@ PanelWindow {
     WlrLayershell.namespace: "aunori-lateral"
     contentItem.opacity: Llegada.vela   // «¿Qué haremos hoy?» (05 §19): escondida mientras se elige
     anchors { top: true; bottom: true; left: true }
-    margins { top: 6; bottom: 6 }
     implicitWidth: 260
     exclusiveZone: dentro ? 72 : 0
     color: "transparent"
     mask: Region { item: columna; regions: [ Region { item: asa } ] }
-    Marca { clave: "lateral"; objetivo: columna; pantalla: v.modelData.name; oy: 48 + 6 }   // bajo la zona de la barra
+    Marca { clave: "lateral"; objetivo: columna; pantalla: v.modelData.name; oy: 48 }   // bajo la zona de la barra
 
     readonly property var mapa: Estado.pantalla(modelData.name)
     readonly property var lugar: mapa.lugar || ({ tipo: "inicio" })
@@ -81,7 +80,7 @@ PanelWindow {
         HoverHandler { id: encima; onHoveredChanged: hovered ? (desplegar.restart(), recoger.stop()) : (desplegar.stop(), recoger.restart()) }
         // si no caben todas, se corta a media ficha: así se nota que sigue (fichas de 44, separación 8)
         readonly property real margenes: 4 + (v.desplegada ? pistaLateral.implicitHeight + 18 : 12)
-        readonly property real tope: v.height - 16
+        readonly property real tope: v.height - 28      // llena, deja 14 px arriba y abajo: los de su sombra
         height: lista.implicitHeight + margenes <= tope ? lista.implicitHeight + margenes
                                                         : margenes + 32 + 52 * Math.floor((tope - margenes - 32) / 52)
         Behavior on height { NumberAnimation { duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }

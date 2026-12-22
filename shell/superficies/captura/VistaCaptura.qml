@@ -3,6 +3,7 @@
 // copiada y guardada en Imágenes/Capturas, con lo que se suele hacer después: Editar (Satty),
 // Abrir, ver en su Carpeta o Borrar. Un clic en la miniatura la abre. Se va sola a los 7 s, salvo
 // con el puntero encima; la siguiente captura la quita antes, para no salir en la foto.
+// Al terminar una grabación, lo mismo con su primer cuadro, lo que dura y lo que pesa; «Copiar» en vez de Editar.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -24,23 +25,23 @@ PanelWindow {
     WlrLayershell.namespace: "aunori-vista-captura"
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; right: true }
-    margins { bottom: 18; right: 18 }
-    implicitWidth: 340; implicitHeight: marco.height + 20
+    // hasta la esquina de la pantalla, con el sitio de la sombra alrededor (03 §5.1): sin él se veía un recuadro
+    implicitWidth: 28 + 320 + 28; implicitHeight: 18 + marco.height + 28
     color: "transparent"
     mask: abierto ? soloCaja : sinPuntero
     Region { id: soloCaja; item: caja }
     Region { id: sinPuntero }
 
     property string mostrado: ""
-    onArchivoChanged: if (archivo) { mostrado = archivo; vida.restart() }
+    property var video: null          // la grabación que se muestra (Grabacion.hecha); en una captura, nada
+    onArchivoChanged: if (archivo) { mostrado = archivo; video = Grabacion.hecha && Grabacion.hecha.archivo === archivo ? Grabacion.hecha : null; vida.restart() }
     Timer { id: vida; interval: 7000; running: v.abierto && !encima.hovered; onTriggered: Estado.capturaHecha = "" }
     function cerrar() { Estado.capturaHecha = "" }
-    function abrir() { Quickshell.execDetached(["gio", "open", mostrado]); cerrar() }
+    function abrir() { Abrir.cosa(mostrado); cerrar() }
 
     Item {
         id: caja
-        anchors.fill: parent
-        anchors.margins: 10
+        x: 28; y: 18; width: 320; height: marco.height
         // entra desde la orilla creciendo y se asienta con un rebote medido, como los paneles (04 §5.1)
         opacity: v.abierto ? 1 : 0
         scale: v.abierto ? 1 : 0.92
@@ -65,7 +66,7 @@ PanelWindow {
                 Image {
                     id: foto
                     anchors.fill: parent
-                    source: v.mostrado ? "file://" + v.mostrado : ""
+                    source: v.mostrado ? "file://" + (v.video ? v.video.foto : v.mostrado) : ""
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true; cache: false
                     sourceSize.width: 640
@@ -78,8 +79,15 @@ PanelWindow {
                     width: et.implicitWidth + 18; height: 24; radius: 12
                     color: Tema.alfa(Tema.fondo, 0.72)
                     Row { id: et; anchors.centerIn: parent; spacing: 5
-                        Icono { nombre: "hecho"; lado: 12; anchors.verticalCenter: parent.verticalCenter }
-                        Texto { text: Idioma.t("Copiada y guardada"); estilo: "meta"; color: Tema.textoFuerte } }
+                        Icono { nombre: v.video && v.video.cortada ? "video" : "hecho"; lado: 12; anchors.verticalCenter: parent.verticalCenter }
+                        Texto { text: !v.video ? Idioma.t("Copiada y guardada") : v.video.cortada ? Idioma.t("Se cortó · {tiempo}", { tiempo: Medios.tiempo(v.video.segundos) })
+                                    : Idioma.t("Guardado · {tiempo} · {megas} MB", { tiempo: Medios.tiempo(v.video.segundos), megas: Idioma.num(v.video.megas, v.video.megas < 10 ? 1 : 0) })
+                                estilo: "meta"; color: Tema.textoFuerte } }
+                }
+                Rectangle {   // ▶ en un video
+                    visible: v.video !== null; anchors.centerIn: parent
+                    width: 46; height: 46; radius: 23; color: Tema.alfa(Tema.fondo, 0.6)
+                    Icono { anchors.centerIn: parent; nombre: "reproducir"; lado: 20 }
                 }
             }
             Row {
@@ -87,11 +95,12 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 Repeater {
                     model: [
-                        { t: Idioma.t("Editar"), i: "lapiz", h: () => { Estado.orden(["captura", "editar", v.mostrado]); v.cerrar() } },
+                        v.video ? { t: Idioma.t("Copiar"), i: "copiar", h: () => {   // el archivo, para pegarlo en un chat o una carpeta
+                            Abrir.app(["wl-copy", "--type", "text/uri-list", Abrir.uri(v.mostrado)]); Estado.pildora(Idioma.t("Video copiado")); v.cerrar() } }
+                        : { t: Idioma.t("Editar"), i: "lapiz", h: () => { Estado.orden(["captura", "editar", v.mostrado]); v.cerrar() } },
                         { t: Idioma.t("Abrir"), i: "ventana", h: () => v.abrir() },
-                        { t: Idioma.t("Carpeta"), i: "carpeta", h: () => {
-                            Quickshell.execDetached(["sh", "-c", 'command -v dolphin >/dev/null && exec dolphin --select "$1" || exec gio open "$(dirname "$1")"', "_", v.mostrado]); v.cerrar() } },
-                        { t: Idioma.t("Borrar"), i: "basura", h: () => { Quickshell.execDetached(["gio", "trash", v.mostrado]); Estado.pildora(Idioma.t("Captura a la papelera")); v.cerrar() } }]
+                        { t: Idioma.t("Carpeta"), i: "carpeta", h: () => { Abrir.carpetaDe(v.mostrado); v.cerrar() } },
+                        { t: Idioma.t("Borrar"), i: "basura", h: () => { Quickshell.execDetached(["gio", "trash", v.mostrado]); Estado.pildora(v.video ? Idioma.t("Video a la papelera") : Idioma.t("Captura a la papelera")); v.cerrar() } }]
                     Rectangle {
                         required property var modelData
                         width: 72; height: 52; radius: 14

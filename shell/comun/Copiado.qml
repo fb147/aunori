@@ -14,7 +14,7 @@ Singleton {
         const t = Hyprland.activeToplevel, e = t && t.wayland ? Estado.entrada(t.wayland.appId) : null
         return !!e && (e.categories || []).indexOf("WebBrowser") >= 0
     }
-    function _abrir(url) { Quickshell.execDetached(["xdg-open", url]) }
+    function _abrir(url) { Abrir.cosa(url) }
     function ofrecer(x) {
         if (!x || Jugando.id !== "") return
         const dura = Tema.espera("oferta")

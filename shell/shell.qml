@@ -97,6 +97,7 @@ ShellRoot {
         function recorrido(paso: int): void { if (paso > 0) { Estado.recorrido = paso } else if (paso < 0) Estado.recorrido = 0; else Estado.recorrer() }   // −1 lo cierra
         function alternar(panel: string): void { if (Estado.paneles.indexOf(panel) >= 0) Estado.alternarPanel(panel); else Estado.falta(panel) }
         function abrir(panel: string): void {
+            if (panel === "salir") { panel = "apagado"; Estado.apagadoMarca = "salir" }   // Super + Shift + Q: el menú, con «Cerrar sesión» marcado
             if (Estado.paneles.indexOf(panel) < 0) { Estado.falta(panel); return }
             if (Estado.modosBuscador.indexOf(panel) >= 0) { Estado.buscador = { modo: panel, pantalla: Estado.pantallaFoco }; return }
             if (panel === "ajustes") { Estado.abrirAjustes(Estado.ajustesVentana && supAjustes.item ? supAjustes.item.pagina : ""); return }
@@ -157,11 +158,11 @@ ShellRoot {
         target: "captura"
         function lista(archivo: string): void {   // la vista previa, en vez de un aviso
             Avisos.sonar("camera-shutter")
-            Estado.capturaHecha = ""
+            Grabacion.hecha = null; Estado.capturaHecha = ""
             Estado.capturaHecha = archivo
         }
         function ocultar(): void { Estado.capturaHecha = ""; Asistente.oculta = true }   // lo del shell no sale en la captura
-        function grabando(si: string): void { Estado.grabando = si === "sí" }
+        function grabando(): void { Grabacion.revisar() }
     }
     Canal {
         target: "juegos"   // un lanzador con Easy Anti-Cheat pide el modo juegos

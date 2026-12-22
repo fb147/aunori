@@ -867,9 +867,7 @@
   "Google: {servicios} (al terminar, a conectar)": "Google: {servicios} (подключение после завершения)",
   "Grabaciones": "Записи",
   "Grabación cancelada.": "Запись отменена.",
-  "Grabación detenida; está en Videos/Grabaciones.": "Запись остановлена и сохранена в Видео/Записи.",
   "Grabando {con} en {archivo}. Detén con Super + Alt + X o desde la isla.": "Идёт запись ({con}) в {archivo}. Остановите через Super + Alt + X или на острове.",
-  "Grabando · Detener": "Идёт запись · Остановить",
   "Grabar": "Записать",
   "Grabar o detener": "Начать или остановить запись",
   "Grande": "Крупный",
@@ -3973,5 +3971,16 @@
   "{app} no lo permite": "{app} этого не позволяет",
   "Apps silenciadas": "Приложения без уведомлений",
   "Espera antes de repetir (ms)": "Задержка перед повтором (мс)",
-  "Repeticiones por segundo": "Повторов в секунду"
+  "Repeticiones por segundo": "Повторов в секунду",
+  "Copiar": "Копировать",
+  "El grabador todavía está terminando de escribir el video.": "Видео ещё дописывается.",
+  "Falta gpu-screen-recorder para grabar la pantalla.": "Для записи экрана нужен gpu-screen-recorder.",
+  "Grabación detenida.": "Запись остановлена.",
+  "Grabación guardada en {archivo}.": "Запись сохранена: {archivo}.",
+  "Guardado · {tiempo} · {megas} MB": "Сохранено · {tiempo} · {megas} МБ",
+  "La grabación se cortó y no quedó ningún video": "Запись прервалась, видео не сохранилось",
+  "Video a la papelera": "Видео в корзине",
+  "Video copiado": "Видео скопировано",
+  "{tiempo} · Detener": "{tiempo} · Стоп",
+  "Se cortó · {tiempo}": "Прервалась · {tiempo}"
 }

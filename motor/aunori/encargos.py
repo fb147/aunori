@@ -29,7 +29,7 @@ from typing import Any
 
 from . import idioma
 from .acciones import accion
-from .base import escribir_atomico, escribir_json, ruta_repo, state_dir
+from .base import escribir_atomico, escribir_json, lanzar as base_lanzar, ruta_repo, state_dir
 
 ESTADOS = ("trabajando", "listo", "fallo", "aplicado", "descartado")
 
@@ -424,8 +424,7 @@ def avisar(e: dict[str, Any]) -> None:
         return
     base = ["notify-send", "-a", "Aunori", "-i", "document-edit", "-h", "string:x-aunori-tipo:encargo"]
     if e["estado"] not in ("listo", "aplicado"):
-        subprocess.Popen(base + [idioma.t("{nombre}: el encargo no se pudo", nombre=e["nombre"]), e.get("error") or ""],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        base_lanzar(base + [idioma.t("{nombre}: el encargo no se pudo", nombre=e["nombre"]), e.get("error") or ""])
         return
     acciones_ = ["-A", f"ver={idioma.t('Ver cambios')}"]
     hecho = e["estado"] == "aplicado"
@@ -434,13 +433,13 @@ def avisar(e: dict[str, Any]) -> None:
     else:
         acciones_ += ["-A", f"aplicar={idioma.t('Aplicar')}"] if e["archivos"] else []
         acciones_ += ["-A", f"descartar={idioma.t('Descartar')}"]
-    sh = ('r=$("$@"); case "$r" in ver) exec xdg-open "$MD";; aplicar) exec "$AUNORI" encargo aplicar "$ID" --origen asistente;; '
+    sh = ('r=$("$@"); case "$r" in ver) exec gio open "$MD";; aplicar) exec "$AUNORI" encargo aplicar "$ID" --origen asistente;; '
           'deshacer) exec "$AUNORI" accion deshacer "$REGISTRO";; '
           'descartar) exec "$AUNORI" encargo descartar "$ID" --origen asistente;; esac')
-    subprocess.Popen(["sh", "-c", sh, "sh", *base, *acciones_, idioma.t("{nombre}: guardé los cambios", nombre=e["nombre"]) if hecho
-                      else idioma.t("{nombre}: encargo listo", nombre=e["nombre"]), " ".join(x for x in (e["resumen"][:300], e.get("error")) if x)],
-                     env={**os.environ, "AUNORI": _aunori(), "ID": e["id"], "REGISTRO": e.get("registro") or "", "MD": str(_ruta(e["id"]) / "encargo.md")},
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    # aparte de este encargo: al terminar, systemd cierra lo que quede en su unidad, y los botones no harían nada
+    base_lanzar(["sh", "-c", sh, "sh", *base, *acciones_, idioma.t("{nombre}: guardé los cambios", nombre=e["nombre"]) if hecho
+                 else idioma.t("{nombre}: encargo listo", nombre=e["nombre"]), " ".join(x for x in (e["resumen"][:300], e.get("error")) if x)],
+                env={**os.environ, "AUNORI": _aunori(), "ID": e["id"], "REGISTRO": e.get("registro") or "", "MD": str(_ruta(e["id"]) / "encargo.md")})
 
 
 def _bitacora(e: dict[str, Any]) -> None:

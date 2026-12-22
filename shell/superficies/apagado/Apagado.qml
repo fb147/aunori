@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Menú de apagado (05 §13, 04 §6.6): velo desenfocado y seis botones de 82 px. Hibernar viene
-// elegido; ←/→ eligen, Intro ejecuta, Esc cancela; debajo, qué hará el elegido. Al elegir apagar,
+// Menú de apagado (05 §13, 04 §6.6): velo desenfocado y seis botones de 82 px. Nada viene elegido (con
+// Super + Shift + Q, «Cerrar sesión»); ←/→ eligen, Intro ejecuta, Esc cancela; debajo, qué hará el elegido. Al elegir apagar,
 // reiniciar o cerrar sesión: los demás se recogen hacia él, un velo «fondo» cubre todo con el
 // emblema y la palabra, y se pide la orden al motor. Si una app quiere guardar, el motor no apaga:
 // el velo se retira y llega el aviso.
@@ -45,7 +45,9 @@ PanelWindow {
     property bool reabrir: true
     readonly property bool aplicaReabrir: elegido < 0 || !!(opciones[elegido] && opciones[elegido].w)
 
-    onAbiertoChanged: if (abierto) { elegido = -1; elegidoFinal = -1; saliendo = ""; reabrir = (Estado.ajustes.primer_uso || {}).reabrir !== false; consulta.running = true; teclas.forceActiveFocus() }
+    function marcar() { elegido = opciones.findIndex(x => x.o === Estado.apagadoMarca) }     // -1 si no se pidió una
+    Connections { target: Estado; function onApagadoMarcaChanged() { if (m.abierto && Estado.apagadoMarca && m.elegidoFinal < 0) m.marcar() } }
+    onAbiertoChanged: if (!abierto) Estado.apagadoMarca = ""; else { marcar(); elegidoFinal = -1; saliendo = ""; reabrir = (Estado.ajustes.primer_uso || {}).reabrir !== false; consulta.running = true; teclas.forceActiveFocus() }
     Process {   // ¿hibernar está listo? (necesita swap; «inhibited» = algo lo impide ahora)
         id: consulta
         command: ["sh", "-c", "[ -e \"/usr/lib/modules/$(uname -r)/vmlinuz\" ] && [ ! -e /run/systemd/sleep.conf.d/95-aunori-nucleo.conf ] || echo actualizado;"

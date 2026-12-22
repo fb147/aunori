@@ -57,11 +57,11 @@ Pagina {
         titulo: Idioma.t("Acerca de Aunori")
         Fila { aj: p.aj; clave: "acerca"; titulo: "Aunori"; detalle: Idioma.t("Versión {version} · libre, con licencia GPL 3.0", { version: p.s.aunori || "" }) }
         Fila { aj: p.aj; clave: "codigo"; titulo: Idioma.t("Código y novedades"); detalle: "github.com/fb147/aunori"
-            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir"); onPulsado: Quickshell.execDetached(["xdg-open", Estado.urlRepo]) } }
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir"); onPulsado: Abrir.cosa(Estado.urlRepo) } }
         Fila { aj: p.aj; clave: "videos"; titulo: Idioma.t("Videos"); detalle: Idioma.t("Los primeros pasos, en YouTube")
-            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir"); onPulsado: Quickshell.execDetached(["xdg-open", Estado.urlVideos]) } }
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir"); onPulsado: Abrir.cosa(Estado.urlVideos) } }
         Fila { aj: p.aj; clave: "apoyar"; titulo: Idioma.t("Apoyar a Aunori"); detalle: Idioma.t("Si te sirve, un café en Ko-fi ayuda a seguir mejorándolo")
-            Boton { mini: true; texto: Idioma.t("Apoyar en Ko-fi"); onPulsado: Quickshell.execDetached(["xdg-open", Estado.urlKofi]) } }
+            Boton { mini: true; texto: Idioma.t("Apoyar en Ko-fi"); onPulsado: Abrir.cosa(Estado.urlKofi) } }
         Fila { aj: p.aj; clave: "apoyo-al-entrar"; titulo: Idioma.t("Recordar el apoyo"); detalle: Idioma.t("Una vez por encendido, a los 30 minutos, con «No volver a mostrar»")
             Interruptor { encendido: (Estado.ajustes.primer_uso || {}).apoyo !== false
                           onCambiado: x => p.hacer(["ajustes", "apoyo", x ? "sí" : "no"], "apoyo-al-entrar") } }

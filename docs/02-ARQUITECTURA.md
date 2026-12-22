@@ -153,6 +153,7 @@ Cada superficie es una carpeta con su archivo principal y sus partes, y los cont
 5. **Un solo implementador a la vez** sobre el repositorio.
 6. **Hyprland 0.57+:** `hyprctl eval` para todo lo dinámico; escritorios con ids numéricos fijos (`06`), sin `name:` en las reglas.
 7. **Cada pieza con su prueba** antes de darla por terminada (`11`).
+8. **Lo que se abre para la persona no vive en el servicio que lo pide.** Apps, archivos, la terminal que actualiza, el grabador, los avisos con botones y lo copiado van en su propio «scope» de systemd (`app.slice`): en el motor con `base.lanzar()` y `base.abrir()`, en la interfaz con `Abrir`. Dentro de `aunori-shell` (o del asistente, o de un encargo), systemd los cierra con él cuando se reinicia, se cae o termina: un documento sin guardar, `pacman` a media actualización. Dos pruebas estáticas lo vigilan (F3 y F4).
 
 ---
 

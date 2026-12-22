@@ -30,11 +30,12 @@ Singleton {
     PwObjectTracker { objects: m._flujos }
     PwObjectTracker { objects: m._fuentes }
 
-    // los que graban, sin los vúmetros («monitor») ni el propio shell
+    // los que graban, sin los vúmetros («monitor»), sin quien toma lo que suena por las bocinas («capture.sink»: grabar
+    // la pantalla con su sonido no es usar el micrófono) ni el propio shell
     function _graban(clase) {
         return _flujos.filter(n => {
             const p = n.properties || {}, bin = (p["application.process.binary"] || "").toLowerCase()
-            return p["media.class"] === clase && !p["stream.monitor"] && bin !== "qs" && bin !== "quickshell"
+            return p["media.class"] === clase && !p["stream.monitor"] && String(p["stream.capture.sink"]) !== "true" && bin !== "qs" && bin !== "quickshell"
         })
     }
     function _juntas(l) {   // una por app, aunque abra varios flujos

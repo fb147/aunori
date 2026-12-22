@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from . import accesos, idioma
-from .base import Resultado
+from .base import Resultado, lanzar
 
 HOME = Path.home()
 STEAM = [HOME / ".local/share/Steam", HOME / ".steam/steam", HOME / ".var/app/com.valvesoftware.Steam/.local/share/Steam"]
@@ -349,14 +349,12 @@ def _validar_instalar(args: list[str]) -> dict[str, Any]:
 
 
 def _instalar(v: dict[str, Any]) -> None:
-    import subprocess
     orden = f"sudo pacman -S --needed -- '{v['paquete']}'" if v["via"] == "pacman" else f"paru -S --needed -- '{v['paquete']}'"
     titulo = idioma.t("Instalar {nombre}", nombre=v["nombre"])
     m1 = shlex.quote(idioma.t("Aunori: instalar {nombre} (pide tu contraseña).", nombre=v["nombre"]))
     m2 = shlex.quote(idioma.t("Al terminar aparece sola en Juegos."))
     m3 = shlex.quote(idioma.t("Intro para cerrar."))
-    subprocess.Popen(["kitty", "--title", titulo, "sh", "-c",
-                      f"echo {m1}; {orden}; echo; echo {m2}; read -r -p {m3} _"], start_new_session=True)
+    lanzar(["kitty", "--title", titulo, "sh", "-c", f"echo {m1}; {orden}; echo; echo {m2}; read -r -p {m3} _"])
 
 
 # ── Modo juegos ───────────────────────────────────────────────────────────

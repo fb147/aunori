@@ -41,8 +41,9 @@ Una sola persona implementa a la vez sobre el repositorio.
 |---|---|---|
 | **Unitarias del motor** | Cada acción: validar, aplicar (con `--simular` donde no es seguro), verificar, deshacer. Migraciones de cada JSON | En cada commit que toque el motor |
 | **De superficie** | Cada superficie por IPC: se abre, se cierra por cada vía, responde al teclado, lee el estado de su pantalla | En cada commit que toque el shell |
+| **Diseño** | `revisar_diseno.py` abre cada superficie y el revisor del shell busca textos cortados, fuera de su caja o encimados y sombras que no caben en su ventana (0) | En cada commit que toque el shell |
 | **De flujo** | Recorridos completos: el día de `06` §7, el modo editar, la bienvenida, el ciclo de una tarea con Google | Antes de cada versión |
-| **Estáticas** | Colores escritos a mano (0), curvas fuera de las tres (0), tiempos fuera de `tema.json` (0), archivos QML de más de 400 líneas (0), datos compartidos (`Estado.x`, `Tema.x`…) que nadie declara (0), `parent.parent` sin id (0), textos que dicen «tus» o «usuario» (0), portabilidad | En cada commit |
+| **Estáticas** | Colores escritos a mano (0), curvas fuera de las tres (0), tiempos fuera de `tema.json` (0), archivos QML de más de 400 líneas (0), datos compartidos (`Estado.x`, `Tema.x`…) que nadie declara (0), `parent.parent` sin id (0), apps abiertas dentro del servicio que las pide (0; `02` §6), textos que dicen «tus» o «usuario» (0), portabilidad | En cada commit |
 | **Contraste** | Cinco paisajes × 96 pasos de hora × variantes: 0 fallos WCAG | Al cambiar una paleta |
 | **Rendimiento** | §4 | Antes de cada versión |
 | **Reposo** | Las de `08` §10, con el equipo físico | Al tocar el sistema, y después de cada actualización del kernel o de la GPU |

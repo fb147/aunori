@@ -12,8 +12,8 @@ graba, la isla muestra «Grabando» con Detener.
   aunori captura grabar [empezar|detener] [pantalla] [micro]
                                                empieza o detiene (zona elegida, o la pantalla); con el
                                                sonido del sistema y, con «micro», también el micrófono.
-                                               Con gpu-screen-recorder graba con la GPU a 60 fps; si no
-                                               está, con wf-recorder
+                                               Con gpu-screen-recorder graba con la GPU a 60 fps (sin
+                                               codificador, con el procesador); si no puede, con wf-recorder
   aunori captura texto                         QR o texto (OCR en el idioma de Aunori) de una zona, al portapapeles
   aunori captura qr                            lee un código QR de una zona
   aunori captura color                         el color bajo el puntero, en #rrggbb
@@ -30,10 +30,11 @@ import signal
 import subprocess
 import time
 from pathlib import Path
+from typing import Any
 
 from . import idioma
 from .acciones import lectura
-from .base import Resultado, ejecutar, interfaz, state_dir
+from .base import Resultado, aparte, ejecutar, escribir_json, interfaz, lanzar, runtime_dir, state_dir
 
 _TESS_LANG = {"es": "spa", "en": "eng", "pt": "por", "it": "ita", "ru": "rus"}
 
@@ -106,7 +107,7 @@ def _zona() -> str:
 
 def _copiar(datos: bytes | str, tipo: str = "") -> None:
     b = datos.encode() if isinstance(datos, str) else datos
-    subprocess.run(["wl-copy"] + (["--type", tipo] if tipo else []), input=b, timeout=5, check=False)
+    subprocess.run(aparte(["wl-copy"] + (["--type", tipo] if tipo else [])), input=b, timeout=5, check=False)
 
 
 def _terminar(f: Path, que: str, args: list[str]) -> Resultado:
@@ -137,9 +138,7 @@ def editar(args: list[str]) -> Resultado:
         return Resultado(False, idioma.t("Uso: aunori captura editar <archivo>."))
     if not shutil.which("satty"):
         return Resultado(False, idioma.t("Falta Satty para editar capturas."))
-    subprocess.Popen(["satty", "--filename", args[0], "--output-filename", args[0], "--copy-command", "wl-copy",
-                      "--early-exit", "--init-tool", "arrow"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+    lanzar(["satty", "--filename", args[0], "--output-filename", args[0], "--copy-command", "wl-copy", "--early-exit", "--init-tool", "arrow"])
     return Resultado(True, idioma.t("Editando la captura."))
 
 
@@ -168,11 +167,8 @@ def ventana(args: list[str]) -> Resultado:
 def pantalla(args: list[str]) -> Resultado:
     _sin_vista()
     _esperar(_opcion_esperar(args))
-    r = ejecutar(["hyprctl", "monitors", "-j"], timeout=3)
-    m = next((x for x in json.loads(r.stdout or "[]") if x.get("focused")), None)
-    if not m:
-        return _imagen(None, idioma.t("las pantallas"), args)
-    return _salida(m["name"], args)
+    m = _monitor_enfocado()
+    return _salida(m, args) if m else _imagen(None, idioma.t("las pantallas"), args)
 
 
 def _salida(nombre: str, args: list[str]) -> Resultado:
@@ -183,31 +179,45 @@ def _salida(nombre: str, args: list[str]) -> Resultado:
     return _terminar(f, idioma.t("la pantalla"), args)
 
 
-def _pid_grabacion() -> int:
-    """El proceso de la grabación que empezó Aunori, si sigue vivo; si no, 0."""
+GRABADORES = ("gpu-screen-recorder", "wf-recorder")
+
+
+def _grabacion() -> dict[str, Any]:
+    """La grabación en curso: { pid, archivo, desde }; vacío si no hay. Vive en /run (no sobrevive a un apagón) y se
+    comprueba que ese proceso siga siendo el grabador: el número pudo pasar a otro programa."""
     try:
-        pid = int((state_dir() / "grabacion.pid").read_text().split()[0])
-        os.kill(pid, 0)
-        return pid
-    except (OSError, ValueError, IndexError):
-        return 0
+        d = json.loads((runtime_dir() / "grabacion.json").read_text(encoding="utf-8"))
+        orden = Path(f"/proc/{int(d['pid'])}/cmdline").read_bytes().split(b"\0")[0].decode(errors="replace")
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+    return d if Path(orden).name in GRABADORES else {}
 
 
-def _detener(pid: int) -> None:
-    os.kill(pid, signal.SIGINT)          # con SIGINT el archivo se cierra bien
-    for _ in range(80):                  # hasta 8 s mientras termina de escribir
-        try:
-            os.kill(pid, 0)
-        except OSError:
-            break
+def _pid_grabacion() -> int:
+    return int(_grabacion().get("pid") or 0)
+
+
+def _detener(pid: int) -> bool:
+    """Con SIGINT el archivo se cierra bien. Hasta 20 s: una grabación larga, sin GPU, tarda en terminar de escribirse.
+    Antes anota que se pidió: si termina sin eso, la interfaz dice que se cortó."""
+    if d := _grabacion():
+        escribir_json(runtime_dir() / "grabacion.json", {**d, "detenida": True})
+    try:
+        os.kill(pid, signal.SIGINT)
+    except ProcessLookupError:
+        return True
+    for _ in range(200):
+        if not _pid_grabacion():
+            return True
         time.sleep(0.1)
-    (state_dir() / "grabacion.pid").unlink(missing_ok=True)
+    return False
 
 
 def _monitor_enfocado() -> str:
-    r = ejecutar(["hyprctl", "monitors", "-j"], timeout=3)
-    m = next((x for x in json.loads(r.stdout or "[]") if x.get("focused")), None)
-    return m["name"] if m else ""
+    try:
+        return next((x["name"] for x in json.loads(ejecutar(["hyprctl", "monitors", "-j"], timeout=3).stdout or "[]") if x.get("focused")), "")
+    except ValueError:                   # Hyprland no contesta: lo que diga no es una lista de pantallas
+        return ""
 
 
 def _audio_wf(micro: bool) -> str:
@@ -219,9 +229,9 @@ def _audio_wf(micro: bool) -> str:
     return "" if not nombre else (nombre if micro else nombre + ".monitor")
 
 
-def orden_grabar(archivo: Path, zona: str, micro: bool) -> list[str]:
+def orden_grabar(archivo: Path, zona: str, micro: bool, con: str = GRABADORES[0]) -> list[str]:
     """La orden que graba: «zona» es «X,Y AxH» de slurp, o vacía para la pantalla enfocada."""
-    if shutil.which("gpu-screen-recorder"):
+    if con == GRABADORES[0]:
         if zona:
             (x, y), (w, h) = (p.split(",") if "," in p else p.split("x") for p in zona.split())
             destino = ["-w", "region", "-region", f"{w}x{h}+{x}+{y}"]
@@ -229,47 +239,64 @@ def orden_grabar(archivo: Path, zona: str, micro: bool) -> list[str]:
             destino = ["-w", _monitor_enfocado() or "screen"]
         sonido = "default_output|default_input" if micro else "default_output"
         return ["gpu-screen-recorder", *destino, "-f", "60", "-q", "very_high", "-c", "mp4",
-                "-a", sonido, "-ac", "aac", "-cursor", "yes", "-o", str(archivo)]
+                "-a", sonido, "-ac", "aac", "-cursor", "yes", "-fallback-cpu-encoding", "yes", "-o", str(archivo)]   # sin codificador en la GPU, con el procesador
     a = _audio_wf(micro)
     return ["wf-recorder", "-f", str(archivo)] + (["-g", zona] if zona else []) + ([f"--audio={a}"] if a else [])
 
 
+def _empezar(orden: list[str]) -> tuple[subprocess.Popen[bytes] | None, str]:
+    """Lo lanza y mira un segundo si sigue vivo; si no, el motivo que dio."""
+    bitacora = state_dir() / "grabacion.log"
+    bitacora.parent.mkdir(parents=True, exist_ok=True)
+    with open(bitacora, "w", encoding="utf-8") as b:
+        p = lanzar(orden, salida=b)
+    try:
+        p.wait(timeout=1.0)
+    except subprocess.TimeoutExpired:
+        return p, ""
+    dijo = [x.strip() for x in bitacora.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+    return None, next((x for x in reversed(dijo) if "error" in x.lower()), dijo[-1] if dijo else "")[:160]
+
+
 def grabar(args: list[str]) -> Resultado:
-    pid = _pid_grabacion()
+    hay = _grabacion()
+    pid = int(hay.get("pid") or 0)
     graba = bool(pid) or ejecutar(["pgrep", "-x", "wf-recorder"], timeout=2).returncode == 0
     if graba and "empezar" in args:
         return Resultado(True, idioma.t("Ya se está grabando."))
     if not graba and "detener" in args:
         return Resultado(True, idioma.t("No se está grabando nada."))
     if graba:
-        if pid:
-            _detener(pid)
-        else:                            # una que empezó el respaldo del atajo, sin el motor
+        if not pid:                      # una que empezó el respaldo del atajo, sin el motor
             ejecutar(["pkill", "-INT", "-x", "wf-recorder"], timeout=2)
-        interfaz("captura", "grabando", "no")
-        return Resultado(True, idioma.t("Grabación detenida; está en Videos/Grabaciones."))
+            return Resultado(True, idioma.t("Grabación detenida."))
+        if not _detener(pid):
+            return Resultado(False, idioma.t("El grabador todavía está terminando de escribir el video."))
+        return Resultado(True, idioma.t("Grabación guardada en {archivo}.", archivo=hay["archivo"]), {"archivo": hay["archivo"]})
+    hay_con = [g for g in GRABADORES if shutil.which(g)]
+    if not hay_con:
+        return Resultado(False, idioma.t("Falta gpu-screen-recorder para grabar la pantalla."))
     try:
         g = _zona() if "pantalla" not in args else ""
     except RuntimeError:
         return Resultado(True, idioma.t("Grabación cancelada."))
     f = _carpeta("VIDEOS", idioma.t("Grabaciones")) / _nombre(".mp4")
-    orden = orden_grabar(f, g, "micro" in args)
-    bitacora = state_dir() / "grabacion.log"
-    bitacora.parent.mkdir(parents=True, exist_ok=True)
-    with open(bitacora, "w", encoding="utf-8") as b:
-        p = subprocess.Popen(orden, stdout=b, stderr=b, start_new_session=True)
-    try:
-        p.wait(timeout=1.0)              # si muere al empezar, se dice por qué
-        detalle = bitacora.read_text(encoding="utf-8", errors="replace").strip().splitlines()
-        return Resultado(False, idioma.t("No pude empezar a grabar: {detalle}", detalle=detalle[-1][:160])
-                         if detalle else idioma.t("No pude empezar a grabar."))
-    except subprocess.TimeoutExpired:
-        pass
-    (state_dir() / "grabacion.pid").write_text(str(p.pid), encoding="utf-8")
-    interfaz("captura", "grabando", "sí")
-    con = idioma.t("con el micrófono") if "micro" in args else idioma.t("con el sonido del sistema")
+    detalle, orden = "", []
+    for con in hay_con:                  # si el primero no puede con este equipo, el otro
+        orden = orden_grabar(f, g, "micro" in args, con)
+        p, motivo = _empezar(orden)
+        if p:
+            break
+        detalle = detalle or motivo
+    else:
+        f.unlink(missing_ok=True)
+        return Resultado(False, idioma.t("No pude empezar a grabar: {detalle}", detalle=detalle) if detalle else idioma.t("No pude empezar a grabar."))
+    runtime_dir().mkdir(parents=True, exist_ok=True)
+    escribir_json(runtime_dir() / "grabacion.json", {"pid": p.pid, "archivo": str(f), "desde": int(time.time())})
+    interfaz("captura", "grabando")      # la isla sigue a ese proceso: si se cae, lo dice (Grabacion.qml)
+    con_ = idioma.t("con el micrófono") if "micro" in args else idioma.t("con el sonido del sistema")
     return Resultado(True, idioma.t("Grabando {con} en {archivo}. Detén con Super + Alt + X o desde la isla.",
-                                    con=con, archivo=f),
+                                    con=con_, archivo=f),
                      {"archivo": str(f), "grabador": orden[0]})
 
 

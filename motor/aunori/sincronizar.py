@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from . import datos, idioma
-from .base import Resultado, config_dir, escribir_json, state_dir
+from .base import Resultado, config_dir, escribir_json, lanzar, state_dir
 
 API_T = "https://tasks.googleapis.com/tasks/v1"
 API_C = "https://www.googleapis.com/calendar/v3"
@@ -479,9 +479,9 @@ def correo(vistos: list[str]) -> tuple[int, list[dict[str, str]], list[str]]:
 def _avisar(titulo: str, cuerpo: str, abrir: str = "", urgencia: str = "normal") -> None:
     cmd = ["notify-send", "-a", "Aunori", "-u", urgencia, "-i", "mail-unread" if abrir else "dialog-warning", titulo, cuerpo]
     if abrir:
-        sh = 'r=$(notify-send -a Aunori -i mail-unread -A "abrir=$4" "$1" "$2"); [ "$r" = abrir ] && xdg-open "$3"'
+        sh = 'r=$(notify-send -a Aunori -i mail-unread -A "abrir=$4" "$1" "$2"); [ "$r" = abrir ] && gio open "$3"'
         cmd = ["sh", "-c", sh, "sh", titulo, cuerpo, abrir, idioma.t("Abrir")]
-    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    lanzar(cmd)
 
 
 # ── Drive (rclone bisync) ────────────────────────────────────────────────────────────────

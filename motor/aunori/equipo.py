@@ -20,7 +20,7 @@ from typing import Any, Iterable
 
 from . import datos, idioma
 from .acciones import accion, lectura
-from .base import Resultado, ejecutar, escribir_json, interfaz, ruta_repo, runtime_dir
+from .base import Resultado, ejecutar, escribir_json, interfaz, lanzar, ruta_repo, runtime_dir
 
 
 def _ok(r: subprocess.CompletedProcess[str], que: str) -> None:
@@ -773,8 +773,7 @@ def _luz_nocturna() -> bool:
 
 def _poner_luz(v: bool, *, apagar: str = "") -> None:
     if v and not _luz_nocturna():
-        subprocess.Popen(["hyprsunset", "-t", str(temperatura(_noche()["intensidad"]))], stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
+        lanzar(["hyprsunset", "-t", str(temperatura(_noche()["intensidad"]))])
     elif not v:
         ejecutar(["pkill", "-x", "hyprsunset"], timeout=2)
     n = _noche()

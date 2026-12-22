@@ -98,7 +98,7 @@ Column {
     function copiar(i) {
         const x = vista[i]
         if (!x) return
-        Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$1" | cliphist decode | wl-copy', "_", x.linea])
+        Abrir.app(["sh", "-c", 'printf "%s\\n" "$1" | cliphist decode | wl-copy', "_", x.linea])
         Estado.pildora(x.imagen ? Idioma.t("Imagen copiada") : Idioma.t("Copiado"))
         cerrarLuego.restart()   // se ve encenderse la tarjeta y luego se cierra
     }

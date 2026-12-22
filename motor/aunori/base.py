@@ -7,7 +7,9 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -122,6 +124,43 @@ def ejecutar(cmd: list[str], timeout: float = 10.0, check: bool = False) -> subp
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=check)
 
 
+def aparte(orden: list[str]) -> list[str]:
+    """La orden, para que lo que eche a andar no sea parte de quien la pide: en su propio «scope» de systemd (app.slice).
+    Dentro del servicio de la interfaz, del asistente o de un encargo, systemd lo cerraría con él al reiniciarse, caerse o
+    terminar: un documento sin guardar, pacman a media actualización, los botones de un aviso, lo que está copiado."""
+    if os.environ.get("AUNORI_SIN_SISTEMA") == "1" or not shutil.which("systemd-run") \
+            or not Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "systemd/private").exists():
+        return orden
+    return ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--slice=app.slice", "--", *orden]
+
+
+def lanzar(orden: list[str], *, cwd: str | None = None, env: dict[str, str] | None = None,
+           salida: Any = subprocess.DEVNULL) -> subprocess.Popen[bytes]:
+    """Echa a andar una app «aparte» y no la espera. El proceso que devuelve es la propia app: systemd-run la apunta y se
+    vuelve ella. Solo espera (~15 ms) a que haya salido de aquí: si quien llama es un encargo que termina en ese momento,
+    systemd se la llevaba por delante."""
+    entorno = dict(os.environ if env is None else env)
+    entorno["QT_QPA_PLATFORMTHEME"] = entorno.get("QT_QPA_PLATFORMTHEME") or "kde"   # la interfaz lo lleva vacío
+    entorno.pop("QS_ICON_THEME", None)
+    fuera = aparte(orden)
+    p = subprocess.Popen(fuera, cwd=cwd, env=entorno, stdin=subprocess.DEVNULL, stdout=salida, stderr=salida, start_new_session=True)
+    tope = time.monotonic() + 1.0
+    try:
+        aqui = Path("/proc/self/cgroup").read_text(encoding="utf-8")
+        while fuera is not orden and p.poll() is None and time.monotonic() < tope \
+                and Path(f"/proc/{p.pid}/cgroup").read_text(encoding="utf-8") == aqui:
+            time.sleep(0.003)
+    except OSError:
+        pass
+    return p
+
+
+def abrir(cosa: str) -> None:
+    """Un archivo, una carpeta o una dirección, con la app que la persona tenga para eso. Sin intérprete de por medio:
+    un nombre con $(…) o comillas es solo un nombre."""
+    lanzar(["gio", "open", cosa])
+
+
 def hyprland(pedido: str, espera: float = 1.0) -> str:
     """Lo que contesta Hyprland por su socket («/eval …», «j/clients»): 0.1 ms, contra 4 de lanzar hyprctl. «» si no está."""
     import socket
@@ -150,7 +189,6 @@ def interfaz(*args: str | int) -> None:
     lua = ",".join(json.dumps(re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", a), ensure_ascii=False) if isinstance(a, str) else str(int(a)) for a in args)
     if hyprland(f"/eval AUNORI.base.shell({lua})") == "ok":
         return
-    import shutil
     if shutil.which("qs"):
         subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", *map(str, args)], stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
@@ -159,7 +197,6 @@ def interfaz(*args: str | int) -> None:
 def avisar(titulo: str, cuerpo: str = "", *, urgencia: str = "normal", icono: str = "dialog-information",
            tipo: str = "") -> None:
     """Un aviso del propio escritorio, sin esperar respuesta. En las pruebas (AUNORI_SIN_SISTEMA) no sale."""
-    import shutil
     if os.environ.get("AUNORI_SIN_SISTEMA") == "1" or not shutil.which("notify-send"):
         return
     cmd = ["notify-send", "-a", "Aunori", "-u", urgencia, "-i", icono]

@@ -240,7 +240,7 @@ Tarjeta {
                         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                         transform: Translate { x: zr.containsMouse ? 2 : 0; Behavior on x { Mov { clave: "hover" } } } }
                 MouseArea { id: zr; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: fr.esJuego ? Estado.jugar(fr.modelData) : Quickshell.execDetached(["xdg-open", fr.modelData.ruta]) }
+                            onClicked: fr.esJuego ? Estado.jugar(fr.modelData) : Abrir.cosa(fr.modelData.ruta) }
             }
         }
         Texto {

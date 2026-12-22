@@ -17,7 +17,7 @@ Item {
     readonly property var detalle: Medidas.isla[nivel]
     // lo que mide en cada nivel, ya asentada (la barra reparte con esto, no con el ancho a media animación)
     readonly property var anchos: Medidas.isla.map(x => {
-        const w = [orbeVisible ? 22 : 0, Estado.grabando ? gr.implicitWidth + 20 : 0,
+        const w = [orbeVisible ? 22 : 0, Grabacion.activa ? gr.implicitWidth + 20 : 0,
                    !Medios.hay || !x.medios ? 0 : 18 + (x.controles ? 6 + 10 : 0) + (x.titulo ? 6 + Math.min(titulo.implicitWidth, 150) : 0),
                    Medios.hay && x.controles ? 44 : 0, Medios.hay && x.medios ? 1 : 0, Estado.temporizador ? cuenta.implicitWidth : 0,
                    x.clima ? 14 + (climaIsla.hay ? 5 + climaTexto.implicitWidth : 0) : 0, x.clima && climaIsla.hay ? 3 : 0, horaIsla.implicitWidth].filter(n => n > 0)
@@ -60,7 +60,7 @@ Item {
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Asistente.alternar() }
         }
         Rectangle {   // cápsula «Grabando» con Detener (05 §12)
-            visible: Estado.grabando
+            visible: Grabacion.activa
             width: visible ? gr.implicitWidth + 20 : 0; height: 22; radius: 11
             anchors.verticalCenter: parent.verticalCenter
             color: Tema.alfa(Tema.error, 0.22)
@@ -68,9 +68,9 @@ Item {
                 id: gr
                 anchors.centerIn: parent; spacing: 6
                 Rectangle { width: 8; height: 8; radius: 4; color: Tema.error; anchors.verticalCenter: parent.verticalCenter
-                            Vaiven { id: punto; running: Estado.grabando && !Tema.reducido }
+                            Vaiven { id: punto; running: Grabacion.activa && !Tema.reducido }
                             opacity: 1 - 0.7 * punto.va(Tema.tiempo("latido") || 1) }
-                Texto { text: Idioma.t("Grabando · Detener"); estilo: "meta"; font.weight: 700; color: Tema.textoFuerte }
+                Texto { text: Idioma.t("{tiempo} · Detener", { tiempo: Grabacion.tiempo }); estilo: "meta"; tabular: true; font.weight: 700; color: Tema.textoFuerte }
             }
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Estado.orden(["captura", "grabar"]) }
         }

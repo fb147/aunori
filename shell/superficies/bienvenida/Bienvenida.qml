@@ -229,7 +229,7 @@ PanelWindow {
                                 : Idioma.t("Elige tu red Wi-Fi. Si estás con cable o ya tienes red, sigue.") }
                     RedesWifi { visible: !!red.wifi; width: red.width; wifi: red.wifi; activo: b.paso === 2 && b.abierto; max: 6 }
                     Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Red de escuela o empresa (802.1X)…")
-                            onPulsado: Quickshell.execDetached(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec kitty nmtui"]) }
+                            onPulsado: Abrir.app(["sh", "-c", "command -v nm-connection-editor >/dev/null && exec nm-connection-editor || exec kitty nmtui"]) }
                 }
             }
 

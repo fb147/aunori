@@ -16,8 +16,8 @@ Column {
     function pedir(args) {
         Estado.ordenLuego(args, (ok, msg) => { if (!ok) { perfil._pedido = -1; if (msg) Avisos.propio(msg, "", null, Idioma.t("Rendimiento")) } })
     }
-    function gb(b) { return (b / 1073741824).toFixed(1).replace(".", ",") }
-    function dec(x) { return x.toFixed(1).replace(".", ",") }
+    function gb(b) { return Idioma.num(b / 1073741824, 1) }
+    function dec(x) { return Idioma.num(x, 1) }
     function ritmo(b) {   // bytes por segundo, corto
         if (b < 0) return "—"
         if (b >= 1048576) return Idioma.t("{n} MB/s", { n: p.dec(b / 1048576) })
@@ -29,7 +29,7 @@ Column {
         if (h > 0) return Idioma.t("{h} h {m} min", { h: h, m: m % 60 })
         return Idioma.t("{m} min", { m: m })
     }
-    readonly property string vatios: Recursos.vatios > 0 ? Recursos.vatios.toFixed(1).replace(".", ",") + " W" : ""
+    readonly property string vatios: Recursos.vatios > 0 ? dec(Recursos.vatios) + " W" : ""
 
     readonly property var filas: {
         const r = Recursos, f = []
@@ -148,7 +148,7 @@ Column {
                 required property var modelData
                 width: p.width
                 Texto { text: modelData.nombre; estilo: "meta"; color: Tema.texto; elide: Text.ElideRight; width: parent.width - u.implicitWidth - 8 }
-                Texto { id: u; text: (Math.round(modelData.cpu * 10) / 10).toString().replace(".", ",") + " %"; estilo: "meta"; tabular: true; color: Tema.textoSecundario }
+                Texto { id: u; text: Idioma.num(modelData.cpu, modelData.cpu < 9.95 ? 1 : 0) + " %"; estilo: "meta"; tabular: true; color: Tema.textoSecundario }
             }
         }
     }

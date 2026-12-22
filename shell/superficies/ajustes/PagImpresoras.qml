@@ -70,7 +70,7 @@ Pagina {
                 // sin el asistente, la página de CUPS en el navegador
                 Boton { mini: true; texto: Idioma.t("Agregar…")
                         onPulsado: { if (p.hayAsistente) Estado.abrir("system-config-printer")
-                                     else Quickshell.execDetached(["xdg-open", "http://localhost:631/admin"])
+                                     else Abrir.cosa("http://localhost:631/admin")
                                      p.aj.cerrar() } }
             }
         }

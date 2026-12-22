@@ -32,8 +32,8 @@ PanelWindow {
     WlrLayershell.namespace: "aunori-indicador"
     exclusionMode: ExclusionMode.Ignore
     anchors.right: true
-    margins.right: 22
-    implicitWidth: 110; implicitHeight: 330
+    // hasta la orilla de la pantalla: entra desde +40 px y, sin ese sitio, se veía cortada; a los lados, el de su sombra
+    implicitWidth: 28 + 64 + 45; implicitHeight: 344
     color: "transparent"
     mask: Region {}                                         // no estorba al puntero
 
@@ -60,8 +60,8 @@ PanelWindow {
 
     Item {
         id: caja
-        width: 64; height: 264
-        anchors.centerIn: parent
+        x: 28; width: 64; height: 264
+        anchors.verticalCenter: parent.verticalCenter
         opacity: w.mostrar ? 1 : 0
         scale: w.mostrar ? 1 : 0.96
         transform: Translate { id: corre; x: w.mostrar ? 0 : 16 }

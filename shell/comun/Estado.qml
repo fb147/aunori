@@ -144,10 +144,10 @@ Singleton {
         if (modoJuegos.disponible === false) { nueva(app); return }   // sin núcleo EAC: se abre y ya
         juegosApp = app; _cerrarOtros("panel"); panel = { nombre: "juegos", pantalla: pantallaFoco }
     }
-    property var indicador: null; property string apagado: ""; property string pantallasModo: ""; property string captura: ""
+    property var indicador: null; property string apagado: ""; property string apagadoMarca: ""; property string pantallasModo: ""; property string captura: ""
     property string capturaHecha: ""; property string capturaPantalla: ""
     onCapturaHechaChanged: capturaPantalla = capturaHecha ? pantallaFoco : ""
-    property int capturaEsperar: 0; property bool capturaEditar: false; property bool capturaMicro: false; property var tarjeta: null; property bool grabando: false
+    property int capturaEsperar: 0; property bool capturaEditar: false; property bool capturaMicro: false; property var tarjeta: null
     property var pantallasConfirmar: null; property string pantallasConfirmarPantalla: ""
     onPantallasConfirmarChanged: pantallasConfirmarPantalla = pantallasConfirmar ? (pantallasConfirmar.pantalla || pantallaFoco) : ""
     property var buscador: null; readonly property var modosBuscador: ["apps"]

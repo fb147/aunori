@@ -41,13 +41,14 @@ def main():
     todo, estaba = [], lugar()
     hypr("AUNORI.escritorios.inicio()")
     todo += revisar("Inicio", 2)
-    for p in ("centro", "avisos", "calendario", "medios", "apps", "portapapeles", "atajos", "rendimiento", "apagado"):
+    for p in ("centro", "avisos", "calendario", "medios", "apps", "portapapeles", "atajos", "rendimiento", "apagado",
+              "pantallas", "captura", "microfono", "bluetooth", "elemento", "misiones", "juegos"):
         ipc("shell", "abrir", p)
         todo += revisar("panel " + p)
         ipc("shell", "cerrar", p)
         ipc("shell", "cerrar", "")
     for pag in ("red", "bt", "sonido", "pantallas", "apariencia", "entornos", "avisos", "teclado", "raton", "apps", "energia",
-                "almacenamiento", "impresoras", "privacidad", "fecha", "accesibilidad", "sistema", "cuentas"):
+                "almacenamiento", "impresoras", "privacidad", "fecha", "accesibilidad", "sistema", "cuentas", "asistente"):
         ipc("shell", "ajustes", pag, "")
         todo += revisar("Ajustes › " + pag, 1.6)
     ipc("shell", "cerrar", "ajustes")
@@ -59,6 +60,13 @@ def main():
         ipc("formulario", "abrir", tipo, "")
         todo += revisar("Formulario " + tipo)
         ipc("formulario", "cerrar")
+    ipc("avisos", "breve", "Aviso de prueba de la revisión de diseño")
+    todo += revisar("Aviso breve", 0.8)
+    ipc("vista", "abrir")
+    todo += revisar("Vista de grupos")
+    ipc("vista", "cerrar")
+    ipc("entornos", "mostrar", "1")
+    todo += revisar("Selector de entornos", 0.7)
     for n in range(7):
         ipc("revisor", "bienvenida", str(n))
         todo += revisar(f"Bienvenida paso {n + 1}")

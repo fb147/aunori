@@ -5,6 +5,8 @@ datos de la persona ni el sistema (AUNORI_SIN_SISTEMA=1)."""
 
 import json
 import os
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -239,6 +241,115 @@ ENV_REAL = {**os.environ, "XDG_RUNTIME_DIR": RUNTIME_REAL}   # PipeWire vive en 
 
 @unittest.skipUnless(subprocess.run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], capture_output=True,
                                     env=ENV_REAL).returncode == 0, "sin PipeWire")
+class AbrirAparte(unittest.TestCase):
+    """Lo que se abre para la persona no vive en el servicio que lo pide (02 §2.3)."""
+
+    def test_va_en_su_propio_scope(self):
+        from aunori import base
+        antes = os.environ.pop("AUNORI_SIN_SISTEMA", None), os.environ.get("XDG_RUNTIME_DIR"), shutil.which
+        with tempfile.TemporaryDirectory() as t:
+            try:
+                os.environ["XDG_RUNTIME_DIR"] = t
+                shutil.which = lambda x: "/usr/bin/" + x
+                self.assertEqual(base.aparte(["kate"]), ["kate"])                       # sin systemd de usuario, tal cual
+                (Path(t) / "systemd").mkdir()
+                (Path(t) / "systemd/private").touch()
+                self.assertEqual(base.aparte(["kate", "a b"])[-3:], ["--", "kate", "a b"])
+                self.assertIn("--scope", base.aparte(["kate"]))
+                os.environ["AUNORI_SIN_SISTEMA"] = "1"
+                self.assertEqual(base.aparte(["kate"]), ["kate"])
+            finally:
+                shutil.which = antes[2]
+                for k, v in (("AUNORI_SIN_SISTEMA", antes[0]), ("XDG_RUNTIME_DIR", antes[1])):
+                    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+    def test_con_el_tema_de_la_sesion(self):
+        from aunori import base
+        os.environ["QT_QPA_PLATFORMTHEME"], os.environ["QS_ICON_THEME"] = "", "breeze"     # como en el servicio de la interfaz
+        try:
+            with tempfile.TemporaryFile() as sale:
+                base.lanzar(["env"], salida=sale).wait(5)
+                sale.seek(0)
+                entorno = sale.read().decode()
+            self.assertIn("QT_QPA_PLATFORMTHEME=kde\n", entorno)
+            self.assertNotIn("QS_ICON_THEME", entorno)
+        finally:
+            del os.environ["QT_QPA_PLATFORMTHEME"], os.environ["QS_ICON_THEME"]
+
+
+class Grabar(unittest.TestCase):
+    """Grabar la pantalla (05 §12) con grabadores de mentira: el estado es el proceso, no un aviso."""
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.bin, self.antes = Path(self.t.name) / "bin", (os.environ["PATH"], os.environ.get("XDG_RUNTIME_DIR"), os.environ["HOME"])
+        os.environ["HOME"] = self.t.name
+        self.bin.mkdir()
+        os.environ["PATH"] = f"{self.bin}:{self.antes[0]}"
+        os.environ["XDG_RUNTIME_DIR"] = self.t.name
+        # corridas con «&», las pruebas heredan SIGINT apagada, y un guion de bash ya no puede atenderla
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        for x in ("wf-recorder", "gpu-screen-recorder"):
+            self.grabador(x)
+
+    def tearDown(self):
+        from aunori import captura
+        if pid := captura._pid_grabacion():
+            os.kill(pid, 9)
+        os.environ["PATH"], os.environ["HOME"] = self.antes[0], self.antes[2]
+        os.environ.pop("XDG_RUNTIME_DIR") if self.antes[1] is None else os.environ.__setitem__("XDG_RUNTIME_DIR", self.antes[1])
+        self.t.cleanup()
+
+    def grabador(self, nombre, cuerpo="trap 'exit 0' INT; while :; do sleep 0.05; done"):
+        """Un grabador falso que se llama igual en la lista de procesos (exec -a)."""
+        f = self.bin / nombre
+        f.write_text(f"#!/bin/bash\n[ -n \"$OTRA\" ] || {{ export OTRA=1; exec -a {nombre} bash \"$0\" \"$@\"; }}\n{cuerpo}\n")
+        f.chmod(0o755)
+
+    def test_empieza_se_sabe_y_se_detiene(self):
+        from aunori import captura
+        r = captura.grabar(["empezar", "pantalla"])
+        self.assertTrue(r.ok, r.mensaje)
+        self.assertEqual(r.datos["grabador"], "gpu-screen-recorder")
+        d = captura._grabacion()
+        self.assertEqual(d["archivo"], r.datos["archivo"])
+        self.assertTrue(captura.grabar(["empezar"]).ok)                 # ya graba: no empieza otra
+        self.assertEqual(captura._pid_grabacion(), d["pid"])
+        r = captura.grabar(["detener"])
+        self.assertTrue(r.ok)
+        self.assertIn(d["archivo"], r.mensaje)                          # dice dónde quedó
+        self.assertEqual(captura._pid_grabacion(), 0)
+        self.assertTrue(json.loads((Path(self.t.name) / "aunori/grabacion.json").read_text())["detenida"])
+
+    def test_si_se_cae_no_dice_que_graba(self):
+        from aunori import captura
+        captura.grabar(["empezar", "pantalla"])
+        os.kill(captura._pid_grabacion(), 9)
+        for _ in range(50):
+            if not captura._pid_grabacion():
+                break
+            time.sleep(0.02)
+        self.assertEqual(captura._grabacion(), {})
+
+    def test_un_numero_reusado_no_es_el_grabador(self):
+        from aunori import base, captura
+        (Path(self.t.name) / "aunori").mkdir(exist_ok=True)
+        base.escribir_json(Path(self.t.name) / "aunori/grabacion.json", {"pid": os.getpid(), "archivo": "x.mp4", "desde": 1})
+        self.assertEqual(captura._pid_grabacion(), 0)
+
+    def test_si_uno_no_puede_graba_el_otro(self):
+        from aunori import captura
+        self.grabador("gpu-screen-recorder", "echo 'gsr error: failed to open encoder' >&2; echo 'despedida' >&2; exit 1")
+        r = captura.grabar(["empezar", "pantalla"])
+        self.assertEqual(r.datos["grabador"], "wf-recorder")
+        captura.grabar(["detener"])
+        self.grabador("wf-recorder", "exit 1")
+        r = captura.grabar(["empezar", "pantalla"])
+        self.assertFalse(r.ok)
+        self.assertIn("failed to open encoder", r.mensaje)              # el motivo, no la última línea
+        self.assertEqual(captura._pid_grabacion(), 0)
+
+
 class Volumen(unittest.TestCase):
     """La acción de ejemplo de F4, de verdad: cinco pasos, Deshacer y menos de 150 ms."""
 
