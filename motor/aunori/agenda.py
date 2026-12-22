@@ -8,6 +8,7 @@ la lista anterior: Deshacer la devuelve (07 §2).
   aunori agenda editar <evento> <titulo|fecha|hora|fin|elemento> <valor>   («-» lo deja vacío)
   aunori agenda borrar <evento>
   aunori agenda dia [AAAA-MM-DD]        (lectura: lo de ese día, con las clases de los horarios)
+  aunori agenda proximo                 (lectura: lo que sigue hoy; lo muestra la pantalla de bloqueo)
 
 Un evento se nombra por su id o por su título (13 §5.8).
 """
@@ -176,4 +177,12 @@ def dia(args: list[str]) -> Resultado:
     return Resultado(True, texto, {"fecha": f, "eventos": evs, "clases": clases})
 
 
-LECTURAS = {"dia": dia}
+def proximo(args: list[str]) -> Resultado:
+    """Lo primero de hoy que aún no empieza, evento o clase."""
+    d, ahora = dia([]).datos, dt.datetime.now().strftime("%H:%M")
+    sig = next((e for e in sorted(d["eventos"] + d["clases"], key=lambda e: e.get("hora") or "") if (e.get("hora") or "") >= ahora), None)
+    return Resultado(True, f"{sig['hora']} · {sig['titulo']}" if sig else idioma.t("Nada más por hoy"),
+                     {"hora": sig["hora"], "titulo": sig["titulo"]} if sig else {})
+
+
+LECTURAS = {"dia": dia, "proximo": proximo}

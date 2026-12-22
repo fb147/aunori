@@ -46,7 +46,7 @@ sys.path.insert(0, str(REPO / "motor"))
 
 from aunori import abrir as B, asistente as A, asistente_servicio as S, entornos as E, preferencias as P  # noqa: E402
 
-P._app_dirs = lambda: (apps,)          # solo las apps falsas, no las del equipo
+P.accesos.carpetas = lambda: (apps,)          # solo las apps falsas, no las del equipo
 
 bien = total = 0
 

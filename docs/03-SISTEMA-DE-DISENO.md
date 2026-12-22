@@ -535,7 +535,7 @@ Cada cambio automático usa el mismo fundido que un cambio a mano.
 4. **kitty:** se reescribe su archivo de colores y cada kitty abierta recarga al momento.
 5. **GTK y Qt/KDE:** se reescriben sus archivos; las apps lo toman al volver a abrirse.
 6. **Sistema** (con el módulo `raiz`, en segundo plano): carpetas de Papirus, SDDM y Plymouth.
-7. **Bloqueo:** se regenera la configuración de `hyprlock`.
+7. **Bloqueo:** toma la paleta al abrirse. Se regenera la configuración de su respaldo (`hyprlock`).
 8. **Aviso** «Tema Mar aplicado», con Deshacer.
 9. **Teclado RGB** (si lo hay, con el módulo `teclado-rgb`): toma el color del tema con el brillo de Ajustes › Teclado. Solo se graba en la memoria del teclado si el color cambió, porque esa memoria aguanta un número limitado de escrituras.
 

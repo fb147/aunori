@@ -28,8 +28,17 @@ def revisar(nombre, espera=1.2):
     return [{**h, "pantalla": nombre} for h in hs]
 
 
+def lugar():
+    """El escritorio que se ve en la pantalla con el foco: ahí se devuelve a la persona al terminar."""
+    try:
+        m = next(x for x in json.loads(subprocess.run(["hyprctl", "-j", "monitors"], capture_output=True, text=True).stdout) if x["focused"])
+        return int(m["activeWorkspace"]["id"])
+    except (StopIteration, ValueError, KeyError):
+        return 0
+
+
 def main():
-    todo = []
+    todo, estaba = [], lugar()
     hypr("AUNORI.escritorios.inicio()")
     todo += revisar("Inicio", 2)
     for p in ("centro", "avisos", "calendario", "medios", "apps", "portapapeles", "atajos", "rendimiento", "apagado"):
@@ -58,7 +67,8 @@ def main():
         ipc("shell", "recorrido", str(n))
         todo += revisar(f"Recorrido paso {n}", 1.0)
     ipc("shell", "recorrido", "--", "-1")
-    hypr("AUNORI.escritorios.inicio()")
+    if estaba:
+        hypr(f"AUNORI.escritorios.ir({estaba})")
     # abrir todas las pantallas deja cargado lo que no se volverá a ver: el shell vuelve limpio
     # (así la medición de reposo de F16 no hereda esta visita)
     subprocess.run(["systemctl", "--user", "restart", "aunori-shell"], check=False)

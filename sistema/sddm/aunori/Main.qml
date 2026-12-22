@@ -31,7 +31,7 @@ Rectangle {
     // Idioma de la pantalla de entrada: lo escribe el instalador o aunori-raiz en theme.conf.user
     readonly property var _textos: ({
         es: {
-            sesion: "Sesión", clave: "Contraseña", mal: "Contraseña incorrecta",
+            sesion: "Sesión", clave: "Contraseña", mal: "Contraseña incorrecta", espera: "Demasiados intentos: espera {n} min",
             mayus: "Bloq Mayús está activado", respaldo: "Respaldo", respaldoPar: "(respaldo)",
             reiniciar: "Reiniciar", apagar: "Apagar",
             dias: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
@@ -39,7 +39,7 @@ Rectangle {
             fmt: "{dia} {d} de {mes}"
         },
         en: {
-            sesion: "Session", clave: "Password", mal: "Incorrect password",
+            sesion: "Session", clave: "Password", mal: "Incorrect password", espera: "Too many attempts: wait {n} min",
             mayus: "Caps Lock is on", respaldo: "Fallback", respaldoPar: "(fallback)",
             reiniciar: "Restart", apagar: "Shut down",
             dias: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -47,7 +47,7 @@ Rectangle {
             fmt: "{dia}, {mes} {d}"
         },
         pt: {
-            sesion: "Sessão", clave: "Senha", mal: "Senha incorreta",
+            sesion: "Sessão", clave: "Senha", mal: "Senha incorreta", espera: "Muitas tentativas: aguarde {n} min",
             mayus: "Caps Lock está ativado", respaldo: "Alternativa", respaldoPar: "(alternativa)",
             reiniciar: "Reiniciar", apagar: "Desligar",
             dias: ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"],
@@ -55,7 +55,7 @@ Rectangle {
             fmt: "{dia}, {d} de {mes}"
         },
         it: {
-            sesion: "Sessione", clave: "Password", mal: "Password errata",
+            sesion: "Sessione", clave: "Password", mal: "Password errata", espera: "Troppi tentativi: attendi {n} min",
             mayus: "Bloc Maiusc è attivo", respaldo: "Ripiego", respaldoPar: "(ripiego)",
             reiniciar: "Riavvia", apagar: "Spegni",
             dias: ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"],
@@ -63,7 +63,7 @@ Rectangle {
             fmt: "{dia} {d} {mes}"
         },
         ru: {
-            sesion: "Сессия", clave: "Пароль", mal: "Неверный пароль",
+            sesion: "Сессия", clave: "Пароль", mal: "Неверный пароль", espera: "Слишком много попыток: подождите {n} мин",
             mayus: "Включён Caps Lock", respaldo: "Резерв", respaldoPar: "(резерв)",
             reiniciar: "Перезагрузить", apagar: "Выключить",
             dias: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
@@ -113,17 +113,25 @@ Rectangle {
 
     property string usuario: userModel.lastUser || (userModel.count > 0 ? userModel.data(userModel.index(0, 0), Qt.UserRole + 1) : "")
     property bool fallo: false
+    // Tras varios fallos, PAM (pam_faillock) rechaza un rato hasta la contraseña buena; lo cuenta en dos mensajes, en
+    // el idioma del sistema: cuántos fallos van y cuántos minutos faltan. Sin decirlo, parecía que estaba mal escrita
+    property var notas: []
+    property int espera: 0
     // Bloq Mayús: en Wayland SDDM no lo sabe, así que también se deduce de lo que se escribe
     property bool mayusVista: false
     readonly property bool mayus: keyboard.capsLock || mayusVista
     function enviarClave() {
         if (saliendo) return
+        notas = []
         sddm.login(raiz.usuario, clave.text, raiz.sesion)
     }
 
     Connections {
         target: sddm
+        function onInformationMessage(texto) { raiz.notas.push(String(texto)) }
         function onLoginFailed() {
+            const cifras = raiz.notas.map(n => (n.match(/\d+/) || [])[0]).filter(n => n !== undefined)
+            raiz.espera = cifras.length > 1 ? Number(cifras[cifras.length - 1]) : cifras.length ? 10 : 0
             raiz.fallo = true
             clave.text = ""
             temblor.restart()
@@ -547,8 +555,8 @@ Rectangle {
                 Behavior on height { NumberAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra } }
                 Behavior on opacity { NumberAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
                 font.family: "Nunito"; font.pixelSize: 14
-                color: raiz.fallo ? raiz.cError : raiz.cAviso
-                text: raiz.fallo ? raiz.txt.mal + (raiz.mayus ? " · " + raiz.txt.mayus : "")
+                color: raiz.fallo && !raiz.espera ? raiz.cError : raiz.cAviso
+                text: raiz.fallo && raiz.espera ? raiz.txt.espera.replace("{n}", raiz.espera) : raiz.fallo ? raiz.txt.mal + (raiz.mayus ? " · " + raiz.txt.mayus : "")
                     : raiz.mayus ? raiz.txt.mayus : ""
             }
 

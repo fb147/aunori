@@ -118,14 +118,17 @@ Tarjeta {
 
         // ── Elementos, proyectos, colecciones: sus fichas ──
         Flow {
+            id: fichas
             visible: w.deElementos
-            width: parent.width; spacing: 10
+            width: parent.width; spacing: 6
+            // con pocos, tres por fila y su nombre entero en dos líneas; con muchos, más juntos
+            readonly property real celda: w.elementos.length > 8 ? Tema.ancho(60) : Math.max(Tema.ancho(60), Math.floor((width - 2 * spacing) / 3))
             Repeater {
                 model: w.deElementos ? w.elementos : []
                 Column {
                     id: c
                     required property var modelData
-                    spacing: 4; width: 56
+                    spacing: 4; width: fichas.celda
                     Rectangle {
                         id: cara
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -143,6 +146,7 @@ Tarjeta {
                                     onClicked: Estado.orden(["grupo", "ir", c.modelData.id]) }
                     }
                     Texto { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 2; lineHeight: 0.9
                             text: c.modelData.nombre; estilo: "meta"; color: Tema.texto }
                 }
             }

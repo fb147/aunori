@@ -103,7 +103,10 @@ def tema(d3: str, d4: str) -> dict:
         for i, k in enumerate(claves):
             tiempos[k] = ms[min(i, len(ms) - 1)]
             curva_de[k] = cur[min(i, len(cur) - 1)]
-    esperas = {f[0].strip("`"): numero(f[1]) for f in tabla(d4, "| Clave | ms | Qué |")[1:]}
+    esperas = {}
+    for f in tabla(d4, "| Clave | ms | Qué |")[1:]:
+        for k, ms in zip(f[0].split("·"), f[1].split("·")):
+            esperas[k.strip(" `")] = numero(ms)
     detalles = {}
     i = d4.index("(`detalles_ms`)")
     for f in tabla(d4[i:], "| Clave | ms | Qué |")[1:]:

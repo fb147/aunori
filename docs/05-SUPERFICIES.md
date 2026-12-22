@@ -378,15 +378,17 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 ## 17. Pantalla de entrada y bloqueo
 
 - **Entrada (SDDM):** `04` §6.2. Tarjeta de vidrio, selector de sesión Hyprland / Plasma (respaldo), tema generado desde la paleta.
-- **Bloqueo (`hyprlock`):** `04` §6.3.
-- ** Estilos de reloj del bloqueo**, a elegir en Apariencia, con vista previa:
-  1. **Clásico:** la tarjeta con el reloj de 92 px.
-  2. **Espacial:** el reloj grande y aireado, y la tarjeta abajo, más chica.
-  3. **Mínimo:** solo la hora y la fecha, abajo a la izquierda, y el campo al escribir.
+- **Bloqueo:** `04` §6.3; cómo está hecho, `08` §5.6.
+- **Estilos del bloqueo**, a elegir en Apariencia con la miniatura de cada uno (la pantalla de verdad, con el fondo y la hora de ahora, quieta):
+  1. **Clásico:** el reloj arriba y la tarjeta al centro.
+  2. **Espacial:** el reloj amplio (×1.3) y aireado, y la tarjeta abajo, compacta y sin retrato.
+  3. **Mínimo:** solo la hora y la fecha, abajo a la izquierda. La tarjeta, la agenda, la música y los botones aparecen al mover el puntero o escribir, y se guardan al rato de no tocar nada.
 
 **Criterios:**
-- Los colores de SDDM, `hyprlock` y Plymouth son los del paisaje del día, y sus textos siguen el idioma elegido (`theme.conf.user`, `aunori-bloqueo` y `aunori.script`, actualizados por el instalador y `aunori-raiz entrada-idioma`).
+- Los colores de SDDM, del bloqueo y de Plymouth son los del paisaje del día, y sus textos siguen el idioma elegido (en SDDM y Plymouth, con `theme.conf.user` y `aunori.script`, que ponen el instalador y `aunori-raiz entrada-idioma`).
 - Bloq Mayús se avisa en las tres.
+- Con varios fallos seguidos, la entrada y el bloqueo dicen cuánto hay que esperar; nunca rechazan la contraseña buena sin explicar por qué.
+- En el bloqueo nada se encima ni se corta, de 1024 × 768 a 3840 × 2160, también en vertical, con la letra al 140 % y en los tres estilos (`pruebas/f09-fondo/bloqueo.sh`).
 
 ---
 

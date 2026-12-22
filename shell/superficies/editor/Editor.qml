@@ -307,7 +307,7 @@ PanelWindow {
                 width: 380; spacing: 10
                 Texto { text: Idioma.t("Botones opcionales"); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
                 Repeater {
-                    model: [["atajos", Idioma.t("Atajos"), "teclado"], ["apagado", Idioma.t("Apagado"), "apagado"]]
+                    model: [["atajos", Idioma.t("Atajos"), "teclado"], ["apagado", Idioma.t("Menú de apagado"), "apagado"]]
                     Row { required property var modelData; spacing: 10
                           Icono { nombre: modelData[2]; lado: 18; anchors.verticalCenter: parent.verticalCenter }
                           Texto { text: modelData[1]; estilo: "base"; color: Tema.texto; width: 240; anchors.verticalCenter: parent.verticalCenter }

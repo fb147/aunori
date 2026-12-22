@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# La única puerta para bloquear la sesión (08 §5.6): Super + L, el menú de apagado, la inactividad, «antes de dormir»
+# y «aunori sesion bloquear». Abre la pantalla de Aunori (servicio aunori-bloqueo) y espera a que Hyprland diga que ya
+# tapa. Si en 3 s no tapó, entra hyprlock; «aunori-bloquear respaldo» lo abre directo (el servicio se rindió).
+# Termina con 0 solo si la sesión quedó bloqueada.
+tapada() { [ "$(hyprctl -j locked 2>/dev/null | tr -d ' \n')" = '{"locked":true}' ]; }
+avisar() { hyprctl dispatch "hl.dsp.event('aunori [\"isla\",\"bloqueo\",\"$1\"]')" >/dev/null 2>&1; }
+esperar() {   # hasta 3 s, mirando 20 veces por segundo; con $1, lo repite mientras espera
+    n=0
+    while [ "$n" -lt 60 ]; do
+        tapada && return 0
+        [ -z "${1:-}" ] || "$1" || return 1
+        sleep 0.05; n=$((n + 1))
+    done
+    return 1
+}
+servicio() { systemctl --user --quiet is-active aunori-bloqueo.service || systemctl --user start aunori-bloqueo.service 2>/dev/null; }
+
+if [ "${1:-}" = respaldo ]; then
+    # uno solo: pueden pedirlo a la vez esta puerta y el servicio que se rindió
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/aunori-bloqueo-respaldo.lock"; flock -n 9 || exit 0
+    c="${XDG_CACHE_HOME:-$HOME/.cache}/aunori/hyprlock.conf"
+    if [ -f "$c" ]; then hyprlock -c "$c"; else hyprlock; fi
+    avisar abierto
+    exit 0
+fi
+tapada && exit 0
+avisar poniendo
+esperar servicio && exit 0
+systemctl --user stop aunori-bloqueo.service 2>/dev/null
+setsid -f "$0" respaldo >/dev/null 2>&1
+esperar

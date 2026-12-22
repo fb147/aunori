@@ -57,16 +57,9 @@ PanelWindow {
     onNumeroChanged: { llegada++; if (editando) Estado.salirEditor() }
     onElVacioChanged: if (elVacio) llegada++
 
-    readonly property string persona: Estado.nombreUsuario
     SystemClock { id: reloj; precision: SystemClock.Minutes }
     readonly property int hora: reloj.date.getHours()
-    readonly property string saludo: hora < 5
-        ? (persona ? Idioma.t("Buenas noches, {nombre}", { nombre: persona }) : Idioma.t("Buenas noches"))
-        : hora < 12
-        ? (persona ? Idioma.t("Buenos días, {nombre}", { nombre: persona }) : Idioma.t("Buenos días"))
-        : hora < 19
-        ? (persona ? Idioma.t("Buenas tardes, {nombre}", { nombre: persona }) : Idioma.t("Buenas tardes"))
-        : (persona ? Idioma.t("Buenas noches, {nombre}", { nombre: persona }) : Idioma.t("Buenas noches"))
+    readonly property string saludo: Persona.saludo(hora)
     readonly property string fecha: Idioma.fechaLarga(reloj.date)
 
     Item { id: marcoInicio; anchors.fill: parent; anchors.topMargin: 48; anchors.bottomMargin: v.editando ? 290 : 78 }

@@ -20,7 +20,7 @@ from typing import Any, Iterable
 
 from . import datos, idioma
 from .acciones import accion, lectura
-from .base import Resultado, ejecutar, escribir_json, interfaz, runtime_dir
+from .base import Resultado, ejecutar, escribir_json, interfaz, ruta_repo, runtime_dir
 
 
 def _ok(r: subprocess.CompletedProcess[str], que: str) -> None:
@@ -1158,7 +1158,7 @@ accion(id="ene.siguiente", area="energia", orden="siguiente", resumen="Perfil de
 # ── Sesión (05 §13): no se deshacen ──────────────────────────────────────────────────────
 
 SESION = {
-    "bloquear": (["sh", "-c", 'c="${XDG_CACHE_HOME:-$HOME/.cache}/aunori/hyprlock.conf"; pidof hyprlock >/dev/null || if [ -f "$c" ]; then setsid -f hyprlock -c "$c" >/dev/null 2>&1; else setsid -f hyprlock >/dev/null 2>&1; fi'], "Bloqueado"),
+    "bloquear": ([str(ruta_repo() / "motor" / "bin" / "aunori-bloquear")], "Bloqueado"),   # la única puerta (08 §5.6)
     "suspender": (["systemctl", "suspend"], "Suspendiendo"),
     "hibernar": (["systemctl", "hibernate"], "Hibernando"),
     "salir": (["hyprctl", "dispatch", "hl.dsp.exit()"], "Cerrando la sesión"),
@@ -1187,7 +1187,9 @@ def _cerrar_todo(segundos: float = 6) -> None:
 
 
 def _bloqueado() -> bool:
-    return ejecutar(["pidof", "hyprlock"], timeout=2).returncode == 0
+    """¿Hyprland tiene tapada la sesión? Con cualquier programa de bloqueo."""
+    r = ejecutar(["hyprctl", "-j", "locked"], timeout=2)
+    return r.returncode == 0 and '"locked":true' in (r.stdout or "").replace(" ", "")
 
 
 def _validar_sesion(orden: str, args: list[str]) -> bool | None:
@@ -1218,8 +1220,8 @@ def _sesion(orden: str, cmd: list[str], reabrir_ventanas: bool | None = None) ->
             raise RuntimeError(idioma.t("el sistema se actualizó: reinicia antes de hibernar, o se perdería lo que tienes abierto"))
     if orden in ("suspender", "hibernar") and not _bloqueado():
         # al volver, siempre bloqueado (con o sin el módulo «reposo», que también lo hace por hypridle)
-        ejecutar(SESION["bloquear"][0], timeout=5)
-        if not _esperar(_bloqueado, 3):
+        ejecutar(SESION["bloquear"][0], timeout=8)
+        if not _bloqueado():
             raise RuntimeError(idioma.t("no se pudo bloquear la pantalla; no suspendí"))
     _ok(ejecutar(cmd, timeout=10), "la sesión")
 

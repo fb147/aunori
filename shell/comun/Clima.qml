@@ -4,10 +4,12 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 Singleton {
     id: c
-    readonly property var d: Estado.clima
+    FileView { id: archivo; path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori/clima.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
+    readonly property var d: { try { return JSON.parse(archivo.text()) || ({}) } catch (x) { return ({}) } }
     SystemClock { id: reloj; precision: SystemClock.Minutes }
     readonly property real _horas: { void reloj.date; const t = Date.parse(d.hora || ""); return isNaN(t) ? -1 : Math.max(0, (Date.now() - t) / 3600000) }
     readonly property bool hay: _horas >= 0 && _horas < 24 && d.temperatura !== undefined && d.temperatura !== null

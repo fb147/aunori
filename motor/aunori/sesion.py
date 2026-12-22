@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import os
 import signal
 import sys
 import time
@@ -193,11 +192,9 @@ def _carpetas_en_dolphin() -> None:
     se registra para «inode/directory» (kitty-open.desktop) y las carpetas terminan en una terminal:
     si eso pasó y está Dolphin, se corrige en cada entrada. Una elección propia que no sea kitty se respeta."""
     try:
-        from . import preferencias
+        from . import accesos, preferencias
         actual = preferencias.predeterminada("archivos")
-        dolphin = any(Path(d, "applications", "org.kde.dolphin.desktop").exists()
-                      for d in ("/usr/share", os.path.expanduser("~/.local/share")))
-        if dolphin and (not actual or actual.startswith("kitty")):
+        if accesos.buscar("org.kde.dolphin.desktop") and (not actual or actual.startswith("kitty")):
             ejecutar(["xdg-mime", "default", "org.kde.dolphin.desktop", "inode/directory"], timeout=5)
             print("carpetas: de nuevo en Dolphin (kitty se había quedado con ellas).", flush=True)
     except Exception as ex:  # noqa: BLE001
@@ -272,12 +269,6 @@ def main() -> int:
                 e = paso(ahora, jugando=jugando, al_dia=pendiente and not jugando)
                 sol = e.get("sol")
                 pendiente = jugando
-                if not jugando:
-                    try:   # los cuadros del bloqueo que respira, listos antes de bloquear
-                        from . import bloqueo
-                        bloqueo.preparar_respira()
-                    except Exception as ex:  # noqa: BLE001
-                        print(f"bloqueo: {ex}", file=sys.stderr, flush=True)
                 print(f"{e['hora'][11:16]} sol {e['sol']}° · {e['fase']} · {e['paisaje']}", flush=True)
             except Exception as ex:  # noqa: BLE001 — un paso fallido no tumba la sesión
                 print(f"paso fallido: {ex}", file=sys.stderr, flush=True)

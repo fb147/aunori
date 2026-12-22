@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Las distribuciones del teclado (05 §2.3): sus nombres y, si hay varias («us,latam»), cuál está puesta. Alt +
-// Shift las alterna en xkb sin que se note; aquí se sabe por los eventos de Hyprland y lo dicen la barra y una
-// píldora.
+// Shift las alterna en xkb sin que se note; aquí se sabe por los eventos de Hyprland y lo dicen la barra, una
+// píldora («cambio», en shell.qml) y la pantalla de bloqueo.
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -16,11 +16,14 @@ Singleton {
 
     property var lista: []
     property int puesta: 0
+    property bool mayus: false               // Bloq Mayús
+    function releer() { relee.restart() }
     readonly property bool varias: lista.length > 1
     readonly property string codigo: (lista[puesta] || "").slice(0, 3).toUpperCase()
     readonly property bool otra: varias && puesta > 0        // no es la principal: la barra lo dice
     function alternar() { Quickshell.execDetached(["hyprctl", "switchxkblayout", "current", "next"]) }
 
+    signal cambio(string nombre)
     property bool _visto: false
     Process {
         id: lector
@@ -31,8 +34,9 @@ Singleton {
             try { k = (JSON.parse(text).keyboards || []).find(x => x.main) } catch (e) { }
             if (!k) return
             const antes = t.puesta
+            t.mayus = k.capsLock === true
             t.lista = String(k.layout || "").split(",").filter(x => x); t.puesta = Math.max(0, k.active_layout_index || 0)
-            if (t._visto && t.varias && antes !== t.puesta) Estado.pildora(Idioma.t("Teclado: {nombre}", { nombre: t.nombre(t.lista[t.puesta]) }))
+            if (t._visto && t.varias && antes !== t.puesta) t.cambio(t.nombre(t.lista[t.puesta]))
             t._visto = true
         } }
     }

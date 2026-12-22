@@ -327,12 +327,7 @@ PanelWindow {
     }
     }
 
-    function textoSaludo() {   // como el de Inicio
-        const hr = new Date().getHours(), n = Estado.nombreUsuario
-        if (hr < 5 || hr >= 19) return n ? Idioma.t("Buenas noches, {nombre}", { nombre: n }) : Idioma.t("Buenas noches")
-        if (hr < 12) return n ? Idioma.t("Buenos días, {nombre}", { nombre: n }) : Idioma.t("Buenos días")
-        return n ? Idioma.t("Buenas tardes, {nombre}", { nombre: n }) : Idioma.t("Buenas tardes")
-    }
+    function textoSaludo() { return Persona.saludo(new Date().getHours()) }   // como el de Inicio
 
     // ── Teclado ──
     Item {

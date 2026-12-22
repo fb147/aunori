@@ -437,7 +437,7 @@ DATOS="${XDG_DATA_HOME:-$HOME/.local/share}"
 BIN="$HOME/.local/bin"
 UNIDADES="$CFG/systemd/user"
 motor_aunori instalacion respaldar "$FECHA" "${SIM[@]}" \
-    --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$BIN/aunori-asistente" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$CFG/hypr" "$CFG/quickshell/aunori" \
+    --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$BIN/aunori-asistente" "$BIN/aunori-bloquear" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$UNIDADES/aunori-bloqueo.service" "$UNIDADES/aunori-bloqueo-respaldo.service" "$CFG/hypr" "$CFG/quickshell/aunori" \
     --copiar "$CFG/environment.d/90-aunori.conf" "$CFG/environment.d/90-aunori-path.conf" "$CFG/fish/conf.d/90-aunori-path.fish" \
     "$CFG/kitty/kitty.conf" "$CFG/kitty/aunori-colores.conf" "$CFG/gtk-3.0/gtk.css" "$CFG/gtk-4.0/gtk.css" \
     "$CFG/kdeglobals" "$DATOS/color-schemes/Aunori.colors" "$HOME/.icons/default/index.theme" | sed 's/^/  /'
@@ -454,7 +454,7 @@ printf '# GENERADO por aunori — no editar: lo escribe «instalar» (PATH para 
     | escribir "$CFG/fish/conf.d/90-aunori-path.fish"
 hacer systemctl --user set-environment "AUNORI_DIR=$AUNORI_DIR"
 decir "$(t "AUNORI_DIR={ruta} (environment.d y la sesión actual de systemd)" ruta="$AUNORI_DIR")"
-for b in aunori aunori-sesion aunori-sincronizar aunori-asistente; do enlazar "$AUNORI_DIR/motor/bin/$b" "$BIN/$b"; done
+for b in aunori aunori-sesion aunori-sincronizar aunori-asistente aunori-bloquear; do enlazar "$AUNORI_DIR/motor/bin/$b" "$BIN/$b"; done
 case ":$PATH:" in *":$BIN:"*) ;; *) decir "$(t "~/.local/bin quedó en PATH para sesiones nuevas (environment.d y fish).")" ;; esac
 # Idioma elegido: se guarda en ajustes.json antes de generar datos de Hyprland y módulos de sistema.
 if [ "$SIMULAR" = 1 ]; then
@@ -511,7 +511,7 @@ fi
 # ── 7. Servicios ────────────────────────────────────────────────────────────────────
 paso "$(t "9. Servicios")"
 # Cuelgan de hyprland-session.target (02 §5): Plasma no los arranca.
-for u in aunori-sesion aunori-shell aunori-portapapeles aunori-sincronizar; do enlazar "$AUNORI_DIR/systemd/$u.service" "$UNIDADES/$u.service"; done
+for u in aunori-sesion aunori-shell aunori-portapapeles aunori-sincronizar aunori-bloqueo aunori-bloqueo-respaldo; do enlazar "$AUNORI_DIR/systemd/$u.service" "$UNIDADES/$u.service"; done
 hacer systemctl --user daemon-reload
 hacer systemctl --user enable aunori-sesion.service aunori-shell.service aunori-portapapeles.service
 if systemctl --user is-active -q hyprland-session.target; then

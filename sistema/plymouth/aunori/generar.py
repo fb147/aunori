@@ -79,7 +79,7 @@ TEXTOS = {
            "cargador": "Зарядное устройство подключено",
            "guardando": "Сохраняются изменения загрузки: не выключайте компьютер"},
 }
-# Las distribuciones de Ajustes › Teclado (motor/aunori/bloqueo.py, XKB), con su nombre en cada idioma
+# Las distribuciones de Ajustes › Teclado (shell/comun/Teclado.qml), con su nombre en cada idioma
 TECLADOS = {
     "latam": ("Español (Latinoamérica)", "Spanish (Latin America)", "Espanhol (América Latina)", "Spagnolo (America Latina)", "Испанский (Латинская Америка)"),
     "es": ("Español (España)", "Spanish (Spain)", "Espanhol (Espanha)", "Spagnolo (Spagna)", "Испанский (Испания)"),

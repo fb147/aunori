@@ -68,8 +68,8 @@ Item {
                 id: gr
                 anchors.centerIn: parent; spacing: 6
                 Rectangle { width: 8; height: 8; radius: 4; color: Tema.error; anchors.verticalCenter: parent.verticalCenter
-                            SequentialAnimation on opacity { running: Estado.grabando; loops: Animation.Infinite
-                                NumberAnimation { to: 0.3; duration: Tema.tiempo("latido") } NumberAnimation { to: 1; duration: Tema.tiempo("latido") } } }
+                            Vaiven { id: punto; running: Estado.grabando && !Tema.reducido }
+                            opacity: 1 - 0.7 * punto.va(Tema.tiempo("latido") || 1) }
                 Texto { text: Idioma.t("Grabando · Detener"); estilo: "meta"; font.weight: 700; color: Tema.textoFuerte }
             }
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Estado.orden(["captura", "grabar"]) }
@@ -92,7 +92,8 @@ Item {
                 Row {
                     id: eq
                     visible: i.detalle.controles
-                    readonly property bool vivo: Medios.sonando && !Tema.reducido && Tema.conEfectos && Jugando.id === "" && Estado.energia.perfil !== "ahorro"
+                    readonly property bool vivo: Medios.sonando && !Tema.reducido && Tema.conEfectos && Jugando.id === "" && Estado.energia.perfil !== "ahorro" && !Latido.bloqueada
+                    Vaiven { id: ritmo; running: eq.vivo && eq.visible }
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
                     height: 12
@@ -104,16 +105,9 @@ Item {
                             id: bar
                             required property var modelData
                             width: 2; radius: 1
-                            height: eq.vivo ? modelData.lo : 4
+                            height: eq.vivo ? modelData.lo + (modelData.hi - modelData.lo) * ritmo.va(modelData.ms) : 4
                             anchors.bottom: parent.bottom
                             color: Tema.acento2
-                            SequentialAnimation on height {
-                                running: eq.vivo
-                                loops: Animation.Infinite
-                                onRunningChanged: if (!running) bar.height = 4
-                                NumberAnimation { to: bar.modelData.hi; duration: bar.modelData.ms; easing.type: Easing.InOutQuad }
-                                NumberAnimation { to: bar.modelData.lo; duration: bar.modelData.ms; easing.type: Easing.InOutQuad }
-                            }
                         }
                     }
                 }

@@ -13,7 +13,8 @@ Singleton {
     id: raiz
 
     // ── Qué se muestra: ajustes.json → apariencia (solo el motor lo escribe; la galería lo pisa) ──
-    readonly property var _ap: (_json(archivoAjustes) || {}).apariencia || ({})
+    readonly property var ajustes: _json(archivoAjustes) || ({})
+    readonly property var _ap: ajustes.apariencia || ({})
     property string paisaje: _ap.paisaje || "tierra"
     readonly property bool modoSereno: true
     property int variante: _ap.variante || 0
@@ -36,20 +37,21 @@ Singleton {
     // Modo lite (03 §6.6): lo mínimo para la gráfica, para cualquier equipo modesto. Sin
     // animaciones (todo tiempo vale 0), sin vidrio esmerilado, sombras ni brillos, y el fondo quieto.
     // Lo pide Ajustes o el árbitro (batería al 20 % o menos, perfil Ahorro de batería: 08 §3.3)
-    readonly property bool modoLite: _ap.lite === true || Estado.energia.modo_lite === true
+    readonly property bool modoLite: _ap.lite === true || Energia.datos.modo_lite === true
     // Con el juego a la vista en la pantalla que se usa, lo que sale encima del juego (avisos, el
-    // indicador, los paneles) va al estilo del Modo lite: al instante y sin efectos (08 §3.2)
-    readonly property bool juegoEncima: Jugando.enPantalla(Estado.pantallaFoco)
+    // indicador, los paneles) va al estilo del Modo lite: al instante y sin efectos (08 §3.2). Lo pone
+    // shell.qml: el tema no sabe nada del escritorio, así también lo usa la pantalla de bloqueo
+    property bool juegoEncima: false
     readonly property bool sinMovimiento: modoLite || juegoEncima
     // fuerte · equilibrado · suave · ninguno; con batería al 20 % o menos, ninguno (08 §3.3)
-    property string nivel: sinMovimiento || Estado.energia.efectos_bajos ? "ninguno" : (_ap.efectos || "fuerte")
+    property string nivel: sinMovimiento || Energia.datos.efectos_bajos ? "ninguno" : (_ap.efectos || "fuerte")
     property bool reducido: _ap.movimiento_reducido === true || sinMovimiento
     property bool profundidad: _ap.profundidad !== false && !reducido   // 03 §6.5
     // Ajustes › Accesibilidad y Fecha (05 §16)
-    readonly property var _acc: (_json(archivoAjustes) || {}).accesibilidad || ({})
+    readonly property var _acc: ajustes.accesibilidad || ({})
     readonly property real escalaTexto: (_acc.texto || 100) / 100
     readonly property bool contraste: _acc.contraste === true
-    readonly property bool reloj24: ((_json(archivoAjustes) || {}).fecha || {})["24h"] !== false
+    readonly property bool reloj24: (ajustes.fecha || {})["24h"] !== false
     function hora(d) { return Qt.formatTime(d, reloj24 ? "HH:mm" : "h:mm ap") }
 
     // ── El sol (sin ubicación: sale a las 7:00 y se pone a las 19:00; 03 §3.2.2) ──

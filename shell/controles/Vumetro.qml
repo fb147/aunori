@@ -26,7 +26,7 @@ Item {
         _oido = _bajos.length ? Math.max(0, Math.min(1, (db - _piso - 3) / (-9 - _piso))) : 0
     }
     property real nivel: simNivel >= 0 ? simNivel : oido.enabled ? _oido : 0
-    Behavior on nivel { NumberAnimation { duration: Tema.tiempo("hover"); easing.type: Easing.OutQuad } }
+    Behavior on nivel { Mov { clave: "hover"; curvaNombre: "calma" } }
     PwNodePeakMonitor { id: oido; node: v.nodo; enabled: v.activo && v.mide && v.simNivel < 0; onPeakChanged: v._medir(peak); onEnabledChanged: { v._bajos = []; v._van = 0; v._oido = 0 } }
     implicitWidth: 260; implicitHeight: 14
     visible: mide || simNivel >= 0

@@ -61,13 +61,13 @@ es("códigos WMO", [clima._clima_de(c) for c in (0, 2, 3, 45, 51, 61, 73, 86, 95
 es("el cielo, con su nombre", [clima.cielo_de(c) for c in (0, 1, 2, 3, 48, 55, 65, 75, 82, 85, 99)]
    == ["despejado", "despejado", "parcial", "nublado", "niebla", "llovizna", "lluvia", "nieve", "lluvia", "nieve", "tormenta"])
 
-# Bloqueo: los tres estilos, con campo, fondo y Bloq Mayús
+# Bloqueo de respaldo (hyprlock): campo, fondo y Bloq Mayús, quieto y sin ninguna orden que pueda fallar
 import generar_apps as ga  # noqa: E402
 import generar_paletas as gp  # noqa: E402
 p = gp.paleta_dia("tierra", 0, gp.fuente())
-for e in ("clasico", "espacial", "minimo"):
-    t = ga.hyprlock(p, e)
-    es(f"bloqueo {e}", "input-field" in t and "capslock_color" in t and "fondo-actual.png" in t and "Contraseña incorrecta" in t)
+t = ga.hyprlock(p)
+es("bloqueo de respaldo", "input-field" in t and "capslock_color" in t and "fondo-actual.png" in t and "Contraseña incorrecta" in t
+   and "cmd[" not in t and "reload_cmd" not in t)
 
 # El arranque (Plymouth): el generador, la tabla del ritmo y quién elige la paleta (04 §6.1)
 import json  # noqa: E402

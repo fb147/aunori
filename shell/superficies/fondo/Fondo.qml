@@ -57,7 +57,7 @@ PanelWindow {
             estiloNombre: w.estiloFondo; imagenFondo: w.imagenFondo
             tinteEntorno: w.tinteEnt
             fuerzaTinte: Tema.atmosferaEntorno ? 1.0 : 0.0
-            vivo: !w.quieto && w.aLaVista && w.enUso && Jugando.id === "" && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro o juego, quieto
+            vivo: !w.quieto && w.aLaVista && w.enUso && !Latido.bloqueada && Jugando.id === "" && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro o juego, quieto
         }
         // la foto de la escena anterior, encima, que se desvanece
         ShaderEffectSource {
@@ -83,7 +83,7 @@ PanelWindow {
     onConJuegoChanged: if (!conJuego && _pendiente) { _pendiente = false; _cambiar() }
     Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; w.estiloFondo = Tema.estiloFondo; w.imagenFondo = Tema.fondoImagen; fundido.restart(); guardar.restart() } }
 
-    // fondo-actual.png para hyprlock y SDDM (siempre a resolución completa para máxima nitidez)
+    // fondo-actual.png para SDDM y el bloqueo de respaldo (siempre a resolución completa para máxima nitidez)
     Timer { id: guardar; interval: 4500; onTriggered: w.exportar() }
     Component.onCompleted: guardar.start()
     function exportar() {

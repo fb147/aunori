@@ -113,7 +113,7 @@ Item {
                 anchors.fill: parent; radius: 21; color: "transparent"
                 border.width: 2; border.color: Tema.acento
                 visible: m.espera
-                SequentialAnimation on opacity { running: m.espera; loops: Animation.Infinite
+                SequentialAnimation on opacity { running: m.espera && !Tema.reducido; loops: Animation.Infinite
                     NumberAnimation { to: 0.2; duration: Tema.tiempo("parpadeo") } NumberAnimation { to: 1; duration: Tema.tiempo("parpadeo") } }
             }
             Icono { anchors.centerIn: parent; nombre: m.icono; lado: 20; opacity: m.disponible ? 1 : 0.4

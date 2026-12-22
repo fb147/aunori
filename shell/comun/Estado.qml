@@ -13,15 +13,10 @@ Singleton {
     id: e
 
     readonly property string _run: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori"
-    readonly property string _state: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori"
     FileView { id: fAju; path: e._config + "/ajustes.json"; watchChanges: true; onFileChanged: reload(); printErrors: false; onLoaded: e._ajuListo = true; onLoadFailed: e._ajuListo = true }
     property bool _ajuListo: false
     readonly property var ajustes: _json(fAju) || ({})
-    FileView { id: fClima; path: e._state + "/clima.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
-    readonly property var clima: _json(fClima) || ({})
-    // El árbitro de energía (08 §3.2): perfil y su motivo, lo escribe aunori-sesion cada 10 s
-    FileView { id: fEnergia; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/energia.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
-    readonly property var energia: _json(fEnergia) || ({})
+    readonly property var energia: Energia.datos   // el árbitro (08 §3.2)
     readonly property string _cache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/aunori"
     readonly property string _config: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aunori"
     FileView { id: fEsc; path: e._run + "/escritorios.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
@@ -163,10 +158,6 @@ Singleton {
     function indicar(tipo, valor, mudo) { if (Date.now() - _deslizado >= 1500) indicador = { tipo: tipo, valor: valor, mudo: !!mudo, n: ++_ind } }
     property var panel: null; property string bienvenida: ""; property int recorrido: 0; property bool ofrecerRecorrido: false
     property int bienvenidaIr: -1; property var marcas: []
-    property string _gecos: ""
-    Process { running: true; command: ["sh", "-c", "getent passwd \"$USER\" | cut -d: -f5 | cut -d, -f1 | cut -d' ' -f1"]
-              stdout: StdioCollector { onStreamFinished: { const n = text.trim() || Quickshell.env("USER") || ""; e._gecos = n === n.toUpperCase() || n === n.toLowerCase() ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : n } } }
-    readonly property string nombreUsuario: ((ajustes.primer_uso || {}).nombre || "").trim() || _gecos
     property bool _regenTema: false
     Timer { interval: 400; running: !Tema.listo && !e._regenTema; onTriggered: { e._regenTema = true; regenTema.running = true } }
     Process { id: regenTema; command: ["sh", "-c", 'python3 -IB "$1/generar_paletas.py" --tablas && python3 -IB "$1/generar_iconos.py"', "_", Quickshell.shellDir + "/../tema"]
@@ -197,14 +188,7 @@ Singleton {
         onTriggered: {
             const w = ToplevelManager.activeToplevel
             if (e.bienvenida !== "" || e.recorrido !== 0 || e.ofrecerRecorrido || e.editando !== "" || Avisos.noMolestar || Llegada.fase !== ""
-                || Jugando.id !== "" || (w && w.fullscreen) || vBloqueo.running) return
-            vBloqueo.running = true
-        }
-    }
-    Process {   // hyprlock es otro programa: con la pantalla bloqueada (sale 0), a esperar
-        id: vBloqueo; command: ["pidof", "-q", "hyprlock"]
-        onExited: code => {
-            if (code === 0 || e._apoyoHecho) return
+                || Jugando.id !== "" || (w && w.fullscreen) || Latido.velo) return
             e._apoyoHecho = true; e.ofrecerApoyo = true
             Quickshell.execDetached(["sh", "-c", "mkdir -p \"$XDG_RUNTIME_DIR/aunori\" && touch \"$XDG_RUNTIME_DIR/aunori/apoyo-visto\""])
         }

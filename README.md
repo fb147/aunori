@@ -12,7 +12,7 @@ Aunori works completely offline and without any accounts. Accounts and sync are 
 
 ## Languages
 
-Aunori speaks **five languages** out of the box across the installer, desktop shell, `aunori` command, lock screen (`hyprlock`), login screen (SDDM), and boot screen (Plymouth):
+Aunori speaks **five languages** out of the box across the installer, desktop shell, `aunori` command, lock screen, login screen (SDDM), and boot screen (Plymouth):
 
 - **English** (`en`)
 - **Español** (`es`, base)

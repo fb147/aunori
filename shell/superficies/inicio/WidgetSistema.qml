@@ -27,7 +27,7 @@ Column {
         command: ["sh", "-c", "head -1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; df -B1 --output=size,used / | tail -1; cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -1"]
         stdout: StdioCollector { onStreamFinished: s._leer(text) }
     }
-    Timer { interval: 5000; repeat: true; running: s.vivo && s.visible; triggeredOnStart: true; onTriggered: medir.running = true }
+    Timer { interval: 5000; repeat: true; running: s.vivo && s.visible && !Latido.bloqueada; triggeredOnStart: true; onTriggered: medir.running = true }
 
     function _gb(b) { return (b / 1073741824).toFixed(b < 10737418240 ? 1 : 0) }
     function _leer(t) {

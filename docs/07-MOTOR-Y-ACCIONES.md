@@ -40,7 +40,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `entorno` | archivar, borrar, crear, desarchivar, editar, entrar, inicio, pausar, sembrar, widget (lectura: aqui, archivos, editor, listar, terminal) |
 | `elemento` | agregar, arranque, calificar, descalificar, editar, horario, ordenar, quitar |
 | `grupo` | cerrar, empezar, ir, mover, nuevo |
-| `agenda` | agregar, borrar, editar |
+| `agenda` | agregar, borrar, editar (lectura: proximo, lo que sigue hoy) |
 | `tareas` | agregar, borrar, editar, hecha |
 | `notas` | agregar, cambiar |
 | `misiones` | agregar, borrar, hecha, nota |
@@ -133,6 +133,7 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
 | Servicio | Qué hace | Cuándo corre |
 |---|---|---|
 | `aunori-shell` | Quickshell con la configuración de Aunori | Siempre en Hyprland |
+| `aunori-bloqueo` | La pantalla de bloqueo (`08` §5.6) | Solo con la sesión bloqueada; lo abre `aunori-bloquear` |
 | `aunori-sesion` | Reloj del fondo y del paisaje, clima, color por hora (cada 15 min), árbitro de energía, compartir pantalla, eventos de pantallas | Siempre en Hyprland |
 | `aunori-portapapeles` | Historial del portapapeles, con el filtro de contraseñas | Siempre en Hyprland |
 | `aunori-sincronizar` | Google: Calendar, Tasks, Drive y avisos de Gmail (`12`) | Solo con alguna cuenta conectada |

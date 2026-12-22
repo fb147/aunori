@@ -57,20 +57,22 @@ def _orden(pid: int) -> tuple[str, str]:
     return exe, (comm or exe)
 
 
-def quienes(aparatos: set[str]) -> tuple[list[dict[str, Any]], int]:
-    """Los programas con una cámara abierta (sin los puentes) y cuántas veces está abierta en total."""
+def quienes(aparatos: set[str]) -> tuple[list[dict[str, Any]], dict[str, dict[int, int]]]:
+    """Los programas con una cámara abierta (sin los puentes) y, por cámara, cuántas veces la tiene cada proceso."""
     usan: list[dict[str, Any]] = []
-    veces = 0
+    veces: dict[str, dict[int, int]] = {}
     for d in os.scandir("/proc"):
         if not d.name.isdigit():
             continue
         try:
-            n = sum(1 for f in os.scandir(f"/proc/{d.name}/fd") if os.readlink(f.path) in aparatos)
+            tiene = [r for f in os.scandir(f"/proc/{d.name}/fd") if (r := os.readlink(f.path)) in aparatos]
         except OSError:                  # de otra persona, o ya terminó
             continue
-        if not n:
+        if not tiene:
             continue
-        veces += n
+        for ruta in tiene:
+            de = veces.setdefault(ruta, {})
+            de[int(d.name)] = de.get(int(d.name), 0) + 1
         try:
             comm = Path(f"/proc/{d.name}/comm").read_text().strip()
         except OSError:
@@ -84,7 +86,11 @@ def quienes(aparatos: set[str]) -> tuple[list[dict[str, Any]], int]:
 
 
 class Vigia:
-    """Escucha al núcleo y mantiene camara.json al día. «donde»: la carpeta de los aparatos (para las pruebas)."""
+    """Escucha al núcleo y mantiene camara.json al día. «donde»: la carpeta de los aparatos (para las pruebas).
+
+    A un programa del sistema no se le puede mirar: se sabe de él porque alguien abrió la cámara y no aparece. No basta
+    con restar cierres a aperturas: el núcleo junta en uno los avisos iguales que llegan seguidos (dos cierres a la vez
+    parecen uno) y la cuenta se quedaría arriba para siempre. Por eso solo una apertura que nadie explica suma."""
 
     def __init__(self, donde: str = "/dev", salida: Path | None = None) -> None:
         self.donde, self.salida = donde, salida or runtime_dir() / "camara.json"
@@ -93,7 +99,9 @@ class Vigia:
         if self.fd < 0:
             raise OSError(ctypes.get_errno(), "inotify")
         self.aparatos: dict[int, str] = {}      # vigilancia → ruta
-        self.abiertas: dict[int, int] = {}      # cuántas veces se abrió desde que se vigila
+        self.avisos: dict[int, list[int]] = {}  # aperturas y cierres desde la última mirada
+        self.vistas: dict[str, dict[int, int]] = {}     # lo que se vio en la última mirada
+        self.ocultas: dict[str, int] = {}       # aperturas que siguen puestas y no se sabe de quién son
         self.dicho: list[dict[str, Any]] | None = None
         self.carpeta = self._vigilar(donde, CREA | BORRA | PERMISOS)
         self.poner()
@@ -108,7 +116,7 @@ class Vigia:
             if n.startswith("video") and n[5:].isdigit() and ruta not in self.aparatos.values():
                 w = self._vigilar(ruta, ABRE | CIERRES)
                 if w >= 0:
-                    self.aparatos[w], self.abiertas[w] = ruta, 0
+                    self.aparatos[w], self.avisos[w] = ruta, [0, 0]
 
     def leer(self) -> bool:
         """Lee lo que avisó el núcleo. ¿Cambió quién la tiene abierta?"""
@@ -122,24 +130,32 @@ class Vigia:
             nombre = datos[i + 16:i + 16 + largo].split(b"\0", 1)[0].decode(errors="replace")
             i += 16 + largo
             if que & DESBORDE:
-                self.abiertas = dict.fromkeys(self.abiertas, 0)
+                self.avisos, self.ocultas = {k: [0, 0] for k in self.aparatos}, {}
                 cambio = True
             elif w == self.carpeta:
                 if nombre.startswith("video"):
                     if que & BORRA:              # se desconectó
                         for k in [k for k, r in self.aparatos.items() if os.path.basename(r) == nombre]:
-                            del self.aparatos[k], self.abiertas[k]
+                            self.ocultas.pop(self.aparatos.pop(k), None)
+                            del self.avisos[k]
                     self.poner()
                     cambio = True
             elif w in self.aparatos:
-                self.abiertas[w] = max(0, self.abiertas[w] + (1 if que & ABRE else -1 if que & CIERRES else 0))
+                self.avisos[w][0 if que & ABRE else 1] += 1
                 cambio = True
         return cambio
 
     def mirar(self) -> list[dict[str, Any]]:
         """Quién la usa ahora; se escribe solo si cambió."""
-        usan, veces = quienes(set(self.aparatos.values()))
-        if sum(self.abiertas.values()) > veces:  # abierta por un programa que no se deja mirar (del sistema)
+        usan, vistas = quienes(set(self.aparatos.values()))
+        for w, ruta in self.aparatos.items():
+            (abre, cierra), self.avisos[w] = self.avisos[w], [0, 0]
+            antes, ahora, habia = self.vistas.get(ruta, {}), vistas.get(ruta, {}), self.ocultas.get(ruta, 0)
+            sin_dueno = max(0, abre - sum(max(0, n - antes.get(p, 0)) for p, n in ahora.items()))
+            quedan = habia + abre - cierra - (sum(ahora.values()) - sum(antes.values()))
+            self.ocultas[ruta] = max(0, min(quedan, habia + sin_dueno))
+        self.vistas = vistas
+        if any(self.ocultas.values()):           # abierta por un programa que no se deja mirar (del sistema)
             usan.append({"nombre": idioma.t("Otro programa"), "orden": "", "pid": 0})
         if usan != self.dicho:
             self.dicho = usan

@@ -389,7 +389,10 @@ end
 -- ── Los del sistema ──────────────────────────────────────────────────────────────────
 -- { id, categoría, teclas (una o lista), cómo se ven, nombre, acción, opciones }
 local S = "SUPER"
-local LOCK = "hyprlock -c " .. B.q(B.rutas.cache .. "/aunori/hyprlock.conf")
+-- Bloquear va directo a su puerta (08 §5.6), sin pasar por el motor: tapa antes. Sin ella, hyprlock
+local function bloquear()
+    hl.exec_cmd("sh -c " .. B.q("aunori-bloquear || exec hyprlock -c " .. B.q(B.rutas.cache .. "/aunori/hyprlock.conf")))
+end
 local SISTEMA = {
     -- Shell. Super solo abre el menú de apps (como en otros sistemas); Super + Espacio queda libre
     { "apps", "Shell", "SUPER + Super_L", "Super (toque corto)", "Menú de apps", shell("shell", "alternar", "apps"), { release = true } },
@@ -407,7 +410,7 @@ local SISTEMA = {
     { "misiones", "Shell", S .. " + SHIFT + G", nil, "Misiones del juego", shell("shell", "alternar", "misiones") },
     { "apagado", "Shell", S .. " + Escape", "Super + Esc", "Menú de apagado", shell("shell", "alternar", "apagado") },
     { "salir", "Shell", S .. " + SHIFT + Q", nil, "Cerrar sesión", si_no(shell("shell", "abrir", "apagado"), 'hyprctl dispatch "hl.dsp.exit()"') },   -- sin el shell, cierra la sesión igual (en Lua, «dispatch exit» a secas falla)
-    { "bloquear", "Shell", S .. " + L", nil, "Bloquear", aunori("sesion bloquear", LOCK) },
+    { "bloquear", "Shell", S .. " + L", nil, "Bloquear", bloquear },
     -- Capturas
     { "captura-zona", "Capturas", { "Print", S .. " + SHIFT + S", S .. " + X" }, "Impr Pant · Super + Shift + S · Super + X", "Captura de zona", aunori("captura zona", CAP .. 'g="$(slurp)" && grim -g "$g" "$f" && wl-copy < "$f"') },
     { "captura-barra", "Capturas", S .. " + Print", "Super + Impr Pant", "Barra de captura", shell("shell", "alternar", "captura") },
@@ -528,7 +531,7 @@ local ACCIONES = {   -- acciones de Aunori para atajos propios (09 §5.4)
     centro = shell("shell", "alternar", "centro"), calendario = shell("shell", "alternar", "calendario"),
     ["no-molestar"] = aunori("avisos no-molestar alternar"), ["luz-nocturna"] = aunori("pantalla luz-nocturna alternar"),
     ["editar-inicio"] = shell("inicio", "editar"), ["siguiente-paisaje"] = aunori("apariencia paisaje siguiente"),
-    ajustes = shell("shell", "abrir", "ajustes"), bloquear = aunori("sesion bloquear", LOCK),
+    ajustes = shell("shell", "abrir", "ajustes"), bloquear = bloquear,
 }
 
 local function en_path(bin)

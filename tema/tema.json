@@ -94,7 +94,14 @@
   "idioma_titulo": 1800,
   "asistente_respuesta": 8000,
   "asistente_pildora": 3000,
-  "asistente_callada": 3000
+  "asistente_callada": 3000,
+  "bloqueo_pantallas": 60000,
+  "bloqueo_agenda": 300000,
+  "bloqueo_fin": 200,
+  "bloqueo_tecla": 900,
+  "bloqueo_duda": 4000,
+  "cuenta": 1000,
+  "paso_lento": 90
  },
  "detalles_ms": {
   "onda": 900,

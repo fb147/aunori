@@ -17,7 +17,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from . import datos, idioma
+from . import accesos, datos, idioma
 from .base import Resultado, ahora_iso, ejecutar, escribir_json, runtime_dir, state_dir
 
 ARCHIVO = "sesion-guardada.json"
@@ -205,83 +205,36 @@ def _cmdline_proc(pid: int) -> list[str]:
         return []
 
 
-def _dirs_desktop() -> list[Path]:
-    home = Path.home()
-    return [
-        home / ".local/share/applications",
-        home / ".local/share/flatpak/exports/share/applications",
-        Path("/usr/local/share/applications"),
-        Path("/usr/share/applications"),
-        Path("/var/lib/flatpak/exports/share/applications"),
-    ]
-
-
-def _parsear_desktop(p: Path) -> tuple[str, str, str]:
-    """Devuelve (Exec limpio, Name, StartupWMClass) de la sección [Desktop Entry]."""
-    en_entry = False
-    exe, nombre, wm = "", "", ""
-    try:
-        for linea in p.read_text(encoding="utf-8", errors="ignore").splitlines():
-            s = linea.strip()
-            if not s or s.startswith("#"):
-                continue
-            if s.startswith("["):
-                if en_entry:
-                    break
-                en_entry = s == "[Desktop Entry]"
-                continue
-            if not en_entry or "=" not in s:
-                continue
-            k, v = s.split("=", 1)
-            k, v = k.strip(), v.strip()
-            if k == "Exec" and not exe:
-                exe = _RE_CAMPO_DESKTOP.sub("", v).strip()
-            elif k == "Name" and not nombre:
-                nombre = v
-            elif k == "StartupWMClass" and not wm:
-                wm = v
-    except OSError:
-        return "", "", ""
-    return exe, nombre, wm
-
-
 def _buscar_desktop(clase: str) -> tuple[str, str]:
-    """Busca el Exec y nombre legible para una clase de ventana en las entradas .desktop."""
+    """El Exec y el nombre legible de una ventana, por su clase: el acceso que se llama igual, el que dice que esa es su
+    ventana o, si no hay más, el que se parece (el final de su id o su programa)."""
     q = clase.strip().lower()
     if not q:
         return "", ""
-    candidato_debil: tuple[str, str] | None = None
-    for d in _dirs_desktop():
-        if not d.is_dir():
+    todos = accesos.todos()
+    parecido: tuple[str, str] | None = None
+
+    def de(c: dict[str, str]) -> tuple[str, str]:
+        return _RE_CAMPO_DESKTOP.sub("", c.get("Exec", "")).strip(), c.get("Name") or clase
+    for n in (f"{clase.strip()}.desktop", f"{q}.desktop"):
+        if n in todos and de(todos[n])[0]:
+            return de(todos[n])
+    for n, c in todos.items():
+        exe, nombre = de(c)
+        if not exe:
             continue
-        # 1) coincidencia directa por nombre de archivo
-        for nombre_f in (f"{clase}.desktop", f"{q}.desktop"):
-            f = d / nombre_f
-            if f.is_file():
-                exe, nom, _ = _parsear_desktop(f)
-                if exe:
-                    return exe, nom or clase
-        # 2) búsqueda por StartupWMClass o basename del Exec
+        if c.get("StartupWMClass", "").lower() == q:
+            return exe, nombre
+        if parecido:
+            continue
+        stem = n.removesuffix(".desktop").lower()
         try:
-            for f in d.glob("*.desktop"):
-                exe, nom, wm = _parsear_desktop(f)
-                if not exe:
-                    continue
-                if wm and wm.lower() == q:
-                    return exe, nom or clase
-                stem = f.stem.lower()
-                if stem == q or stem.endswith("." + q):
-                    candidato_debil = candidato_debil or (exe, nom or clase)
-                    continue
-                try:
-                    primero = Path(shlex.split(exe)[0]).name.lower()
-                except (ValueError, IndexError):
-                    primero = ""
-                if primero == q:
-                    candidato_debil = candidato_debil or (exe, nom or clase)
-        except OSError:
-            continue
-    return candidato_debil or ("", "")
+            primero = Path(shlex.split(exe)[0]).name.lower()
+        except (ValueError, IndexError):
+            primero = ""
+        if stem == q or stem.endswith("." + q) or primero == q:
+            parecido = exe, nombre
+    return parecido or ("", "")
 
 
 def _resolver_comando(c: dict[str, Any], elem: dict[str, Any] | None, ent: dict[str, Any] | None) -> tuple[str, str, str, bool]:

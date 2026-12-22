@@ -60,7 +60,7 @@ Al instalar y en cada arranque de sesión; resultado en `hardware.json` y `panta
 | GPU | `lspci -nnk` | Ofrece el módulo `nvidia` |
 | Portátil | Batería y tapa en `/sys` y `/proc/acpi` | Ofrece `reposo`, `hibernacion` y `guardian` |
 | Retroiluminación | `/sys/class/backlight`, `kbd_backlight` | Brillo interno; sin él, brillo por DDC en las externas |
-| Teclado | `localectl` | Distribución en Hyprland, `hyprlock`, SDDM y Plymouth |
+| Teclado | `localectl` | Distribución en Hyprland (y con él, el bloqueo), SDDM y Plymouth |
 | Touchpad | `hyprctl devices -j` | Gestos |
 | Fabricante | `/sys/class/dmi/id` | Módulos de fabricante |
 | Zona, idioma | `timedatectl`, `localectl` | Reloj, fechas, primer día de la semana |
@@ -122,7 +122,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | 5. Respaldo | Lo que se va a reemplazar, a `~/.local/state/aunori/antes-de-aunori/<fecha>/` |
 | 6. Enlaces y archivos | §3, con `AUNORI_DIR`, y guarda `idioma.codigo` en `ajustes.json` antes de generar `hypr/datos.lua` |
 | 7. Detección | `hardware.json`, `pantallas.json` |
-| 8. Generadores | Paletas por hora, GTK, Qt/KDE, kitty, `hyprlock`, íconos coloreados, cursor, fondos para cada pantalla y paisaje, sonidos, datos de Hyprland (`hypr/datos.lua`, también antes del enlace del paso 6, para que Hyprland nunca cargue sin ellos) y con ellos `atajos.json` |
+| 8. Generadores | Paletas por hora, GTK, Qt/KDE, kitty, el respaldo del bloqueo (`hyprlock`), íconos coloreados, cursor, fondos para cada pantalla y paisaje, sonidos, datos de Hyprland (`hypr/datos.lua`, también antes del enlace del paso 6, para que Hyprland nunca cargue sin ellos) y con ellos `atajos.json` |
 | 9. Servicios | `aunori-shell`, `aunori-sesion`, `aunori-portapapeles`, ecualizador (`filter-chain`), y los de los módulos |
 | 10. Módulos de sistema | Uno por uno |
 | 11. Registro | `instalacion.json`: versión, ruta, módulos y archivos de sistema creados |

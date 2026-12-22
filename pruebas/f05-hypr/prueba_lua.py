@@ -645,7 +645,8 @@ es("07-atajos: Super+F6 -> shell ajustes red ''", pedido("shell", "ajustes", "re
 estado.execs = {}; AUNORI.atajos.correr("salir"); ex_all = table.concat(estado.execs, "\n")
 es("07-atajos: Super+Shift+Q fallback hyprctl dispatch \"hl.dsp.exit()\"", contiene_cmd(ex_all, 'hyprctl dispatch "hl.dsp.exit()"'))
 estado.execs = {}; AUNORI.atajos.correr("bloquear"); ex_all = table.concat(estado.execs, "\n")
-es("07-atajos: bloquear referencia cache/aunori/hyprlock.conf", contiene_cmd(ex_all, "hyprlock -c '" .. T .. "/cache/aunori/hyprlock.conf'"))
+es("07-atajos: bloquear va directo a su puerta, sin el motor", ex_all:find("aunori-bloquear ||", 1, true) ~= nil and not ex_all:find("aunori sesion", 1, true))
+es("07-atajos: sin la puerta, hyprlock con su archivo", ex_all:find("hyprlock -c ", 1, true) ~= nil and ex_all:find("/cache/aunori/hyprlock.conf", 1, true) ~= nil)
 estado.execs = {}; AUNORI.atajos.correr("bajar-vol"); ex_all = table.concat(estado.execs, "\n")
 es("07-atajos: bajar-vol fallback wpctl", contiene_cmd(ex_all, "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-"))
 

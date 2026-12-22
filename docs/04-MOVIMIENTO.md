@@ -14,7 +14,7 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
    - El teclado nunca queda bloqueado y las órdenes no se encolan.
    - Una superficie que se está cerrando ya no recibe teclado ni clics.
 5. **Rebote medido, nunca resorte.** Lo pequeño que se toca o que llega (botones, mosaicos, la perilla de un interruptor, la píldora de un segmentado, un aviso, el ícono del muelle) se asienta con **un solo** sobrepaso corto con `aunori-rebote` (6.6 %) o con el toque de §1.8. Lo grande se desliza sin rebote: paneles, menús, ventanas, escritorios y el fondo. Nada de `OutBack`, `OutElastic` ni resortes que oscilen.
-6. **Una sola fuente de tiempos:** `tema/tema.json` (`curvas`, `tiempos_ms` y `esperas_ms`). Hyprland, el shell, SDDM, Plymouth y `hyprlock` leen de ahí; ningún archivo escribe un tiempo a mano. Única excepción: los micromovimientos de los indicadores (§5.4).
+6. **Una sola fuente de tiempos:** `tema/tema.json` (`curvas`, `tiempos_ms` y `esperas_ms`). Hyprland, el shell, el bloqueo, SDDM y Plymouth leen de ahí; ningún archivo escribe un tiempo a mano. Única excepción: los micromovimientos de los indicadores (§5.4).
 7. **Movimiento reducido** (Ajustes › Accesibilidad): todo pasa a fundidos de 150 ms con `aunori-calma`, sin deslizamientos, escalas, cascadas, partículas ni desenfoque de transición.
 8. **El toque de Aunori** (`Toque.qml`, el mismo en todo el sistema).
    - **Puntero encima:** luz, no tamaño. El control aclara su fondo o su borde (las rejillas de apps, el muelle y las tarjetas grandes además se acercan un poco).
@@ -63,7 +63,7 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 | `tema` | 600 | calma | Cambio de paisaje, de variante o paso de la hora (`03` §3.2) |
 | `fondo` | 4000 | InOutQuad | Cambio de hora o clima del fondo |
 | `inicio_sesion` | 680 | entra | Entrada del escritorio (§6.4) |
-| `bloquear` · `desbloquear` | 500 · 300 | entra · calma | `hyprlock` |
+| `bloquear` · `desbloquear` | 500 · 300 | entra · calma | La pantalla de bloqueo llega y se va (§6.3); el velo que descubre el escritorio (§6.5) |
 | `salir` | 400 | calma | Fundido final antes de apagar, reiniciar o cerrar sesión (§6.6) |
 | `reducido` | 150 | calma | Todo, con movimiento reducido |
 
@@ -90,6 +90,13 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 | `asistente_respuesta` | 8 000 | La tarjeta del asistente se va sola tras la respuesta, o tras terminar de hablar (`05` §20) |
 | `asistente_pildora` | 3 000 | La píldora del dictado muestra lo escrito, o por qué se pausó (`05` §20) |
 | `asistente_callada` | 3 000 | La tarjeta se va antes si solo cumplió una orden: el efecto ya se nota (`13` §10.7) |
+| `bloqueo_pantallas` | 60 000 | Bloqueada y sin tocar nada, las pantallas se apagan |
+| `bloqueo_agenda` | 300 000 | El bloqueo vuelve a mirar qué sigue hoy |
+| `bloqueo_fin` | 200 | Tras abrir, el último mensaje sale antes de cerrar el proceso |
+| `bloqueo_tecla` | 900 | La tecla que enciende las pantallas cuenta como escrita solo si enseguida viene otra (§6.3) |
+| `bloqueo_duda` | 4 000 | Con el velo del bloqueo puesto y sin noticias, la interfaz le pregunta a Hyprland si de verdad está bloqueado (§6.5) |
+| `cuenta` | 1 000 | Un paso de una cuenta atrás que se lee (la espera del bloqueo) |
+| `paso_lento` | 90 | Cada paso de lo diminuto que se mueve sin parar: las barritas de la música, el punto de «Grabando» (`Vaiven`). Con una animación normal, la barra entera se redibujaría a la frecuencia del monitor mientras suene algo |
 
 ### 3.3 Detalles (`detalles_ms`)
 
@@ -267,16 +274,25 @@ Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`
 - **Contraseña rechazada:** el mismo desplazamiento de §6.1, el borde del campo pasa a `error` y aparece la línea «Contraseña incorrecta». Bloq Mayús se avisa en la tarjeta.
 - **Al aceptar:** la tarjeta baja a escala 0.96 y se desvanece en 300 ms; el desenfoque del fondo baja a 0 en el mismo tiempo, y un velo `fondo` cubre todo en 200 ms. El escritorio arranca desde ese mismo velo (§6.4).
 
-### 6.3 Bloqueo (`hyprlock`)
+### 6.3 Bloqueo
 
-- Mismo fondo, apenas desenfocado (`blur_passes 2`, `blur_size 5`, ruido 0.012, brillo 0.80, vibración 0.22): el paisaje se reconoce.
-- Una sola columna al centro, con las letras del sistema (`tema.json` › `letra`): reloj `reloj_bloqueo` (Nunito Bold 92 px; ×0.8 en mínimo, ×1.3 en espacial), debajo la fecha y el clima en `titulo_panel`, sin caja.
-- Las cajas llevan el filo de luz del vidrio (`acento2` → `brillo_fin` → `acento`, en diagonal) y una sombra honda de 16 px en tres pasadas: flotan sobre el paisaje.
-- Tarjeta de vidrio de 400 × 266, radio 28 (`vidrio` al 38 %): foto de 80 (`~/.face` o la inicial en un círculo del paisaje), saludo con el nombre (`titulo_vacio`), campo de 340 × 50 en degradado y el teclado activo («Alt + Shift lo cambia» si hay varios).
-- Debajo, a 18 px, una píldora de 400 × 66 con lo próximo de la agenda y la música. Batería y red, discretas, abajo a la derecha.
-- Los datos los da `motor/bin/aunori-bloqueo <dato>`; cada uno siempre dice algo («Nada más por hoy», «Sin música»), para que ninguna caja quede vacía.
-- Estilos de reloj del bloqueo, a elegir en Apariencia (`05`).
-- Entra en 500 ms (`bloquear`), sale en 300 ms (`desbloquear`), con las curvas de las ventanas (`sereno_hypr`). Cada punto de la contraseña llega con `aunori-rebote` en `golpe` (300 ms), como todo lo pequeño que llega. Todo generado desde `tema.json` y la paleta.
+La pantalla de bloqueo es de Aunori (`shell/bloqueo.qml`, un proceso aparte de la interfaz: `08` §5.6). Todo sale de `tema.json` y de la paleta de la hora.
+
+- **El mismo paisaje del escritorio, vivo:** `Escena`, con la misma semilla del día, el mismo sol y el mismo clima. Un velo suave de `fondo` (42 % arriba, 16 % al medio, 46 % abajo) deja leer el reloj y las esquinas sobre cualquier paisaje. Se queda quieto en ahorro de energía, sin efectos y con las pantallas apagadas.
+- **En la pantalla que se usa,** el reloj (`reloj_bloqueo`), la fecha y el clima, y la tarjeta para entrar. **En las demás, solo el reloj.** Al mover el puntero o escribir en otra, la tarjeta se muda allá con lo que se llevaba escrito.
+- **Tarjeta** de vidrio esmerilado, 400 de ancho y radio 34: retrato (`~/.face`, o la inicial en un círculo del paisaje), saludo con el nombre, campo de 340 × 50 con el ojo para ver lo escrito y el botón de entrar. Con varias distribuciones de teclado, una píldora dice cuál está puesta y la cambia al tocarla.
+- **Debajo,** solo si hay algo que decir: lo que sigue hoy en la agenda, y lo que suena con sus controles. **En las esquinas:** batería y red a la izquierda; Suspender y Apagar a la derecha (Apagar pregunta).
+- **El vidrio** no pide desenfoque al compositor (tras el bloqueo no hay nada): `Esmerilado` toma el trozo de paisaje que tiene detrás.
+- **Reparto:** la tarjeta siempre cabe entera, con sitio para su aviso. Si falta alto, el reloj se achica hasta la mitad; si aún falta, se guarda lo que sigue hoy y después la música. En una pantalla grande sin escala todo crece con ella.
+- **Lo que contesta:**
+  - Comprobando: el botón gira; el campo no acepta otra vuelta hasta la respuesta.
+  - Incorrecta: la tarjeta tiembla (`sacudida`), el campo se vacía y lo dice debajo. Antes del fallo que obliga a esperar, avisa de ello.
+  - Demasiados intentos: cuenta atrás con los minutos que faltan (los pone `pam_faillock`).
+  - Bloq Mayús activado: se dice debajo del campo.
+- **Las pantallas se apagan** al minuto sin tocar nada (`bloqueo_pantallas`). La tecla que las enciende no cuenta como contraseña si se queda sola; si detrás viene el resto, cuenta entera. Un clic con las pantallas apagadas solo las enciende.
+- **Entra** en 500 ms (`bloquear`): el paisaje aparece desde `fondo` y las piezas llegan en cascada desde 16 px más abajo. **Sale** en 300 ms (`desbloquear`): las piezas suben y se van, y el escritorio se descubre (§6.5). Cada punto de la contraseña llega con rebote en `golpe`.
+- **Tres estilos** a elegir en Apariencia, con su miniatura (`05` §17).
+- **Respaldo:** si no pudiera abrirse, entra `hyprlock` con el paisaje, la hora y el campo, sin nada que pueda fallar.
 
 ### 6.4 Entrada al escritorio
 
@@ -292,7 +308,9 @@ Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`
 
 ### 6.5 Volver de suspender o hibernar
 
-El bloqueo (o la contraseña del disco, tras hibernar) aparece primero. Al entrar, sin cascada: el escritorio se muestra tal como estaba, con un fundido de 300 ms desde el velo.
+El bloqueo (o la contraseña del disco, tras hibernar) aparece primero. Al entrar, sin cascada: el escritorio se muestra tal como estaba, con un fundido de 300 ms (`desbloquear`) desde el velo.
+
+**El velo** es una capa de la interfaz del mismo `fondo` con que empieza y termina la pantalla de bloqueo. La puerta lo pide antes de bloquear y el bloqueo dice cuándo ya tapa, cuándo se está abriendo y cuándo terminó; por eso el relevo no se nota en ningún sentido. Si el bloqueo no llega a taparse o se va sin avisar, la interfaz le pregunta a Hyprland y lo retira (`bloqueo_duda`). Mientras está puesto, la interfaz no dibuja nada.
 
 ### 6.6 Apagar, reiniciar y cerrar sesión
 
@@ -366,7 +384,7 @@ Ver `03` §6.3 y §6.5.
 - Encender → contraseña del disco → escritorio: sin un solo destello de otro color (grabado en video y revisado cuadro a cuadro).
 - Cerrar sesión → SDDM → Plasma → cerrar → SDDM → Hyprland: el selector funciona y marca el respaldo.
 - Apagar desde el menú: menos de 600 ms hasta la orden; el emblema se mantiene hasta que se apaga.
-- Con movimiento reducido: solo fundidos de 150 ms, en Hyprland, el shell, SDDM y `hyprlock`.
+- Con movimiento reducido: solo fundidos de 150 ms, en Hyprland, el shell, el bloqueo y SDDM. Las animaciones que no terminan (barras de lo que suena, avisos que laten) se quedan quietas.
 - Con efectos `fuerte` y sin tocar nada 60 s: CPU del shell menor al 1 %.
 - Un gesto de 3 dedos a medias sigue al dedo y vuelve si no pasa de un tercio.
 

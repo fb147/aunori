@@ -182,13 +182,23 @@ Pagina {
         }
     }
     Grupo {
-        Fila { aj: p.aj; clave: "bloqueo"; titulo: Idioma.t("Pantalla de bloqueo")
-               detalle: ({ clasico: Idioma.t("Clásico: reloj grande arriba y tarjeta centrada"),
-                           espacial: Idioma.t("Espacial: reloj amplio y aireado"),
-                           minimo: Idioma.t("Mínimo: reloj discreto y limpio") })[p.ap.bloqueo || "clasico"] || Idioma.t("Estilo del reloj en la pantalla de bloqueo")
-            Segmentado { readonly property var n: ["clasico", "espacial", "minimo"]; opciones: [Idioma.t("Clásico"), Idioma.t("Espacial"), Idioma.t("Mínimo")]
-                         actual: Math.max(0, n.indexOf(p.ap.bloqueo || "clasico"))
-                         onElegido: i => p.hacer(["apariencia", "bloqueo", n[i]], "bloqueo") } }
+        Fila { aj: p.aj; clave: "bloqueo"; titulo: Idioma.t("Pantalla de bloqueo"); detalle: Idioma.t("Así se verá al bloquear, con tu fondo de ahora") }
+        Flow {
+            id: bloqueos
+            x: 14; width: parent.width - 28; spacing: 12; bottomPadding: 12
+            readonly property real ancho: Math.max(150, Math.min(230, (width - 2 * 12) / 3))
+            Repeater {
+                model: [["clasico", Idioma.t("Clásico"), Idioma.t("El reloj arriba y la tarjeta al centro")],
+                        ["espacial", Idioma.t("Espacial"), Idioma.t("Un reloj amplio y la tarjeta abajo, compacta")],
+                        ["minimo", Idioma.t("Mínimo"), Idioma.t("Solo la hora; el resto aparece al tocar algo")]]
+                MiniBloqueo {
+                    required property var modelData
+                    width: bloqueos.ancho; forma: modelData[0]; nombre: modelData[1]; detalle: modelData[2]
+                    elegido: (p.ap.bloqueo || "clasico") === modelData[0]
+                    onPulsado: p.hacer(["apariencia", "bloqueo", modelData[0]], "bloqueo")
+                }
+            }
+        }
         Fila { aj: p.aj; clave: "botones"; titulo: Idioma.t("Botones de la barra"); detalle: Idioma.t("Rendimiento, Atajos, Portapapeles y Apagado, a la derecha de la barra")
             Flow { width: Math.min(340, p.width - 60); spacing: 8
                 Chip { texto: Idioma.t("Rendimiento"); elegido: (p.ap.botones || {}).rendimiento !== false
@@ -197,7 +207,7 @@ Pagina {
                        onPulsado: p.hacer(["apariencia", "boton", "atajos", p.si(!elegido)], "botones") }
                 Chip { texto: Idioma.t("Portapapeles"); elegido: (p.ap.botones || {}).portapapeles !== false
                        onPulsado: p.hacer(["apariencia", "boton", "portapapeles", p.si(!elegido)], "botones") }
-                Chip { texto: Idioma.t("Apagado"); elegido: (p.ap.botones || {}).apagado !== false
+                Chip { texto: Idioma.t("Menú de apagado"); elegido: (p.ap.botones || {}).apagado !== false
                        onPulsado: p.hacer(["apariencia", "boton", "apagado", p.si(!elegido)], "botones") } } }
         Fila { aj: p.aj; clave: "sugerencias"; titulo: Idioma.t("Sugerencias al copiar"); detalle: Idioma.t("Un enlace, una fecha o una dirección: la isla ofrece abrirlo, agendarla o verla en el mapa")
             Interruptor { encendido: p.ap.sugerencias !== false; onCambiado: x => p.hacer(["apariencia", "sugerencias", p.si(x)], "sugerencias") } }

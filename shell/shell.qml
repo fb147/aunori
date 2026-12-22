@@ -127,6 +127,8 @@ ShellRoot {
     // Volumen: cualquier cambio de la salida (teclas, otra app) muestra el indicador, salvo que el
     // Centro de control esté abierto (su deslizador ya lo dice) o el shell recién haya arrancado.
     Timer { id: arranque; interval: 2500; running: true }
+    Binding { target: Tema; property: "juegoEncima"; value: Jugando.enPantalla(Estado.pantallaFoco) }
+    Connections { target: Teclado; function onCambio(nombre) { Estado.pildora(Idioma.t("Teclado: {nombre}", { nombre: nombre })) } }
     Connections {
         target: Sonido.hay ? Sonido.salida.audio : null
         function onVolumeChanged() { avisarVolumen() }
@@ -177,6 +179,7 @@ ShellRoot {
         function dormir(): void { Latido.dormir() }          // lo llaman los ganchos del módulo «reposo»
         function despertar(): void { Latido.despertar() }
         function penumbra(si: bool): void { Latido.penumbra = si }   // y este, hypridle: está por bloquearse
+        function bloqueo(que: string): void { Latido.bloqueo(que) }   // poniendo · puesto · abriendo · abierto
         function sonido(nombre: string): void { Avisos.sonar(nombre) }
     }
     Canal {
@@ -379,7 +382,7 @@ ShellRoot {
     }
     SuperficieDiferida {
         id: supPenumbra
-        pedir: Latido.penumbra
+        pedir: Latido.penumbra || Latido.velo
         Variants { model: Quickshell.screens; Penumbra {} }
     }
     // «¿Qué haremos hoy?» (05 §19): solo vive mientras la llegada está activa (incluye su fundido de salida)

@@ -15,6 +15,8 @@ Singleton {
     property int pulsoCarga: 0
     property int pulsoUsb: 0
     property bool penumbra: false           // sin usar el equipo: está por bloquearse (lo dice hypridle, módulo «reposo»)
+    property bool velo: false                // tapa el escritorio al bloquear y lo descubre al volver (04 §6.5)
+    property bool bloqueada: false           // la sesión está bloqueada: nada de lo de aquí se ve
 
     property bool _listo: false
     Timer { id: gracia; interval: 3200; running: true; onTriggered: s._listo = true }
@@ -118,5 +120,22 @@ Singleton {
     function revisarMayus() {
         if (!_listo || leeMayus.running) return
         leeMayus.running = true
+    }
+
+    // ── 6. Bloqueo (04 §6.5): lo cuentan su puerta (aunori-bloquear: «poniendo») y su pantalla, bloqueo.qml
+    // («puesto», «abriendo», «abierto»). Es otro proceso: si se cae a medias o un mensaje se pierde, se le pregunta a
+    // Hyprland, para que el velo nunca se quede puesto.
+    function bloqueo(que) {
+        velo = que !== "abierto"
+        bloqueada = que === "puesto" || que === "abriendo"
+        duda.interval = Tema.espera("bloqueo_duda") * (que === "puesto" ? 15 : 1)
+        if (velo) duda.restart(); else { duda.stop(); penumbra = false }
+    }
+    Timer { id: duda; onTriggered: preguntaBloqueo.running = true }
+    Process {   // también al arrancar: la interfaz puede reiniciarse con la sesión bloqueada (al volver de dormir)
+        id: preguntaBloqueo
+        running: true
+        command: ["hyprctl", "-j", "locked"]
+        stdout: StdioCollector { onStreamFinished: { const si = /true/.test(text); if (si || s.velo) s.bloqueo(si ? "puesto" : "abierto") } }
     }
 }

@@ -131,6 +131,10 @@ function A.aplicar()
             force_default_wallpaper = 0,
             background_color = c.fondo,
             focus_on_activate = true,
+            -- la pantalla de bloqueo (08 §5.6): si su programa se cae, otro puede retomarla; mientras vuelve, todo
+            -- sigue tapado, sin la pantalla de emergencia de Hyprland (que es para cuando nadie vuelve)
+            allow_session_lock_restore = true,
+            lockdead_screen_delay = 4000,
         },
         ecosystem = { no_update_news = true, no_donation_nag = true },
     })

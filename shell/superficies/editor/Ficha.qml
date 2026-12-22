@@ -81,6 +81,7 @@ Item {
     }
     Texto { id: nombreFicha; anchors { horizontalCenter: parent.horizontalCenter; top: cara.bottom; topMargin: 6 }
             width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: f.detalle === "" ? 2 : 1; lineHeight: 0.9
             text: f.texto; estilo: "meta"; color: Tema.texto }
     Texto { visible: f.detalle !== ""; anchors { horizontalCenter: parent.horizontalCenter; top: nombreFicha.bottom }
             text: f.detalle; estilo: "meta"; color: Tema.textoTenue }

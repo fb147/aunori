@@ -12,7 +12,7 @@ Aunori funciona sin cuentas y sin red. Las dos suman, pero nunca hacen falta.
 
 ## Idiomas
 
-Aunori incluye **cinco idiomas** integrados en el instalador, el shell, el motor, la pantalla de bloqueo (`hyprlock`), la pantalla de entrada (SDDM) y el arranque (Plymouth):
+Aunori incluye **cinco idiomas** integrados en el instalador, el shell, el motor, la pantalla de bloqueo, la pantalla de entrada (SDDM) y el arranque (Plymouth):
 
 - **English** (`en`)
 - **Español** (`es`, base)

@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import __version__, datos, idioma
+from . import __version__, accesos, datos, idioma
 from .acciones import accion
 from .base import Resultado, cache_dir, config_dir, ejecutar
 
@@ -259,7 +259,7 @@ def _actualizar_hyprlock() -> None:
         ga = apariencia._tema("generar_apps")
         gp = apariencia._tema("generar_paletas")
         dia = gp.paleta_dia(ap["paisaje"], ap["variante"], gp.fuente())
-        ga._escribir(ga.CACHE.parent / "hyprlock.conf", ga.hyprlock(dia, ga._estilo_bloqueo()))
+        ga._escribir(ga.CACHE.parent / "hyprlock.conf", ga.hyprlock(dia))
     except Exception:  # noqa: BLE001 — si aún no hay caché de tema, no falla
         pass
 
@@ -356,12 +356,12 @@ def escribir_inactividad(e: dict[str, Any]) -> Path:
     susp = ruta_repo() / "modulos" / "reposo" / "suspender-con-bateria"
     antes = ruta_repo() / "modulos" / "reposo" / "antes-de-dormir"
     desp = ruta_repo() / "modulos" / "reposo" / "al-despertar"
-    lock_cmd = 'pidof hyprlock || sh -c \'c="${XDG_CACHE_HOME:-$HOME/.cache}/aunori/hyprlock.conf"; [ -f "$c" ] && exec hyprlock -c "$c" || exec hyprlock\''
+    lock_cmd = str(ruta_repo() / "motor" / "bin" / "aunori-bloquear")
     before_sleep = str(antes) if antes.exists() else "loginctl lock-session"
     after_sleep = str(desp) if desp.exists() else "hyprctl dispatch 'hl.dsp.dpms({action = \"on\"})'"
     partes = ["# GENERADO por aunori (Ajustes › Energía): no editar.",
               "general {", f"    lock_cmd = {lock_cmd}", f"    before_sleep_cmd = {before_sleep}",
-              f"    after_sleep_cmd = {after_sleep}", "}"]
+              f"    after_sleep_cmd = {after_sleep}", "    inhibit_sleep = 3", "}"]
     def oyente(minutos, al, vuelta=""):
         if minutos:
             partes.extend(["listener {", f"    timeout = {int(minutos * 60)}", f"    on-timeout = {al}"]
@@ -493,57 +493,12 @@ accion(id="ene.hibernar_tras", area="energia", orden="hibernar-tras", resumen="S
 
 # ── Apps ─────────────────────────────────────────────────────────────────────────────────
 
-def _app_dirs() -> tuple[Path, ...]:
-    return (
-        Path.home() / ".local/share/applications",
-        Path.home() / ".local/share/flatpak/exports/share/applications",
-        Path("/usr/share/applications"),
-        Path("/var/lib/flatpak/exports/share/applications"),
-    )
-
-
-def _escritorio(id_: str) -> Path | None:
-    nombre = id_ if id_.endswith(".desktop") else id_ + ".desktop"
-    for d in _app_dirs():
-        if (d / nombre).exists():
-            return d / nombre
-    return None
-
-
-def _leer_desktop(f: Path) -> dict[str, str]:
-    campos: dict[str, str] = {}
-    try:
-        seccion_ = ""
-        for linea in f.read_text(errors="replace").splitlines():
-            if linea.startswith("["):
-                seccion_ = linea.strip()
-            elif seccion_ == "[Desktop Entry]" and "=" in linea:
-                k, _, v = linea.partition("=")
-                campos.setdefault(k.strip(), v.strip())
-    except OSError:
-        pass
-    return campos
-
-
-def _nombre_desktop(c: dict[str, str], respaldo: str) -> str:
-    cod = idioma.activo()
-    claves = ("Name[pt_BR]", "Name[pt]", "Name") if cod == "pt" else (("Name",) if cod == "en" else (f"Name[{cod}]", "Name"))
-    for k in claves:
-        if c.get(k):
-            return c[k]
-    return respaldo
-
-
 def _vistas_desktop() -> tuple[dict[str, dict[str, str]], dict[str, str]]:
-    vistas: dict[str, dict[str, str]] = {}
-    for d in _app_dirs():
-        for f in sorted(d.glob("*.desktop")) if d.is_dir() else []:
-            if f.name not in vistas:
-                vistas[f.name] = _leer_desktop(f)
+    vistas = accesos.todos()
     visibles_id: dict[str, str] = {}
     for nombre, c in sorted(vistas.items()):
         if c.get("NoDisplay") != "true" and c.get("Hidden") != "true":
-            visto = _nombre_desktop(c, nombre)
+            visto = accesos.nombre(c, nombre)
             if visto not in visibles_id or nombre.startswith("org.kde."):
                 visibles_id[visto] = nombre
     return vistas, visibles_id
@@ -559,7 +514,7 @@ def candidatas() -> dict[str, list[dict[str, str]]]:
     for nombre, c in sorted(vistas.items(), key=lambda x: x[1].get("Name", x[0]).lower()):
         if c.get("Hidden") == "true" or not c.get("MimeType"):
             continue
-        visto = _nombre_desktop(c, nombre)
+        visto = accesos.nombre(c, nombre)
         if c.get("NoDisplay") == "true":
             if visto not in visibles_id:
                 continue
@@ -604,18 +559,12 @@ def _elegidas() -> dict[str, str]:
     return r
 
 
-def _instalada(desktop: str) -> bool:
-    dirs = [Path.home() / ".local/share"] + [Path(d) for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
-    dirs += [Path("/var/lib/flatpak/exports/share"), Path.home() / ".local/share/flatpak/exports/share"]
-    return any((d / "applications" / desktop).exists() for d in dirs)
-
-
 def sensatas() -> list[str]:
     """Pone una app adecuada en los tipos que nadie eligió; nunca cambia una elección. Devuelve lo hecho."""
     elegidas, hecho = _elegidas(), []
     for tipo, apps in SENSATAS.items():
         faltan = [m for m in CATEGORIAS[tipo] if m not in elegidas]
-        app = next((a for a in apps if _instalada(a)), None)
+        app = next((a for a in apps if accesos.buscar(a)), None)
         if faltan and app:
             if ejecutar(["xdg-mime", "default", app, *faltan], timeout=5).returncode == 0:
                 hecho.append(f"{tipo} → {app}")
@@ -623,24 +572,21 @@ def sensatas() -> list[str]:
 
 
 def predeterminada(tipo: str) -> str:
-    try:
-        return ejecutar(["xdg-mime", "query", "default", CATEGORIAS[tipo][0]], timeout=5).stdout.strip()
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
+    return accesos.abre_con(CATEGORIAS[tipo][0])
 
 
 def _resolver_app_info(app_id: str, vistas: dict[str, dict[str, str]], visibles_id: dict[str, str],
                        extra_dir: Path | None = None) -> dict[str, str]:
     if not app_id:
         return {"id": "", "nombre": ""}
-    c = _leer_desktop(extra_dir / app_id) if extra_dir and (extra_dir / app_id).exists() else {}
+    c = accesos.leer(extra_dir / app_id) if extra_dir and (extra_dir / app_id).exists() else {}
     if not c:
         c = vistas.get(app_id) or {}
     if not c:
-        p = _escritorio(app_id)
+        p = accesos.buscar(app_id)
         if p:
-            c = _leer_desktop(p)
-    nombre = _nombre_desktop(c, app_id.removesuffix(".desktop"))
+            c = accesos.leer(p)
+    nombre = accesos.nombre(c, app_id.removesuffix(".desktop"))
     id_out = visibles_id[nombre] if extra_dir is None and c.get("NoDisplay") == "true" and nombre in visibles_id else app_id
     return {"id": id_out, "nombre": nombre}
 
@@ -652,7 +598,7 @@ def _val_pred(args):
     if len(args) < 2 or args[0] not in CATEGORIAS:
         raise ValueError(idioma.t("Uso: aunori apps predeterminada <{tipos}> <app>.", tipos="|".join(CATEGORIAS)))
     from . import dispositivos
-    p = _escritorio(dispositivos.app(" ".join(args[1:])))
+    p = accesos.buscar(dispositivos.app(" ".join(args[1:])))
     if not p:
         raise ValueError(idioma.t("No encuentro la app «{app}».", app=args[1]))
     _ULTIMO_PRED_TIPO["tipo"] = args[0]
@@ -696,10 +642,10 @@ def _val_inicio(args):
         raise ValueError(idioma.t("Uso: aunori apps inicio <app> <sí|no>."))
     si, dicha = _si(args[-1]), " ".join(args[:-1])
     nombre = dicha if dicha.endswith(".desktop") else dicha + ".desktop"
-    if not _escritorio(nombre) and not (_autostart() / nombre).exists():
+    if not accesos.buscar(nombre) and not (_autostart() / nombre).exists():
         from . import dispositivos
         nombre = dispositivos.app(dicha)
-    origen = _escritorio(nombre)
+    origen = accesos.buscar(nombre)
     en_autostart = (_autostart() / nombre).exists()
     if not origen and not (not si and en_autostart):
         raise ValueError(idioma.t("No encuentro la app «{app}».", app=args[0]))
@@ -726,7 +672,7 @@ def _poner_inicio(v):
         if f.exists():   # apagada antes con Hidden: se vuelve a encender
             f.write_text(re.sub(r"(?m)^Hidden\s*=.*\n?", "", f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
             continue
-        o = _escritorio(n)
+        o = accesos.buscar(n)
         if o:
             t = o.read_text(encoding="utf-8", errors="replace")
             f.write_text(re.sub(r"(?m)^(\[Desktop Entry\][^\n]*\n)", r"\1X-Aunori=true\n", t, count=1), encoding="utf-8")

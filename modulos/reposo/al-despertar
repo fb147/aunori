@@ -109,6 +109,9 @@ if es_nvidia; then
         [ "$st" = "activating" ] || break
         sleep 0.5
     done
+    # La pantalla de bloqueo, primero: su imagen pudo quedar trabada con la memoria de video. Otra toma su lugar en
+    # un instante y, mientras, Hyprland sigue tapándolo todo (08 §5.6).
+    systemctl --user --quiet is-active aunori-bloqueo.service && systemctl --user restart aunori-bloqueo.service
     sleep 2
 else
     sleep 0.5
@@ -143,7 +146,7 @@ fi
     exec 8>"$LOCK_POST"
     flock -n 8 || exit 0
     espera=0
-    while pidof hyprlock >/dev/null 2>&1 && [ "$espera" -lt 120 ]; do
+    while hyprctl -j locked 2>/dev/null | grep -q '"locked": *true' && [ "$espera" -lt 120 ]; do
         sleep 2
         espera=$((espera + 2))
     done

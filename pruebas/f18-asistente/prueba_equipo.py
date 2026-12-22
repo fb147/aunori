@@ -39,7 +39,7 @@ app("zen", "Zen Browser", "/opt/zen/zen-bin %u", "StartupWMClass=zen\n")
 app("kitty", "kitty", "kitty")
 from aunori import (abrir as B, acciones, asistente as A, asistente_equipo as Q, atajos, dispositivos as D, idioma, paneles, preferencias as P)  # noqa: E402
 
-P._app_dirs = lambda: (apps,)
+P.accesos.carpetas = lambda: (apps,)
 bien = total = 0
 
 
@@ -110,7 +110,7 @@ for f in sorted((REPO / "shell").rglob("*.qml")):
                 usa.setdefault((m[1], m[2]), f.name)
 es("cada orden que usa el escritorio está en su catálogo, o en la lista corta con su motivo", len(usa) > 150 and set(usa) - set(cat) == set(NO_HACE_FALTA),
    sorted(set(usa) - set(cat) ^ set(NO_HACE_FALTA)))
-SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia", "proximos", "choca", "versiones", "archivos", "recuperar", "clave",
+SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia", "proximo", "proximos", "choca", "versiones", "archivos", "recuperar", "clave",
              "medios",        # «música control» hace lo mismo, con cualquier reproductor
              "aparatos",      # por dónde puede sonar: el asistente ya lo recibe en el resumen del equipo
              "descartar",     # cierra la oferta de volver a abrir: esa tarjeta se cierra con su ×

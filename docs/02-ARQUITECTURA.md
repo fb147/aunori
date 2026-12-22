@@ -86,9 +86,10 @@ aunori/
 ├── README.md  LICENSE  CHANGELOG.md
 ├── docs/                                  estos documentos
 ├── paquetes/                              listas de pacman y AUR, y opcionales por módulo
-├── hypr/                                  hyprland.lua, lua/, plantillas (hyprlock, hypridle, xdph)
+├── hypr/                                  hyprland.lua, lua/, plantillas (hypridle, xdph)
 ├── shell/                                 configuración «aunori» de Quickshell
 │   ├── shell.qml                          punto de entrada: una instancia por pantalla
+│   ├── bloqueo.qml                        pantalla de bloqueo: otro proceso, solo mientras está puesta
 │   ├── comun/                             singletons y piezas base: Tema, Estado, Vidrio, Halo, Emergente…
 │   ├── controles/                 botones, interruptores, deslizadores, campos, chips, teclas
 │   ├── superficies/               una carpeta por superficie de 05: barra/, muelle/, centro/…
@@ -136,7 +137,7 @@ Cada superficie es una carpeta con su archivo principal y sus partes, y los cont
 2. **SDDM** con el tema de Aunori, generado desde la paleta activa, sobre un Hyprland mínimo (sin Xorg): solo aparece al cerrar sesión o sin entrada directa. **Hyprland** está elegido de antemano; un selector en la misma pantalla permite entrar a **Plasma** como respaldo. La pantalla de entrada tiene su propia animación de entrada y de salida hacia el escritorio (`05`).
 3. **Hyprland** carga `~/.config/hypr/hyprland.lua` (enlace al repositorio). Lee las variables de Wayland y del cursor de `hypr/environment.d/90-aunori.conf`, más las de los módulos instalados.
 4. **Al arrancar** (`hypr/lua/09-arranque.lua`): pasa esas variables a `systemd --user` y D-Bus, y arranca `hyprland-session.target`.
-5. **Servicios** que cuelgan de ese objetivo: `aunori-shell` (Quickshell), `aunori-sesion`, `aunori-portapapeles` y `aunori-sincronizar` (si hay cuentas). Cada unidad lee también el archivo de variables, así que no depende del orden de arranque.
+5. **Servicios** que cuelgan de ese objetivo: `aunori-shell` (Quickshell), `aunori-sesion`, `aunori-portapapeles` y `aunori-sincronizar` (si hay cuentas). Cada unidad lee también el archivo de variables, así que no depende del orden de arranque. `aunori-bloqueo` no arranca con la sesión: lo abre `aunori-bloquear` (`08` §5.6).
 6. **El shell** entra con el fondo en 680 ms y la cascada de Inicio (`04`).
 7. **Al apagar, reiniciar o cerrar sesión** el shell hace su animación de salida (`04`, `05`) antes de pedirlo al sistema; nunca la retrasa más de 600 ms.
 8. **Al salir** de Hyprland se detiene el objetivo y se quitan las variables de `systemd --user`: Plasma u otra sesión no heredan nada.

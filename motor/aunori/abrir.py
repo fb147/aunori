@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote, quote_plus, urlsplit
 
-from . import entornos, idioma, juegos, preferencias
+from . import accesos, entornos, idioma, juegos, preferencias
 from .acciones import accion
 from .base import ejecutar
 
@@ -94,12 +94,11 @@ def _parecido(a: str, b: str) -> float:
 
 def instaladas() -> list[dict[str, Any]]:
     """Las apps que se ven en el menú, con los nombres por los que se les puede llamar."""
-    vistas, _ = preferencias._vistas_desktop()
     out = []
-    for id_, c in vistas.items():
+    for id_, c in accesos.todos().items():
         if c.get("NoDisplay") == "true" or c.get("Hidden") == "true" or not c.get("Exec") or c.get("Type", "Application") != "Application":
             continue
-        nombre = preferencias._nombre_desktop(c, id_.removesuffix(".desktop"))
+        nombre = accesos.nombre(c, id_.removesuffix(".desktop"))
         exe = _limpiar_exec(c["Exec"])
         try:
             base = Path(shlex.split(exe)[0]).name

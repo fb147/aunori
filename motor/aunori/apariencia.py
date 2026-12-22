@@ -217,7 +217,7 @@ accion(id="apa.luz", area="apariencia", orden="luz", resumen="Luz y movimiento",
        verificar=lambda v: _leer("efectos")() == v, describir=lambda v: idioma.t(str(v)))
 accion(id="apa.bloqueo", area="apariencia", orden="bloqueo", resumen="Estilo del bloqueo",
        uso="<clasico|espacial|minimo>", validar=_uno_de(("clasico", "espacial", "minimo"), "un estilo"),
-       leer=_leer("bloqueo"), aplicar=_poner("bloqueo", True),
+       leer=_leer("bloqueo"), aplicar=_poner("bloqueo", False),   # la pantalla de bloqueo lo lee al abrirse
        verificar=lambda v: _leer("bloqueo")() == v,
        describir=lambda v: idioma.t({"clasico": "Clásico", "espacial": "Espacial", "minimo": "Mínimo"}.get(v, str(v))))
 accion(id="apa.lite", area="apariencia", orden="lite", resumen="Modo lite",

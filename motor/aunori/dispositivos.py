@@ -402,8 +402,8 @@ def memoria(dicho: str) -> dict[str, Any]:
 
 def app(dicho: str) -> str:
     """El .desktop de una app: el que se dio, o el de la app que se nombró."""
-    from . import abrir, preferencias
-    if dicho.endswith(".desktop") or preferencias._escritorio(dicho + ".desktop"):
+    from . import abrir, accesos
+    if dicho.endswith(".desktop") or accesos.buscar(dicho + ".desktop"):
         return dicho if dicho.endswith(".desktop") else dicho + ".desktop"
     id_ = str(abrir.resolver_app(dicho)["id"])
     if not id_.endswith(".desktop"):                               # un juego o Ajustes: no son una app del menú

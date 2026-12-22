@@ -21,7 +21,7 @@ import shlex
 from pathlib import Path
 from typing import Any
 
-from . import idioma
+from . import accesos, idioma
 from .base import Resultado
 
 HOME = Path.home()
@@ -120,45 +120,20 @@ def _epic() -> list[dict[str, Any]]:
     return juegos
 
 
-def _nombre_desktop(e: Any, respaldo: str) -> str:
-    cod = idioma.activo()
-    claves = ("Name[pt_BR]", "Name[pt]", "Name") if cod == "pt" else (("Name",) if cod == "en" else (f"Name[{cod}]", "Name"))
-    for k in claves:
-        if e.get(k):
-            return e[k]
-    return respaldo
-
-
 def _escritorio() -> list[dict[str, Any]]:
-    import configparser
     juegos = []
-    dirs = [HOME / ".local/share/applications", Path("/usr/share/applications"), Path("/var/lib/flatpak/exports/share/applications"),
-            HOME / ".local/share/flatpak/exports/share/applications"]
-    vistos = set()
-    for d in dirs:
-        for f in sorted(d.glob("*.desktop")) if d.is_dir() else []:
-            if f.stem in vistos or LANZADORES.match(f.stem):
-                continue
-            try:
-                if not f.is_file() or "X-Epic-Games-Launcher-Link" in f.read_text(errors="replace"):
-                    continue
-            except OSError:
-                continue
-            c = configparser.ConfigParser(interpolation=None, strict=False)
-            try:
-                c.read(f, encoding="utf-8")
-                e = c["Desktop Entry"]
-            except (configparser.Error, KeyError, UnicodeDecodeError):
-                continue
-            cats = e.get("Categories", "")
-            if "Game" not in cats.split(";") or e.get("NoDisplay", "").lower() == "true" or e.get("Hidden", "").lower() == "true":
-                continue
-            exe = e.get("Exec", "")
-            m = re.search(r"steam://rungameid/(\d+)", exe)
-            vistos.add(f.stem)
-            juegos.append({"id": ("steam-" + m.group(1)) if m else "app-" + f.stem, "nombre": _nombre_desktop(e, f.stem),
-                           "icono": e.get("Icon", ""), "lanzar": re.sub(r"\s%[UuFfikc]", "", exe).strip(),
-                           "origen": "Steam" if m else ("Heroic" if "heroic" in exe.lower() else "Sistema")})
+    for id_, e in accesos.todos().items():
+        stem = id_.removesuffix(".desktop")
+        # los accesos que crea la tienda de Epic ya salen en su biblioteca
+        if "Game" not in e.get("Categories", "").split(";") or accesos.oculta(e) or LANZADORES.match(stem) or "X-Epic-Games-Launcher-Link" in e:
+            continue
+        exe = e.get("Exec", "")
+        if re.match(r"(?:\S*/)?(?:pkexec|sudo)\s", exe):
+            continue                             # pide permiso de administrador: es una herramienta («reiniciar para jugar»)
+        m = re.search(r"steam://rungameid/(\d+)", exe)
+        juegos.append({"id": ("steam-" + m.group(1)) if m else "app-" + stem, "nombre": accesos.nombre(e, stem),
+                       "icono": e.get("Icon", ""), "lanzar": re.sub(r"\s%[UuFfikc]", "", exe).strip(),
+                       "origen": "Steam" if m else ("Heroic" if "heroic" in exe.lower() else "Sistema")})
     return juegos
 
 
@@ -225,8 +200,7 @@ def de_ventana(clase: str, titulo: str, lista: list[dict[str, Any]] | None = Non
 
 
 def _flatpak(app: str) -> bool:
-    return bool(app) and any((d / f"{app}.desktop").is_file() for d in (
-        Path("/var/lib/flatpak/exports/share/applications"), HOME / ".local/share/flatpak/exports/share/applications"))
+    return bool(app) and accesos.buscar(app) is not None
 
 
 def tiendas(juegos: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:

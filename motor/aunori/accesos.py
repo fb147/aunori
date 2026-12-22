@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Los accesos de aplicación (.desktop): dónde están, qué dicen y cómo se llama cada app en el idioma elegido.
+
+Son cientos, y los consultan las apps predeterminadas, los juegos, la sesión que se reabre y el asistente en cada
+orden. Lo leído queda en memoria y solo se vuelve a leer el archivo que cambió."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+
+from . import idioma
+from .base import ejecutar
+
+_LEIDO: dict[str, tuple[tuple[int, int, int], dict[str, str]]] = {}
+_ABRE: dict[str, str] = {}
+_ABRE_DE: list[tuple] = [()]
+
+
+def carpetas() -> tuple[Path, ...]:
+    """De la que manda a la que menos: lo de la persona tapa a lo del sistema."""
+    casa = Path.home() / ".local/share"
+    return (casa / "applications", casa / "flatpak/exports/share/applications",
+            Path("/usr/local/share/applications"), Path("/usr/share/applications"),
+            Path("/var/lib/flatpak/exports/share/applications"))
+
+
+def _firma(ruta: str | Path) -> tuple[int, int, int]:
+    s = os.stat(ruta)
+    return s.st_mtime_ns, s.st_size, s.st_ino
+
+
+def leer(f: Path) -> dict[str, str]:
+    """Los campos de [Desktop Entry]; vacío si no se puede leer. Es lo guardado: no se modifica."""
+    ruta = str(f)
+    try:
+        firma = _firma(ruta)
+        sabido = _LEIDO.get(ruta)
+        if sabido and sabido[0] == firma:
+            return sabido[1]
+        texto = f.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {}
+    campos: dict[str, str] = {}
+    dentro = False
+    for linea in texto.splitlines():
+        if linea.startswith("["):
+            dentro = linea.strip() == "[Desktop Entry]"
+        elif dentro and "=" in linea and not linea.startswith("#"):
+            k, _, v = linea.partition("=")
+            campos.setdefault(k.strip(), v.strip())
+    _LEIDO[ruta] = (firma, campos)
+    return campos
+
+
+def todos() -> dict[str, dict[str, str]]:
+    """«id.desktop» → sus campos. Si está en varias carpetas, vale la primera."""
+    r: dict[str, dict[str, str]] = {}
+    for d in carpetas():
+        try:
+            nombres = sorted(n for n in os.listdir(d) if n.endswith(".desktop"))
+        except OSError:
+            continue
+        for n in nombres:
+            if n not in r:
+                r[n] = leer(d / n)
+    return r
+
+
+def buscar(id_: str) -> Path | None:
+    """El archivo de una app por su id, con «.desktop» o sin él."""
+    nombre = id_ if id_.endswith(".desktop") else id_ + ".desktop"
+    return next((d / nombre for d in carpetas() if (d / nombre).exists()), None)
+
+
+def nombre(c: dict[str, str], respaldo: str) -> str:
+    """Cómo se llama en el idioma elegido."""
+    cod = idioma.activo()
+    claves = ("Name[pt_BR]", "Name[pt]", "Name") if cod == "pt" else ("Name",) if cod == "en" else (f"Name[{cod}]", "Name")
+    return next((c[k] for k in claves if c.get(k)), respaldo)
+
+
+def oculta(c: dict[str, str]) -> bool:
+    return c.get("NoDisplay", "").lower() == "true" or c.get("Hidden", "").lower() == "true"
+
+
+def abre_con(tipo: str) -> str:
+    """El id de la app que abre un tipo («text/html»), según xdg-mime. Se vuelve a preguntar solo si cambió algo de lo
+    que él lee: es un guion que tarda, y el asistente lo pide en cada orden."""
+    conf = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    ahora = []
+    for d in (conf, Path("/etc/xdg"), *carpetas()):
+        for n in ("mimeapps.list", "hyprland-mimeapps.list", "mimeinfo.cache"):
+            try:
+                ahora.append((str(d), n, *_firma(d / n)))
+            except OSError:
+                pass
+    if _ABRE_DE[0] != tuple(ahora):
+        _ABRE_DE[0] = tuple(ahora)
+        _ABRE.clear()
+    if tipo not in _ABRE:
+        try:
+            _ABRE[tipo] = ejecutar(["xdg-mime", "query", "default", tipo], timeout=5).stdout.strip()
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+    return _ABRE[tipo]

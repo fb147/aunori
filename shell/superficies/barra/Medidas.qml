@@ -52,10 +52,9 @@ Singleton {
 
     // ── La letra ──
     readonly property var _l: Tema.letra || ({})
-    function _px(estilo) { return ((_l[estilo] || {}).px || 14) * 0.75 * Tema.escalaTexto }
-    FontMetrics { id: fuerte; font.family: m._l.familia || "Nunito"; font.pointSize: m._px("control"); font.weight: 700; font.features: ({ "tnum": 1 }) }
-    FontMetrics { id: normal; font.family: m._l.familia || "Nunito"; font.pointSize: m._px("control"); font.weight: 400 }
-    FontMetrics { id: chica; font.family: m._l.familia || "Nunito"; font.pointSize: m._px("meta"); font.weight: 600; font.features: ({ "tnum": 1 }) }
+    FontMetrics { id: fuerte; font.family: m._l.familia || "Nunito"; font.pointSize: Tema.puntos("control"); font.weight: 700; font.features: ({ "tnum": 1 }) }
+    FontMetrics { id: normal; font.family: m._l.familia || "Nunito"; font.pointSize: Tema.puntos("control"); font.weight: 400 }
+    FontMetrics { id: chica; font.family: m._l.familia || "Nunito"; font.pointSize: Tema.puntos("meta"); font.weight: 600; font.features: ({ "tnum": 1 }) }
     // leer la letra hace que la cuenta se rehaga cuando cambia (la escala de texto de Accesibilidad)
     function fuertes(s) { void fuerte.font; return Math.ceil(fuerte.advanceWidth(String(s))) }
     function normales(s) { void normal.font; return Math.ceil(normal.advanceWidth(String(s))) }

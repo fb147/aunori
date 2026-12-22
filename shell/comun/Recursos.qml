@@ -72,7 +72,7 @@ Singleton {
     }
     Timer {
         interval: r.detalle ? 2000 : 5000; repeat: true; triggeredOnStart: true
-        running: r.enBarra || r.detalle
+        running: (r.enBarra || r.detalle) && !Latido.bloqueada
         onTriggered: if (!medir.running) medir.running = true
     }
     onDetalleChanged: if (detalle && !medir.running) medir.running = true

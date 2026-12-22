@@ -201,133 +201,26 @@ def _rgba(h: str, a: float = 1.0) -> str:
     return f"rgba({h.lstrip('#')}{round(a * 255):02x})"
 
 
-def _estilo_bloqueo() -> str:
-    try:
-        aj = json.loads((CONFIG / "aunori" / "ajustes.json").read_text())
-        e = aj.get("apariencia", {}).get("bloqueo", "clasico")
-    except (OSError, ValueError):
-        e = "clasico"
-    return e if e in ("clasico", "espacial", "minimo") else "clasico"
-
-
-def avatar(p: dict) -> Path:
-    """La foto de quien usa el equipo: ~/.face si existe; si no, un círculo en degradado del paisaje
-    con su inicial (en caché)."""
-    cara = HOME / ".face"
-    if cara.is_file():
-        return cara
-    ruta = CACHE / "avatar.png"
-    try:
-        from PIL import Image, ImageDraw, ImageFont
-    except ImportError:
-        return ruta
-    n = 256
-    a, b = [tuple(int(h.lstrip("#")[k:k + 2], 16) for k in (0, 2, 4)) for h in (p["acento"], p["acento2"])]
-    img = Image.new("RGBA", (n, n))
-    px = img.load()
-    for y in range(n):
-        for x in range(n):
-            t = (x + y) / (2 * n)
-            px[x, y] = tuple(round(a[k] + (b[k] - a[k]) * t) for k in range(3)) + (255,)
-    mascara = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(mascara).ellipse((0, 0, n - 1, n - 1), fill=255)
-    img.putalpha(mascara)
-    nombre = (os.environ.get("USER") or "?")
-    try:
-        import pwd
-        nombre = (pwd.getpwnam(nombre).pw_gecos.split(",")[0] or nombre)
-    except (KeyError, ImportError):
-        pass
-    letra = nombre.strip()[:1].upper() or "?"
-    fuente = None
-    for f in ("/usr/share/fonts/ttf-nunito/Nunito-Bold.ttf", "/usr/share/fonts/TTF/Nunito-Bold.ttf"):
-        if Path(f).exists():
-            fuente = ImageFont.truetype(f, 120)
-            break
-    d = ImageDraw.Draw(img)
-    d.text((n / 2, n / 2 + 4), letra, fill=(255, 255, 255, 240), anchor="mm", font=fuente or ImageFont.load_default())
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    img.save(ruta)
-    return ruta
-
-
-def hyprlock(p: dict, estilo: str) -> str:
-    """Bloqueo (04 §6.3): el paisaje del momento apenas desenfocado y una sola
-    columna al centro, con las letras del sistema (tema.json › letra): el reloj, una píldora de
-    vidrio con la fecha y el clima, la tarjeta con la foto, el saludo, el campo y el teclado, y
-    debajo lo próximo y la música. Batería y red, discretas, abajo a la derecha. Los estilos cambian
-    solo el tamaño del reloj. Cada caja contiene textos de largo acotado (aunori-bloqueo los corta)."""
+def hyprlock(p: dict) -> str:
+    """El bloqueo de respaldo (08 §5.6): solo se ve si la pantalla de Aunori no pudo abrir. Quieto y sin depender de
+    nada más que de hyprlock: el paisaje, la hora y el campo. Los tamaños valen para cualquier escala (hyprlock no la
+    aplica): el campo es una parte de la pantalla y las letras, grandes."""
     fondo = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "aunori" / "fondo-actual.png"
-    dato = str(Path(__file__).resolve().parents[1] / "motor" / "bin" / "aunori-bloqueo")
-    tema = json.loads((Path(__file__).resolve().parent / "tema.json").read_text(encoding="utf-8"))
-    letra = tema["letra"]
-    # los tiempos y curvas, del tema (hyprlock cuenta en décimas de segundo); los puntos de la contraseña
-    # llegan con el rebote medido de Aunori (04 §1.5), como todo lo pequeño que llega
-    ds = lambda ms: f"{ms / 100:.1f}".rstrip("0").rstrip(".")
-    tms, dms = tema["tiempos_ms"], tema["detalles_ms"]
-    cur = {**tema["curvas"], **tema.get("sereno_hypr", {}).get("curvas", {})}   # las mismas que las ventanas
-    bez = lambda n: ", ".join(f"{v:.2f}" for v in cur[n])
-    pesos = {400: "", 600: "SemiBold", 700: "Bold", 800: "ExtraBold"}
-    reloj = round(letra["reloj_bloqueo"]["px"] * {"minimo": 0.8, "espacial": 1.3}.get(estilo, 1.0))
-    saludo = f"cmd[update:60000] {dato} saludo"
-    out = [f"# {MARCA}", "# Bloqueo de Aunori (04 §6.3): lo genera tema/generar_apps.py con el paisaje del día.", "",
-           "general {", "    hide_cursor = true", "    ignore_empty_input = true", "    fail_timeout = 1500", "}", "",
-           "animations {", "    enabled = true", f"    bezier = entra, {bez('entra')}", f"    bezier = sale, {bez('sale')}",
-           f"    bezier = calma, {bez('calma')}", f"    bezier = rebote, {bez('rebote')}",
-           f"    animation = fadeIn, 1, {ds(tms['bloquear'])}, entra", f"    animation = fadeOut, 1, {ds(tms['desbloquear'])}, sale",
-           f"    animation = inputFieldDots, 1, {ds(dms['golpe'])}, rebote",
-           f"    animation = inputFieldColors, 1, {ds(tms['bloquear'])}, calma", f"    animation = inputFieldFade, 1, {ds(tms['bloquear'])}, entra", "}", "",
-           # el fondo respira: cada 6 s el siguiente cuadro, con un fundido largo
-           "background {", f"    path = {fondo}", f"    color = {_rgba(p['fondo'])}",
-           f"    reload_cmd = {dato} respira", "    reload_time = 6", "    crossfade_time = 5.5",
-           "    blur_passes = 2", "    blur_size = 5",
-           "    noise = 0.012", "    contrast = 1.0", "    brightness = 0.80", "    vibrancy = 0.22", "    vibrancy_darkness = 0.1", "}", ""]
-    sombra = ["    shadow_passes = 2", "    shadow_size = 6", f"    shadow_color = {_rgba(p.get('sombra', p['fondo']), 0.5)}", "    shadow_boost = 1.0"]
-    # el filo de luz del vidrio (03 §5.1): acento2 → brillo_fin → acento, en diagonal
-    filo = f"{_rgba(p['acento2'], 0.34)} {_rgba(p.get('brillo_fin', p['acento2']), 0.46)} {_rgba(p['acento'], 0.30)} 45deg"
-
-    def etiqueta(texto, estilo_letra, color, y, x=0, alinear=("center", "center"), con_sombra=False, px=None):
-        l = letra[estilo_letra]
-        return (["label {", f"    text = {texto}", f"    color = {color}", f"    font_size = {px or round(l['px'])}",
-                 f"    font_family = Nunito {pesos.get(l['peso'], '')}".rstrip(), f"    position = {x}, {y}",
-                 f"    halign = {alinear[0]}", f"    valign = {alinear[1]}", "    text_align = center"]
-                + (sombra if con_sombra else []) + ["}", ""])
-
-    def caja(w, h, y, alfa=0.44, radio=34, x=0, alinear=("center", "center")):
-        return ["shape {", f"    size = {w}, {h}", f"    color = {_rgba(p['vidrio'], alfa)}", f"    rounding = {radio}",
-                "    border_size = 1", f"    border_color = {filo}",
-                f"    position = {x}, {y}", f"    halign = {alinear[0]}", f"    valign = {alinear[1]}",
-                # sombra honda y amplia (03 §5.1): la tarjeta flota sobre el paisaje
-                "    shadow_passes = 3", "    shadow_size = 16", f"    shadow_color = {_rgba(p.get('sombra', p['fondo']), 0.44)}", "}", ""]
-
-    fuerte, sec, texto = _rgba(p["texto_fuerte"]), _rgba(p["texto_secundario"]), _rgba(p["texto"])
-    # una columna centrada (y positiva = arriba del centro); el reloj se aleja según su tamaño
-    y_reloj = 250 + round(reloj * 0.5)
-    out += etiqueta("$TIME" if _reloj_24h() else "$TIME12", "reloj_bloqueo", _rgba(p.get("texto_vivo", p["texto_fuerte"])), y_reloj, con_sombra=True, px=reloj)
-    out += etiqueta(f"cmd[update:60000] {dato} fecha", "titulo_panel", fuerte, 228, con_sombra=True)
-    # la tarjeta de entrada
-    out += caja(400, 266, 32)
-    out += ["image {", f"    path = {avatar(p)}", "    size = 80", "    rounding = -1", "    border_size = 3",
-            f"    border_color = {_rgba(p['acento'])} {_rgba(p['acento2'])} 45deg", "    position = 0, 112",
-            "    halign = center", "    valign = center", "}", ""]
-    out += etiqueta(saludo, "titulo_vacio", fuerte, 48)
-    out += ["input-field {", "    size = 340, 52", "    outline_thickness = 2", "    rounding = 26",
-            f"    outer_color = {_rgba(p['acento'])} {_rgba(p['acento2'])} 45deg", f"    inner_color = {_rgba(p['vidrio_elevado'], 0.92)}",
-            f"    font_color = {_rgba(p['texto_fuerte'])}", f"    check_color = {_rgba(p['acento2'])} {_rgba(p['acento'])} 120deg",
-            f"    fail_color = {_rgba(p['error'])}", f"    capslock_color = {_rgba(p['aviso'])}", "    fade_on_empty = false",
-            "    dots_size = 0.24", "    dots_spacing = 0.32", "    dots_center = true",
-            '    placeholder_text = <span foreground="##' + p["texto_secundario"].lstrip("#") + '">' + _t("Escribe tu contraseña") + '</span>',
-            f'    fail_text = <b>{_t("Contraseña incorrecta")}</b> · {_t("intento")} $ATTEMPTS', "    font_family = Nunito",
-            "    position = 0, -12", "    halign = center", "    valign = center", "}", ""]
-    out += etiqueta(f"cmd[update:2000] {dato} teclado", "meta", texto, -66)
-    # debajo: lo próximo y la música (siempre dicen algo)
-    out += caja(400, 68, -152, radio=32)
-    out += etiqueta(f"cmd[update:60000] {dato} proximo", "control", fuerte, -140, px=15)
-    out += etiqueta(f"cmd[update:5000] {dato} musica", "meta", texto, -165)
-    # abajo a la derecha, discreto: batería y red
-    out += etiqueta(f"cmd[update:30000] {dato} bateria", "meta", fuerte, 58, -40, ("right", "bottom"), con_sombra=True, px=13)
-    out += etiqueta(f"cmd[update:30000] {dato} red", "meta", texto, 36, -40, ("right", "bottom"), con_sombra=True)
-    return "\n".join(out)
+    return "\n".join([
+        f"# {MARCA}", "# Bloqueo de respaldo de Aunori (08 §5.6): lo genera tema/generar_apps.py con el paisaje del día.", "",
+        "general {", "    hide_cursor = true", "    ignore_empty_input = true", "    fail_timeout = 1500", "}", "",
+        "animations {", "    enabled = false", "}", "",
+        "background {", f"    path = {fondo}", f"    color = {_rgba(p['fondo'])}", "    blur_passes = 2", "    blur_size = 5", "    brightness = 0.80", "}", "",
+        "label {", "    text = " + ("$TIME" if _reloj_24h() else "$TIME12"), f"    color = {_rgba(p.get('texto_vivo', p['texto_fuerte']))}",
+        "    font_size = 96", "    font_family = Nunito Bold", "    position = 0, 12%", "    halign = center", "    valign = center", "}", "",
+        "input-field {", "    size = 24%, 7%", "    outline_thickness = 3", "    rounding = -1",
+        f"    outer_color = {_rgba(p['acento'])} {_rgba(p['acento2'])} 45deg", f"    inner_color = {_rgba(p['vidrio_elevado'], 0.92)}",
+        f"    font_color = {_rgba(p['texto_fuerte'])}", f"    check_color = {_rgba(p['acento2'])} {_rgba(p['acento'])} 120deg",
+        f"    fail_color = {_rgba(p['error'])}", f"    capslock_color = {_rgba(p['aviso'])}", "    fade_on_empty = false",
+        "    dots_size = 0.24", "    dots_spacing = 0.32", "    dots_center = true",
+        '    placeholder_text = <span foreground="##' + p["texto_secundario"].lstrip("#") + '">' + _t("Escribe tu contraseña") + "</span>",
+        f'    fail_text = <b>{_t("Contraseña incorrecta")}</b> · {_t("intento")} $ATTEMPTS', "    font_family = Nunito",
+        "    position = 0, -8%", "    halign = center", "    valign = center", "}", ""])
 
 
 def _icono_oscuro() -> str:
@@ -427,9 +320,7 @@ def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) ->
     _escribir(HOME / ".icons" / "default" / "index.theme", f"# {MARCA}\n[Icon Theme]\nInherits={cursor}\n")
     _correr("hyprctl", "setcursor", cursor, str(px))
     hecho.append(f"cursor: {cursor} ({px} px)")
-    estilo = _estilo_bloqueo()
-    _escribir(CACHE.parent / "hyprlock.conf", hyprlock(dia, estilo))
-    hecho.append(f"bloqueo: estilo {estilo}")
+    _escribir(CACHE.parent / "hyprlock.conf", hyprlock(dia))
     return hecho
 
 

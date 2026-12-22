@@ -1,0 +1,21 @@
+# GENERADO por aunori — no editar: lo enlaza «instalar» (docs/02 §5).
+# La pantalla de bloqueo (08 §5.6). No se enciende sola: la abre motor/bin/aunori-bloquear. Con la contraseña buena
+# termina con 0 y ahí queda. Si se cae, Hyprland sigue tapando la sesión y este servicio la levanta al momento
+# (misc:allow_session_lock_restore); si se cae cinco veces seguidas, entra hyprlock.
+[Unit]
+Description=Aunori: pantalla de bloqueo
+PartOf=hyprland-session.target
+After=hyprland-session.target
+StartLimitIntervalSec=10
+StartLimitBurst=5
+OnFailure=aunori-bloqueo-respaldo.service
+
+[Service]
+Type=exec
+Environment=QT_QPA_PLATFORMTHEME=
+Environment=QS_ICON_THEME=breeze
+ExecStart=/usr/bin/qs -p %E/quickshell/aunori/bloqueo.qml
+Restart=on-failure
+RestartMode=direct
+RestartSec=100ms
+TimeoutStopSec=3s

@@ -78,5 +78,26 @@ with tempfile.TemporaryDirectory() as t:
     p.kill(); p.wait()
     parar.set()
     hilo.join(timeout=2)
+
+    # Sin hilo, para que nadie lea entre medias: el núcleo junta los avisos iguales y seguidos
+    v = camara.Vigia(str(dev), salida)
+    def pasa(abre=(), cierra=()):
+        for x in cierra:
+            x.close()
+        nuevos = [open(dev / "video0") for _ in range(abre)] if isinstance(abre, int) else []
+        v.leer()
+        return nuevos, [u["nombre"] for u in v.mirar()]
+    f1, _ = pasa(abre=2)
+    ver("dos cierres a la vez no dejan un fantasma", pasa(cierra=f1)[1] == [], v.ocultas)
+    f2, _ = pasa(abre=1)
+    for _ in range(3):
+        f2, dice = pasa(abre=1, cierra=f2)
+    ver("abrir y cerrar muchas veces, tampoco", pasa(cierra=f2)[1] == [], v.ocultas)
+    real, camara.quienes = camara.quienes, lambda a: ([], {})
+    f3, dice = pasa(abre=1)
+    ver("si la abre un programa que no se deja mirar, se dice", dice == ["Otro programa"], dice)
+    ver("y sigue dicho mientras no la suelte", pasa()[1] == ["Otro programa"], v.ocultas)
+    ver("cuando la suelta, se quita", pasa(cierra=f3)[1] == [], v.ocultas)
+    camara.quienes = real
 print(f"Cámara: {'bien' if not mal else str(len(mal)) + ' mal'}")
 sys.exit(bool(mal))

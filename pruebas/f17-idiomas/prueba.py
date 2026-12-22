@@ -209,15 +209,7 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
                     donde = {"_ajuste": 2, "_opcion": 1}.get(name)
                     if donde and len(node.args) > donde and isinstance(node.args[donde], ast.Constant) and isinstance(node.args[donde].value, str):
                         sing.add(node.args[donde].value)
-        if f.name == "bloqueo.py":
-            sing.update((
-                "Despejado", "Nublado", "Lluvia", "Tormenta",
-                "Español (Latinoamérica)", "Español (España)", "Inglés (EE. UU.)", "Inglés internacional",
-                "Inglés (Reino Unido)", "Portugués (Brasil)", "Portugués", "Francés", "Alemán", "Italiano", "Ruso",
-                "Buenos días", "Buenas tardes", "Buenas noches",
-                "Buenos días, {nombre}", "Buenas tardes, {nombre}", "Buenas noches, {nombre}",
-            ))
-        elif f.name == "preferencias.py":
+        if f.name == "preferencias.py":
             sing.update((
                 "Español (México)", "Español (España)", "Español (Argentina)", "Español (Colombia)", "Español (Chile)",
                 "Inglés (EE. UU.)", "Inglés (Reino Unido)", "Portugués (Brasil)", "Portugués",
@@ -399,7 +391,7 @@ def main() -> int:
         es(f"{cod}: plurales válidos ({formas} formas)", not mal_plur, "; ".join(mal_plur[:5]))
 
     # 5. Reglas de idioma y plurales en Python
-    from aunori import bloqueo, idioma  # noqa: E402
+    from aunori import idioma  # noqa: E402
     es("detectar LANG", (
         idioma.detectar("es_MX.UTF-8") == "es"
         and idioma.detectar("en_GB.UTF-8") == "en"
@@ -518,10 +510,10 @@ def main() -> int:
            "diciembre" in fechas["es"] and "December" in fechas["en"] and "dezembro" in fechas["pt"]
            and "dicembre" in fechas["it"] and "декабря" in fechas["ru"], str(fechas))
 
-        # bloqueo en inglés (sin español)
-        r_b = subprocess.run([str(REPO / "motor/bin/aunori-bloqueo"), "fecha"], env={**env, "AUNORI_IDIOMA": "en"},
+        # lo que sigue hoy (lo muestra la pantalla de bloqueo), en inglés
+        r_b = subprocess.run([str(REPO / "motor/bin/aunori"), "agenda", "proximo"], env={**env, "AUNORI_IDIOMA": "en"},
                              capture_output=True, text=True, timeout=10)
-        es("aunori-bloqueo fecha en inglés", r_b.returncode == 0 and " de " not in r_b.stdout and bool(r_b.stdout.strip()), r_b.stdout.strip())
+        es("agenda proximo en inglés", r_b.returncode == 0 and "today" in r_b.stdout, r_b.stdout.strip())
     finally:
         shutil.rmtree(T, ignore_errors=True)
 
