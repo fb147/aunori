@@ -1,4 +1,4 @@
-# 10 — Personalización y primer uso
+# 09 — Personalización y primer uso
 
 Cómo se cambia Aunori **a la vista, sin archivos**: el modo editar, los (+) y (−), arrastrar, los menús «Editar…», el Centro de control editable y los atajos. También el primer arranque: el asistente de bienvenida y el recorrido.
 

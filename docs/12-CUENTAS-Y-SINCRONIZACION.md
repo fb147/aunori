@@ -1,4 +1,4 @@
-# 13 — Cuentas y sincronización
+# 12 — Cuentas y sincronización
 
 **Para qué:** ver lo mismo en la PC y en el teléfono (agenda, pendientes, archivos de cada elemento y avisos de correo importante) usando **Google como herramienta de sincronización**, para no construir infraestructura propia. En el teléfono no se instala nada: se usan las apps de Google de siempre.
 

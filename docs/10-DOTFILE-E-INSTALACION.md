@@ -1,4 +1,4 @@
-# 11 — Dotfile e instalación
+# 10 — Dotfile e instalación
 
 Aunori se reparte como un repositorio con instalador que cualquiera puede usar en su equipo con CachyOS o Arch. Este documento fija los principios, la estructura, dónde queda cada cosa, la detección del equipo, los módulos y cómo se instala, actualiza y quita.
 
