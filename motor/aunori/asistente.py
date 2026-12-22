@@ -2195,11 +2195,11 @@ def _comparar_oido(aj: dict[str, Any], hay: list[str], salida) -> int:
     from . import oido
     import tempfile
     if not hay:
-        print(idioma.t("No hay con qué transcribir: instala el módulo asistente (whisper-cpp)."), file=sys.stderr)
+        print(idioma.t("No hay con qué reconocer la voz: baja Parakeet en Ajustes › Asistente."), file=sys.stderr)
         return 1
     print(idioma.t("Preparando…"), file=sys.stderr, flush=True)
     cfg = aj.get("oido") or {}
-    todos = [oido.Transcriptor({**aj, "oido": {**cfg, "motor": m}}) for m in hay]
+    todos = [oido.Transcriptor({**aj, "oido": {**cfg, "motor": m}}, solo=True) for m in hay]
     try:
         for t in todos:
             t.calentar()

@@ -370,6 +370,7 @@ class Servicio:
                 cambios.setdefault("seguro", len(cambios["texto"]))
             self.estado.update(cambios)
             self.estado["hora"] = time.time()
+            self.estado["relevo"] = getattr(self.oido, "relevo", str)()      # con qué oye si el elegido no arranca (13 §10.1)
             self.estado["vez"] = int(self.estado.get("vez", 0)) + (1 if "estado" in cambios else 0)
             escribir_atomico(ruta_estado(), json.dumps(self.estado, ensure_ascii=False), modo=0o600)
 
@@ -714,7 +715,7 @@ class Servicio:
         def abierto() -> None:
             self.publicar(abriendo=False, oyendo=True)
             self._sonar(nota)
-        for calentar in (self.oido.calentar, self.voz.calentar) + ((_preparar_ia,) if modo != "dictado" else ()):
+        for calentar in (self.calentar_oido, self.voz.calentar) + ((_preparar_ia,) if modo != "dictado" else ()):
             threading.Thread(target=calentar, daemon=True).start()
         crudo, pal, yo = self._transcriptor(), palabra.la_palabra(self.aj), threading.current_thread()
 
@@ -1319,6 +1320,11 @@ class Servicio:
         if not self.empezar(lambda: self._escuchar("orden", nota=voz.CAMPANITA, viene=viene))["ok"]:
             viene.cerrar()
 
+    def calentar_oido(self) -> None:
+        self.oido.calentar()
+        if self.estado.get("relevo") != getattr(self.oido, "relevo", str)():
+            self.publicar(oido=self.oido.motor)
+
     def cuidar(self) -> None:
         while True:
             time.sleep(30)
@@ -1371,7 +1377,7 @@ def servir(fuente_audio=None) -> int:
     threading.Thread(target=cerebros.borrar_pendientes, daemon=True).start()
     s.vigilar()
     if (s.aj.get("oido") or {}).get("cargado") == "siempre" or s.oido.siempre:
-        threading.Thread(target=s.oido.precargar, daemon=True).start()
+        threading.Thread(target=s.calentar_oido, daemon=True).start()
     print(f"asistente: escuchando órdenes en {sock} (oído: {s.oido.motor or 'ninguno'}; voz: "
           f"{s.voz.motor if s.voz.activa() else 'ninguna'})", flush=True)
     try:
@@ -1413,8 +1419,10 @@ def enviar(partes: list[str], arrancar: bool = True, espera: float = 5.0) -> dic
                 return json.loads(datos.decode("utf-8") or "{}")
         except (OSError, ValueError):
             if not arrancar or time.monotonic() > fin:
-                return {"ok": False, "sin_servicio": True,
-                        "mensaje": idioma.t("El servicio del asistente no está corriendo: instala el módulo asistente.")}
+                from .modulos import puesto
+                return {"ok": False, "sin_servicio": True, "mensaje":
+                        idioma.t("El asistente no arrancó. Prueba otra vez en un momento.") if puesto("asistente")
+                        else idioma.t("El asistente aún no está instalado. Se pone desde su página de Ajustes.")}
             if not arrancado:
                 arrancado = True
                 r = subprocess.run(["systemctl", "--user", "start", "aunori-asistente.service"], capture_output=True, timeout=10)

@@ -29,6 +29,7 @@ Singleton {
     readonly property var pasos: e.pasos || []
     readonly property var pendiente: e.pendiente || []
     readonly property string motivo: e.motivo || ""         // por qué no escucha su nombre ahora, en palabras (13 §10.5)
+    readonly property string relevo: e.relevo || ""         // el reconocedor elegido no arranca y sigue otro, en palabras (13 §10.1)
     readonly property bool sigue: e.sigue === true          // tras responder, espera otra frase (13 §10.2)
     readonly property bool abriendo: e.abriendo === true    // el micrófono (Bluetooth) aún no entrega audio
     readonly property bool oyendo: e.oyendo !== false      // el micrófono ya entrega audio: antes de eso no hay que hablar (13 §10.10)

@@ -118,13 +118,105 @@ except RuntimeError as ex:
 t.cerrar()
 
 
+# ── El elegido no arranca: sigue otro ──
+_trabajador, roto = O.Transcriptor._TRABAJADOR, 'import sys; sys.exit("ImportError: libprotobuf.so.37.1.0: cannot open shared object file: No such file")'
+O.Transcriptor._TRABAJADOR = roto
+nuevo = lambda motor="openai-whisper", **k: O.Transcriptor({"nombre": "Nori", "oido": {"motor": motor, "aceleracion": "cpu", "idioma": "es"}}, **k)  # noqa: E731
+cual(0, 1, 1)
+t = nuevo()
+t.calentar()
+es("si el elegido no arranca, mientras hablas se prepara otro", t.motor == "parakeet" and t._vivo() and t.falla == "")
+es("y se dice cuál, y qué le falta al tuyo", t.relevo() == "Whisper no arranca (falta libprotobuf.so.37.1.0). Mientras, te entiendo con Parakeet")
+t.cerrar()
+t = nuevo()
+es("sin haberlo preparado, la primera frase tampoco se pierde", t.transcribir(wav(1, 9000)) == "Abre la carpeta de Aunori." and t.relevo() != "")
+t.cerrar()
+t = nuevo("parakeet")
+try:
+    t.transcribir(wav(1, 32000))
+except RuntimeError:
+    pass
+es("una frase que falla no cambia de reconocedor", t.motor == "parakeet" and t.relevo() == "" and t._vivo())
+t.cerrar()
+t = nuevo(solo=True)
+t.calentar()
+es("al compararlos, cada uno responde por sí mismo", t.motor == "openai-whisper" and "libprotobuf" in t.falla)
+cual(0, 1, 0)
+t = nuevo()
+t.calentar()
+es("si no queda con qué, dice por qué y lo intenta otra vez con el elegido", t.motor == "openai-whisper" and "libprotobuf" in t.falla and t.relevo() == "")
+
+# whisper-cpp no se queda abierto: su programa puede no arrancar, y volver a arrancar tras actualizar
+binario = T / "bin" / "whisper-cli"
+binario.parent.mkdir(exist_ok=True)
+
+
+def whisper_cli(sano):
+    binario.write_text("#!/bin/sh\n" + ("echo 'Abre los ajustes.'" if sano else "echo 'whisper-cli: error while loading shared libraries: libggml.so.0: cannot open shared object file' >&2; exit 127"))
+    binario.chmod(0o755)
+
+
+_ruta, os.environ["PATH"] = os.environ["PATH"], f"{binario.parent}:{os.environ['PATH']}"
+_modelo, O.modelo_cpp = O.modelo_cpp, lambda m: binario
+whisper_cli(False)
+cual(1, 0, 1)
+t = nuevo("whisper-cpp")
+es("whisper-cpp sin una biblioteca: sigue Parakeet", t.transcribir(wav(1, 9000)) == "Abre la carpeta de Aunori." and "libggml.so.0" in t.relevo())
+t.cerrar()
+cual(1, 0, 0)
+t = nuevo("whisper-cpp")
+try:
+    t.transcribir(wav(1, 9000))
+except RuntimeError:
+    pass
+t.calentar()
+antes = t.falla
+whisper_cli(True)
+t.calentar()
+es("en cuanto vuelve a arrancar, deja de quejarse", "libggml.so.0" in antes and t.falla == "" and t.transcribir(wav(1, 9000)) == "Abre los ajustes.")
+O.modelo_cpp = lambda m: T / "no-esta.bin"
+cual(1, 0, 1)
+es("whisper-cpp sin su modelo no se queda sordo si hay otro", nuevo("whisper-cpp").motor == "parakeet")
+O.modelo_cpp, os.environ["PATH"] = _modelo, _ruta
+
+# un reconocedor colgado a media frase no deja sin voz hasta reiniciar
+O.Transcriptor._TRABAJADOR = 'import sys, time; print("{}", flush=True); sys.stdin.readline(); time.sleep(60)'
+cual(0, 1, 0)
+t, dijo = nuevo(), []
+
+
+def pedir():
+    try:
+        dijo.append(t.transcribir(wav(1, 9000)))
+    except (RuntimeError, OSError) as ex:
+        dijo.append(ex)
+
+
+t.siempre, _tope, O.ATORADO = True, O.ATORADO, 0.3
+import threading  # noqa: E402
+h = threading.Thread(target=pedir, daemon=True)
+h.start()
+for _ in range(60):
+    time.sleep(0.1)
+    if t._pedido and time.monotonic() - t._pedido > 0.4:
+        t.cuidar()
+        break
+h.join(timeout=5)
+es("si se cuelga con una frase, se cierra y la siguiente empieza de nuevo", not h.is_alive() and isinstance(dijo[0], Exception) and not t._lock.locked())
+O.ATORADO, O.Transcriptor._TRABAJADOR = _tope, roto
+cual(0, 1, 1)
+t.cerrar()
+t = nuevo("parakeet")
+
+
 def sin_red():
     raise RuntimeError("No se pudo bajar: sin red")
 
 
 K.orden = sin_red
 t.calentar()
-es("si el entorno no se puede rehacer, dice por qué", "sin red" in t.falla and not t._vivo())
+es("si el entorno no se puede rehacer (y tampoco hay otro que arranque), dice por qué", "sin red" in t.falla and not t._vivo() and t.motor == "parakeet")
+O.Transcriptor._TRABAJADOR = _trabajador
 K.orden, K.preparar_entorno = _orden, _preparar
 O.shutil.which, O._hay_openai_whisper, K.hay = _which, _py, _hay
 

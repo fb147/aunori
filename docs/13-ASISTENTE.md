@@ -507,6 +507,8 @@ Cada conversación queda en Markdown, en un archivo por día. **La escribe Aunor
   - **Con ruido o un sonido muy corto inventa «Yeah» o «Mm»:** se descartan, salvo que Aunori esté en inglés.
   - **Sin «palabras enseñadas»:** sherpa-onnx puede inclinarlo hacia una lista, pero esa búsqueda pierde frases enteras si el audio queda cortado (47 de 177; la normal, 6). En su lugar se corrige el texto: «Aunori», el nombre del asistente y lo de `oido.vocabulario`, solo si suena casi igual.
   - **Para elegir con la propia voz:** `aunori-asistente oido comparar` escucha una frase y enseña qué entendió cada reconocedor instalado y cuánto tardó. No guarda el audio.
+- **Si el elegido no arranca, sigue otro.** Tras actualizar el sistema, a PyTorch o a whisper-cpp puede faltarle una biblioteca. Mientras la persona habla se prepara otro de los instalados, y Ajustes › Asistente dice cuál se usa y qué le falta al elegido. Al reiniciar el servicio se vuelve a intentar con el suyo. Si no arranca ninguno, se dice por qué. Una frase que falla no cambia de motor.
+- **Si se cuelga:** más de 120 s con una frase y se cierra su proceso; la siguiente empieza de nuevo.
 - **Aceleración** (`oido.aceleracion`): por omisión `auto`. Con openai-whisper usa la gráfica NVIDIA si está conectada la corriente, hay 2,5 GB de su memoria libres y no hay un juego enfrente; si no, el procesador. Al empezar un juego suelta la gráfica en menos de 30 s. Medido: 0,12 a 0,19 s por frase con la gráfica (1,6 GB de su memoria) y 1,2 a 1,7 s con el procesador. `cpu`, `cuda` y `vulkan` (whisper-cpp) lo fijan.
 - **Modelos:** `base` o `small`, que descarga el módulo (de 150 a 500 MB). El modelo se queda cargado o se carga al usarlo (§13). **Al usarlo, empieza a cargarse con la tecla**, mientras la persona habla, no al terminar.
 - **Graba** del micrófono con PipeWire (`pw-record --raw`, 16 kHz, mono; sin `--raw` llega con encabezado `.snd` y los bytes al revés, y todo suena a ruido). El audio vive en memoria y en un WAV temporal que se borra al transcribir: **nunca se guarda ni sale del equipo**.
@@ -815,6 +817,7 @@ Una a la vez, probada en vivo (`01` regla 23):
 | Texto tramposo en la pantalla (inyección) | Regla 6; `abrir` no abre web ni programas sin confirmar; lo delicado siempre se confirma |
 | La voz anuncia algo que falló | Habla después de que el motor confirma (regla 13) |
 | Whisper inventa frases con el silencio | Detector de voz, duración mínima y lista de frases fantasma (§10.1) |
+| Una actualización del sistema rompe el reconocedor | Sigue otro de los instalados y Ajustes lo dice (§10.1) |
 | Se oye a sí mismo o a un video | Compara el micrófono con lo que suena (§10.9); pausa los medios; lo que no se deshace, con tecla o clic |
 | Un «sí» ajeno acepta algo | Solo vale para lo que se puede deshacer o revisar, o no pierde nada (§10.8) |
 | Un cambio de pantalla la deja negra | Vuelve sola si no se contesta (§5.10) |

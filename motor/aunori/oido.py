@@ -638,16 +638,24 @@ def arreglar(texto: str, palabras: list[str]) -> str:
 # lo que Parakeet escribe con ruido o un sonido muy corto. En inglés no: ahí alguien puede decirlo
 FANTASMAS_PARAKEET = ["yeah", "mm", "mm-hmm", "mhm", "uh", "uh-huh", "um"]
 APARTE = ("openai-whisper", "parakeet")      # los que corren en un proceso que se queda con el modelo cargado
+ATORADO = 120                                # s para una frase: si tarda más, el reconocedor se colgó
+NOMBRES = {"whisper-cpp": "Whisper", "openai-whisper": "Whisper", "parakeet": "Parakeet"}
+FALTA_PIEZA = r"([\w.+-]+\.so[\w.]*): cannot open shared"
 
 
 class Transcriptor:
     """Convierte un WAV en texto. Con openai-whisper o Parakeet mantiene un proceso con el modelo cargado
     («siempre») o lo cierra tras «inactivo» segundos sin uso («al usar»)."""
 
-    def __init__(self, aj: dict[str, Any]):
+    def __init__(self, aj: dict[str, Any], solo: bool = False):
+        """«solo»: ese motor y ninguno más, para compararlos."""
         o = aj.get("oido") or {}
-        self.motor = motor_disponible(o.get("motor", ""))
+        self.solo = solo
         self.modelo = o.get("modelo", "small")
+        self.elegido = self.motor = motor_disponible(o.get("motor", ""))
+        if self.motor == "whisper-cpp" and not solo and not modelo_cpp(self.modelo).is_file():   # sin su modelo no sirve
+            self.motor = next((m for m in motores() if m != self.motor), self.motor)
+        self.no_arrancan: dict[str, str] = {}    # los que no arrancaron y por qué: mientras, sigue otro (13 §10.1)
         self.aceleracion = o.get("aceleracion", "auto")
         self.idioma = o.get("idioma") or idioma.activo()
         self.siempre = o.get("cargado", "al usar") == "siempre"
@@ -659,15 +667,16 @@ class Transcriptor:
         self._sin_cuda = False                   # la gráfica no pudo: no se intenta en cada frase
         self.falla = ""                          # por qué no arrancó el reconocedor, en corto; «» si arrancó (13 §10.5)
         self._ultimo = 0.0
+        self._pedido = 0.0                       # desde cuándo espera el texto de una frase; 0 si no espera
         self.en_vivo = str(o.get("en_vivo", "auto"))
         self.tarda: dict[str, float] = {}        # lo que tardó la última frase, con cada dispositivo
         self._lock = threading.Lock()
 
     def listo(self) -> tuple[bool, str]:
         if not self.motor:
-            return False, idioma.t("No hay con qué transcribir: instala el módulo asistente (whisper-cpp).")
+            return False, idioma.t("No hay con qué reconocer la voz: baja Parakeet en Ajustes › Asistente.")
         if self.motor == "whisper-cpp" and not modelo_cpp(self.modelo).is_file():
-            return False, idioma.t("Falta el modelo de voz «{modelo}»: instala el módulo asistente.", modelo=self.modelo)
+            return False, idioma.t("Falta el modelo de voz «{modelo}»: baja Parakeet en Ajustes › Asistente.", modelo=self.modelo)
         return True, ""
 
     def transcribir(self, wav: Path, vocab: str = "", corto: bool = False) -> str:
@@ -678,7 +687,14 @@ class Transcriptor:
         with self._lock:
             ini = self._ultimo = time.monotonic()
             abierto = self.motor == "whisper-cpp" or self._vivo()
-            texto = self._cpp(wav, vocab) if self.motor == "whisper-cpp" else self._py(wav, vocab, corto)
+            while True:
+                try:
+                    texto = self._cpp(wav, vocab) if self.motor == "whisper-cpp" else self._py(wav, vocab, corto)
+                    break
+                except RuntimeError:
+                    if not self.falla or not self._relevar():      # falló la frase, o no queda con qué
+                        raise
+                    abierto = False
             if abierto and not corto:                # cargar el modelo no cuenta
                 self.tarda[self._disp] = time.monotonic() - ini
         texto = limpiar(texto)
@@ -697,12 +713,24 @@ class Transcriptor:
         return self.tarda.get(self._disp, 0.0 if self._disp == "cuda" or self.motor in ("whisper-cpp", "parakeet") else 9.0) <= VIVO_MAXIMO
 
     def _cpp(self, wav: Path, vocab: str) -> str:
-        cmd = ["whisper-cli", "-m", str(modelo_cpp(self.modelo)), "-f", str(wav), "-l", self.idioma, "-nt", "-np"]
+        cmd = ["-m", str(modelo_cpp(self.modelo)), "-f", str(wav), "-l", self.idioma, "-nt", "-np"]
         if vocab:
             cmd += ["--prompt", vocab]
         if self.dispositivo() == "cpu":
             cmd += ["-ng"]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        return self._corre_cpp(*cmd)
+
+    def _corre_cpp(self, *args: str) -> str:
+        """whisper-cpp no se queda abierto. Si no llega a arrancar, «falla» dice qué le falta."""
+        try:
+            r = subprocess.run(["whisper-cli", *args], capture_output=True, text=True, timeout=ATORADO)
+        except FileNotFoundError as ex:
+            self.falla = idioma.t("falta {pieza}", pieza="whisper-cli")
+            raise RuntimeError(str(ex)) from ex
+        except subprocess.TimeoutExpired as ex:
+            raise RuntimeError(str(ex)) from ex
+        falta = re.search(FALTA_PIEZA, r.stderr or "")
+        self.falla = idioma.t("falta {pieza}", pieza=falta[1]) if falta else "whisper-cli" if r.returncode == 127 else ""
         if r.returncode != 0:
             raise RuntimeError((r.stderr or "").strip()[-300:] or f"whisper-cli: {r.returncode}")
         return r.stdout
@@ -808,7 +836,7 @@ for linea in sys.stdin:
                 self._proc = None
                 quejas.seek(0)                       # la causa: tras actualizar el sistema, a PyTorch puede faltarle una biblioteca
                 causa = next((x.strip() for x in reversed(quejas.read()[-4000:].splitlines()) if x.strip()), "")[:200]
-                falta = re.search(r"([\w.+-]+\.so[\w.]*): cannot open shared", causa)
+                falta = re.search(FALTA_PIEZA, causa)
                 nueva = idioma.t("falta {pieza}", pieza=falta[1]) if falta else causa[:90] or self.motor
                 if nueva != self.falla:              # se intenta cada tanto: se anota una vez
                     print(f"asistente: {self.motor} no arrancó: {causa}", file=sys.stderr, flush=True)
@@ -817,23 +845,56 @@ for linea in sys.stdin:
         self._disp, self.falla = disp, ""
         self._ultimo = time.monotonic()
 
+    def _relevar(self) -> bool:
+        """El que toca no arranca (tras actualizar el sistema puede faltarle una biblioteca): sigue otro de los
+        instalados. Si no queda ninguno, se vuelve al elegido y se intenta desde el principio la próxima vez."""
+        if self.solo:
+            return False
+        self.no_arrancan[self.motor] = self.falla
+        otro = next((m for m in motores() if m not in self.no_arrancan
+                     and (m != "whisper-cpp" or modelo_cpp(self.modelo).is_file())), "")
+        if not otro:
+            self.motor, self.falla = self.elegido, self.no_arrancan.get(self.elegido, self.falla)
+            self.no_arrancan.clear()
+            return False
+        print(f"asistente: sigue {otro}", file=sys.stderr, flush=True)
+        self.motor, self.falla, self._disp, self._sin_cuda = otro, "", "", False
+        return True
+
+    def relevo(self) -> str:
+        """Lo que se le dice a la persona si no reconoce con el que eligió; «» si va con el suyo."""
+        causa = self.no_arrancan.get(self.elegido, "")
+        return idioma.t("{motor} no arranca ({causa}). Mientras, te entiendo con {otro}", motor=NOMBRES.get(self.elegido, self.elegido),
+                        causa=causa, otro=NOMBRES.get(self.motor, self.motor)) if causa else ""
+
     def calentar(self) -> None:
         """Carga el modelo mientras la persona habla (tarda de uno a cuatro segundos)."""
-        if self.motor not in APARTE or not self.listo()[0]:
+        if not self.listo()[0] or self.motor not in APARTE and not self.falla:
             return
         disp = self.dispositivo()
         with self._lock:
-            try:
-                self._arrancar(disp)
-            except (RuntimeError, OSError):
-                pass   # al transcribir se intenta de nuevo y ahí se ve el error
+            while True:
+                try:
+                    if self.motor in APARTE:
+                        self._arrancar(disp)
+                    elif self.falla:                 # whisper-cpp no carga nada: solo se mira si ya arranca
+                        self._corre_cpp("-h")
+                    return
+                except (RuntimeError, OSError):
+                    if not self.falla or not self._relevar():
+                        return                   # al transcribir se intenta de nuevo y ahí se ve el error
+                    disp = ""
 
     def _py(self, wav: Path, vocab: str, corto: bool = False) -> str:
         self._arrancar()
         assert self._proc and self._proc.stdin and self._proc.stdout
-        self._proc.stdin.write(json.dumps({"wav": str(wav), "idioma": self.idioma, "vocab": vocab, "corto": corto}) + "\n")
-        self._proc.stdin.flush()
-        d = json.loads(self._proc.stdout.readline() or "{}")
+        self._pedido = time.monotonic()
+        try:
+            self._proc.stdin.write(json.dumps({"wav": str(wav), "idioma": self.idioma, "vocab": vocab, "corto": corto}) + "\n")
+            self._proc.stdin.flush()
+            d = json.loads(self._proc.stdout.readline() or "{}")
+        finally:
+            self._pedido = 0.0
         if "texto" not in d and self._disp == "cuda":   # la gráfica se llenó a media frase: con el procesador
             self._sin_cuda = True
             self._arrancar("cpu")
@@ -843,8 +904,11 @@ for linea in sys.stdin:
         return d["texto"]
 
     def cuidar(self) -> None:
-        """Cierra el proceso del modelo tras un rato sin uso, salvo que deba quedarse cargado."""
-        if self._proc and not self.siempre and time.monotonic() - self._ultimo > self.inactivo:
+        """Cierra el proceso del modelo tras un rato sin uso, salvo que deba quedarse cargado. Si se quedó
+        colgado con una frase, también: si no, nadie más podría hablar hasta reiniciar el servicio."""
+        if self._proc and self._pedido and time.monotonic() - self._pedido > ATORADO:
+            self.cerrar()
+        elif self._proc and not self.siempre and time.monotonic() - self._ultimo > self.inactivo:
             self.cerrar()
         elif self._vivo() and self._disp == "cuda" and self.dispositivo() != "cuda":   # empezó un juego: la gráfica es suya
             with self._lock:
