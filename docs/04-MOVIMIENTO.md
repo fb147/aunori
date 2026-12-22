@@ -77,13 +77,16 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 | `banner_barra` | 400 | Espera antes de abrir un banner de la barra; 150 ms de gracia al salir |
 | `pulsacion_larga` | 600 | Pulsación larga en una zona vacía de Inicio |
 | `revertir_pantallas` | 15 000 | Cuenta atrás de Confirmar pantallas |
-| `selector_muestra` | 1 200 | El selector de entornos se ve tras `Super + ↑/↓` (el cambio ya ocurrió) |
+| `selector_muestra` | 1 200 | El selector de entornos se ve tras `Super + Ctrl + ↑/↓` (el cambio ya ocurrió) |
 | `hover_abrir` | 280 | Pausa antes de abrir el menú de entornos o el calendario al pasar el puntero por la barra |
 | `hover_cerrar` | 450 | Gracia para llegar de la barra al panel abierto así, antes de cerrarlo |
 | `asentar` | 500 | Un control recién abierto se asienta: hasta entonces su estado aparece ya en su sitio, sin animarse (§1.8) |
 | `racha` | 70 000 | Lo mínimo entre dos rachas del fondo (`03` §6.5); la siguiente llega entre 1 y 3.2 veces esto después |
 | `racha_dura` | 9 000 | Lo que dura una racha del fondo, ±40 % |
 | `idioma_titulo` | 1 800 | Cada idioma del título «Choose your language» de la bienvenida, antes de pasar al siguiente (`09` §6.1) |
+| `isla_muestra` · `isla_letra` | 1 400 · 45 | Una píldora de la isla se queda, como poco, `isla_muestra`; una frase larga, 45 ms por letra. Son esperas, no animaciones: en Modo lite duran lo mismo |
+| `oferta` | 6 000 | Lo que la isla ofrece al copiar un enlace, una fecha o una dirección (`05` §2.2) |
+| `fila_queda` | 1 100 | La fila de Ajustes a la que se llegó sigue iluminada un momento |
 | `asistente_respuesta` | 8 000 | La tarjeta del asistente se va sola tras la respuesta, o tras terminar de hablar (`05` §20) |
 | `asistente_pildora` | 3 000 | La píldora del dictado muestra lo escrito, o por qué se pausó (`05` §20) |
 | `asistente_callada` | 3 000 | La tarjeta se va antes si solo cumplió una orden: el efecto ya se nota (`13` §10.7) |
@@ -97,14 +100,13 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `interruptor` | 300 | La perilla se desliza y el segmentado mueve su indicador (`03` §8.3–8.4), con `aunori-entra` |
 | `entrada_pausa` · `entrada_piezas` | 200 · 480 | Barra, barra lateral y muelle esperan y luego entran al llegar al escritorio (§6.4) |
 | `editar` | 380 | Inicio se aparta y el editor sube en el modo editar (`09` §2) |
-| `isla_muestra` | 1400 | La isla sostiene un cambio antes de volver a la hora |
 | `latido` | 800 | Parpadeo lento de algo en curso: grabación, piezas en el modo editar; el punto de privacidad (micrófono, cámara), solo tres veces al encenderse |
 | `parpadeo` | 450 | Parpadeo rápido de una espera: mosaico pedido sin confirmar |
 | `crecer` | 180 | Un panel o un buscador crece cuando llega más contenido |
 | `contenido` · `desvanecer` | 150 · 200 | Un contenido cambia; algo se desvanece al cambiar de modo |
 | `apagado_escalon` | 45 | Retraso entre botones del menú de apagado, al llegar (uno a uno) y al recogerse |
 | `cuenta_atras` | 1000 | La barra de una cuenta atrás avanza un segundo |
-| `fila_resalta` · `fila_queda` | 250 · 1100 | La fila de Ajustes a la que se llegó se ilumina y se queda así un momento |
+| `fila_resalta` | 250 | La fila de Ajustes a la que se llegó se ilumina |
 | `sacudida` | 50 | Contraseña rechazada en el diálogo de permiso: ±6 px, tres veces |
 | `recorrido` · `anillo` · `anillo_pausa` | 420 · 1200 · 1000 | El hueco del recorrido se mueve; su anillo late y descansa (`09` §6.2) |
 | `halo_seguir` | 150 | El halo sigue al puntero (`03` §6.1), suavizado lineal |
@@ -112,7 +114,7 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `halo_volver` | 220 | El halo vuelve de 1.8× tras pulsar |
 | `estela` | 220 | Cada punto de la estela se apaga |
 | `barrido` | 1200 | La franja que cruza una barra de datos (`03` §8.6) |
-| `deslizador_envio` | 70 | Un envío como mucho cada 70 ms al arrastrar (`03` §8.5) |
+| `deslizador_envio` | 30 | Un envío como mucho cada 30 ms al arrastrar (`03` §8.5) |
 | `inclinacion_seguir` · `inclinacion_volver` | 80 · 450 | Inclinación de los widgets (`03` §6.3) |
 | `brillo_ficha` | 700 | El brillo que cruza una ficha (`03` §9.4) |
 | `lupa` | 160 | La lupa del muelle sigue al puntero (`05` §8) |

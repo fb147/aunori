@@ -5,44 +5,14 @@ import os
 import sys
 
 
-def _paso_rapido(argv: list[str]) -> bool:
-    """Teclas de volumen y brillo (07 §5): al dejarlas pulsadas llegan cada 40 ms, y cargar el motor entero
-    tardaba ~100 ms por paso; varios a la vez leían el mismo valor y el indicador saltaba. Aquí van en un
-    paso relativo directo (~30 ms, sin carreras) y, como el arrastre, no se registran. Si algo falla,
-    sigue el motor de siempre, que explica el error."""
-    if len(argv) != 5 or argv[3:] != ["--origen", "atajo"] or argv[:2] not in (["sonido", "vol"], ["pantalla", "brillo"]):
-        return False
-    n = argv[2]
-    if len(n) < 2 or n[0] not in "+-" or not n[1:].isdigit() or int(n[1:]) > 50:
-        return False
-    import subprocess
-    paso = f"{int(n[1:])}%{n[0]}"
-    try:
-        if argv[0] == "sonido":
-            r = subprocess.run(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", paso],
-                               capture_output=True, timeout=2)
-            return r.returncode == 0          # el indicador lo enciende Pipewire al cambiar el volumen
-        r = subprocess.run(["brightnessctl", "-m", "--min-value=1%", "set", paso], capture_output=True, text=True, timeout=2)
-        if r.returncode != 0:
-            return False
-    except (OSError, subprocess.SubprocessError):
-        return False
-    v = ((r.stdout or "").strip().split(",") + ["", "", "", ""])[3].rstrip("%")
-    if v.isdigit():                            # ya cambió: sin shell o sin «qs», solo falta el indicador
-        try:
-            subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "indicador", "brillo", v],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        except OSError:
-            pass
-    return True
-
-
 if sys.argv[1:] == ["bt", "agente"]:        # el agente Bluetooth del shell (05 §4): solo su módulo, sin el motor entero
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
     from aunori.bluetooth import servicio
     sys.exit(servicio())
-if _paso_rapido(sys.argv[1:]):
-    sys.exit(0)
+if sys.argv[1:] == ["copiado"]:             # lo que se acaba de copiar, por la entrada estándar (05 §12)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+    from aunori.copiado import al_copiar
+    sys.exit(al_copiar())
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
 from aunori.orden import main  # noqa: E402

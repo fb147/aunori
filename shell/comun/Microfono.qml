@@ -18,6 +18,10 @@ Singleton {
     readonly property int volumen: hay ? Math.round(entrada.audio.volume * 100) : 0
     // por el motor: queda en el registro, se puede deshacer y vale también sin una entrada elegida
     function alternar() { Estado.orden(["sonido", "microfono", mudo ? "no" : "sí"]) }
+    function callar() {   // la tecla: al momento (07 §5)
+        if (hay) entrada.audio.muted = !entrada.audio.muted
+        else Estado.pildora(Idioma.t("No hay ningún micrófono conectado"))
+    }
 
     // sin enlazar, un nodo no trae sus propiedades: se siguen solo la entrada y los flujos, que son pocos
     readonly property var _flujos: Pipewire.nodes.values.filter(n => n && n.isStream)

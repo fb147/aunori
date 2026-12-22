@@ -38,6 +38,7 @@ def estado_sesion(momento: dt.datetime) -> dict[str, Any]:
     g = apariencia._tema("generar_paletas")
     from . import clima
     u = clima.ubicacion() or {}
+    dato = clima.ultimo() if u else {}
     sol = g.altura_sol(momento, u.get("lat"), u.get("lon"))
     crep, noche = g.fases(sol)
     fase = "noche" if noche > 0.95 else ("dia" if noche < 0.05 and crep < 0.05 else
@@ -45,7 +46,7 @@ def estado_sesion(momento: dt.datetime) -> dict[str, Any]:
     return {"version": 1, "hora": momento.isoformat(timespec="minutes"), "sol": round(sol, 1),
             "fase": fase, "crepusculo": round(crep, 3), "noche": round(noche, 3),
             "paisaje": ap["paisaje"], "variante": ap["variante"],
-            "clima": clima.ultimo().get("clima", "") if u else "", "temperatura": clima.ultimo().get("temperatura") if u else None,
+            "clima": dato.get("clima", ""), "cielo": dato.get("cielo", ""), "temperatura": dato.get("temperatura"),
             "temporada": clima.temporada(momento, u.get("lat"))}
 
 
@@ -204,17 +205,21 @@ def _carpetas_en_dolphin() -> None:
 
 
 def _asegurar_cache() -> None:
-    """Regenera paletas e íconos si falta ~/.cache/aunori/{paletas,iconos}."""
-    from .base import cache_dir
-    c = cache_dir()
-    pal_ok = (c / "paletas").is_dir() and any((c / "paletas").glob("*.json"))
-    ico_ok = (c / "iconos").is_dir() and any((c / "iconos").iterdir())
-    if pal_ok and ico_ok:
-        return
-    if not pal_ok:
-        apariencia._tema("generar_paletas").tablas(c / "paletas")
-    if not ico_ok:
-        apariencia._tema("generar_iconos").generar(c / "iconos")
+    """Las paletas y los íconos de ~/.cache/aunori salen del repositorio: se rehacen si faltan o si allá cambió algo
+    (una actualización trae íconos nuevos, y sin esto se verían como huecos)."""
+    from .base import cache_dir, ruta_repo
+    c, tema = cache_dir(), ruta_repo() / "tema"
+    colores = [tema / "paletas" / "fuente.json", tema / "generar_paletas.py"]
+    for nombre, fuentes, hacer in (
+            ("paletas", colores, lambda d: apariencia._tema("generar_paletas").tablas(d)),
+            ("iconos", [*colores, tema / "generar_iconos.py", *sorted((ruta_repo() / "shell" / "iconos").glob("*.svg"))],
+             lambda d: apariencia._tema("generar_iconos").generar(d))):
+        firma = " ".join(f"{f.name}:{f.stat().st_mtime_ns}" for f in fuentes)
+        marca = c / f".{nombre}-de"
+        if (c / nombre).is_dir() and any((c / nombre).iterdir()) and marca.exists() and marca.read_text(encoding="utf-8") == firma:
+            continue
+        hacer(c / nombre)
+        marca.write_text(firma, encoding="utf-8")
 
 
 def main() -> int:

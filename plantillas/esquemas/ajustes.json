@@ -66,6 +66,9 @@
     "sonidos": {
      "type": "boolean"
     },
+    "sugerencias": {
+     "type": "boolean"
+    },
     "bloqueo": {
      "type": "string",
      "enum": [

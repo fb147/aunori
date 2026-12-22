@@ -70,7 +70,7 @@ Item {
             onRunningChanged: if (running) traer.restart()
             onStopped: { brillo.opacity = 0; if (f.aj && f._coincide) f.aj.resaltada = "" }
             NumberAnimation { target: brillo; property: "opacity"; to: 1; duration: Tema.tiempo("fila_resalta"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
-            PauseAnimation { duration: Tema.tiempo("fila_queda") }
+            PauseAnimation { duration: Tema.espera("fila_queda") }
             NumberAnimation { target: brillo; property: "opacity"; to: 0; duration: Tema.tiempo("fila_resalta"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
         }
     }

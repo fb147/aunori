@@ -23,15 +23,34 @@ from .acciones import accion, lectura
 from .base import Resultado, escribir_json, state_dir
 
 AGENTE = "Aunori/0.1 (escritorio)"
-# Códigos WMO → los cuatro climas del fondo
-def _clima_de(codigo: int) -> str:
+# El cielo como lo diría una persona, y con cuál de los cuatro climas del fondo va
+CIELOS = {"despejado": "Despejado", "parcial": "Algo nublado", "nublado": "Nublado", "niebla": "Niebla",
+          "llovizna": "Llovizna", "lluvia": "Lluvia", "nieve": "Nieve", "tormenta": "Tormenta"}
+_FONDO = {"despejado": "despejado", "parcial": "despejado", "llovizna": "lluvia", "lluvia": "lluvia", "tormenta": "tormenta"}
+
+
+def cielo_de(codigo: int) -> str:
+    """El código WMO de Open-Meteo → una clave de CIELOS."""
     if codigo >= 95:
         return "tormenta"
-    if codigo >= 51:
+    if 71 <= codigo <= 77 or codigo in (85, 86):
+        return "nieve"
+    if codigo >= 61:
         return "lluvia"
-    if codigo >= 2:
-        return "nublado"
-    return "despejado"
+    if codigo >= 51:
+        return "llovizna"
+    if codigo in (45, 48):
+        return "niebla"
+    return "nublado" if codigo >= 3 else "parcial" if codigo == 2 else "despejado"
+
+
+def _clima_de(codigo: int) -> str:
+    return _FONDO.get(cielo_de(codigo), "nublado")
+
+
+def nombre(u: dict[str, Any]) -> str:
+    """El cielo de un dato guardado, en el idioma de la persona («» si no hay)."""
+    return idioma.t(CIELOS.get(u.get("cielo") or u.get("clima") or "", ""))
 
 
 def _pedir(url: str) -> Any:
@@ -103,24 +122,24 @@ def actualizar(args: list[str] | None = None) -> Resultado:
                    "&current=weather_code,temperature_2m,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto")
     except OSError as e:
         u = ultimo()
-        return Resultado(bool(u), idioma.t("Sin red: se queda el último clima ({clima}).",
-                                           clima=idioma.t(u.get("clima") or "ninguno")), u) if u else \
+        return Resultado(bool(u), idioma.t("Sin red: se queda el último clima ({clima}).", clima=nombre(u)), u) if u else \
             Resultado(False, idioma.t("No pude pedir el clima: {error}", error=e))
     c = r.get("current") or {}
     d = r.get("daily") or {}
-    v = {"version": 1, "clima": _clima_de(int(c.get("weather_code", 0))), "codigo": c.get("weather_code"),
+    codigo = int(c.get("weather_code") or 0)
+    v = {"version": 1, "clima": _clima_de(codigo), "cielo": cielo_de(codigo), "codigo": codigo,
          "temperatura": c.get("temperature_2m"), "hora": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
          "maxima": (d.get("temperature_2m_max") or [None])[0], "minima": (d.get("temperature_2m_min") or [None])[0],
          "lugar": u["nombre"]}
     escribir_json(state_dir() / "clima.json", v)
     return Resultado(True, idioma.t("{clima}, {temp} °C en {lugar}.",
-                                    clima=idioma.t(v["clima"].capitalize()), temp=v["temperatura"], lugar=u["nombre"]), v)
+                                    clima=nombre(v), temp=v["temperatura"], lugar=u["nombre"]), v)
 
 
 def estado(args: list[str]) -> Resultado:
     u = ultimo()
     return Resultado(True, (idioma.t("{clima}, {temp} °C ({hora})",
-                                     clima=idioma.t(u["clima"].capitalize()), temp=u.get("temperatura"), hora=u["hora"][11:16])
+                                     clima=nombre(u), temp=u.get("temperatura"), hora=u["hora"][11:16])
                             if u else idioma.t("Sin dato de clima.")), u)
 
 

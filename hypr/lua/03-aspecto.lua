@@ -135,6 +135,7 @@ function A.aplicar()
         ecosystem = { no_update_news = true, no_donation_nag = true },
     })
     if A.en_juego then _aplicar_modo_juego() end
+    AUNORI.base.di_desenfoque()
 end
 
 AUNORI.aspecto = A
@@ -149,5 +150,7 @@ end
 for _, ev in ipairs({ "workspace.active", "window.open", "window.destroy", "window.move_to_workspace" }) do
     AUNORI.on(ev, revisar_luego)
 end
+-- por si algo ajeno lo apaga o lo enciende: se mira al cambiar de escritorio
+AUNORI.on("workspace.active", function() AUNORI.base.di_desenfoque() end)
 pcall(_anotar_pantallas, {})   -- al cargar, sin juego a la vista (lo de una sesión anterior no vale)
 pcall(revisar_luego)   -- tras una recarga con un juego abierto: vuelve a ponerse solo

@@ -13,12 +13,8 @@ Column {
     id: p
     spacing: 14
     readonly property var en: Estado.energia || ({})
-    readonly property var perfiles: ["ahorro", "equilibrado", "rendimiento"]
-    property int _pedido: -1
-    readonly property int actual: _pedido >= 0 ? _pedido : en.perfil === "juego" ? 3 : Math.max(0, perfiles.indexOf(en.perfil || "equilibrado"))
-    Connections { target: Estado; function onEnergiaChanged() { p._pedido = -1 } }
     function pedir(args) {
-        Estado.ordenLuego(args, (ok, msg) => { if (!ok) { p._pedido = -1; if (msg) Avisos.propio(msg, "", null, Idioma.t("Rendimiento")) } })
+        Estado.ordenLuego(args, (ok, msg) => { if (!ok) { perfil._pedido = -1; if (msg) Avisos.propio(msg, "", null, Idioma.t("Rendimiento")) } })
     }
     function gb(b) { return (b / 1073741824).toFixed(1).replace(".", ",") }
     function dec(x) { return x.toFixed(1).replace(".", ",") }
@@ -71,12 +67,7 @@ Column {
         }
     }
 
-    Segmentado {
-        width: parent.width
-        opciones: p.en.perfil === "juego" ? [Idioma.t("Ahorro"), Idioma.t("Normal"), Idioma.t("Máximo"), Idioma.t("Juego")] : [Idioma.t("Ahorro"), Idioma.t("Normal"), Idioma.t("Máximo")]
-        actual: p.actual
-        onElegido: i => { if (i < 3) { p._pedido = i; p.pedir(["energia", "perfil", p.perfiles[i]]) } }   // «Juego» lo pone el árbitro
-    }
+    PerfilEnergia { id: perfil; width: parent.width; onPedir: o => p.pedir(o) }
     Boton { visible: !!p.en.manual; mini: true; tipo: "secundario"; texto: Idioma.t("Volver a automático")
             onPulsado: p.pedir(["energia", "automatico"]) }
 

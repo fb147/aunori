@@ -16,6 +16,18 @@ Column {
     property int vista: 0                       // 0 mes · 1 semana
     property bool agregando: false
     onVisibleChanged: if (visible) hoy = new Date()
+    // una fecha copiada que la isla ofreció agendar: su día y el formulario ya lleno
+    function tomar() {
+        const x = Copiado.agendar
+        if (!x) return
+        const d = new Date(x.dato + "T12:00:00")
+        elegido = d; base = new Date(d.getFullYear(), d.getMonth(), 1)
+        titulo.texto = x.titulo; hora.texto = x.hora; fin.texto = ""; agregando = true
+        Copiado.agendar = null; enfoca.start()
+    }
+    Component.onCompleted: tomar()
+    Connections { target: Copiado; function onAgendarChanged() { c.tomar() } }
+    Timer { id: enfoca; interval: 80; onTriggered: (titulo.texto === "" ? titulo : hora.texto === "" ? hora : titulo).enfocar() }
 
     readonly property bool empiezaDomingo: ((Estado.ajustes.fecha || {}).semana || "lunes") === "domingo"
     readonly property var dias: {
@@ -73,7 +85,7 @@ Column {
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 4
             BotonBarraPanel { icono: "atras"; onPulsado: c.mover(-1) }
-            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Hoy"); onPulsado: { c.elegido = c.hoy; c.base = new Date(c.hoy.getFullYear(), c.hoy.getMonth(), 1) } }
+            Boton { anchors.verticalCenter: parent.verticalCenter; mini: true; tipo: "secundario"; texto: Idioma.t("Hoy"); onPulsado: { c.elegido = c.hoy; c.base = new Date(c.hoy.getFullYear(), c.hoy.getMonth(), 1) } }
             BotonBarraPanel { icono: "adelante"; onPulsado: c.mover(1) }
         }
     }

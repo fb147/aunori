@@ -12,20 +12,23 @@ local A = { manejadores = {}, sistema_manejadores = {}, exportados = {}, gestos_
 local dsp = hl.dsp
 
 -- ── Acciones ─────────────────────────────────────────────────────────────────────────
--- Una acción de Aunori con su respaldo (B.o_bien). Se resuelve al registrar, con el nombre del
--- atajo para el aviso. respaldo: una orden directa o nil (aviso «aún no existe»).
-local function shell(args, respaldo) return { via = "shell", args = args, respaldo = respaldo } end
+-- Una acción de Aunori con su respaldo: una orden directa o, sin ella, un aviso de que no respondió. A la
+-- interfaz: destino, función y lo que lleve (B.shell); su respaldo se pone con si_no.
+local function shell(...) return { via = "shell", orden = { ... } } end
+local function si_no(accion, respaldo) accion.respaldo = respaldo; return accion end
 local function aunori(args, respaldo) return { via = "aunori", args = args, respaldo = respaldo } end
-local function resolver(a, nombre)
+-- Volumen, silencio, micrófono y brillo (07 §5): la interfaz lo hace al momento, sin lanzar nada (sostener la
+-- tecla son 25 pasos por segundo) ni anotarlo; sin ella, la orden directa.
+local function tecla(cual, paso, directa) return si_no(shell("teclas", cual, paso), directa) end
+local function resolver(a)
     if type(a) ~= "table" or not a.via then return a end
-    local resp = a.respaldo or ("aviso:Aún no existe en Aunori: " .. (nombre or a.args))
+    local resp = a.respaldo or ("aviso:" .. ((AUNORI.datos.textos or {}).sin_respuesta or "Aunori no respondió."))
     if a.via == "shell" then
-        return function() B.o_bien("qs -c aunori ipc call " .. a.args, resp) end
+        return function() B.shell_o(resp, table.unpack(a.orden)) end
     end
     -- El motor responde 2 cuando no conoce la orden: solo entonces el respaldo
     return function()
-        local r = resp:sub(1, 6) == "aviso:" and ("hyprctl notify 1 3500 0 " .. B.q(resp:sub(7))) or resp
-        hl.exec_cmd("sh -c " .. B.q("aunori " .. a.args .. " --origen atajo >/dev/null 2>&1; [ $? -ne 2 ] || { " .. r .. "; }"))   -- entre llaves: el respaldo entero solo si el motor faltó
+        hl.exec_cmd("sh -c " .. B.q("aunori " .. a.args .. " --origen atajo >/dev/null 2>&1; [ $? -ne 2 ] || { " .. B.respaldo(resp) .. "; }"))   -- entre llaves: el respaldo entero solo si el motor faltó
     end
 end
 
@@ -128,7 +131,7 @@ local function abrir_aqui(app)
     return function()
         if not app or app == "" then return end
         if pide_modo(app) and not nucleo_eac() then
-            hl.exec_cmd("qs -c aunori ipc call juegos ofrecer '" .. app:gsub("[^%w%.%-_]", "") .. "'")
+            B.shell("juegos", "ofrecer", (app:gsub("[^%w%.%-_]", "")))
             return
         end
         local ws = hl.get_active_workspace()
@@ -189,7 +192,7 @@ end
 
 -- ── Submapas (09 §5.6): vista de grupos, selector de entornos, Alt+Tab, redimensionar y captura ──
 
-local sel = { vista = 1, vista_grupos = {}, vista_a = nil, entorno = 1, ventana = 1, ventanas = {} }
+local sel = { vista = 1, vista_grupos = {}, vista_a = nil, ventana = 1, ventanas = {} }
 
 local function salir() hl.dispatch(dsp.submap("reset")) end
 
@@ -223,21 +226,21 @@ local function vista(d)
         gs = a and E.grupos(a.k, a.e) or {}
         sel.vista_grupos, sel.vista_a = gs, a
     end
-    if #gs == 0 then salir(); B.shell("vista cerrar") return end
+    if #gs == 0 then salir(); B.shell("vista", "cerrar") return end
     sel.vista = (sel.vista - 1 + d) % #gs + 1
-    B.shell("vista elegir " .. sel.vista)
+    B.shell("vista", "elegir", sel.vista)
 end
 local function vista_entrar(d)
     local a = E.aqui()
     local gs = a and E.grupos(a.k, a.e) or {}
     sel.vista_grupos, sel.vista_a = gs, a
-    if #gs == 0 then salir(); B.shell("vista cerrar") return end
+    if #gs == 0 then salir(); B.shell("vista", "cerrar") return end
     local idx
     if a and a.d and a.d.tipo ~= "inicio" then
         for i, p in ipairs(gs) do if p == a.d.p then idx = i break end end
     end
     sel.vista = idx or (d > 0 and 0 or 1)
-    B.shell("vista abrir")
+    B.shell("vista", "abrir")
     hl.dispatch(dsp.submap("aunori-vista"))
     vista(d)
     al_soltar("aunori-vista", SUPER_T)
@@ -249,13 +252,13 @@ local function vista_cerrar_grupo()
     if p == nil or not a then return end
     E.cerrar_grupo(a.e, p, a.k)
     table.remove(gs, sel.vista)
-    if #gs == 0 then salir(); B.shell("vista cerrar") return end
+    if #gs == 0 then salir(); B.shell("vista", "cerrar") return end
     sel.vista = math.max(1, math.min(sel.vista, #gs))
-    B.shell("vista elegir " .. sel.vista)
+    B.shell("vista", "elegir", sel.vista)
 end
 local function vista_confirmar()
     salir()
-    B.shell("vista cerrar")
+    B.shell("vista", "cerrar")
     local a = sel.vista_a or E.aqui()
     local gs = sel.vista_grupos
     local p = gs[sel.vista]
@@ -265,12 +268,6 @@ local function vista_confirmar()
     end
 end
 
--- sel.entorno es el lugar en E.lista (los entornos activos, 06 §6.1); al shell va el número
-local function entorno(d)
-    local n = #E.lista
-    sel.entorno = (sel.entorno - 1 + d) % n + 1
-    B.shell("entornos elegir " .. E.lista[sel.entorno])
-end
 -- Super + ↑/↓: cambia de entorno al momento, en bucle; el selector se muestra un instante (sin
 -- submapa ni esperar a soltar Super, que no siempre llegaba)
 local function entorno_entrar(d)
@@ -281,20 +278,15 @@ local function entorno_entrar(d)
     for j, e in ipairs(E.lista) do if e == a.e then i = j end end
     local destino = E.lista[(i - 1 + d) % n + 1]
     E.entorno_cambiar(destino)
-    B.shell("entornos mostrar " .. destino)
-end
-local function entorno_confirmar()
-    salir()
-    B.shell("entornos cerrar")
-    E.entorno_cambiar(E.lista[sel.entorno])
+    B.shell("entornos", "mostrar", destino)
 end
 
 -- Alt+Tab (05 §15): primero las ventanas del grupo actual, luego las demás, por uso reciente.
 -- Recorrer solo marca en la tira del shell; al soltar Alt (o Intro) se va a la elegida.
 local function ventana(d)
-    if #sel.ventanas == 0 then salir(); B.shell("ventanas cerrar") return end
+    if #sel.ventanas == 0 then salir(); B.shell("ventanas", "cerrar") return end
     sel.ventana = (sel.ventana - 1 + d) % #sel.ventanas + 1
-    B.shell("ventanas elegir " .. sel.ventanas[sel.ventana].address)
+    B.shell("ventanas", "elegir", sel.ventanas[sel.ventana].address)
 end
 local function ventana_entrar(d)
     local a = E.aqui()
@@ -313,14 +305,14 @@ local function ventana_entrar(d)
     sel.ventanas, sel.ventana = lista, 1
     local dirs = {}
     for _, w in ipairs(lista) do dirs[#dirs + 1] = w.address end
-    B.shell("ventanas abrir " .. table.concat(dirs, ","))
+    B.shell("ventanas", "abrir", table.concat(dirs, ","))
     hl.dispatch(dsp.submap("aunori-ventanas"))
     ventana(d)
     al_soltar("aunori-ventanas", ALT_T)
 end
 local function ventana_confirmar()
     salir()
-    B.shell("ventanas cerrar")
+    B.shell("ventanas", "cerrar")
     local w = sel.ventanas[sel.ventana]
     if w and E.ir_a_ventana(w.address) then
         hl.dispatch(dsp.window.bring_to_top({ window = "address:" .. w.address }))
@@ -333,36 +325,35 @@ local function sub_bind(teclas, accion, opts)
     local ok, h = pcall(hl.bind, teclas, accion, opts)
     if ok and h then A.sistema_manejadores[#A.sistema_manejadores + 1] = h end
 end
-local function lateral(dir) B.shell("lateral mover " .. dir) end
+-- Tab avanza y Shift + Tab retrocede, con un solo atajo: los de un submapa no miran Shift ni Super
+-- (ignore_mods), y con dos cada Tab hacía las dos cosas y nunca se pasaba de la segunda
+local function con_shift(fn)
+    return function() fn((hl.is_key_down("Shift_L") or hl.is_key_down("Shift_R")) and -1 or 1) end
+end
+local function lateral(dir) B.shell("lateral", "mover", dir) end
 local function lateral_entrar(dir) hl.dispatch(dsp.submap("aunori-lateral")); lateral(dir); al_soltar("aunori-lateral", SUPER_T) end
-local function lateral_confirmar() salir(); B.shell("lateral confirmar") end
+local function lateral_confirmar() salir(); B.shell("lateral", "confirmar") end
 CONFIRMAR["aunori-vista"], CONFIRMAR["aunori-lateral"], CONFIRMAR["aunori-ventanas"] = vista_confirmar, lateral_confirmar, ventana_confirmar
 local function registrar_submapas()
     hl.define_submap("aunori-vista", function()
-        sub_bind("Tab", f(vista, 1), L); sub_bind("SHIFT + Tab", f(vista, -1), L)
+        sub_bind("Tab", con_shift(vista), L)
         sub_bind("right", f(vista, 1), L); sub_bind("left", f(vista, -1), L)
         sub_bind("Return", vista_confirmar, L)
         sub_bind("Delete", vista_cerrar_grupo, L)   -- Supr: cierra el grupo marcado y sus ventanas
-        sub_bind("Escape", function() salir(); B.shell("vista cerrar") end, L)
+        sub_bind("Escape", function() salir(); B.shell("vista", "cerrar") end, L)
         sub_bind("Super_L", vista_confirmar, LR); sub_bind("Super_R", vista_confirmar, LR)
     end)
     -- Super + Alt + ↑/↓: recorrer la barra lateral, abierto o no; Intro o soltar Super abre
     hl.define_submap("aunori-lateral", function()
         sub_bind("up", f(lateral, "arriba"), L); sub_bind("down", f(lateral, "abajo"), L)
         sub_bind("Return", lateral_confirmar, L)
-        sub_bind("Escape", function() salir(); B.shell("lateral cerrar") end, L)
+        sub_bind("Escape", function() salir(); B.shell("lateral", "cerrar") end, L)
         sub_bind("Super_L", lateral_confirmar, LR); sub_bind("Super_R", lateral_confirmar, LR)
     end)
-    hl.define_submap("aunori-entornos", function()
-        sub_bind("up", f(entorno, -1), L); sub_bind("down", f(entorno, 1), L)
-        sub_bind("Return", entorno_confirmar, L)
-        sub_bind("Escape", function() salir(); B.shell("entornos cerrar") end, L)
-        sub_bind("Super_L", entorno_confirmar, LR); sub_bind("Super_R", entorno_confirmar, LR)
-    end)
     hl.define_submap("aunori-ventanas", function()
-        sub_bind("Tab", f(ventana, 1), L); sub_bind("SHIFT + Tab", f(ventana, -1), L)
+        sub_bind("Tab", con_shift(ventana), L)
         sub_bind("right", f(ventana, 1), L); sub_bind("left", f(ventana, -1), L)
-        sub_bind("Return", ventana_confirmar, L); sub_bind("Escape", function() salir(); B.shell("ventanas cerrar") end, L)
+        sub_bind("Return", ventana_confirmar, L); sub_bind("Escape", function() salir(); B.shell("ventanas", "cerrar") end, L)
         sub_bind("Alt_L", ventana_confirmar, LR); sub_bind("Alt_R", ventana_confirmar, LR)
     end)
     hl.define_submap("aunori-redimensionar", function()
@@ -379,6 +370,14 @@ local function registrar_submapas()
         sub_bind("SUPER + CTRL + ALT + SHIFT + F24", salir, L)   -- un submapa necesita al menos una tecla
     end)
 end
+-- Si lo que abrió un modo se cierra por otro lado (un clic, otro panel, el escritorio que se reinicia), el
+-- modo también: sin esto, Tab, Intro y las flechas no llegarían a las ventanas. Sin decir cuál: todos los
+-- que dependen de la interfaz (el de redimensionar, no).
+local CON_INTERFAZ = { ["aunori-vista"] = true, ["aunori-lateral"] = true, ["aunori-ventanas"] = true, ["aunori-captura"] = true }
+function A.soltar_modo(cual)
+    local hoy = hl.get_current_submap()
+    if cual and hoy == cual or not cual and CON_INTERFAZ[hoy] then salir() end
+end
 function A.captura(si)
     if not si then salir() return end
     hl.dispatch(dsp.submap("aunori-captura"))
@@ -393,25 +392,25 @@ local S = "SUPER"
 local LOCK = "hyprlock -c " .. B.q(B.rutas.cache .. "/aunori/hyprlock.conf")
 local SISTEMA = {
     -- Shell. Super solo abre el menú de apps (como en otros sistemas); Super + Espacio queda libre
-    { "apps", "Shell", "SUPER + Super_L", "Super (toque corto)", "Menú de apps", shell("shell alternar apps"), { release = true } },
+    { "apps", "Shell", "SUPER + Super_L", "Super (toque corto)", "Menú de apps", shell("shell", "alternar", "apps"), { release = true } },
     -- Asistente (13 §10.2): un toque escucha hasta la pausa; mantener, mientras está pulsada (al soltar: ASISTENTE_SOLTAR)
     { "asistente", "Asistente", S .. " + space", nil, "Hablarle al asistente (toque o mantener)", function() hl.exec_cmd("aunori-asistente tecla abajo") end },
     { "dictado", "Asistente", S .. " + SHIFT + space", nil, "Dictar en la ventana activa", function() hl.exec_cmd("aunori-asistente tecla abajo dictado") end },
-    { "barra", "Shell", S .. " + B", nil, "Foco en la barra superior", shell("barra foco") },
-    { "centro", "Shell", S .. " + T", nil, "Centro de control", shell("shell alternar centro") },
-    { "avisos", "Shell", S .. " + N", nil, "Centro de avisos", shell("shell alternar avisos") },
+    { "barra", "Shell", S .. " + B", nil, "Foco en la barra superior", shell("barra", "foco") },
+    { "centro", "Shell", S .. " + T", nil, "Centro de control", shell("shell", "alternar", "centro") },
+    { "avisos", "Shell", S .. " + N", nil, "Centro de avisos", shell("shell", "alternar", "avisos") },
     { "no-molestar", "Shell", S .. " + SHIFT + N", nil, "No molestar", aunori("avisos no-molestar alternar") },
-    { "modos", "Shell", S .. " + P", nil, "Modos de pantalla", shell("shell alternar pantallas") },
-    { "portapapeles-alt", "Shell", S .. " + Insert", nil, "Portapapeles (alterno)", shell("shell alternar portapapeles") },
-    { "ajustes", "Shell", S .. " + I", nil, "Ajustes", shell("shell abrir ajustes") },
-    { "panel-atajos", "Shell", S .. " + F8", nil, "Panel de Atajos", shell("shell alternar atajos") },
-    { "misiones", "Shell", S .. " + SHIFT + G", nil, "Misiones del juego", shell("shell alternar misiones") },
-    { "apagado", "Shell", S .. " + Escape", "Super + Esc", "Menú de apagado", shell("shell alternar apagado") },
-    { "salir", "Shell", S .. " + SHIFT + Q", nil, "Cerrar sesión", shell("shell abrir apagado", 'hyprctl dispatch "hl.dsp.exit()"') },   -- sin el shell, cierra la sesión igual (en Lua, «dispatch exit» a secas falla)
+    { "modos", "Shell", S .. " + P", nil, "Modos de pantalla", shell("shell", "alternar", "pantallas") },
+    { "portapapeles-alt", "Shell", S .. " + Insert", nil, "Portapapeles (alterno)", shell("shell", "alternar", "portapapeles") },
+    { "ajustes", "Shell", S .. " + I", nil, "Ajustes", shell("shell", "abrir", "ajustes") },
+    { "panel-atajos", "Shell", S .. " + F8", nil, "Panel de Atajos", shell("shell", "alternar", "atajos") },
+    { "misiones", "Shell", S .. " + SHIFT + G", nil, "Misiones del juego", shell("shell", "alternar", "misiones") },
+    { "apagado", "Shell", S .. " + Escape", "Super + Esc", "Menú de apagado", shell("shell", "alternar", "apagado") },
+    { "salir", "Shell", S .. " + SHIFT + Q", nil, "Cerrar sesión", si_no(shell("shell", "abrir", "apagado"), 'hyprctl dispatch "hl.dsp.exit()"') },   -- sin el shell, cierra la sesión igual (en Lua, «dispatch exit» a secas falla)
     { "bloquear", "Shell", S .. " + L", nil, "Bloquear", aunori("sesion bloquear", LOCK) },
     -- Capturas
     { "captura-zona", "Capturas", { "Print", S .. " + SHIFT + S", S .. " + X" }, "Impr Pant · Super + Shift + S · Super + X", "Captura de zona", aunori("captura zona", CAP .. 'g="$(slurp)" && grim -g "$g" "$f" && wl-copy < "$f"') },
-    { "captura-barra", "Capturas", S .. " + Print", "Super + Impr Pant", "Barra de captura", shell("shell alternar captura") },
+    { "captura-barra", "Capturas", S .. " + Print", "Super + Impr Pant", "Barra de captura", shell("shell", "alternar", "captura") },
     { "captura-ventana", "Capturas", S .. " + SHIFT + X", nil, "Ventana activa", aunori("captura ventana") },
     { "captura-pantalla", "Capturas", S .. " + CTRL + X", nil, "Pantalla completa", aunori("captura pantalla", CAP .. 'grim "$f" && wl-copy < "$f"') },
     { "grabar", "Capturas", S .. " + ALT + X", nil, "Grabar o detener", aunori("captura grabar", 'pkill -INT -x wf-recorder || { d="$(xdg-user-dir VIDEOS 2>/dev/null || echo $HOME)/Grabaciones"; mkdir -p "$d"; wf-recorder -f "$d/$(date +%Y-%m-%d_%H-%M-%S).mp4"; }') },
@@ -448,7 +447,7 @@ local SISTEMA = {
     { "lateral-abajo", "Escritorios", S .. " + ALT + down", nil, nil, f(lateral_entrar, "abajo") },
     { "entorno-arriba", "Escritorios", S .. " + CTRL + up", "Super + Ctrl + ↑/↓", "Entorno anterior o siguiente", f(entorno_entrar, -1) },
     { "entorno-abajo", "Escritorios", S .. " + CTRL + down", nil, nil, f(entorno_entrar, 1) },
-    { "muelle", "Shell", S .. " + W", nil, "Foco en el muelle (flechas, Intro, Esc)", shell("muelle foco") },
+    { "muelle", "Shell", S .. " + W", nil, "Foco en el muelle (flechas, Intro, Esc)", shell("muelle", "foco") },
     { "vista", "Escritorios", S .. " + Tab", "Super + Tab · Super + Shift + Tab", "Vista de grupos", f(vista_entrar, 1) },
     { "vista-atras", "Escritorios", S .. " + SHIFT + Tab", nil, nil, f(vista_entrar, -1) },
     { "especial", "Escritorios", S .. " + M", nil, "Escritorio especial", E.especial },
@@ -456,20 +455,20 @@ local SISTEMA = {
     { "zoom-mas", "Escritorios", S .. " + mouse_up", "Super + rueda", "Zoom de pantalla", f(acercar, 0.25) },
     { "zoom-menos", "Escritorios", S .. " + mouse_down", nil, nil, f(acercar, -0.25) },
     -- Elemento activo (solo dentro de un grupo)
-    { "elemento-tarjeta", "Elemento activo", S .. " + SHIFT + E", nil, "Tarjeta del elemento", shell("shell abrir elemento") },
+    { "elemento-tarjeta", "Elemento activo", S .. " + SHIFT + E", nil, "Tarjeta del elemento", shell("shell", "abrir", "elemento") },
     { "elemento-carpeta", "Elemento activo", S .. " + SHIFT + D", nil, "Su carpeta en la app de Archivos", aunori("elemento carpeta") },
     { "elemento-contexto", "Elemento activo", S .. " + SHIFT + I", nil, "Su contexto", aunori("elemento contexto") },
     -- Sistema
     { "deshacer", "Sistema", S .. " + CTRL + Z", nil, "Deshacer lo último que hizo Aunori", aunori("accion deshacer") },
-    { "silenciar", "Sistema", S .. " + F1", nil, "Silenciar", aunori("sonido silenciar alternar", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle") },
-    { "bajar-vol", "Sistema", S .. " + F2", nil, "Bajar volumen", aunori("sonido vol -5", "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-"), { repeating = true } },
-    { "subir-vol", "Sistema", S .. " + F3", nil, "Subir volumen", aunori("sonido vol +5", "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { repeating = true } },
+    { "silenciar", "Sistema", S .. " + F1", nil, "Silenciar", tecla("silencio", nil, "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle") },
+    { "bajar-vol", "Sistema", S .. " + F2", nil, "Bajar volumen", tecla("volumen", -5, "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-"), { repeating = true } },
+    { "subir-vol", "Sistema", S .. " + F3", nil, "Subir volumen", tecla("volumen", 5, "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { repeating = true } },
     { "laptop", "Sistema", S .. " + F4", nil, "Pantalla de la laptop", aunori("pantalla interna alternar") },
-    { "microfono", "Sistema", S .. " + F5", nil, "Silenciar micrófono", aunori("sonido microfono alternar", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle") },
-    { "red", "Sistema", S .. " + F6", nil, "Ajustes › Red", shell("shell ajustes red ''") },
+    { "microfono", "Sistema", S .. " + F5", nil, "Silenciar micrófono", tecla("microfono", nil, "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle") },
+    { "red", "Sistema", S .. " + F6", nil, "Ajustes › Red", shell("shell", "ajustes", "red", "") },
     { "energia", "Sistema", S .. " + F7", nil, "Siguiente perfil de energía", aunori("energia siguiente") },
-    { "bajar-brillo", "Sistema", S .. " + F9", nil, "Bajar brillo", aunori("pantalla brillo -5", "brightnessctl -e4 -n2 set 5%-"), { repeating = true } },
-    { "subir-brillo", "Sistema", S .. " + F10", nil, "Subir brillo", aunori("pantalla brillo +5", "brightnessctl -e4 -n2 set 5%+"), { repeating = true } },
+    { "bajar-brillo", "Sistema", S .. " + F9", nil, "Bajar brillo", tecla("brillo", -5, "brightnessctl -c backlight -n2 set 5%-"), { repeating = true } },
+    { "subir-brillo", "Sistema", S .. " + F10", nil, "Subir brillo", tecla("brillo", 5, "brightnessctl -c backlight set 5%+"), { repeating = true } },
     { "luz-nocturna", "Sistema", S .. " + F11", nil, "Luz nocturna", aunori("pantalla luz-nocturna alternar") },
     { "reproducir", "Sistema", S .. " + F12", nil, "Reproducir o pausar", aunori("sonido medios alternar", "playerctl play-pause") },
 }
@@ -521,15 +520,15 @@ local ROLES = {
     { "musica", "Música", false, { "spotify", "elisa", "amberol", "rhythmbox" } },
 }
 local PROPUESTOS = {
-    { "portapapeles", "Portapapeles", S .. " + V", shell("shell alternar portapapeles") },
-    { "editar-inicio", "Editar Inicio", S .. " + E", shell("inicio editar") },
+    { "portapapeles", "Portapapeles", S .. " + V", shell("shell", "alternar", "portapapeles") },
+    { "editar-inicio", "Editar Inicio", S .. " + E", shell("inicio", "editar") },
 }
 local ACCIONES = {   -- acciones de Aunori para atajos propios (09 §5.4)
-    portapapeles = shell("shell alternar portapapeles"), captura = aunori("captura zona", CAP .. 'g="$(slurp)" && grim -g "$g" "$f" && wl-copy < "$f"'),
-    centro = shell("shell alternar centro"), calendario = shell("shell alternar calendario"),
+    portapapeles = shell("shell", "alternar", "portapapeles"), captura = aunori("captura zona", CAP .. 'g="$(slurp)" && grim -g "$g" "$f" && wl-copy < "$f"'),
+    centro = shell("shell", "alternar", "centro"), calendario = shell("shell", "alternar", "calendario"),
     ["no-molestar"] = aunori("avisos no-molestar alternar"), ["luz-nocturna"] = aunori("pantalla luz-nocturna alternar"),
-    ["editar-inicio"] = shell("inicio editar"), ["siguiente-paisaje"] = aunori("apariencia paisaje siguiente"),
-    ajustes = shell("shell abrir ajustes"), bloquear = aunori("sesion bloquear", LOCK),
+    ["editar-inicio"] = shell("inicio", "editar"), ["siguiente-paisaje"] = aunori("apariencia paisaje siguiente"),
+    ajustes = shell("shell", "abrir", "ajustes"), bloquear = aunori("sesion bloquear", LOCK),
 }
 
 local function en_path(bin)
@@ -605,7 +604,7 @@ local function sistema()
     local ultima_fila, filas_dir = nil, {}
     for _, a in ipairs(SISTEMA) do
         local id, cat, teclas, vista_t, nombre, accion, opts = table.unpack(a, 1, 7)
-        accion = resolver(accion, nombre)
+        accion = resolver(accion)
         local lista = type(teclas) == "table" and teclas or { teclas }
         for _, t in ipairs(lista) do reg_sys(t, accion, opts) end
         local grupo = id:match("^(foco)%-") or id:match("^(mover)%-")
@@ -628,7 +627,7 @@ local function sistema()
         for n = 1, 9 do
             local t = string.format(r[3], n)
             raw[#raw + 1] = t
-            reg_sys(t, resolver(r[6](n), r[5]))
+            reg_sys(t, resolver(r[6](n)))
         end
         fila({ id = r[1], origen = "sistema", categoria = r[2], teclas = r[4], raw = raw, nombre = r[5], activo = true })
     end
@@ -636,15 +635,15 @@ local function sistema()
     for n = 1, RANGO_APPS[7] do
         local t = string.format(RANGO_APPS[3], n)
         raw_apps[#raw_apps + 1] = t
-        reg_sys(t, resolver(RANGO_APPS[6](n), RANGO_APPS[5]))
+        reg_sys(t, resolver(RANGO_APPS[6](n)))
     end
     fila({ id = RANGO_APPS[1], origen = "sistema", categoria = RANGO_APPS[2], teclas = RANGO_APPS[4], raw = raw_apps, nombre = RANGO_APPS[5], activo = true })
     for _, m in ipairs(MULTIMEDIA) do
         local par = A.por_id[m[2]]
-        reg_sys(m[1], m[3] and resolver(m[3], m[1]) or par.accion, { locked = true, repeating = (par.opts or {}).repeating })
+        reg_sys(m[1], m[3] and resolver(m[3]) or par.accion, { locked = true, repeating = (par.opts or {}).repeating })
     end
     -- Bloq Mayús: no consume la tecla, solo avisa al shell para mostrar la píldora y el toque suave
-    reg_sys("Caps_Lock", function() B.shell("isla mayus") end, { release = true, non_consuming = true, ignore_mods = true })
+    reg_sys("Caps_Lock", function() B.shell("isla", "mayus") end, { release = true, non_consuming = true, ignore_mods = true })
     -- al soltar la tecla del asistente: si se mantuvo, termina de escuchar (si fue un toque, no hace nada)
     for _, t in ipairs({ S .. " + space", S .. " + SHIFT + space" }) do
         reg_sys(t, function() hl.exec_cmd("aunori-asistente tecla arriba") end, { release = true })
@@ -693,7 +692,7 @@ local function personales()
     end
     for _, x in ipairs(PROPUESTOS) do
         local id, nombre, tecla, accion = table.unpack(x)
-        accion = resolver(accion, nombre)
+        accion = resolver(accion)
         local p = prop[id] or {}
         if p.tecla ~= nil then tecla = tiene_tecla(p.tecla) and p.tecla or false end
         local con_tecla = tiene_tecla(tecla)
@@ -710,7 +709,7 @@ local function personales()
             if not activo then detalle = "(sin app instalada)" end
         elseif x.tipo == "carpeta" then accion = function() hl.exec_cmd("xdg-open " .. B.q(x.valor)) end
         elseif x.tipo == "web" then accion = function() hl.exec_cmd("xdg-open " .. B.q(x.valor)) end
-        elseif x.tipo == "accion" then accion = resolver(ACCIONES[x.valor], x.nombre)
+        elseif x.tipo == "accion" then accion = resolver(ACCIONES[x.valor])
         end
         local con_tecla = tiene_tecla(x.tecla)
         activo = activo and accion ~= nil and con_tecla

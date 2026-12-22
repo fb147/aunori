@@ -15,7 +15,7 @@ import os
 import sys
 
 from . import acciones, idioma, registro
-from .base import ORIGENES, Resultado
+from .base import ORIGENES, Resultado, interfaz
 
 SISTEMA = {"instalacion": "instalacion", "hardware": "hardware", "hypr": "hypr"}   # órdenes del instalador
 AYUDA = __doc__.strip()
@@ -155,8 +155,5 @@ def main(argv: list[str] | None = None) -> int:
         print(r.mensaje, file=sys.stdout if r.ok else sys.stderr)
     # desde un atajo nadie lee la salida: si falló, la persona lo ve en un aviso breve
     if codigo not in (0, 2) and o.get("origen") == "atajo" and r.mensaje:
-        import shutil, subprocess
-        if shutil.which("qs"):
-            subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "avisos", "breve", r.mensaje],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        interfaz("avisos", "breve", r.mensaje)
     return codigo

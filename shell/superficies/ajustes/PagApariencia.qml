@@ -70,7 +70,7 @@ Pagina {
         Fila {
             aj: p.aj; clave: "clima_fondo"; titulo: Idioma.t("Reactividad al clima")
             detalle: Tema.climaFondo === "auto"
-                ? (Tema.sesion.clima ? Idioma.t("Sigue el clima real ({clima})", { clima: Idioma.t(Tema.sesion.clima) })
+                ? (Tema.sesion.clima ? Idioma.t("Sigue el clima real ({clima})", { clima: Clima.nombreDe(Tema.sesion.cielo || Tema.sesion.clima).toLowerCase() })
                                      : Idioma.t("Sigue el clima real cuando hay ubicación configurada"))
                 : Tema.climaFondo === "ninguno"
                 ? Idioma.t("Desactivada: el fondo se mantiene intacto sin cambios por clima")
@@ -105,7 +105,7 @@ Pagina {
         Fila {
             aj: p.aj; clave: "ritmo"; titulo: Idioma.t("Cambio automático")
             detalle: Tema.ritmo === "dia"
-                ? Idioma.t("Ahora: {tramo} · Mañana fría, día verde, tarde calurosa, atardecer rosa y noche oscura", { tramo: Idioma.t(Tema.tramoDia) })
+                ? Idioma.t("Ahora: {tramo} · Mañana fría, día verde, tarde calurosa, atardecer rosa y noche oscura", { tramo: Tema.tramoDia })
                 : Tema.ritmo === "hora"
                 ? Idioma.t("Cambia de fondo y tema suavemente al empezar cada hora")
                 : Idioma.t("Conserva el fondo y el tema que elijas")
@@ -199,5 +199,7 @@ Pagina {
                        onPulsado: p.hacer(["apariencia", "boton", "portapapeles", p.si(!elegido)], "botones") }
                 Chip { texto: Idioma.t("Apagado"); elegido: (p.ap.botones || {}).apagado !== false
                        onPulsado: p.hacer(["apariencia", "boton", "apagado", p.si(!elegido)], "botones") } } }
+        Fila { aj: p.aj; clave: "sugerencias"; titulo: Idioma.t("Sugerencias al copiar"); detalle: Idioma.t("Un enlace, una fecha o una dirección: la isla ofrece abrirlo, agendarla o verla en el mapa")
+            Interruptor { encendido: p.ap.sugerencias !== false; onCambiado: x => p.hacer(["apariencia", "sugerencias", p.si(x)], "sugerencias") } }
     }
 }

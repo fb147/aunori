@@ -67,6 +67,7 @@ hl = {
         layout = function(s) return { kind = "layout", s = s } end,
         focus = function(t) return { kind = "focus", t = t } end,
         send_shortcut = function(t) return { kind = "send_shortcut", t = t } end,
+        event = function(s) return { kind = "evento", s = s } end,
         window = {
             close = function(t) return { kind = "wclose", t = t } end,
             float = function(t) return { kind = "wfloat", t = t } end,
@@ -103,9 +104,9 @@ hl = {
     window_rule = function(r) table.insert(estado.window_rules, r) end,
     monitor = function(r) table.insert(estado.monitor_rules, r) end,
     workspace_rule = function(r) table.insert(estado.workspace_rules, r) end,
-    define_submap = function(name, fn) fn() end,
+    define_submap = function(name, fn) estado.modo_al_definir = name; fn(); estado.modo_al_definir = nil end,
     bind = function(teclas, accion, opts)
-        local h = { teclas = teclas, accion = accion, opts = opts, removed = false, remove = function(self) self.removed = true end }
+        local h = { teclas = teclas, accion = accion, opts = opts, removed = false, modo = estado.modo_al_definir or "", remove = function(self) self.removed = true end }
         table.insert(estado.binds, h)
         return h
     end,
@@ -165,6 +166,30 @@ hl = {
         end
     end,
 }
+
+-- ¿Se le pidió esto a la interfaz por «qs ipc call»? (en las pruebas no hay interfaz viva, salvo donde se dice)
+local function pedido(...)
+    local p = {}
+    for i, x in ipairs({ ... }) do p[i] = "'" .. tostring(x) .. "'" end
+    local quiere, todo = "ipc call " .. table.concat(p, " "), table.concat(estado.execs, "\n")
+    return (todo:gsub("'\\''", "'")):find(quiere, 1, true) ~= nil
+end
+
+-- Una tecla de verdad: como Hyprland, corre TODOS los atajos del modo actual que coincidan (con ignore_mods,
+-- las teclas modificadoras no cuentan). mods: { "SUPER", "SHIFT" }
+local function pulsar(tecla, mods)
+    local function orden(l) local c = {}; for _, m in ipairs(l) do c[#c + 1] = m:upper() end; table.sort(c); return table.concat(c, "+") end
+    local modo = estado.submap
+    for _, b in ipairs(estado.binds) do
+        local p = {}
+        for t in tostring(b.teclas):gmatch("[^+%s]+") do p[#p + 1] = t end
+        local k = table.remove(p)
+        local o = b.opts or {}
+        if not b.removed and b.modo == modo and k == tecla and not o.release and (o.ignore_mods or orden(p) == orden(mods or {})) then
+            if type(b.accion) == "function" then b.accion() else hl.dispatch(b.accion) end
+        end
+    end
+end
 
 -- 0. Carga sin datos.lua
 os.remove(T .. "/cache/aunori/hypr/datos.lua")
@@ -535,7 +560,7 @@ AUNORI.atajos.correr("lateral-abajo")
 es("07-atajos: entra en submap aunori-lateral", estado.submap == "aunori-lateral")
 estado.keys_down = {}
 for _, t in ipairs(estado.timers) do t.fn() end
-es("07-atajos: soltar Super confirma aunori-lateral", estado.submap == "" and table.concat(estado.execs, "\n"):find("lateral confirmar", 1, true) ~= nil)
+es("07-atajos: soltar Super confirma aunori-lateral", estado.submap == "" and pedido("lateral", "confirmar"))
 
 -- vista_entrar d=-1 y d=1
 estado.monitors[1].focused = true; estado.monitors[2].focused = false
@@ -544,11 +569,11 @@ estado.workspaces = { { id = 1011 }, { id = 1021 }, { id = 1031 } }
 E.abiertos = { ["0:1:1"] = true, ["0:1:2"] = true, ["0:1:3"] = true }
 estado.execs = {}
 AUNORI.atajos.correr("vista-atras")   -- d = -1 desde Inicio -> último (3)
-es("07-atajos: vista_entrar(-1) elige el ultimo", table.concat(estado.execs, "\n"):find("vista elegir 3", 1, true) ~= nil)
+es("07-atajos: vista_entrar(-1) elige el ultimo", pedido("vista", "elegir", 3))
 estado.monitors[1].active_workspace = { id = 1011 }   -- dentro de grupo 1
 estado.execs = {}
 AUNORI.atajos.correr("vista")         -- d = 1 desde grupo 1 -> siguiente (2)
-es("07-atajos: vista_entrar(1) en grupo 1 empieza en el siguiente (2)", table.concat(estado.execs, "\n"):find("vista elegir 2", 1, true) ~= nil)
+es("07-atajos: vista_entrar(1) en grupo 1 empieza en el siguiente (2)", pedido("vista", "elegir", 2))
 -- vista_cerrar_grupo en el último grupo restante cierra vista sin leer lista obsoleta
 estado.workspaces = { { id = 1011 } }
 E.abiertos = { ["0:1:1"] = true }
@@ -557,7 +582,7 @@ local del_fn
 for _, b in ipairs(estado.binds) do if b.teclas == "Delete" then del_fn = b.accion end end
 estado.execs = {}
 del_fn()
-es("07-atajos: vista_cerrar_grupo cierra vista cuando no quedan grupos", estado.submap == "" and table.concat(estado.execs, "\n"):find("vista cerrar", 1, true) ~= nil)
+es("07-atajos: vista_cerrar_grupo cierra vista cuando no quedan grupos", estado.submap == "" and pedido("vista", "cerrar"))
 
 -- zoom sincronizado con AUNORI.datos.zoom
 AUNORI.atajos.correr("zoom-mas")
@@ -594,7 +619,7 @@ estado.windows = {
 E.entorno["eDP-9"] = 2   -- distinto de 1 para comprobar que ir_a_ventana lo actualiza
 estado.execs = {}
 AUNORI.atajos.correr("alt-tab")   -- elige 0xa2 primero porque pertenece al grupo Libre (k=0 en monitor k=1)
-local abrir_arg = table.concat(estado.execs, "\n"):match("ventanas abrir ([^\n']+)")
+local abrir_arg = table.concat(estado.execs, "\n"):match("'ventanas' 'abrir' '([^\n']+)'")
 es("07-atajos: Alt+Tab del_grupo incluye Libre en monitor secundario", abrir_arg and abrir_arg:sub(1, 4) == "0xa2")
 estado.keys_down = {}
 local ret_win
@@ -620,13 +645,69 @@ local function contiene_cmd(s, sub)
     return s:find(sub, 1, true) ~= nil or s:find(qsub, 1, true) ~= nil
 end
 estado.execs = {}; AUNORI.atajos.correr("red"); ex_all = table.concat(estado.execs, "\n")
-es("07-atajos: Super+F6 -> shell ajustes red ''", contiene_cmd(ex_all, "ipc call shell ajustes red ''"))
+es("07-atajos: Super+F6 -> shell ajustes red ''", pedido("shell", "ajustes", "red", ""))
 estado.execs = {}; AUNORI.atajos.correr("salir"); ex_all = table.concat(estado.execs, "\n")
 es("07-atajos: Super+Shift+Q fallback hyprctl dispatch \"hl.dsp.exit()\"", contiene_cmd(ex_all, 'hyprctl dispatch "hl.dsp.exit()"'))
 estado.execs = {}; AUNORI.atajos.correr("bloquear"); ex_all = table.concat(estado.execs, "\n")
 es("07-atajos: bloquear referencia cache/aunori/hyprlock.conf", contiene_cmd(ex_all, "hyprlock -c '" .. T .. "/cache/aunori/hyprlock.conf'"))
 estado.execs = {}; AUNORI.atajos.correr("bajar-vol"); ex_all = table.concat(estado.execs, "\n")
 es("07-atajos: bajar-vol fallback wpctl", contiene_cmd(ex_all, "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-"))
+
+-- Con la interfaz viva, los mensajes van directos y en orden, sin lanzar nada (02 §2, canal 3)
+do
+    local viva, dichos = AUNORI.base.interfaz_viva, function()
+        local l = {}
+        for _, d in ipairs(estado.dispatches) do if type(d) == "table" and d.kind == "evento" then l[#l + 1] = d.s end end
+        return table.concat(l, "\n")
+    end
+    local foco, abiertos, escritorios = estado.monitors[1].active_workspace, E.abiertos, estado.workspaces
+    local f1, f2 = estado.monitors[1].focused, estado.monitors[2].focused
+    estado.monitors[1].focused, estado.monitors[2].focused = true, false
+    estado.monitors[1].active_workspace, estado.workspaces = { id = 1011 }, { { id = 1011 }, { id = 1021 } }
+    E.abiertos = { ["0:1:1"] = true, ["0:1:2"] = true }
+    estado.execs, estado.dispatches, estado.timers, estado.keys_down = {}, {}, {}, { Super_L = true }
+    AUNORI.base.interfaz_viva = function() return true end
+    AUNORI.atajos.correr("vista")
+    estado.keys_down = {}
+    for _, t in ipairs(estado.timers) do t.fn() end
+    local d = dichos()
+    -- Tab otra vez con Super apretado: avanza de uno en uno; con Shift, retrocede (antes hacía las dos cosas a la vez)
+    E.abiertos = { ["0:1:1"] = true, ["0:1:2"] = true, ["0:1:3"] = true, ["0:1:4"] = true }
+    estado.workspaces = { { id = 1011 }, { id = 1021 }, { id = 1031 }, { id = 1041 } }
+    estado.monitors[1].active_workspace = { id = 1011 }
+    estado.dispatches, estado.timers, estado.keys_down = {}, {}, { Super_L = true }
+    pulsar("Tab", { "SUPER" }); pulsar("Tab", { "SUPER" }); pulsar("Tab", { "SUPER" })
+    estado.keys_down.Shift_L = true; pulsar("Tab", { "SUPER", "SHIFT" }); estado.keys_down.Shift_L = nil
+    local marcados = {}
+    for n in dichos():gmatch('"elegir",(%d+)') do marcados[#marcados + 1] = n end
+    es("Super + Tab varias veces: de uno en uno, y con Shift hacia atrás", table.concat(marcados, " ") == "2 3 4 3")
+    pulsar("Escape", { "SUPER" })
+    es("Esc sale del modo de la vista", estado.submap == "")
+    estado.dispatches = {}; AUNORI.atajos._gesto_vista(1); local dentro = estado.submap
+    AUNORI.atajos.soltar_modo("aunori-ventanas"); local sigue = estado.submap
+    AUNORI.atajos.soltar_modo("aunori-vista")
+    es("si la vista se cierra con un clic, su modo del teclado también (y solo el suyo)", dentro == "aunori-vista" and sigue == dentro and estado.submap == "")
+    AUNORI.atajos._gesto_vista(1); AUNORI.base.interfaz_lista(4243)
+    es("si la interfaz se reinicia con la vista abierta, el teclado no se queda en ese modo", estado.submap == "")
+    es("canal: un toque de Super + Tab manda abrir, elegir y cerrar en ese orden y sin procesos",
+       #estado.execs == 0 and d:match('^aunori %["vista","abrir"%]\naunori %["vista","elegir",2%]\naunori %["vista","cerrar"%]') ~= nil)
+    estado.dispatches = {}; AUNORI.atajos.correr("bajar-vol"); AUNORI.atajos.correr("silenciar")
+    es("canal: volumen y silencio, directo a la interfaz", #estado.execs == 0 and dichos() == 'aunori ["teclas","volumen",-5]\naunori ["teclas","silencio"]')
+    estado.dispatches = {}; AUNORI.base.pildora("Dijo «hola» y \"adiós\"", { n = 3 })
+    es("canal: acentos, comillas y datos llegan enteros", dichos() == 'aunori ["isla","pildoraCon","Dijo «hola» y \\"adiós\\"","{\\"n\\":3}"]')
+    estado.dispatches = {}; AUNORI.base.interfaz_lista(4242)
+    es("canal: al presentarse se le dice si hay desenfoque", AUNORI_INTERFAZ == 4242 and dichos() == 'aunori ["shell","desenfoque",true]')
+    estado.dispatches = {}; AUNORI.base.di_desenfoque()
+    es("canal: el desenfoque solo se repite si cambió", dichos() == "")
+    estado.dispatches = {}; AUNORI.base.shell("isla", "pildora", ("x"):rep(1100))
+    es("canal: lo que no cabe en un evento va por «qs ipc call»", dichos() == "" and #estado.execs == 1)
+    AUNORI.base.interfaz_viva, estado.execs = viva, {}
+    AUNORI.base.shell("isla", "mayus")
+    es("canal: con la interfaz caída, por «qs ipc call»", viva() == false and pedido("isla", "mayus"))
+    estado.monitors[1].active_workspace, estado.dispatches, estado.execs = foco, {}, {}
+    E.abiertos, estado.workspaces = abiertos, escritorios
+    estado.monitors[1].focused, estado.monitors[2].focused = f1, f2
+end
 
 -- en_path con ruta absoluta y con_ventana_nueva lowercase
 local fake_bin = T .. "/cache/Code"
@@ -855,6 +936,49 @@ do
     EL.sin_destino(); EL.lanzamiento_pendiente = nil
     hl.window_rule = wr0
     estado.windows, estado.active_window, estado.workspaces = {}, nil, {}
+end
+
+-- El escritorio especial (Super + M): vacío no oscurece la pantalla y dice cómo llenarlo; una ventana va y vuelve
+do
+    local E, m = AUNORI.escritorios, estado.monitors[1]
+    local antes = { m.active_workspace, hl.dispatch }
+    for i, x in ipairs(estado.monitors) do x.focused = i == 1 end
+    m.active_workspace = { id = 2011 }
+    hl.dispatch = function(cmd)       -- el falso no sabe de escritorios especiales: aquí se muestran y esconden
+        if type(cmd) == "table" and cmd.kind == "special" then
+            m.active_special_workspace = not m.active_special_workspace and { id = -98, name = "special:aunori" } or nil
+        end
+        antes[2](cmd)
+        for _, w in ipairs(estado.windows) do
+            if w.workspace and w.workspace.id == "special:aunori" then w.workspace = { id = -98, name = "special:aunori" } end
+        end
+    end
+    estado.execs, estado.windows, estado.active_window = {}, {}, nil
+    E.especial()
+    es("especial: vacío no se abre y dice cómo llenarlo", m.active_special_workspace == nil
+       and pedido("isla", "pildoraCon", "El escritorio especial está vacío: Super + Shift + M le lleva una ventana"))
+    E.al_especial()
+    es("especial: sin ventana lo dice", pedido("isla", "pildoraCon", "Aquí no hay ninguna ventana"))
+    local w1, w2 = { address = "0xe1", workspace = { id = 2011 }, monitor = m }, { address = "0xe2", workspace = { id = 2011 }, monitor = m }
+    estado.windows, estado.active_window = { w1, w2 }, w1
+    E.al_especial()
+    es("especial: la ventana se va y dice con qué verla", w1.workspace.name == "special:aunori" and m.active_workspace.id == 2011
+       and pedido("isla", "pildoraCon", "En el escritorio especial: Super + M la muestra y la esconde"))
+    estado.active_window = w2; E.al_especial(); E.especial()
+    es("especial: con ventanas se abre", m.active_special_workspace ~= nil)
+    estado.active_window = w1; E.al_especial()
+    es("especial: desde él la ventana regresa aquí y el resto se guarda", w1.workspace.id == 2011 and w2.workspace.name == "special:aunori"
+       and m.active_special_workspace == nil)
+    -- una pantalla que no existe: se dice, y nada se mueve
+    estado.execs = {}
+    estado.active_window = w1
+    local dos = table.remove(estado.monitors, 2)
+
+    E.ventana_otra_pantalla(1); E.pasar_entorno()
+    es("otra pantalla: sin ella, lo dice y nada se mueve", pedido("isla", "pildoraCon", "No hay otra pantalla conectada") and w1.workspace.id == 2011)
+    table.insert(estado.monitors, dos)
+    hl.dispatch, m.active_workspace, m.active_special_workspace = antes[2], antes[1], nil
+    estado.windows, estado.active_window = {}, nil
 end
 
 -- 08-reglas

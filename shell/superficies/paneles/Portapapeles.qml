@@ -83,7 +83,7 @@ Column {
         if (x.binario) return { n: Idioma.t("Archivo"), i: "archivo" }
         const t = (x.texto || "").trim()
         const u = t.match(/^https?:\/\/([^\/\s?#]+)\S*$/i)
-        if (u) return { n: u[1].replace(/^www\./, ""), i: "adelante", enlace: true }
+        if (u) return { n: u[1].replace(/^www\./, ""), i: "enlace", enlace: true }
         if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(t)) return { n: Idioma.t("Color"), i: "", color: t }
         const n = t.split("\n").length
         return { n: n > 1 ? Idioma.n(n, "1 renglón", "{n} renglones") : Idioma.t("Texto"), i: "lapiz" }

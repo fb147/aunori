@@ -49,7 +49,7 @@ ShellRoot {
     // cuadros dibujados por cada ventana: «en reposo, nada se mueve» (01 §15) se comprueba contándolos
     property var _cuadros: []
     property double _cuadrosDesde: 0
-    IpcHandler {
+    Canal {
         target: "revisor"
         function todo(): string {
             return JSON.stringify(Revisor.revisar(raiz.ventanasDelShell()))
@@ -75,18 +75,18 @@ ShellRoot {
         // para recorrer la bienvenida sin aplicarla
         function bienvenida(paso: int): void { if (paso < 0) { Estado.bienvenida = ""; return } Estado.bienvenida = Estado.pantallaFoco; Estado.bienvenidaIr = paso }
     }
-    // Canal 3 (02 §2): lo que piden los atajos de Hyprland
-    IpcHandler {
+    // Canal 3 (02 §2): lo que piden Hyprland, el motor y la terminal
+    Canal {
         target: "barra"
         function foco(): void { Estado.focoBarra = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "" }
         function soltar(): void { Estado.focoBarra = "" }
     }
-    IpcHandler {
+    Canal {
         target: "muelle"
         function foco(): void { Estado.focoMuelle = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "" }
         function soltar(): void { Estado.focoMuelle = "" }
     }
-    IpcHandler {
+    Canal {
         target: "shell"
         // Paneles de la barra; uno que no existe lo dice en vez de quedarse callado
         function bienvenida(): void { Estado.bienvenida = Estado.pantallaFoco }
@@ -99,17 +99,29 @@ ShellRoot {
             if (Estado.paneles.indexOf(panel) < 0) { Estado.falta(panel); return }
             if (Estado.modosBuscador.indexOf(panel) >= 0) { Estado.buscador = { modo: panel, pantalla: Estado.pantallaFoco }; return }
             if (panel === "ajustes") { Estado.abrirAjustes(Estado.ajustesVentana && supAjustes.item ? supAjustes.item.pagina : ""); return }
-            if (panel === "elemento") { Estado.orden(["elemento", "tarjeta"]); return }   // el motor sabe cuál es el activo
+            if (panel === "elemento") {   // el del grupo donde estás; otra vez, la cierra
+                const p = Estado.pantalla(Estado.pantallaFoco), x = p.lugar && p.lugar.tipo === "grupo" ? Estado.elementoEn(p.entorno, p.lugar.posicion) : null
+                if (Estado.tarjeta) Estado.tarjeta = null; else if (x) Estado.tarjeta = { id: x.id, pantalla: Estado.pantallaFoco }; else Estado.pildora(Idioma.t("Entra a un elemento para ver su tarjeta."))
+                return
+            }
             if (panel === "apagado" ? !Estado.apagado : (!Estado.panel || Estado.panel.nombre !== panel)) Estado.alternarPanel(panel)
         }
         // Ajustes en una página (y una fila): «qs ipc call shell ajustes bt ""» — los avisos
         function ajustes(pagina: string, fila: string): void { Estado.abrirAjustes(pagina, fila) }
+        function desenfoque(hay: bool): void { Tema.desenfoque = hay }   // lo dice Hyprland (03 §5.1)
         function cerrar(panel: string): void { if (!panel || panel === "pantallas") Estado.pantallasModo = ""; if (!panel || panel === "apagado") Estado.apagado = ""; if (!panel || Estado.modosBuscador.indexOf(panel) >= 0) Estado.buscador = null; if (!panel || panel === "ajustes") Estado.ajustesVentana = null; if (Estado.panel && (!panel || Estado.panel.nombre === panel)) Estado.panel = null }
     }
-    IpcHandler {   // el motor avisa del brillo; el volumen se sigue aquí mismo
+    Canal {   // el motor avisa del brillo; el volumen se sigue aquí mismo
         target: "indicador"
         function brillo(valor: int): void { Estado.indicar("brillo", valor) }
         function volumen(valor: int): void { Estado.indicar("volumen", valor) }
+    }
+    Canal {   // las teclas de volumen, silencio, micrófono y brillo: aquí mismo, sin lanzar nada (07 §5)
+        target: "teclas"
+        function volumen(paso: int): void { Sonido.paso(paso) }
+        function silencio(): void { Sonido.callar() }
+        function microfono(): void { Microfono.callar() }
+        function brillo(paso: int): void { Brillo.paso(paso) }
     }
     // Volumen: cualquier cambio de la salida (teclas, otra app) muestra el indicador, salvo que el
     // Centro de control esté abierto (su deslizador ya lo dice) o el shell recién haya arrancado.
@@ -120,20 +132,23 @@ ShellRoot {
         function onMutedChanged() { avisarVolumen() }
     }
     function huecosPildora(json) {   // los {huecos} de una píldora de Hyprland; {} si no hay o no se entiende
-        try { const d = JSON.parse(json || "{}"); return (d && typeof d === "object" && !Array.isArray(d)) ? d : {} }
-        catch (e) { return {} }
+        let d = null
+        try { d = JSON.parse(json || "{}") } catch (e) { }
+        if (!d || typeof d !== "object" || Array.isArray(d)) return {}
+        if (d.pantalla) d.pantalla = Monitores.nombre(d.pantalla)
+        return d
     }
     function avisarVolumen() {
         const a = Sonido.hay ? Sonido.salida.audio : null
         if (!a || arranque.running || (Estado.panel && Estado.panel.nombre === "centro")) return
         Estado.indicar("volumen", Math.round(a.volume * 100), a.muted)
     }
-    IpcHandler {   // el motor pide confirmar un modo de pantalla (05 §14)
+    Canal {   // el motor pide confirmar un modo de pantalla (05 §14)
         target: "pantallas"
         function confirmar(anterior: string, segundos: int): void { Estado.pantallasConfirmar = { anterior: anterior, segundos: segundos } }
         function cerrar(): void { Estado.pantallasConfirmar = null }   // ya se contestó por otro lado (al asistente)
     }
-    IpcHandler {   // el motor avisa de capturas y grabaciones
+    Canal {   // el motor avisa de capturas y grabaciones
         target: "captura"
         function lista(archivo: string): void {   // la vista previa, en vez de un aviso
             Avisos.sonar("camera-shutter")
@@ -143,14 +158,15 @@ ShellRoot {
         function ocultar(): void { Estado.capturaHecha = ""; Asistente.oculta = true }   // lo del shell no sale en la captura
         function grabando(si: string): void { Estado.grabando = si === "sí" }
     }
-    IpcHandler {
+    Canal {
         target: "juegos"   // un lanzador con Easy Anti-Cheat pide el modo juegos
         function ofrecer(app: string): void { Estado.ofrecerJuegos(app) }
         function releer(): void { Estado.releerJuegos() }
     }
-    IpcHandler {
+    Canal {
         target: "isla"
         function pildora(texto: string): void { Estado.pildora(texto) }   // ya traducida (motor)
+        function ofrecer(que: string): void { let x = null; try { x = JSON.parse(que) } catch (e) { } Copiado.ofrecer(x) }   // lo que se copió (05 §2.2)
         // desde Hyprland: la frase en español es la clave y los datos van aparte, en JSON
         function pildoraCon(clave: string, datos: string): void { Estado.pildora(Idioma.t(clave, raiz.huecosPildora(datos))) }
         function pildoraN(n: int, singular: string, plural: string, datos: string): void {
@@ -161,58 +177,55 @@ ShellRoot {
         function despertar(): void { Latido.despertar() }
         function sonido(nombre: string): void { Avisos.sonar(nombre) }
     }
-    IpcHandler {
+    Canal {
         target: "avisos"
         function breve(texto: string): void { Estado.aviso(texto) }
-        function ofrecerTraslado(texto: string, kOrig: int, kDest: int): void {
-            Avisos.propio(texto, Idioma.t("Pasar todo"), () => Estado.hypr("AUNORI.escritorios.pasar_entorno(nil, " + kOrig + ", " + kDest + ")"), Idioma.t("Pantalla conectada"))
+        function conPagina(texto: string, pagina: string): void { Avisos.propio(texto, Idioma.t("Abrir Ajustes"), () => Estado.abrirAjustes(pagina)) }
+        function ofrecerTraslado(que: string, pantalla: string, kOrig: int, kDest: int): void {
+            Avisos.propio(Idioma.t("¿Pasar {que} a {pantalla}?", { que: que, pantalla: Monitores.nombre(pantalla) }), Idioma.t("Pasar todo"), () => Estado.hypr("AUNORI.escritorios.pasar_entorno(nil, " + kOrig + ", " + kDest + ")"), Idioma.t("Pantalla conectada"))
         }
         function descartar(): void { Avisos.banners.slice().forEach(x => Avisos.descartar(x)) }   // quitar los banners (siguen en el centro)
         function borrarDe(app: string): void { Avisos.lista.filter(x => x.app === app).forEach(x => Avisos.borrar(x)) }   // los avisos de una app, del todo (pruebas)
         function borrarTodo(): void { Avisos.borrarTodo() }   // como «Borrar todo» del centro, con su Deshacer
         function estado(): string { return JSON.stringify({ banners: Avisos.banners.length, cola: Avisos.cola.length, centro: Avisos.lista.length, retenidos: Avisos.retenidos }) }   // cuántos hay en cada sitio
     }
-    IpcHandler {   // Super + Tab (submapa de Hyprland): la vista solo muestra y marca
+    Canal {   // Super + Tab (submapa de Hyprland): la vista solo muestra y marca
         target: "vista"
         function abrir(): void { Estado.vistaElegido = 0; Estado.vista = Estado.pantallaFoco }
         function elegir(n: int): void { Estado.vistaElegido = n }
-        function cerrar(): void { Estado.vista = "" }
+        function cerrar(): void { Ordenes.deHyprland(() => Estado.vista = "") }
     }
-    IpcHandler {   // Super + Alt + ↑/↓ (submapa de Hyprland): la barra lateral marca y abre
+    Canal {   // Super + Alt + ↑/↓ (submapa de Hyprland): la barra lateral marca y abre
         target: "lateral"
         function mover(direccion: string): void {
             if (!Estado.lateral) Estado.lateral = Estado.pantallaFoco
             Estado.lateralMover(direccion === "arriba" ? -1 : 1)
         }
-        function confirmar(): void { Estado.lateralConfirmar(); Estado.lateral = "" }
-        function cerrar(): void { Estado.lateral = "" }
+        function confirmar(): void { Estado.lateralConfirmar(); cerrar() }
+        function cerrar(): void { Ordenes.deHyprland(() => Estado.lateral = "") }
     }
-    IpcHandler {   // Alt + Tab (submapa de Hyprland): la tira solo muestra y marca
+    Canal {   // Alt + Tab (submapa de Hyprland): la tira solo muestra y marca
         target: "ventanas"
         function abrir(direcciones: string): void { Estado.ventanasLista = direcciones.split(",").filter(x => x); Estado.ventanas = Estado.pantallaFoco }
         function elegir(direccion: string): void { Estado.ventanaElegida = direccion }
-        function cerrar(): void { Estado.ventanas = "" }
+        function cerrar(): void { Ordenes.deHyprland(() => Estado.ventanas = "") }
     }
-    IpcHandler {   // Super + ↑/↓ sostenido (submapa de Hyprland): el selector solo muestra
+    Canal {   // Super + Ctrl + ↑/↓: el cambio ya ocurrió; el selector solo lo muestra un momento
         target: "entornos"
-        function abrir(): void { Estado.selectorTeclado = true; Estado.selector = Estado.pantallaFoco }
-        function elegir(n: int): void { Estado.selectorElegido = n }
-        function cerrar(): void { Estado.selector = ""; Estado.selectorTeclado = false }
-        // Super + ↑/↓: el cambio ya ocurrió; el selector solo lo muestra un momento
         function mostrar(n: int): void { Estado.mostrarSelector(n) }
     }
-    IpcHandler {   // Super + E (09 §2.1): entra o sale del modo editar de Inicio
+    Canal {   // Super + E (09 §2.1): entra o sale del modo editar de Inicio
         target: "inicio"
         function editar(): void { Estado.editar("", "") }
         function pestana(nombre: string): void { Estado.editar("", nombre) }
         function salir(): void { Estado.salirEditor() }
     }
-    IpcHandler {   // tarjeta del elemento (05 §7)
+    Canal {   // tarjeta del elemento (05 §7)
         target: "tarjeta"
         function abrir(id: string): void { Estado.tarjeta = { id: id, pantalla: Estado.pantallaFoco } }
         function cerrar(): void { Estado.tarjeta = null }
     }
-    IpcHandler {   // formularios de entornos y elementos (06 §6.3)
+    Canal {   // formularios de entornos y elementos (06 §6.3)
         target: "formulario"
         function abrir(tipo: string, id: string): void { Estado.formulario = { tipo: tipo, id: id, pantalla: Estado.pantallaFoco } }
         function cerrar(): void { Estado.formulario = null }
@@ -222,7 +235,7 @@ ShellRoot {
     // anima a la vista y cuesta ~2 % de CPU con la pantalla interna; se mide aparte)
     property bool fondoQuieto: false
     Timer { id: soltarFondo; onTriggered: raiz.fondoQuieto = false }
-    IpcHandler {
+    Canal {
         target: "fondo"
         function quieto(segundos: int): void { raiz.fondoQuieto = segundos > 0; soltarFondo.interval = Math.max(1, segundos) * 1000; if (segundos > 0) soltarFondo.restart() }
     }

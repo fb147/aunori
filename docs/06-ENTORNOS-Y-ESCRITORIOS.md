@@ -75,7 +75,7 @@ Inicio │ grupo A: 1 2 … │ grupo B: 1 2 … │ … │ Libre: 1 2 …
 ```
 
 - **Los grupos** van en el orden de la barra lateral; Inicio siempre a la izquierda y Libre siempre a la derecha.
-- **El escritorio especial** está encima de la franja. **La vista de grupos** es una capa encima de todo.
+- **El escritorio especial** (`Super + M`) está encima de la franja: se asoma donde estés y se va con la misma tecla. `Super + Shift + M` le lleva la ventana y lo dice; desde él, la regresa a donde estás. Vacío no se abre: dice cómo llenarlo. **La vista de grupos** es una capa encima de todo.
 - **Cada entorno tiene su franja.** Cambiar de entorno no es moverse por la franja, es cambiar de franja: por eso es un fundido.
 
 ### 3.1 Números de Hyprland

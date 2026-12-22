@@ -15,7 +15,7 @@ from pathlib import Path
 from . import idioma
 from .base import runtime_dir
 
-CLIMA = {"despejado": ("☀", "Despejado"), "nublado": ("☁", "Nublado"), "lluvia": ("☂", "Lluvia"), "tormenta": ("⚡", "Tormenta")}
+CLIMA = {"despejado": "☀", "parcial": "☁", "nublado": "☁", "niebla": "☁", "llovizna": "☂", "lluvia": "☂", "nieve": "❄", "tormenta": "⚡"}
 TECLADOS = {"Spanish (Latin American)": "Español (Latinoamérica)", "Spanish": "Español (España)",
             "English (US)": "Inglés (EE. UU.)", "English (US, intl., with dead keys)": "Inglés internacional",
             "English (UK)": "Inglés (Reino Unido)", "Portuguese (Brazil)": "Portugués (Brasil)", "French": "Francés",
@@ -37,12 +37,15 @@ def _correr(*orden: str) -> str:
 
 
 def clima() -> str:
+    from .clima import nombre as nombre_de
     try:
         s = json.loads((runtime_dir() / "sesion.json").read_text())
     except (OSError, ValueError):
         return ""
-    ic, nombre = CLIMA.get(s.get("clima") or "despejado", CLIMA["despejado"])
-    nombre = idioma.t(nombre)
+    cual = s.get("cielo") or s.get("clima")
+    if cual not in CLIMA:          # sin ciudad o sin dato no se inventa un cielo
+        return ""
+    ic, nombre = "☾" if cual == "despejado" and (s.get("noche") or 0) > 0.5 else CLIMA[cual], nombre_de(s)
     t_val = s.get("temperatura")
     return f"{ic}  {round(t_val)}° · {nombre}" if isinstance(t_val, (int, float)) else f"{ic}  {nombre}"
 
@@ -130,7 +133,7 @@ def fecha(ahora: dt.datetime | None = None) -> str:
     ahora = ahora or dt.datetime.now()
     f = idioma.fecha_larga(ahora)
     c = clima().split(" · ")[0].strip()
-    return f + ("   ·   " + c if c and c != idioma.t("Sin clima") else "")
+    return f + ("   ·   " + c if c else "")
 
 
 # ── Un fondo que respira ────────────────────────────────────────────────────

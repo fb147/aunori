@@ -163,7 +163,8 @@ def correr(yo, a, e):
     elif yo == "powerprofilesctl":
         if a[0] == "set":
             e["perfil"] = a[1]
-        print(e["perfil"])
+        print("\n".join(f"{'*' if p == e['perfil'] else ' '} {p}:\n    CpuDriver:\tamd_pstate" for p in ("performance", "balanced", "power-saver"))
+              if a[0] == "list" else e["perfil"])
     elif yo == "rfkill":
         if a[0] in ("block", "unblock"):
             e["avion"] = a[0] == "block"

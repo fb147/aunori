@@ -29,11 +29,11 @@ PanelWindow {
         return Estado.ventanasLista.map(d => ts.find(t => v.plano(t.address) === v.plano(d))).filter(t => t)
     }
     readonly property real ancho: 220
-    function cerrar() { Estado.ventanas = ""; Estado.hypr("hl.dispatch(hl.dsp.submap('reset'))") }
+    function cerrar() { Estado.ventanas = "" }   // su modo del teclado lo suelta Ordenes
     function entrar(t) {
         const addr = Estado.ventanasLista.find(d => v.plano(d) === v.plano(t.address)) || v.plano(t.address)
-        Estado.ventanas = ""
-        Estado.hypr("hl.dispatch(hl.dsp.submap('reset')); AUNORI.escritorios.ir_a_ventana(" + JSON.stringify(addr) + "); hl.dispatch(hl.dsp.window.bring_to_top({ window = " + JSON.stringify("address:" + addr) + " }))")
+        cerrar()
+        Estado.hypr("AUNORI.escritorios.ir_a_ventana(" + JSON.stringify(addr) + "); hl.dispatch(hl.dsp.window.bring_to_top({ window = " + JSON.stringify("address:" + addr) + " }))")
     }
     function asegurarVisible() {
         const idx = lista.findIndex(t => v.plano(Estado.ventanaElegida) === v.plano(t.address))

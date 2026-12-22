@@ -394,6 +394,15 @@ def _aviso(titulo: str, cuerpo: str, urgencia: str = "normal") -> None:
 _PERFIL: dict[str, Any] = {"puesto": "", "t": 0.0, "plan": None, "hypr_juego": None}
 
 
+def perfiles_equipo() -> tuple[str, list[str]]:
+    """(el que está, los que hay) según power-profiles-daemon. «performance» solo existe si la CPU o la placa tienen
+    un controlador que lo ofrezca; ("", []) si el servicio no responde."""
+    if not shutil.which("powerprofilesctl"):
+        return "", []
+    filas = re.findall(r"^([* ]) ([a-z-]+):", ejecutar(["powerprofilesctl", "list"], timeout=3).stdout or "", re.M)
+    return next((n for m, n in filas if m == "*"), ""), [n for _, n in filas]
+
+
 def _aplicar_hardware(perfil: str, bat: dict[str, Any] | None, *, juego_abierto: bool = False) -> dict[str, Any]:
     plan = plan_hardware(perfil, con_bateria=bool(bat and bat.get("con_bateria")))
     if juego_abierto:
@@ -404,9 +413,10 @@ def _aplicar_hardware(perfil: str, bat: dict[str, Any] | None, *, juego_abierto:
 
     # 1. power-profiles-daemon (governor / EPP de CPU)
     if shutil.which("powerprofilesctl") and (_PERFIL["puesto"] != plan["powerprofile"] or refrescar):
-        actual = ejecutar(["powerprofilesctl", "get"], timeout=3).stdout.strip()
-        if actual and actual != plan["powerprofile"]:
-            ejecutar(["powerprofilesctl", "set", plan["powerprofile"]], timeout=5)
+        actual, hay = perfiles_equipo()
+        quiere = plan["powerprofile"] if plan["powerprofile"] in hay else "balanced"
+        if actual and actual != quiere:
+            ejecutar(["powerprofilesctl", "set", quiere], timeout=5)
         _PERFIL["puesto"] = plan["powerprofile"]
 
     # 2. Controles de hardware vía aunori-raiz (solo cuando el estado real difiere)

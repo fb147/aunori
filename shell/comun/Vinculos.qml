@@ -57,7 +57,7 @@ Singleton {
     }
 
     // «aunori bt emparejar» (la terminal, el asistente): lo hace este mismo agente, y lo que pregunte sale en pantalla
-    IpcHandler {
+    Canal {
         target: "bluetooth"
         function vincular(id: string): string { const x = v.aparatos.find(a => a.address === id); if (!agente.running) return "sin-agente"; if (!x) return "no-esta"; v.vincular(x); return "bien" }
         function estado(id: string): string { return JSON.stringify({ fase: v.fases[id] || "", fallo: v.fallos[id] || "" }) }

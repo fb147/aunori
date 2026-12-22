@@ -374,6 +374,28 @@ os.environ.pop("AUNORI_IDIOMA")
 fabrica(conectada="", internet="none")
 es("sin red, lo dice", A.dato_local("¿tengo internet?", {}) == "No hay internet.")
 fabrica()
+from aunori.base import state_dir  # noqa: E402
+import datetime as _dt  # noqa: E402
+_cielos = {}
+for _c in ("despejado", "parcial", "nublado", "niebla", "llovizna", "lluvia", "nieve", "tormenta"):
+    state_dir().mkdir(parents=True, exist_ok=True)
+    (state_dir() / "clima.json").write_text(json.dumps({"clima": "tormenta" if _c == "tormenta" else "nublado", "cielo": _c, "temperatura": 18.4, "maxima": 22, "minima": 9,
+                                                        "hora": _dt.datetime.now().astimezone().isoformat(timespec="minutes")}), encoding="utf-8")
+    _cielos[_c] = A.dato_local("¿cómo está el clima?", {})
+es("el clima se dice con cualquier cielo, también con tormenta", all("con 18 grados" in x for x in _cielos.values()) and _cielos["tormenta"].startswith("Hay tormenta")
+   and len(set(_cielos.values())) == 8, _cielos)
+(state_dir() / "clima.json").unlink()
+
+# ── Un equipo sin el perfil de máximo rendimiento ────────────────────────────────────────
+from aunori import arbitro as _arb, equipo as _eq  # noqa: E402
+_antes_p = _arb.perfiles_equipo
+_arb.perfiles_equipo = lambda: ("balanced", ["power-saver", "balanced"])
+try:
+    _eq._validar_perfil(["rendimiento"]); _dijo = ""
+except ValueError as _ex:
+    _dijo = str(_ex)
+es("sin «Máximo rendimiento», la tecla lo salta y pedirlo dice por qué no", _eq._validar_perfil(["siguiente"]) == "ahorro" and "no tiene el perfil «Máximo rendimiento»" in _dijo, _dijo)
+_arb.perfiles_equipo = _antes_p
 
 print(f"Asistente, el equipo: {bien} de {total}.")
 if bien != total:

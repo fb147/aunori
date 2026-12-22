@@ -19,13 +19,14 @@ import time
 
 from . import datos, idioma
 from .acciones import accion, lectura
-from .base import Resultado, ejecutar, escribir_json, runtime_dir
+from .base import Resultado, ejecutar, escribir_json, interfaz, runtime_dir
 
 
 def _ok(r: subprocess.CompletedProcess[str], que: str) -> None:
-    if r.returncode != 0:
-        raise ValueError(idioma.t("No pude cambiar {que}: {error}.",
-                                  que=idioma.t(que), error=(r.stderr or r.stdout).strip()[:120] or idioma.t("sin respuesta")))
+    if r.returncode != 0:      # el motivo va en la última línea; antes, muchas órdenes repiten su modo de uso
+        dijo = [x.strip() for x in (r.stderr or r.stdout).splitlines() if x.strip()]
+        raise ValueError(idioma.t("No pude cambiar {que}: {error}.", que=idioma.t(que),
+                                  error=dijo[-1].rstrip(".")[:160] if dijo else idioma.t("sin respuesta")))
 
 
 def _si_no_alternar(actual):
@@ -106,10 +107,11 @@ def medios(args: list[str]) -> Resultado:
 # ── Pantalla ─────────────────────────────────────────────────────────────────────────────
 
 def _brillo() -> int:
-    r = ejecutar(["brightnessctl", "-m"], timeout=2)
+    # solo pantallas: sin «-c», en un equipo sin luz regulable brightnessctl elige lo primero que haya (el LED de Bloq Num)
+    r = ejecutar(["brightnessctl", "-m", "-c", "backlight"], timeout=2)
     m = re.search(r",(\d+)%,", r.stdout or "")
     if r.returncode != 0 or not m:
-        raise RuntimeError(idioma.t("no encontré la luz de la pantalla"))
+        raise RuntimeError(idioma.t("esta pantalla no se regula desde aquí; usa sus propios botones"))
     return int(m.group(1))
 
 
@@ -122,16 +124,9 @@ def _validar_brillo(args: list[str]) -> int:
     return max(1, min(100, v))   # nunca 0: la pantalla negra parece apagada
 
 
-def _indicar(tipo: str, v: int) -> None:
-    """Avisa al shell para que muestre su indicador (04 §5.4). Sin shell no pasa nada."""
-    if shutil.which("qs"):
-        subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "indicador", tipo, str(v)],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-
-
 def _poner_brillo(v: int) -> None:
-    _ok(ejecutar(["brightnessctl", "-q", "set", f"{v}%"], timeout=2), "el brillo")
-    _indicar("brillo", v)
+    _ok(ejecutar(["brightnessctl", "-q", "-c", "backlight", "set", f"{v}%"], timeout=2), "el brillo")
+    interfaz("indicador", "brillo", v)      # la interfaz lo muestra (04 §5.4)
 
 
 accion(id="pan.brillo", area="pantalla", orden="brillo", resumen="Brillo", uso="<1–100|+N|-N>",
@@ -220,9 +215,7 @@ def _vuelve_sola(orden: list[str], anterior: str, segundos: int) -> bool:
                   aunori, "pantalla", *orden, "sin-confirmar", "--origen", "sesion"], timeout=5)
     if r.returncode != 0:
         return False
-    if shutil.which("qs"):
-        subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "pantallas", "confirmar", anterior, str(segundos)],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    interfaz("pantallas", "confirmar", anterior, segundos)
     return True
 
 
@@ -547,15 +540,9 @@ def _por_confirmar() -> bool:
     return ejecutar(["systemctl", "--user", "is-active", "--quiet", f"{UNIDAD_CONFIRMAR}.timer"], timeout=3).returncode == 0
 
 
-def _cerrar_pregunta() -> None:
-    if shutil.which("qs"):
-        subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "pantallas", "cerrar"], stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
-
-
 def _conservar(args: list[str]) -> Resultado:
     ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer"], timeout=3)
-    _cerrar_pregunta()
+    interfaz("pantallas", "cerrar")
     return Resultado(True, idioma.t("Configuración de pantallas conservada."))
 
 
@@ -565,7 +552,7 @@ def _regresar(args: list[str]) -> Resultado:
         return Resultado(False, idioma.t("No hay un cambio de pantallas por confirmar."))
     r = ejecutar(["systemctl", "--user", "start", f"{UNIDAD_CONFIRMAR}.service"], timeout=8)
     ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer"], timeout=3)
-    _cerrar_pregunta()
+    interfaz("pantallas", "cerrar")
     return Resultado(r.returncode == 0, idioma.t("Las pantallas volvieron a como estaban.") if r.returncode == 0 else
                      idioma.t("No pude regresar las pantallas: {error}.", error=(r.stderr or "").strip()[:120]))
 
@@ -890,21 +877,29 @@ PERFILES = {"ahorro": "power-saver", "equilibrado": "balanced", "rendimiento": "
 NOMBRES = {v: k for k, v in PERFILES.items()}
 
 
-def _perfil() -> str:
-    r = ejecutar(["powerprofilesctl", "get"], timeout=3)
-    if r.returncode != 0:
+def _perfiles() -> tuple[str, list[str]]:
+    """(el que está, los que este equipo tiene, en orden)."""
+    from . import arbitro
+    actual, hay = arbitro.perfiles_equipo()
+    if not actual:
         raise RuntimeError(idioma.t("power-profiles-daemon no responde"))
-    return NOMBRES.get(r.stdout.strip(), r.stdout.strip())
+    return NOMBRES.get(actual, actual), [k for k, v in PERFILES.items() if v in hay]
+
+
+def _perfil() -> str:
+    return _perfiles()[0]
 
 
 def _validar_perfil(args: list[str]) -> str:
     if len(args) == 1 and args[0] == "siguiente":
-        orden = list(PERFILES)
-        return orden[(orden.index(_perfil()) + 1) % len(orden)] if _perfil() in orden else "equilibrado"
+        actual, orden = _perfiles()
+        return orden[(orden.index(actual) + 1) % len(orden)] if actual in orden else "equilibrado"
     if len(args) == 1 and args[0] in ("automatico", "automático", "auto"):
         return f"auto:{_perfil()}"
     if len(args) != 1 or args[0] not in PERFILES:
         raise ValueError(idioma.t("Elige un perfil: ahorro, equilibrado, rendimiento o automatico."))
+    if args[0] not in _perfiles()[1]:
+        raise ValueError(idioma.t("Este equipo no tiene el perfil «{perfil}».", perfil=_desc_perfil(args[0])))
     return args[0]
 
 

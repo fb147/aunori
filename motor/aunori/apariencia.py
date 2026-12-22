@@ -48,7 +48,7 @@ def ajustes() -> dict[str, Any]:
 
 
 def _leer(clave: str):
-    fabrica = {"bloqueo": "clasico", "profundidad": True, "sonidos": True, "transparencia": 32,
+    fabrica = {"bloqueo": "clasico", "profundidad": True, "sonidos": True, "sugerencias": True, "transparencia": 32,
                "estilo_fondo": "seda", "fondo_imagen": "", "imagen_paleta": True, "atmosfera_entorno": True,
                "clima_fondo": "auto", "ritmo": "manual", "botones": {"atajos": True, "apagado": True},
                "lite": False}
@@ -371,7 +371,8 @@ LECTURAS = {"estado": estado, "elegir-imagen": _elegir_imagen}
 
 
 for _c, _o, _r in (("profundidad", "profundidad", "Fondo vivo"),
-                   ("sonidos", "sonidos", "Sonidos del sistema")):
+                   ("sonidos", "sonidos", "Sonidos del sistema"),
+                   ("sugerencias", "sugerencias", "Sugerencias al copiar")):
     accion(id=f"apa.{_o}", area="apariencia", orden=_o, resumen=_r, uso="<sí|no>", validar=_si_no,
            leer=_leer(_c), aplicar=_poner(_c, False), verificar=(lambda c: lambda v: _leer(c)() == v)(_c),
            describir=lambda v: idioma.t("sí") if v else idioma.t("no"))

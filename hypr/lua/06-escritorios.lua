@@ -330,7 +330,7 @@ local function tope(k, e, p, n)
         local g = clave(k, e, p)
         if not E.avisado9[g] then
             E.avisado9[g] = true
-            B.o_bien("qs -c aunori ipc call avisos breve " .. B.q("Hasta 9 escritorios por grupo"), "aviso:Hasta 9 escritorios por grupo")
+            B.pildora("Hasta 9 escritorios por grupo")
         end
         return nil
     end
@@ -702,6 +702,16 @@ local function otra_pantalla(m_ref, lado)
     return dest, AUNORI.pantallas.indice(dest.name)
 end
 
+-- La que pide un atajo o un menú; si no la hay, lo dice (la tecla no puede parecer rota)
+local function otra_o_avisar(m_ref, lado)
+    local m, k = otra_pantalla(m_ref, lado)
+    if m and k ~= nil then return m, k end
+    if #AUNORI.pantallas.principal() < 2 then B.pildora("No hay otra pantalla conectada")
+    elseif lado == -1 then B.pildora("No hay otra pantalla a la izquierda")
+    elseif lado == 1 then B.pildora("No hay otra pantalla a la derecha") end
+    return nil, nil
+end
+
 local function _ventanas_en_entorno(k, e)
     local n = 0
     for _, ws in ipairs(hl.get_workspaces() or {}) do
@@ -771,8 +781,8 @@ function E.pasar_grupo(lado, e_arg, p_arg, k_arg)
     local p = p_arg ~= nil and tonumber(p_arg) or (a and a.d and a.d.tipo ~= "inicio" and a.d.p or nil)
     local m_orig = (k_orig ~= nil and AUNORI.pantallas.por_indice(k_orig)) or (a and a.m)
     if not m_orig or k_orig == nil or not e then return false end
-    local m_dest, k_dest = otra_pantalla(m_orig, lado)
-    if not m_dest or k_dest == nil or k_dest == k_orig then return false end
+    local m_dest, k_dest = otra_o_avisar(m_orig, lado)
+    if not m_dest or k_dest == k_orig then return false end
 
     if not p then
         B.pildora("Entra a un grupo o usa Super + Shift + P para pasar todo el entorno")
@@ -832,7 +842,7 @@ function E.pasar_entorno(lado, k_orig_arg, k_dest_arg)
         k_dest = tonumber(k_dest_arg)
         m_dest = AUNORI.pantallas.por_indice(k_dest)
     else
-        m_dest, k_dest = otra_pantalla(m_orig, lado)
+        m_dest, k_dest = otra_o_avisar(m_orig, lado)
     end
     if not m_dest or k_dest == nil or k_dest == k_orig then return false end
 
@@ -934,8 +944,8 @@ function E.ventana_otra_pantalla(lado)
     local w = E.ventana_aqui()
     local a = E.aqui()
     if not w or not a then return false end
-    local m_dest, k_dest = otra_pantalla(w.monitor or a.m, lado)
-    if not m_dest or k_dest == nil or not m_dest.active_workspace then return false end
+    local m_dest, k_dest = otra_o_avisar(w.monitor or a.m, lado)
+    if not m_dest or not m_dest.active_workspace then return false end
     local d_dest = E.leer(m_dest.active_workspace.id)
     if a.d and a.d.tipo == "grupo" and (not d_dest or d_dest.tipo == "inicio" or d_dest.tipo == "portada") then
         local e, p = a.d.e, a.d.p
@@ -982,8 +992,7 @@ function E.ofrecer_traslado(mon_nuevo)
     for _, p in ipairs(gs) do siglas_l[#siglas_l + 1] = sigla(e0, p) end
     local ent_nom = (E.nombres_entorno and E.nombres_entorno[e0]) or ("Entorno " .. e0)
     local detalle = #siglas_l > 0 and (ent_nom .. " (" .. table.concat(siglas_l, ", ") .. ")") or ent_nom
-    local texto = "¿Pasar " .. detalle .. " a " .. m_dest.name .. "?"
-    B.shell("avisos ofrecerTraslado " .. B.q(texto) .. " 0 " .. k_dest)
+    B.shell("avisos", "ofrecerTraslado", detalle, m_dest.name, 0, k_dest)
     return true
 end
 
@@ -1052,7 +1061,7 @@ function E.cerrar_todo(forzar)
         E.ir(E.id(AUNORI.pantallas.indice(m.name), entorno_de(m)), m)
     end
     if foco_nom then pcall(hl.dispatch, hl.dsp.focus({ monitor = foco_nom })) end
-    B.shell("isla sonido workspace-clean")
+    B.shell("isla", "sonido", "workspace-clean")
     B.pildora("Todo limpio")
     E.exportar()
     return true
@@ -1126,13 +1135,38 @@ function E.ir_a_app(clase)
     return false
 end
 
+-- El escritorio especial (Super + M): se asoma encima de donde estés y se va con la misma tecla. Vacío no se abre:
+-- sería oscurecer la pantalla sin motivo. Super + Shift + M le lleva la ventana, y desde él la regresa.
+local ESPECIAL = "special:aunori"
+local function el_especial()     -- cuántas ventanas tiene y la pantalla que lo muestra (nil si está escondido)
+    local n, en = 0, nil
+    for _, w in ipairs(hl.get_windows() or {}) do
+        if w.workspace and w.workspace.name == ESPECIAL then n = n + 1 end
+    end
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        if m.active_special_workspace and m.active_special_workspace.name == ESPECIAL then en = m end
+    end
+    return n, en
+end
+
 function E.especial()
+    local n, en = el_especial()
+    if n == 0 and not en then B.pildora("El escritorio especial está vacío: Super + Shift + M le lleva una ventana"); return end
     hl.dispatch(hl.dsp.workspace.toggle_special("aunori"))
 end
 
 function E.al_especial()
     local w = E.ventana_aqui()
-    if w then hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = "special:aunori", follow = false })) end
+    if not w then B.pildora("Aquí no hay ninguna ventana"); return end
+    if w.workspace and w.workspace.name == ESPECIAL then      -- desde ahí, de vuelta a donde estás
+        local a = E.aqui()
+        if not a or not a.id then return end
+        hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = a.id, follow = true }))
+        if select(2, el_especial()) then hl.dispatch(hl.dsp.workspace.toggle_special("aunori")) end   -- con más ventanas seguiría encima
+        return
+    end
+    hl.dispatch(hl.dsp.window.move({ window = "address:" .. w.address, workspace = ESPECIAL, follow = false }))
+    B.pildora("En el escritorio especial: Super + M la muestra y la esconde")
 end
 
 -- ── Red de seguridad y orden ─────────────────────────────────────────────────────────

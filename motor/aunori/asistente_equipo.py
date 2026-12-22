@@ -236,8 +236,10 @@ def _d_clima(idioma: Any) -> str:
     u = clima.ultimo()
     if not u.get("clima") or (dt.datetime.now().astimezone() - dt.datetime.fromisoformat(u["hora"]).astimezone()).total_seconds() > 3 * 3600:
         return ""
-    cielo = {"despejado": idioma.t("Está despejado"), "nublado": idioma.t("Está nublado"), "lluvia": idioma.t("Está lloviendo")}[u["clima"]]
-    return idioma.t("{cielo} y hay {n} grados. Hoy la máxima es de {max} y la mínima de {min}.", cielo=cielo, n=round(u["temperatura"]), max=round(u["maxima"]), min=round(u["minima"]))
+    cielo = {"despejado": idioma.t("Está despejado"), "parcial": idioma.t("Está algo nublado"), "nublado": idioma.t("Está nublado"),
+             "niebla": idioma.t("Hay niebla"), "llovizna": idioma.t("Está lloviznando"), "lluvia": idioma.t("Está lloviendo"),
+             "nieve": idioma.t("Está nevando"), "tormenta": idioma.t("Hay tormenta")}.get(u.get("cielo") or u["clima"], idioma.t("Está nublado"))
+    return idioma.t("{cielo}, con {n} grados. Hoy la máxima es de {max} y la mínima de {min}.", cielo=cielo, n=round(u["temperatura"]), max=round(u["maxima"]), min=round(u["minima"]))
 
 
 def _d_cancion(idioma: Any) -> str:

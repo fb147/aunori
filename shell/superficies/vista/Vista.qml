@@ -34,10 +34,7 @@ PanelWindow {
     readonly property int filas: Math.max(1, Math.floor((height - 2 * orilla - 64 + 10) / (mh + 10)))   // escritorios a lo alto; los demás, en otra columna
 
     onAbiertoChanged: if (abierto) Abiertas.alDia()
-    function cerrar() {
-        Estado.vista = ""
-        Estado.hypr("hl.dispatch(hl.dsp.submap('reset'))")
-    }
+    function cerrar() { Estado.vista = "" }      // su modo del teclado lo suelta Ordenes
     function ir(p, n) { Estado.ir(Estado.id(v.k, v.numero, p, n)); cerrar() }
 
     Rectangle {

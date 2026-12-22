@@ -131,7 +131,7 @@ Singleton {
     }
     Timer { id: fin; onTriggered: { l.chispasVivas = false; if (l.fase === "entrando") l.fase = "" } }
 
-    IpcHandler {
+    Canal {
         target: "llegada"
         // vista previa sin abrir nada: «qs -c aunori ipc call llegada probar»
         function probar(): void { if (!l.activa) l.empezar(true) }

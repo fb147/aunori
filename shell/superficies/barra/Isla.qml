@@ -13,6 +13,7 @@ import qs.comun
 Item {
     id: i
     property int nivel: 0
+    property string pantalla
     readonly property var detalle: Medidas.isla[nivel]
     // lo que mide en cada nivel, ya asentada (la barra reparte con esto, no con el ancho a media animación)
     readonly property var anchos: Medidas.isla.map(x => {
@@ -45,55 +46,7 @@ Item {
         Behavior on color { ColorAnimation { duration: Tema.tiempo("hover") } }
     }
     Onda { id: ondaIsla; radio: i.height / 2; color: Tema.brilloFin; fuerza: 0.18 }
-    // Píldora breve («Copiado»): crece desde la isla y se va sola (05 §12). Va en su propia ventana
-    // emergente: dentro de la barra quedaba recortada bajo su borde y nunca se veía.
-    PopupWindow {
-        anchor.item: i
-        anchor.rect.x: (i.width - width) / 2
-        anchor.rect.y: i.height + 6
-        implicitWidth: pildora.width; implicitHeight: pildora.height
-        visible: pildora.opacity > 0.01
-        color: "transparent"
-    Rectangle {
-        id: pildora
-        width: tp.implicitWidth + 28; height: 28; radius: 14; clip: true
-        gradient: Gradient { orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Tema.acento } GradientStop { position: 1; color: Tema.acento2 } }
-        // baja apenas desde la isla y se aclara; se va subiendo un poco y desvaneciéndose (sin anillos)
-        opacity: 0; scale: 0.86
-        transform: Translate { id: bajaP; y: -10 }
-        Rectangle {   // filo de luz arriba, como las cintas del fondo
-            x: 12; y: 0; width: Math.max(0, parent.width - 24); height: 1
-            gradient: Gradient { orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "transparent" }
-                GradientStop { position: 0.5; color: Tema.alfa(Tema.blanco, 0.45 * Tema.luz) }
-                GradientStop { position: 1; color: "transparent" } }
-        }
-        Texto { id: tp; anchors.centerIn: parent; text: Estado.pildoraDato ? Estado.pildoraDato.texto : ""; estilo: "control"; font.weight: 700; color: Tema.sobreAcento }
-        SequentialAnimation {
-            id: pAnim
-            ParallelAnimation {
-                NumberAnimation { target: pildora; property: "opacity"; to: 1; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                NumberAnimation { target: pildora; property: "scale"; to: 1.0; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
-                NumberAnimation { target: bajaP; property: "y"; to: 0; duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("rebote") }
-            }
-            PauseAnimation { duration: Tema.tiempo("isla_muestra") }
-            ParallelAnimation {
-                NumberAnimation { target: pildora; property: "opacity"; to: 0; duration: Tema.tiempo("pildora_sale"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
-                NumberAnimation { target: bajaP; property: "y"; to: -4; duration: Tema.tiempo("pildora_sale"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") }
-            }
-            PropertyAction { target: pildora; property: "scale"; value: 0.86 }
-            PropertyAction { target: bajaP; property: "y"; value: -10 }
-        }
-        Connections {
-            target: Estado
-            function onPildoraDatoChanged() {
-                if (!Estado.pildoraDato) return
-                pAnim.restart()
-            }
-        }
-    }
-    }
+    Pildora { isla: i; pantalla: i.pantalla }
     Row {
         id: fila
         parent: marco
@@ -178,9 +131,9 @@ Item {
                         elide: pasada.running ? Text.ElideNone : Text.ElideRight
                         SequentialAnimation {
                             id: pasada
-                            PauseAnimation { duration: Tema.tiempo("isla_muestra") }
+                            PauseAnimation { duration: Tema.espera("isla_muestra") }
                             NumberAnimation { target: titulo; property: "x"; from: 0; to: -(titulo.implicitWidth - 150); duration: Math.max(0, titulo.implicitWidth - 150) * 30 }
-                            PauseAnimation { duration: Tema.tiempo("isla_muestra") }
+                            PauseAnimation { duration: Tema.espera("isla_muestra") }
                             NumberAnimation { target: titulo; property: "x"; to: 0; duration: Tema.tiempo("desvanecer")
                                               easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
                         }
@@ -238,15 +191,11 @@ Item {
             visible: i.detalle.clima
             spacing: 5
             anchors.verticalCenter: parent.verticalCenter
-            readonly property var d: Estado.clima
-            readonly property bool fresco: { void reloj.date; const t = Date.parse(d.hora || ""); return !!d.hora && (isNaN(t) || Date.now() - t < 6 * 3600000) }
-            readonly property bool hay: fresco && d.temperatura !== undefined && d.temperatura !== null
-            readonly property string cielo: hay ? (d.clima || "despejado") : "despejado"
+            readonly property bool hay: Clima.fresco
             Icono {
-                nombre: climaIsla.cielo === "nublado" ? "nube" : climaIsla.cielo === "lluvia" ? "lluvia"
-                      : climaIsla.cielo === "tormenta" ? "tormenta" : (Tema.noche > 0.5 ? "luna" : "sol")
+                nombre: Clima.fresco ? Clima.icono : Tema.noche > 0.5 ? "luna" : "sol"      // sin dato, si es de día o de noche
                 lado: 14
-                color: climaIsla.cielo === "despejado" ? (Tema.noche > 0.5 ? Tema.enlace : Tema.acento2) : Tema.texto
+                color: !Clima.fresco || Clima.despejado ? (Tema.noche > 0.5 ? Tema.enlace : Tema.acento2) : Tema.texto
                 anchors.verticalCenter: parent.verticalCenter
                 Behavior on nombre { SequentialAnimation {
                     NumberAnimation { target: climaIsla; property: "opacity"; to: 0; duration: Tema.tiempo("contenido") }
@@ -256,7 +205,7 @@ Item {
             Texto {
                 id: climaTexto
                 visible: climaIsla.hay
-                text: Math.round(climaIsla.d.temperatura || 0) + "°"
+                text: Clima.temperatura + "°"
                 estilo: "control"; tabular: true; font.weight: 600
                 color: Tema.texto
                 anchors.verticalCenter: parent.verticalCenter
@@ -275,7 +224,7 @@ Item {
             color: Tema.textoVivo
             // solo el reloj abre el calendario al posar el puntero: de paso hacia los botones de la
             // música o las demás cápsulas no se abre nada
-            HoverHandler { onHoveredChanged: Estado.hoverBarra("calendario", hovered, Estado.pantallaFoco) }
+            HoverHandler { onHoveredChanged: Estado.hoverBarra("calendario", hovered, i.pantalla) }
         }
     }
     // Debajo de la fila (z: -1): la cápsula de medios, sus botones y las demás cápsulas tienen su propio
@@ -283,5 +232,5 @@ Item {
     MouseArea { id: zona; z: -1; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onClicked: ev => { ondaIsla.lanzar(ev.x, ev.y); if (Estado.porHover && Estado.panel && Estado.panel.nombre === "calendario") { Estado.porHover = false; return }
                                    Estado.alternarPanel("calendario") }
-                onExited: Estado.hoverBarra("calendario", false, Estado.pantallaFoco) }
+                onExited: Estado.hoverBarra("calendario", false, i.pantalla) }
 }

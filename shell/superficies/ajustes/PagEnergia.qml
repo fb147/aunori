@@ -9,7 +9,6 @@ Pagina {
     id: p
     titulo: Idioma.t("Energía")
     readonly property var en: p.est.energia || ({})
-    readonly property var perfiles: ["ahorro", "equilibrado", "rendimiento"]
     readonly property bool hayInactividad: !!p.est.inactividad_activa
     readonly property var nd: p.est.no_dormir || ({})
     property string _despiertoTxt: ""
@@ -37,16 +36,7 @@ Pagina {
     Grupo {
         Fila { aj: p.aj; clave: "perfil"; titulo: Idioma.t("Perfil de energía"); disponible: !!p.est.perfil; motivo: Idioma.t("falta power-profiles-daemon")
                detalle: Estado.energia.texto ? Idioma.t("{texto}. Automático: decide según la batería, el entorno y la temperatura.", { texto: Estado.energia.texto }) : Idioma.t("Automático: decide según la batería, el entorno y la temperatura.")
-            Segmentado {
-                readonly property bool juego: Estado.energia.perfil === "juego"
-                opciones: juego ? [Idioma.t("Automático"), Idioma.t("Ahorro de batería"), Idioma.t("Normal"), Idioma.t("Máximo rendimiento"), Idioma.t("Juego")]
-                                : [Idioma.t("Automático"), Idioma.t("Ahorro de batería"), Idioma.t("Normal"), Idioma.t("Máximo rendimiento")]
-                actual: juego ? 4 : (!Estado.energia.manual ? 0 : (p.perfiles.indexOf(Estado.energia.perfil) >= 0 ? 1 + p.perfiles.indexOf(Estado.energia.perfil) : -1))
-                onElegido: i => {
-                    if (i === 0) p.hacer(["energia", "automatico"], "perfil")
-                    else if (i <= 3) p.hacer(["energia", "perfil", p.perfiles[i - 1]], "perfil")
-                }
-            } }
+            PerfilEnergia { automatico: true; onPedir: o => p.hacer(o, "perfil") } }
         Fila { aj: p.aj; clave: "bateria"; titulo: Idioma.t("Batería"); disponible: !!p.est.bateria; motivo: Idioma.t("este equipo no tiene batería")
                detalle: p.est.bateria ? Idioma.t("{carga} % · {estado}", { carga: p.est.bateria.carga, estado: ({ Charging: Idioma.t("Cargando"), Discharging: Idioma.t("Con batería"), Full: Idioma.t("Llena"), "Not charging": Idioma.t("Conectado, sin cargar") })[p.est.bateria.estado] || Idioma.t("Batería") }) : "" }
         BarraDatos {

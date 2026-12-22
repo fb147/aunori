@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from . import asistente, cerebros, dictado, idioma, natural, oido, palabra, sonando, voz
-from .base import escribir_atomico, runtime_dir
+from .base import escribir_atomico, interfaz, runtime_dir
 
 MANTENER = 0.35        # segundos: soltar antes es un toque; después, era mantener
 ESPERA_CONFIRMAR = 60
@@ -1340,13 +1340,8 @@ def _preparar_ia() -> None:
 
 
 def _avisar(msg: str) -> None:
-    """Un aviso corto cuando aún no hay tarjeta que lo muestre (por ejemplo, falta el módulo)."""
-    if os.environ.get("AUNORI_SIN_SISTEMA") == "1":
-        return
-    try:
-        subprocess.Popen(["hyprctl", "notify", "1", "4000", "0", msg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except OSError:
-        pass
+    """Un aviso corto cuando aún no hay tarjeta que lo muestre (por ejemplo, falta el módulo), con el camino a su página."""
+    interfaz("avisos", "conPagina", msg, "asistente")
 
 
 class _Manejador(socketserver.StreamRequestHandler):
@@ -1422,5 +1417,7 @@ def enviar(partes: list[str], arrancar: bool = True, espera: float = 5.0) -> dic
                         "mensaje": idioma.t("El servicio del asistente no está corriendo: instala el módulo asistente.")}
             if not arrancado:
                 arrancado = True
-                subprocess.run(["systemctl", "--user", "start", "aunori-asistente.service"], capture_output=True, timeout=10)
+                r = subprocess.run(["systemctl", "--user", "start", "aunori-asistente.service"], capture_output=True, timeout=10)
+                if r.returncode == 5:        # no hay tal unidad: el módulo no está puesto, no vale la pena esperar
+                    arrancar = False
             time.sleep(0.2)

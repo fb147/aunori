@@ -1,6 +1,6 @@
 # GENERADO por aunori — no editar: lo enlaza «instalar» (docs/02 §5).
-# Historial del portapapeles (05 §12): cliphist guarda lo copiado. Lo que una app marca como
-# contraseña (CLIPBOARD_STATE=sensitive) no se guarda nunca.
+# Historial del portapapeles (05 §12): cliphist guarda lo copiado, y la isla ofrece qué hacer con un enlace,
+# una fecha o una dirección. Lo que una app marca como contraseña (CLIPBOARD_STATE=sensitive) no se guarda ni se mira.
 [Unit]
 Description=Aunori: historial del portapapeles
 PartOf=hyprland-session.target
@@ -8,7 +8,7 @@ After=hyprland-session.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/wl-paste --watch /usr/bin/cliphist -max-items 500 store
+ExecStart=/usr/bin/wl-paste --watch %h/.local/bin/aunori copiado
 Restart=on-failure
 # Al salir, Hyprland se va primero y wl-paste termina con 1: es su final de siempre
 SuccessExitStatus=1

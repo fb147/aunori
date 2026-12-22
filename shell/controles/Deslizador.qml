@@ -2,7 +2,7 @@
 // Deslizador de volumen o brillo (03 §8.5): cápsula de 38 px, relleno en degradado (volumen
 // acento → acento2; brillo acento2 → brillo_fin), luz radial en la punta (70 × 61 px; 0.35 en
 // reposo, 0.70 con el puntero, 0.95 al arrastrar) y filo superior de 1 px. Arrastre en vivo
-// (un envío cada 70 ms), clic en cualquier punto y rueda ±5 % del rango (con «conRueda: false» la
+// (un envío cada 30 ms), clic en cualquier punto y rueda ±5 % del rango (con «conRueda: false» la
 // rueda pasa a lo que está detrás, para no atrapar el desplazamiento de Ajustes). Rango, paso y
 // texto propios con minimo/maximo/paso/formato (de fábrica 0–100 de 1 en 1, «N %»).
 // Luz serena (como el indicador), nunca chispas: al cambiar, la punta se enciende y su halo se
@@ -32,7 +32,7 @@ Item {
     property string titulo: ""            // de quién es, junto al ícono
     property bool conBoton: false         // el ícono es un botón (silenciar): avisa con «botonPulsado»
     signal botonPulsado()
-    signal cambiado(real valor)           // como mucho uno cada 70 ms al arrastrar
+    signal cambiado(real valor)           // como mucho uno cada 30 ms al arrastrar
     signal soltado(real valor)            // al soltar (o tras la rueda/teclas): el valor final, el que va al registro
     readonly property bool arrastrando: zona.pressed
     implicitWidth: 260; implicitHeight: 38
@@ -250,7 +250,7 @@ Item {
         onReleased: m => { if (!enBoton) final.restart(); else if (m.x < d.height) d.botonPulsado() }
         onWheel: w => { if (!d.conRueda) { w.accepted = false; return } d.fijar(d.visto + (w.angleDelta.y > 0 ? d._salto : -d._salto)); final.restart() }
     }
-    Timer { id: final; interval: Tema.tiempo("deslizador_envio") * 2; onTriggered: { d.soltado(d._local); retiene.restart(); d.brillar() } }
+    Timer { id: final; interval: Tema.tiempo("deslizador_envio") * 6; onTriggered: { d.soltado(d._local); retiene.restart(); d.brillar() } }
     Keys.onLeftPressed: { fijar(visto - _salto); final.restart() }
     Keys.onSpacePressed: ev => { if (conBoton) botonPulsado(); else ev.accepted = false }
     Keys.onReturnPressed: ev => { if (conBoton) botonPulsado(); else ev.accepted = false }

@@ -60,7 +60,7 @@ Pagina {
                     onAceptado: if (nombre.texto.trim() && nombre.texto.trim() !== p.cfg.nombre) p.hacer(["asistente", "nombre", nombre.texto.trim()], "ast-nombre") } }
         Fila { aj: p.aj; clave: "ast-teclas"; titulo: Idioma.t("Teclas")
                detalle: Idioma.t("Un toque escucha hasta que haces una pausa; mantenerla, mientras la tengas pulsada. Esc cancela.")
-            Texto { text: "Super + Espacio"; estilo: "tecla"; color: Tema.textoFuerte } }
+            Texto { text: "Super + " + Idioma.t("Espacio"); estilo: "tecla"; color: Tema.textoFuerte } }
     }
 
     // «Enseñarle mi voz»: la tarjeta guía; aquí solo se arranca (y se baja lo que falte)

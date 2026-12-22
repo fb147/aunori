@@ -94,6 +94,55 @@ def _es_literal_traducible(val: str) -> bool:
     return True
 
 
+def _es_t(n: ast.AST) -> bool:
+    return isinstance(n, ast.Call) and bool(n.args) and (
+        n.func.attr if isinstance(n.func, ast.Attribute) else n.func.id if isinstance(n.func, ast.Name) else "") in ("t", "_t")
+
+
+def textos_indirectos(arbol: ast.Module) -> set[str]:
+    """Los textos que llegan a t(…) sin estar escritos ahí: por un parámetro («_ok(r, "el brillo")», cuando la función
+    traduce ese parámetro), por un diccionario del módulo («t(NOMBRES[x])») o por uno escrito en la propia llamada."""
+    del_modulo = {n.targets[0].id: n.value for n in arbol.body
+                  if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)}
+
+    def valores(n: ast.AST) -> list[str]:
+        if isinstance(n, ast.Name) and n.id in del_modulo:
+            return valores(del_modulo[n.id])
+        partes = n.values if isinstance(n, ast.Dict) else n.elts if isinstance(n, (ast.Tuple, ast.List)) else []
+        return [t for v in partes for t in textos(v)]
+
+    def textos(n: ast.AST) -> list[str]:
+        if isinstance(n, ast.Constant):
+            return [n.value] if isinstance(n.value, str) else []
+        if isinstance(n, ast.IfExp):
+            return textos(n.body) + textos(n.orelse)
+        if isinstance(n, ast.BoolOp):
+            return [t for v in n.values for t in textos(v)]
+        if isinstance(n, ast.Subscript):
+            return valores(n.value)
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get":
+            return valores(n.func.value) + (textos(n.args[1]) if len(n.args) > 1 else [])
+        return []
+
+    claves: set[str] = set()
+    recibe: dict[str, dict[str, int]] = {}      # función → { parámetro que traduce: su lugar }
+    for f in ast.walk(arbol):
+        if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            params = [a.arg for a in f.args.posonlyargs + f.args.args]
+            for c in ast.walk(f):
+                if _es_t(c) and isinstance(c.args[0], ast.Name) and c.args[0].id in params:
+                    recibe.setdefault(f.name, {})[c.args[0].id] = params.index(c.args[0].id)
+    for c in ast.walk(arbol):
+        if _es_t(c):
+            claves.update(textos(c.args[0]))
+        if isinstance(c, ast.Call):
+            fn = c.func.attr if isinstance(c.func, ast.Attribute) else c.func.id if isinstance(c.func, ast.Name) else ""
+            for param, i in recibe.get(fn, {}).items():
+                claves.update(textos(c.args[i]) if len(c.args) > i else [])
+                claves.update(t for k in c.keywords if k.arg == param for t in textos(k.value))
+    return claves - {""}
+
+
 def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
     sing: set[str] = set()
     plur: set[str] = set()
@@ -141,6 +190,7 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
             continue
         txt = f.read_text(encoding="utf-8")
         tree = ast.parse(txt, filename=str(f))
+        sing |= textos_indirectos(tree)
         for node in ast.walk(tree):
             if isinstance(node, ast.Call):
                 fn = node.func
@@ -288,6 +338,7 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
         corto = re.split(r"[;(]", m.group(3))[0].strip()
         if corto:
             sing.add(corto)
+    sing.update(("Espacio", "Impr Pant"))       # NOMBRES: las teclas con nombre propio en cada idioma
     for m in re.finditer(r'primera and "([^"]+)" or nil', lua_txt):
         sing.add(m.group(1))
     for m in re.finditer(r'local ROLES = \{(.+?)\n\}', lua_txt, re.S):

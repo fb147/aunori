@@ -92,7 +92,7 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 | `agenda` | Agenda de hoy | Eventos de hoy, también de Google | Personal, Trabajo |
 | `seguir` | Seguir viendo · Seguir jugando | Lo último que se vio, escuchó o jugó | Medios, Juegos |
 | `elementos` | Elementos (con el plural de la plantilla) | Accesos grandes a los elementos | Personal, Medios, Juegos |
-| `clima` | Clima | Temperatura, cielo y máximas; sin ciudad, «Elegir ciudad» | — |
+| `clima` | Clima | Temperatura, cielo y máximas; sin red, el último dato con su hora (hasta un día); sin ciudad, «Elegir ciudad» | — |
 | `notas` | Notas rápidas | Libreta del entorno, guardada 500 ms después de dejar de escribir | — |
 | `sistema` | Sistema | CPU, memoria, disco y batería con barras de datos; se actualiza cada 5 s **solo mientras está a la vista** | — |
 | `correo` | Correo importante | Contador y los 3 últimos asuntos importantes de Gmail (`12`) | — |

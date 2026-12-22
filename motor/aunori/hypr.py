@@ -203,6 +203,8 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
         "transparencia": max(0, min(40, int(transparencia))),
         "proporcion_activa": round(papeles["activa"] / papeles["inactiva"], 6),
         "mapa": mapa(pal, fuente),
+        # lo que Hyprland dice por su cuenta cuando la interfaz no está (07-atajos)
+        "textos": {"sin_respuesta": idioma.t("Aunori no respondió. Intenta otra vez en unos segundos.")},
         "colores": {
             "borde_activo": [_rgba(pal["acento"]), _rgba(pal["acento2"])],
             "borde_inactivo": _rgba(pal["encabezado"]),

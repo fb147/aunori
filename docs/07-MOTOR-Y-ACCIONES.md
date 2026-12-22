@@ -48,7 +48,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `archivos` | crear, carpeta, mover, renombrar, copiar (`13` §5.9) |
 | `recordatorios` | activos, clases, entregas, eventos (lectura: proximos) |
 | `cuentas` | cliente, conectar, conflicto-descartar, desconectar, ical, servicio, vincular |
-| `apariencia` | atmosfera, bloqueo, boton, clima, diario, fondo, hora, imagen, imagen-paleta, luz, mosaicos, paisaje, profundidad, reducido, ritmo, sonidos, teclado_brillo, transparencia, variante |
+| `apariencia` | atmosfera, bloqueo, boton, clima, diario, fondo, hora, imagen, imagen-paleta, luz, mosaicos, paisaje, profundidad, reducido, ritmo, sonidos, sugerencias (las de la isla al copiar), teclado_brillo, transparencia, variante |
 | `apps` | abrir, avisos, cerrar, inicio, ir, predeterminada |
 | `web` | abrir, buscar, recordar |
 | `musica` | control, poner, volumen |
@@ -115,7 +115,7 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
   - el aviso de cada cambio hecho a la vista lleva Deshacer durante 10 s; después, queda en el registro;
   - lo que no se puede deshacer (formatear, vaciar la papelera) lo dice antes de hacerse.
 - **Lo que no se registra:** lecturas, y los cambios de volumen y brillo continuos (solo el valor final de cada arrastre).
-- **Las teclas de volumen y brillo** (`aunori sonido vol ±N --origen atajo`, `aunori pantalla brillo ±N --origen atajo`) dan un paso relativo directo en `motor/bin/aunori`, sin cargar el motor (~35 ms en vez de ~105 ms, sin carreras con la tecla pulsada), y no se registran: son como un arrastre. Si el paso falla, sigue la acción completa, que explica el error.
+- **Las teclas de volumen, silencio, micrófono y brillo** las hace la interfaz al momento (`teclas volumen ±5`, PipeWire y `Brillo.qml`), sin lanzar nada: al sostenerlas llegan 25 pasos por segundo y cada uno parte del anterior. No se registran: son como un arrastre. Subir el volumen también quita el silencio. Sin la interfaz, el atajo usa la orden directa (`wpctl`, `brightnessctl`).
 
 ---
 

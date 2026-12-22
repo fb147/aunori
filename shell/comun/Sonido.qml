@@ -43,6 +43,19 @@ Singleton {
     // «que»: salida · entrada. Por el motor: queda en el registro y se puede deshacer
     function usar(que, aparato) { Estado.orden(["sonido", que, aparato.id]) }
     function alternar() { Estado.orden(["sonido", "silenciar", mudo ? "no" : "sí"]) }
+    // Las teclas (07 §5): directo a PipeWire. Los pasos seguidos parten del último pedido; subir también quita el silencio
+    property real _meta: -1
+    Timer { id: seguidas; interval: Tema.espera("asentar"); onTriggered: s._meta = -1 }
+    function paso(n) {
+        if (!hay) { _sinSalida(); return }
+        const a = salida.audio, antes = a.volume
+        _meta = Math.max(0, Math.min(1, Math.round((_meta >= 0 ? _meta : antes) * 100 + n) / 100)); seguidas.restart()
+        if (n > 0 && a.muted) a.muted = false
+        a.volume = _meta
+        if (Math.abs(antes - _meta) < 0.005) Estado.indicar("volumen", Math.round(_meta * 100), a.muted)   // ya en el tope: que se vea que la tecla llegó
+    }
+    function callar() { if (hay) salida.audio.muted = !salida.audio.muted; else _sinSalida() }
+    function _sinSalida() { Estado.pildora(Idioma.t("No hay ninguna salida de sonido")) }   // que la tecla no parezca rota
 
     // ── De qué app es un flujo ──
     function app(n) {

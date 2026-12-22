@@ -1265,8 +1265,9 @@ def tarjeta(args: list[str]) -> Resultado:
     x = elemento(f, " ".join(args)) if args else activo(f)
     if not x:
         return Resultado(False, idioma.t("Entra a un elemento para ver su tarjeta."), {"sin_reintento": True})
-    r = ejecutar(["qs", "-c", "aunori", "ipc", "call", "tarjeta", "abrir", x["id"]], timeout=3)
-    return Resultado(r.returncode == 0, idioma.t("Tarjeta de «{nombre}».", nombre=x["nombre"]), {"id": x["id"]})
+    from .paneles import shell
+    shell("tarjeta", "abrir", x["id"])      # si el escritorio no responde, lo dice
+    return Resultado(True, idioma.t("Tarjeta de «{nombre}».", nombre=x["nombre"]), {"id": x["id"]})
 
 
 def contexto(args: list[str]) -> Resultado:

@@ -2113,8 +2113,8 @@ def _voz(resto: list[str], o: dict[str, Any]) -> int:
                   + (f" → {r['decir']}" if r.get("decir") else "") + (f"\n{r['motivo']}" if r.get("motivo") else ""))
         elif not r.get("ok"):
             print(r.get("mensaje", ""), file=sys.stderr)
-            if orden == "tecla" and r.get("sin_servicio"):
-                srv._avisar(r.get("mensaje", ""))   # desde la tecla no hay terminal: un aviso en pantalla
+            if resto[:2] == ["tecla", "abajo"] and r.get("sin_servicio"):
+                srv._avisar(r.get("mensaje", ""))   # desde la tecla no hay terminal: un aviso en pantalla (al soltarla, nada)
         return 0 if r.get("ok") else 1
     if orden == "oir":
         if not args:

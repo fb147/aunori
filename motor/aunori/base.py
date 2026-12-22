@@ -122,6 +122,40 @@ def ejecutar(cmd: list[str], timeout: float = 10.0, check: bool = False) -> subp
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=check)
 
 
+def hyprland(pedido: str, espera: float = 1.0) -> str:
+    """Lo que contesta Hyprland por su socket («/eval …», «j/clients»): 0.1 ms, contra 4 de lanzar hyprctl. «» si no está."""
+    import socket
+    firma = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    if not firma or os.environ.get("AUNORI_SIN_SISTEMA") == "1":
+        return ""
+    base = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "hypr" / firma
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
+            c.settimeout(espera)
+            c.connect(str(base / ".socket.sock"))
+            c.sendall(pedido.encode())
+            partes = []
+            while t := c.recv(65536):
+                partes.append(t)
+        return b"".join(partes).decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def interfaz(*args: str | int) -> None:
+    """Un mensaje para la interfaz, sin esperar respuesta (02 §2, canal 3): destino, función y lo que lleve. Lo entrega
+    Hyprland al momento y en orden (AUNORI.base.shell); si no contesta, por «qs ipc call». En las pruebas no sale nada."""
+    if os.environ.get("AUNORI_SIN_SISTEMA") == "1":
+        return
+    lua = ",".join(json.dumps(re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", a), ensure_ascii=False) if isinstance(a, str) else str(int(a)) for a in args)
+    if hyprland(f"/eval AUNORI.base.shell({lua})") == "ok":
+        return
+    import shutil
+    if shutil.which("qs"):
+        subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", *map(str, args)], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def avisar(titulo: str, cuerpo: str = "", *, urgencia: str = "normal", icono: str = "dialog-information",
            tipo: str = "") -> None:
     """Un aviso del propio escritorio, sin esperar respuesta. En las pruebas (AUNORI_SIN_SISTEMA) no sale."""

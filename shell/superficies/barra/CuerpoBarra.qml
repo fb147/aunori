@@ -85,6 +85,7 @@ Vidrio {
     Isla {
         id: isla
         anchors.centerIn: parent
+        pantalla: capsula.pantalla
         nivel: capsula.reparto.isla
         Marca { clave: "isla"; pantalla: capsula.pantalla }
     }

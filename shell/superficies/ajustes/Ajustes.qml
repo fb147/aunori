@@ -22,7 +22,7 @@ FloatingWindow {
     // cerrada desde Hyprland (Super+Q, la X de la vista): trata la cuenta atrás igual que Esc y sincroniza el estado
     onVisibleChanged: if (!visible) { mantener(); if (Estado.ajustesVentana) Estado.ajustesVentana = null }
     // pedida otra vez estando abierta (otra página, un aviso): se trae al frente donde esté
-    Process { id: traer; command: ["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ window = 'title:^" + aj.title.replace(/'/g, "") + "$' }))"] }
+    function traer() { Estado.hypr("hl.dispatch(hl.dsp.focus({ window = 'title:^" + aj.title.replace(/'/g, "") + "$' }))") }
 
     readonly property var paginas: Indice.PAGINAS
     property string pagina: "red"
@@ -44,7 +44,7 @@ FloatingWindow {
         if (!resaltada) busca.forceActiveFocus()
     }
     Component.onCompleted: if (abierto) llegar()
-    Connections { target: Estado; function onAjustesVentanaChanged() { const ya = aj.visible; aj.llegar(); if (ya && aj.abierto) traer.running = true } }
+    Connections { target: Estado; function onAjustesVentanaChanged() { const ya = aj.visible; aj.llegar(); if (ya && aj.abierto) traer() } }
 
     // ── Estado leído del motor ──
     property var est: ({})

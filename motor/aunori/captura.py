@@ -33,7 +33,7 @@ from pathlib import Path
 
 from . import idioma
 from .acciones import lectura
-from .base import Resultado, ejecutar, state_dir
+from .base import Resultado, ejecutar, interfaz, state_dir
 
 _TESS_LANG = {"es": "spa", "en": "eng", "pt": "por", "it": "ita", "ru": "rus"}
 
@@ -84,16 +84,14 @@ def _opcion_esperar(args: list[str]) -> int:
 
 def _esperar(n: int) -> None:
     if n > 0:
-        _shell("isla", "pildora", idioma.t("Captura en {n} s", n=n))
+        interfaz("isla", "pildora", idioma.t("Captura en {n} s", n=n))
         time.sleep(n)
 
 
 def _sin_vista() -> None:
     """La vista previa de la captura anterior no debe salir en esta."""
-    if shutil.which("qs"):
-        subprocess.run(["qs", "-c", "aunori", "ipc", "call", "captura", "ocultar"], stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, timeout=3, check=False)
-        time.sleep(0.18)
+    interfaz("captura", "ocultar")
+    time.sleep(0.18)
 
 
 def _zona() -> str:
@@ -111,18 +109,12 @@ def _copiar(datos: bytes | str, tipo: str = "") -> None:
     subprocess.run(["wl-copy"] + (["--type", tipo] if tipo else []), input=b, timeout=5, check=False)
 
 
-def _shell(*args: str) -> None:
-    if shutil.which("qs"):
-        subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", *args], stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
-
-
 def _terminar(f: Path, que: str, args: list[str]) -> Resultado:
     _copiar(f.read_bytes(), "image/png")
     if "editar" in args and shutil.which("satty"):
         editar([str(f)])
     else:
-        _shell("captura", "lista", str(f))
+        interfaz("captura", "lista", str(f))
     return Resultado(True, idioma.t("Captura de {que} copiada y guardada en {archivo}.", que=que, archivo=f), {"archivo": str(f)})
 
 
@@ -254,7 +246,7 @@ def grabar(args: list[str]) -> Resultado:
             _detener(pid)
         else:                            # una que empezó el respaldo del atajo, sin el motor
             ejecutar(["pkill", "-INT", "-x", "wf-recorder"], timeout=2)
-        _shell("captura", "grabando", "no")
+        interfaz("captura", "grabando", "no")
         return Resultado(True, idioma.t("Grabación detenida; está en Videos/Grabaciones."))
     try:
         g = _zona() if "pantalla" not in args else ""
@@ -274,7 +266,7 @@ def grabar(args: list[str]) -> Resultado:
     except subprocess.TimeoutExpired:
         pass
     (state_dir() / "grabacion.pid").write_text(str(p.pid), encoding="utf-8")
-    _shell("captura", "grabando", "sí")
+    interfaz("captura", "grabando", "sí")
     con = idioma.t("con el micrófono") if "micro" in args else idioma.t("con el sonido del sistema")
     return Resultado(True, idioma.t("Grabando {con} en {archivo}. Detén con Super + Alt + X o desde la isla.",
                                     con=con, archivo=f),
@@ -290,7 +282,7 @@ def texto(args: list[str]) -> Resultado:
     q = subprocess.run(["zbarimg", "-q", "--raw", "-"], input=img, capture_output=True, timeout=10).stdout.decode(errors="replace").strip()
     if q:   # si la zona tiene un QR, eso es lo que se quería
         _copiar(q)
-        _shell("isla", "pildora", idioma.t("QR copiado"))
+        interfaz("isla", "pildora", idioma.t("QR copiado"))
         return Resultado(True, idioma.t("QR copiado: {texto}", texto=q), {"texto": q})
     if not shutil.which("tesseract"):   # es un programa opcional del instalador
         return Resultado(False, idioma.t("Para copiar el texto de una imagen falta Tesseract: «instalar --programas ocr»."))
@@ -299,7 +291,7 @@ def texto(args: list[str]) -> Resultado:
     if not t:
         return Resultado(False, idioma.t("No encontré texto en esa zona."))
     _copiar(t)
-    _shell("isla", "pildora", idioma.t("Texto copiado"))
+    interfaz("isla", "pildora", idioma.t("Texto copiado"))
     return Resultado(True, idioma.t("Texto copiado: {texto}", texto=(t[:80] + "…" if len(t) > 80 else t)), {"texto": t})
 
 
@@ -314,7 +306,7 @@ def qr(args: list[str]) -> Resultado:
     if not t:
         return Resultado(False, idioma.t("No encontré un código QR en esa zona."))
     _copiar(t)
-    _shell("isla", "pildora", idioma.t("QR copiado"))
+    interfaz("isla", "pildora", idioma.t("QR copiado"))
     return Resultado(True, idioma.t("QR copiado: {texto}", texto=t), {"texto": t})
 
 
@@ -324,7 +316,7 @@ def color(args: list[str]) -> Resultado:
     if not c:
         return Resultado(True, idioma.t("Cancelado."))
     _copiar(c)
-    _shell("isla", "pildora", idioma.t("{color} copiado", color=c))
+    interfaz("isla", "pildora", idioma.t("{color} copiado", color=c))
     return Resultado(True, idioma.t("Color {color} copiado.", color=c), {"color": c})
 
 

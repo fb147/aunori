@@ -153,7 +153,7 @@ Column {
             anchors { right: acciones.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 3
             Repeater {
-                model: f.capturando && f.pendiente ? f.pendiente.split(" + ") : f.capturando ? ["…"] : Idioma.t(f.modelData.teclas || "—").split(" + ")
+                model: f.capturando && f.pendiente ? f.pendiente.split(" + ") : f.capturando ? ["…"] : Idioma.t(f.modelData.teclas || "—").split(" + ").map(x => Idioma.t(x))   // «Super + Espacio»
                 Tecla { required property var modelData; texto: modelData }
             }
         }

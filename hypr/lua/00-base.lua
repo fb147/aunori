@@ -113,34 +113,68 @@ function B.aunori(args)
     hl.exec_cmd("aunori " .. args .. " --origen atajo")
 end
 
--- Abrir, cerrar o alternar una superficie del shell (02 §2, canal 3).
-function B.shell(args)
-    hl.exec_cmd("qs -c aunori ipc call " .. args)
+-- ── Hablarle a la interfaz (02 §2, canal 3) ──────────────────────────────────────────
+-- Un mensaje es un destino, su función y lo que lleve: B.shell("vista", "elegir", 2). Va como un evento
+-- propio de Hyprland, que la interfaz ya escucha: llega en 0.1 ms, en orden y sin lanzar nada. Ella dice
+-- cuál es su proceso al arrancar (Ordenes.qml). Si no corre o el mensaje no cabe (Hyprland corta sus
+-- eventos a 1024 bytes), va por «qs ipc call»: 50 ms y sin orden garantizado, pero llega. Su número de
+-- proceso vive en una global, como AUNORI_SUBS, para sobrevivir a la recarga de Hyprland.
+local TOPE_EVENTO = 1000
+function B.interfaz_viva()
+    local f = AUNORI_INTERFAZ and io.open("/proc/" .. AUNORI_INTERFAZ .. "/comm", "r")
+    if not f then return false end
+    local r = f:read("*l"); f:close()
+    return r == "qs" or r == "quickshell"
+end
+local function directo(m)
+    local t = "aunori " .. B.json(m)
+    if #t > TOPE_EVENTO or not B.interfaz_viva() then return false end
+    hl.dispatch(hl.dsp.event(t))
+    return true
+end
+local function por_ipc(m)
+    local p = {}
+    for i, x in ipairs(m) do p[i] = B.q(x) end
+    return "qs -c aunori ipc call " .. table.concat(p, " ")
+end
+function B.shell(...)
+    local m = { ... }
+    if not directo(m) then hl.exec_cmd(por_ipc(m)) end
+end
+-- Con respaldo si la interfaz no está: una orden, o «aviso:…» (un aviso breve de Hyprland).
+function B.shell_o(respaldo, ...)
+    local m = { ... }
+    if directo(m) then return end
+    hl.exec_cmd("sh -c " .. B.q(por_ipc(m) .. " >/dev/null 2>&1 || { " .. B.respaldo(respaldo) .. "; }"))
+end
+function B.respaldo(r)
+    return r:sub(1, 6) == "aviso:" and ("hyprctl notify 1 3500 0 " .. B.q(r:sub(7))) or r
+end
+-- ¿Hyprland desenfoca detrás? Sin desenfoque, el vidrio de la interfaz toma más cuerpo (03 §5.1). Solo
+-- se dice si cambió, salvo al presentarse.
+local dicho
+function B.di_desenfoque(siempre)
+    local hay = hl.get_config("decoration:blur:enabled") ~= false
+    if (hay ~= dicho or siempre) and B.interfaz_viva() then
+        dicho = hay
+        B.shell("shell", "desenfoque", hay)
+    end
+end
+function B.interfaz_lista(pid)
+    AUNORI_INTERFAZ = math.floor(pid)
+    B.di_desenfoque(true)
+    if AUNORI.atajos then AUNORI.atajos.soltar_modo() end   -- recién llegada, no tiene abierto nada que use el teclado
 end
 
 -- Una píldora en la isla. La frase en español es la clave: el shell la traduce (Idioma.t) y pone
 -- los datos en sus {huecos}. Nunca armar la frase pegando pedazos: así no se puede traducir.
 function B.pildora(clave, datos)
-    B.shell("isla pildoraCon " .. B.q(clave) .. " " .. B.q(B.json(datos or {})))
+    B.shell("isla", "pildoraCon", clave, B.json(datos or {}))
 end
 
 -- Igual, con singular y plural según n (Idioma.n; {n} queda puesto solo).
 function B.pildora_n(n, singular, plural, datos)
-    B.shell("isla pildoraN " .. tostring(math.floor(n)) .. " " .. B.q(singular) .. " " .. B.q(plural) .. " "
-            .. B.q(B.json(datos or {})))
-end
-
--- Un aviso breve de Hyprland (sin color propio: el de Hyprland), para lo que aún no existe.
-function B.aviso(texto)
-    hl.exec_cmd("hyprctl notify 1 3500 0 " .. B.q(texto))
-end
-
-
--- Primero lo de Aunori; si esa pieza no responde (el motor dice «no conozco», el shell no corre),
--- el respaldo: una orden directa o un aviso.
-function B.o_bien(principal, respaldo)
-    local r = respaldo:sub(1, 6) == "aviso:" and ("hyprctl notify 1 3500 0 " .. B.q(respaldo:sub(7))) or respaldo
-    hl.exec_cmd("sh -c " .. B.q(principal .. " >/dev/null 2>&1 || " .. r))
+    B.shell("isla", "pildoraN", math.floor(n), singular, plural, B.json(datos or {}))
 end
 
 -- Los datos que genera el motor; con valores mínimos si todavía no existen.

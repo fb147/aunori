@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Centro de control (05 §4): mosaicos en dos columnas, deslizadores de volumen y brillo, perfil de
 // energía con su motivo, tarjeta del reproductor y pie (lápiz y engrane). Los cambios van al motor
-// (aunori <área> …) y el mosaico cambia cuando el sistema lo confirma: Wi-Fi y Bluetooth por eventos;
-// luz nocturna, modo avión, perfil y brillo se vuelven a leer al terminar cada orden.
+// (aunori <área> …) y el mosaico cambia cuando el sistema lo confirma: Wi-Fi, Bluetooth, perfil y brillo por
+// eventos; luz nocturna, modo avión y VPN se vuelven a leer al terminar cada orden.
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
+import Quickshell.Services.UPower
 import qs.comun
 import qs.controles
 
@@ -76,9 +77,9 @@ Item {
         // por el motor: queda en el registro y se puede deshacer
         onAlternar: c.pedir("microfono", ["sonido", "microfono", encendido ? "sí" : "no"]) } }
     Component { id: mPerfil; Mosaico {
-        icono: "rayo"; titulo: Idioma.t("Energía"); encendido: c.perfilActual !== 1; espera: !!c.esperando.perfil
-        disponible: c.leido.perfil !== undefined && c.leido.perfil !== ""; motivo: Idioma.t("Falta un servicio")
-        estado: [Idioma.t("Ahorro de batería"), Idioma.t("Normal"), Idioma.t("Máximo rendimiento")][c.perfilActual]
+        icono: "rayo"; titulo: Idioma.t("Energía"); encendido: PowerProfiles.profile !== PowerProfile.Balanced; espera: !!c.esperando.perfil
+        disponible: c.leido.perfil !== "0"; motivo: Idioma.t("Falta un servicio")
+        estado: PowerProfiles.profile === PowerProfile.PowerSaver ? Idioma.t("Ahorro de batería") : encendido ? Idioma.t("Máximo rendimiento") : Idioma.t("Normal")
         onAlternar: c.pedir("perfil", ["energia", "siguiente"]) } }
     Component { id: mDesp; Mosaico {
         icono: "sol"; titulo: Idioma.t("No dormir"); encendido: !!c.leido.despierto; espera: !!c.esperando.despierto
@@ -92,15 +93,14 @@ Item {
         onAlternar: c.pedir("lite", ["apariencia", "lite", pedido ? "no" : "sí"]) } }
     Timer { id: relectura; interval: 1500; onTriggered: lector.running = true }
 
-    property var leido: ({})                  // { luz, avion, perfil, brillo, vpn, vpnon }
+    property var leido: ({})                  // { luz, avion, perfil (1: hay servicio), vpn, vpnon }
     property var esperando: ({})              // mosaicos pedidos sin confirmar
     Process {
         id: lector
         command: ["sh", "-c", "pgrep -x hyprsunset >/dev/null && echo luz=1 || echo luz=0; "
                   + "rfkill -n -o SOFT | grep -qx unblocked && echo avion=0 || echo avion=1; "
-                  + "echo perfil=$(powerprofilesctl get 2>/dev/null); "
+                  + "command -v powerprofilesctl >/dev/null && echo perfil=1 || echo perfil=0; "
                   + "systemctl --user -q is-active aunori-no-dormir && echo despierto=$(cat \"$XDG_RUNTIME_DIR/aunori/no-dormir-hasta\" 2>/dev/null || echo sí); "
-                  + "brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d % | sed 's/^/brillo=/'; "
                   + "echo vpn=$(nmcli -t -f NAME,TYPE connection show 2>/dev/null | grep -E ':(vpn|wireguard)$' | head -1 | cut -d: -f1); "
                   + "echo vpnon=$(nmcli -t -f TYPE connection show --active 2>/dev/null | grep -cE '^(vpn|wireguard)$')"]
         stdout: StdioCollector { onStreamFinished: {
@@ -128,8 +128,6 @@ Item {
         const cmd = ["aunori"].concat(args, ["--origen", "shell"])
         if (orden.running) orden.cola = orden.cola.concat([cmd]); else { orden.command = cmd; orden.running = true }
     }
-    readonly property var perfiles: ["ahorro", "equilibrado", "rendimiento"]
-    readonly property int perfilActual: ({ "power-saver": 0, "balanced": 1, "performance": 2 })[leido.perfil] ?? 1
 
     // ── Vista principal ─────────────────────────────────────────────────────────────────
     Column {
@@ -203,11 +201,11 @@ Item {
         Row {
             opacity: c.editando ? 0.35 : 1; enabled: !c.editando
             width: parent.width; spacing: 8
-            visible: c.leido.brillo !== undefined && c.leido.brillo !== ""
+            visible: Brillo.hay
             Deslizador {
                 width: parent.width - 42; tipo: "brillo"
-                valor: Number(c.leido.brillo || 0)
-                onCambiado: v => { Estado.ordenArrastre(["pantalla", "brillo", String(Math.max(1, Math.round(v)))]); c.leido = Object.assign({}, c.leido, { brillo: String(Math.round(v)) }) }
+                valor: Brillo.valor
+                onCambiado: v => { Estado.deslizando(); Brillo.poner(v) }
                 onSoltado: v => Estado.orden(["pantalla", "brillo", String(Math.max(1, Math.round(v)))])
             }
             BotonBarraPanel { anchors.verticalCenter: parent.verticalCenter; icono: "pantalla"; onPulsado: Estado.alternarPanel("pantallas") }
@@ -216,13 +214,8 @@ Item {
         Column {
             opacity: c.editando ? 0.35 : 1; enabled: !c.editando
             width: parent.width; spacing: 6
-            visible: c.leido.perfil !== undefined && c.leido.perfil !== ""
-            Segmentado {
-                width: parent.width
-                opciones: Estado.energia.perfil === "juego" ? [Idioma.t("Ahorro"), Idioma.t("Normal"), Idioma.t("Máximo"), Idioma.t("Juego")] : [Idioma.t("Ahorro"), Idioma.t("Normal"), Idioma.t("Máximo")]
-                actual: Estado.energia.perfil === "juego" ? 3 : c.perfilActual
-                onElegido: i => { if (i < 3) c.pedir("perfil", ["energia", "perfil", c.perfiles[i]]); else _pedido = -1 }   // «Juego» solo se muestra: lo pone el árbitro
-            }
+            visible: c.leido.perfil === "1"
+            PerfilEnergia { width: parent.width; onPedir: o => c.pedir("perfil", o) }
             Row {   // el motivo del perfil (sin él no se repite el nombre que ya marca el segmentado)
                 visible: !!Estado.energia.texto || auto.visible
                 width: parent.width; spacing: 8

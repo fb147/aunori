@@ -45,7 +45,7 @@ Este documento dice **de qué piezas está hecho Aunori, qué hace cada una y c�
 ```text
  Shell ──(1) aunori <área> <orden> --json --origen shell──▶ Motor
  Shell ◀─(2) archivos de estado (FileView) ─────────────── Motor
- Shell ◀─(3) qs -c aunori ipc call <destino> <función> ──── Motor / Hyprland / atajos
+ Shell ◀─(3) evento «aunori ["destino","función",…]» ────── Hyprland ◀── Motor / atajos
  Motor ──(4) hyprctl eval 'AUNORI.…' / hyprctl -j ───────▶ Hyprland
  Shell ◀─(5) eventos de Hyprland (módulo Hyprland) ─────── Hyprland
  Motor ──(6) pkexec /usr/lib/aunori/aunori-raiz <acción> ─▶ aunori-raiz
@@ -55,8 +55,8 @@ Este documento dice **de qué piezas está hecho Aunori, qué hace cada una y c�
 |---|---|---|---|
 | 1 | **Orden `aunori`** | Pedir un cambio o una consulta | Siempre con `--json` y `--origen` (`shell`, `atajo`, `cli`, `sesion`, `asistente`). Respuesta: `{"ok": bool, "mensaje": str, "datos": {…}}`. Cuesta unos 50 ms (medido) |
 | 2 | **Archivos de estado** | Que el shell se entere de los cambios | El motor escribe de forma atómica (temporal y renombrar); el shell los vigila con `FileView`. Nunca se consulta en bucle |
-| 3 | **IPC de Quickshell** | Abrir, cerrar o alternar superficies | `qs -c aunori ipc call shell alternar <panel>` (y `shell abrir <panel> [sección]`). Los submapas hablan con su superficie: `vista abrir · elegir <n> · cerrar`, `entornos abrir · elegir <n> · cerrar`, `barra foco · soltar`, `avisos breve <texto>`. Lo usan los atajos de Hyprland, el motor y las pruebas |
-| 4 | **`hyprctl`** | Mover escritorios, ventanas y aplicar aspecto en caliente | En Hyprland 0.57 se usa `hyprctl eval` con funciones de `AUNORI.*` definidas en `hypr/lua/`, nunca el viejo `keyword`. Las que hay: `AUNORI.recargar()` (vuelve a leer `datos.lua`), `AUNORI.escritorios.*` (`inicio`, `escritorio n`, `paso ±1`, `nuevo`, `grupo_paso ±1`, `mover n seguir`, `abrir_grupo e p sigla`, `entorno_cambiar e`), `AUNORI.atajos.recargar()`, `AUNORI.atajos.captura(sí/no)` y `AUNORI.atajos.entornos = n`. Hyprland escribe el mapa vivo en `$XDG_RUNTIME_DIR/aunori/escritorios.json` (canal 2) |
+| 3 | **Mensajes a la interfaz** | Abrir, cerrar o alternar superficies, marcar, avisar | Un destino, su función y lo que lleve: `B.shell("vista", "elegir", 2)` en Lua, `interfaz("isla", "pildora", texto)` en el motor. Viajan como un evento propio de Hyprland, por el socket que la interfaz ya escucha: 0.1 ms, en orden y sin lanzar nada. La interfaz dice cuál es su proceso al arrancar (`Ordenes.qml` → `AUNORI.base.interfaz_lista`); si no corre, o el mensaje pasa de 1 000 bytes, va por `qs ipc call` (50 ms y sin orden garantizado) y, si tampoco responde, el atajo usa su respaldo. Los mismos destinos responden a `qs -c aunori ipc call <destino> <función> …` para la terminal, los atajos propios y las pruebas (`Canal.qml`), y ese es también el camino cuando se espera una respuesta |
+| 4 | **Lua de Hyprland** | Mover escritorios, ventanas y aplicar aspecto en caliente | En Hyprland 0.57 se usa `hyprctl eval` (el motor) o el mismo socket (la interfaz, `Estado.hypr`) con funciones de `AUNORI.*` definidas en `hypr/lua/`, nunca el viejo `keyword`. Las que hay: `AUNORI.recargar()` (vuelve a leer `datos.lua`), `AUNORI.escritorios.*` (`inicio`, `escritorio n`, `paso ±1`, `nuevo`, `grupo_paso ±1`, `mover n seguir`, `abrir_grupo e p sigla`, `entorno_cambiar e`), `AUNORI.atajos.recargar()`, `AUNORI.atajos.captura(sí/no)` y `AUNORI.atajos.soltar_modo(modo)`. Hyprland escribe el mapa vivo en `$XDG_RUNTIME_DIR/aunori/escritorios.json` (canal 2) |
 | 5 | **Eventos de Hyprland** | Saber qué ventanas y escritorios hay | Módulo Hyprland de Quickshell (socket de eventos). Sin consultas periódicas |
 | 6 | **`aunori-raiz`** | Lo que necesita root | `pkexec`, regla de polkit: sin contraseña solo en la sesión local activa de quien instaló, y solo esa ruta |
 

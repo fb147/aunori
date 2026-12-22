@@ -121,7 +121,7 @@ Singleton {
     onSelectorChanged: { if (selector) { abiertoConTeclado = tecladoTomado; soltarTeclado() }
                          if (!selector && _ultimoSelector && !porHover) _hoverCerrado = _encimaDe ? "entornos" : ""; _ultimoSelector = selector || "" }
     Connections { target: Hyprland; function onFocusedWorkspaceChanged() { e.soltarTeclado() } }
-    property string selector: ""; property int selectorElegido: 0; property bool selectorTeclado: false
+    property string selector: ""; property int selectorElegido: 0; property bool selectorTeclado: false; property string modoTeclado: ""   // el submapa de Hyprland
     readonly property string pantallaFoco: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
     property var formulario: null
     readonly property var paneles: ["centro", "avisos", "calendario", "medios", "apagado", "apps", "portapapeles", "pantallas", "captura", "atajos", "ajustes", "elemento", "juegos", "misiones", "rendimiento", "microfono", "bluetooth"]
@@ -157,7 +157,7 @@ Singleton {
     onPantallasConfirmarChanged: pantallasConfirmarPantalla = pantallasConfirmar ? (pantallasConfirmar.pantalla || pantallaFoco) : ""
     property var buscador: null; readonly property var modosBuscador: ["apps"]
     property var pildoraDato: null; property int _ind: 0
-    function pildora(texto) { pildoraDato = { texto: texto, n: ++_ind } }
+    function pildora(texto, mas) { pildoraDato = Object.assign({ texto: texto, pantalla: pantallaFoco, n: ++_ind }, mas || {}) }   // sale donde estás; mas: { icono, hacer, dura } la vuelve una oferta (05 §2.2)
     property double _deslizado: 0
     function deslizando() { _deslizado = Date.now() }
     function indicar(tipo, valor, mudo) { if (Date.now() - _deslizado >= 1500) indicador = { tipo: tipo, valor: valor, mudo: !!mudo, n: ++_ind } }
@@ -329,10 +329,9 @@ Singleton {
     property var ventanasLista: []           // direcciones, en el orden de Hyprland
     property string ventanaElegida: ""
     // ── Pedir ─────────────────────────────────────────────────────────────────────────
-    function hypr(lua) { Quickshell.execDetached(["hyprctl", "eval", lua]) }
+    function hypr(lua) { Hyprland.dispatch("(function() " + lua + "\nreturn hl.dsp.no_op() end)()") }   // Lua por su socket: en 0.1 ms, en orden y con sus errores en el registro (con «hyprctl eval» eran 4 ms y dos seguidas podían cruzarse)
     function ir(numero) { hypr("AUNORI.escritorios.ir(" + numero + ")") }
     function atajo(idAtajo) { hypr("AUNORI.atajos.correr('" + idAtajo + "')") }
-    // Aviso breve mientras no existan los avisos del shell: el de Hyprland, sin color propio
     function aviso(texto) { Avisos.propio(texto) }
     readonly property var _nombres: ({ centro: Idioma.t("Centro de control"), avisos: Idioma.t("Centro de avisos"),
         pantallas: Idioma.t("Modos de pantalla"), portapapeles: Idioma.t("Portapapeles"), ajustes: Idioma.t("Ajustes"), atajos: Idioma.t("Panel de Atajos"),
@@ -349,7 +348,8 @@ Singleton {
     // Las acciones van al motor; si fallan, su mensaje se muestra en un aviso breve
     function orden(args) { ordenes([args]) }
     // Mientras se arrastra un deslizador: aplica sin pasar por el registro (07 §5); el valor final va con orden()
-    function ordenArrastre(args) { deslizando(); Quickshell.execDetached(["env", "QT_QPA_PLATFORMTHEME=kde", "aunori"].concat(args).concat(["--arrastre", "--origen", "shell"])) }
+    function ordenArrastre(args) { deslizando(); arrastre.pedir(["env", "QT_QPA_PLATFORMTHEME=kde", "aunori"].concat(args).concat(["--arrastre", "--origen", "shell"])) }
+    UltimaOrden { id: arrastre }
     // Varias órdenes seguidas: cada una solo si la anterior salió bien. Si una falla, su mensaje llega como aviso. Con «decir», también el mensaje cuando sale bien, con su Deshacer (05 §5: los avisos propios de Aunori siempre llevan una acción).
     function ordenes(lista, decir) {
         const q = x => "'" + String(x).replace(/'/g, "'\\''") + "'"

@@ -45,13 +45,8 @@ Pagina {
     readonly property var guardado: { try { return JSON.parse(fGuardado.text() || "{}").pantallas || [] } catch (e) { return [] } }
     function guardadoDe(n) { return p.guardado.find(x => x.nombre === n) || {} }
 
-    property int _brilloVivo: -1
-    onEstChanged: _brilloVivo = -1
     Connections {
         target: Estado
-        function onIndicadorChanged() {
-            if (Estado.indicador && Estado.indicador.tipo === "brillo") p._brilloVivo = Estado.indicador.valor
-        }
         function onPantallasConfirmarChanged() {
             if (!Estado.pantallasConfirmar) releeConfirmar.restart()
         }
@@ -59,11 +54,11 @@ Pagina {
     Timer { id: releeConfirmar; interval: 800; onTriggered: if (p.aj) p.aj.leer() }
 
     Grupo {
-        Fila { aj: p.aj; clave: "brillo"; titulo: Idioma.t("Brillo"); disponible: p.est.brillo !== null && p.est.brillo !== undefined
+        Fila { aj: p.aj; clave: "brillo"; titulo: Idioma.t("Brillo"); disponible: Brillo.hay
                motivo: Idioma.t("esta pantalla no deja cambiar el brillo desde el equipo")
             Deslizador { width: 260; tipo: "brillo"; minimo: 1; maximo: 100; paso: 1; conRueda: false
-                         valor: p._brilloVivo >= 0 ? p._brilloVivo : (p.est.brillo ?? 1)
-                         onCambiado: v => Estado.ordenArrastre(["pantalla", "brillo", String(Math.round(v))])
+                         valor: Brillo.valor
+                         onCambiado: v => { Estado.deslizando(); Brillo.poner(v) }
                          onSoltado: v => p.hacer(["pantalla", "brillo", String(Math.round(v))], "brillo") } }
         Fila { aj: p.aj; clave: "luz"; titulo: Idioma.t("Luz nocturna")
                detalle: p.noche.apagar && p.est.luz ? Idioma.t("Se apaga sola a las {hora}", { hora: p.noche.apagar.slice(11, 16) }) : Idioma.t("Colores más cálidos que cansan menos la vista")

@@ -97,6 +97,7 @@ var FILAS = [
     ["apariencia", "Modo lite", "lite ligero rendimiento sin animaciones equipo modesto lento gráfica gpu batería ahorrar"],
     ["apariencia", "Efectos", "luz brillo efectos animaciones desenfoque"],
     ["apariencia", "Fondo vivo", "fondo vivo movimiento animado orbes cintas seda profundidad"],
+    ["apariencia", "Sugerencias al copiar", "copiar enlace fecha dirección mapa agendar isla píldora ofrecer portapapeles"],
     ["apariencia", "Transparencia", "opacidad transparente ventanas vidrio kitty menús paneles barra muelle"],
     ["apariencia", "Pantalla de bloqueo", "bloqueo reloj estilo candado"],
     ["apariencia", "Botones de la barra", "barra superior atajos apagado portapapeles botón"],

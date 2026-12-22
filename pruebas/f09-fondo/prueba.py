@@ -4,6 +4,7 @@ entrada-fondo, sin tocar la sesión ni el sistema (carpetas temporales; nada se 
 import datetime as dt
 import importlib.machinery
 import importlib.util
+import os
 import subprocess
 import sys
 import tempfile
@@ -40,7 +41,25 @@ es("diciembre en el norte: invierno", clima.temporada(dt.datetime(2026, 12, 6), 
 es("julio en Guadalajara: lluvias", clima.temporada(dt.datetime(2026, 7, 6), 20.7) == "lluvias")
 es("octubre en el sur: primavera", clima.temporada(dt.datetime(2026, 10, 6), -34.6) == "primavera")
 es("sin ubicación: algo válido", clima.temporada(dt.datetime(2026, 4, 1), None) in ("primavera", "verano", "otono", "invierno", "lluvias"))
-es("códigos WMO", [clima._clima_de(c) for c in (0, 3, 61, 95)] == ["despejado", "nublado", "lluvia", "tormenta"])
+# paletas e íconos de la caché: se rehacen cuando el repositorio trae algo nuevo, y solo entonces
+from aunori import sesion as _ses  # noqa: E402
+_c, _env = T / "cache/aunori", os.environ.get("XDG_CACHE_HOME")
+_c.mkdir(parents=True)
+os.environ["XDG_CACHE_HOME"] = str(T / "cache")
+_ses._asegurar_cache()
+_uno = _c / "iconos/tierra-0/nube.svg"
+_antes = _uno.stat().st_mtime_ns
+_ses._asegurar_cache()
+_igual = _uno.stat().st_mtime_ns == _antes
+(_c / ".iconos-de").write_text("de otra versión", encoding="utf-8")
+_uno.unlink()
+_ses._asegurar_cache()
+es("la caché de íconos se rehace al cambiar el repositorio, no en cada arranque", _igual and _uno.exists() and (_c / "paletas").is_dir())
+os.environ.pop("XDG_CACHE_HOME") if _env is None else os.environ.update(XDG_CACHE_HOME=_env)
+es("códigos WMO", [clima._clima_de(c) for c in (0, 2, 3, 45, 51, 61, 73, 86, 95)]
+   == ["despejado", "despejado", "nublado", "nublado", "lluvia", "lluvia", "nublado", "nublado", "tormenta"])
+es("el cielo, con su nombre", [clima.cielo_de(c) for c in (0, 1, 2, 3, 48, 55, 65, 75, 82, 85, 99)]
+   == ["despejado", "despejado", "parcial", "nublado", "niebla", "llovizna", "lluvia", "nieve", "lluvia", "nieve", "tormenta"])
 
 # Bloqueo: los tres estilos, con campo, fondo y Bloq Mayús
 import generar_apps as ga  # noqa: E402

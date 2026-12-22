@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Selector de entornos (05 §15, 06 §6.1): lista vertical de entornos con su ícono y color, que nace
-// del selector de la barra. Con Super + ↑/↓ sostenido lo maneja Hyprland (submapa): aquí solo se
-// marca el elegido y al soltar Super se entra con fundido. Con el ratón: clic para entrar; clic
-// fuera o Esc para cerrar. Al pie: «Entorno nuevo…» y «Administrar entornos…».
+// del selector de la barra. Con Super + Ctrl + ↑/↓ el cambio lo hace Hyprland al momento y aquí solo se
+// ve un instante cuál quedó. Con el ratón: clic para entrar; clic fuera o Esc para cerrar. Al pie: «Entorno nuevo…» y «Administrar entornos…».
 import QtQuick
 import Quickshell
 import Quickshell.Wayland

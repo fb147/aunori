@@ -217,23 +217,9 @@ Singleton {
     // sin desenfoque detrás se vería como vidrio claro: toma el cuerpo del vidrio flotante
     readonly property real alfaTraslucido: desenfoque ? Math.min(0.97, Math.max(efectos.alfaElevado, alfaElevado - 0.25)) : alfaElevado
 
-    // ¿Hyprland desenfoca detrás? (03 §5.1) Si alguien lo apaga (o una versión anterior del modo juego), el
-    // vidrio toma cuerpo. Se pregunta tras los cambios de escritorio y de ventanas (y cada 15 s, por si acaso)
+    // ¿Hyprland desenfoca detrás? (03 §5.1) Lo dice él al presentarse la interfaz y cada vez que cambia
+    // (hypr/lua/00-base.lua, di_desenfoque); si alguien lo apaga, el vidrio toma cuerpo
     property bool desenfoque: true
-    Process {
-        id: _blur
-        command: ["hyprctl", "getoption", "decoration:blur:enabled", "-j"]
-        stdout: StdioCollector { onStreamFinished: { try { raiz.desenfoque = JSON.parse(text).bool !== false } catch (e) {} } }
-    }
-    function _verDesenfoque() { if (!_blur.running) _blur.running = true }
-    Timer { id: _blurLuego; interval: 400; onTriggered: raiz._verDesenfoque() }
-    Timer { interval: 15000; repeat: true; running: true; triggeredOnStart: true; onTriggered: raiz._verDesenfoque() }
-    Connections {
-        target: Hyprland
-        function onRawEvent(ev) {
-            if (/^(workspacev2|focusedmon|activewindowv2|openwindow|closewindow|movewindow|fullscreen|configreloaded)$/.test(ev.name)) _blurLuego.restart()
-        }
-    }
     readonly property real luz: efectos.luz
     readonly property bool conEfectos: luz > 0
 
