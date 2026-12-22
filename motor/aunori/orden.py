@@ -26,7 +26,7 @@ class MalEscrita(ValueError):
 
 
 # Lecturas que cambian algo o muestran un secreto: respetan --simular y quedan en el registro
-LECTURAS_ANOTADAS = {("respaldo", "clave"), ("respaldo", "ahora"), ("respaldo", "recuperar")}
+LECTURAS_ANOTADAS = {("respaldo", x) for x in ("clave", "usar-clave", "ahora", "recuperar")}
 
 
 def _opciones(argv: list[str]) -> tuple[list[str], dict]:
@@ -88,14 +88,15 @@ def _correr_lectura(area: str, orden: str, f, args: list[str], o: dict) -> Resul
 
     # la clave del respaldo no se muestra en una terminal sin --confirmado (en Ajustes, sí)
     if (area, orden) == ("respaldo", "clave") and o["origen"] != "shell" and not o["confirmado"]:
-        return Resultado(True, idioma.t("Clave del respaldo: pasa --confirmado para mostrarla (o mírala en Ajustes › Sistema › Respaldo)."),
+        return Resultado(True, idioma.t("Clave del respaldo: pasa --confirmado para mostrarla (o mírala en Ajustes › Respaldo)."),
                          {"accion": id_, "simulado": True, "necesita_confirmar": True})
     if o["simular"]:
         return Resultado(True, idioma.t("Haría: {resumen}.", resumen=idioma.t(hace.resumen).lower()) if hace else
                          idioma.t("Haría: {area} {orden}.", area=area, orden=orden), {"accion": id_, "simulado": True})
     r = f(args)
     msg_log = idioma.t("Clave del respaldo consultada.") if (area, orden) == ("respaldo", "clave") else r.mensaje
-    anotar_lectura(r.ok, msg_log)
+    if not r.datos.get("en_marcha"):                # sigue en su propia unidad: lo anota ella al terminar
+        anotar_lectura(r.ok, msg_log)
     return r
 
 

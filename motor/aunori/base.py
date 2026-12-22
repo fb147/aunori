@@ -127,11 +127,12 @@ def ejecutar(cmd: list[str], timeout: float = 10.0, check: bool = False) -> subp
 def aparte(orden: list[str]) -> list[str]:
     """La orden, para que lo que eche a andar no sea parte de quien la pide: en su propio «scope» de systemd (app.slice).
     Dentro del servicio de la interfaz, del asistente o de un encargo, systemd lo cerraría con él al reiniciarse, caerse o
-    terminar: un documento sin guardar, pacman a media actualización, los botones de un aviso, lo que está copiado."""
+    terminar: un documento sin guardar, pacman a media actualización, los botones de un aviso, lo que está copiado.
+    «--expand-environment=no»: sin eso, un archivo llamado «${algo}.pdf» llega con otro nombre."""
     if os.environ.get("AUNORI_SIN_SISTEMA") == "1" or not shutil.which("systemd-run") \
             or not Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "systemd/private").exists():
         return orden
-    return ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--slice=app.slice", "--", *orden]
+    return ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--expand-environment=no", "--slice=app.slice", "--", *orden]
 
 
 def lanzar(orden: list[str], *, cwd: str | None = None, env: dict[str, str] | None = None,

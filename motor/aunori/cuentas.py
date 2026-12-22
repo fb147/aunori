@@ -50,6 +50,27 @@ def _llave_leer(clave: str) -> str:
     return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else ""
 
 
+def llavero_cerrado() -> bool:
+    """¿Está bloqueado? Se pregunta sin abrirlo: pedirle una clave haría salir su ventana de contraseña."""
+    if not shutil.which("busctl"):
+        return False
+    r = ejecutar(["busctl", "--user", "get-property", "org.freedesktop.secrets", "/org/freedesktop/secrets/aliases/default",
+                  "org.freedesktop.Secret.Collection", "Locked"], timeout=5)
+    return r.stdout.strip() == "b true"
+
+
+def llave(clave: str) -> str:
+    """Como _llave_leer, pero no confunde «no hay ninguna» («») con «el llavero no contesta» (falla): a quien va a
+    guardar una clave nueva le importa, porque pisaría la buena."""
+    if not shutil.which("secret-tool"):
+        raise RuntimeError(idioma.t("Falta secret-tool (libsecret): sin llavero no se guardan claves."))
+    r = ejecutar(["secret-tool", "lookup", "servicio", "aunori", "clave", clave], timeout=60)
+    v = r.stdout.strip()
+    if not v and (r.stderr.strip() or llavero_cerrado()):
+        raise RuntimeError(idioma.t("El llavero no contesta: ¿está desbloqueado?"))
+    return v
+
+
 def _llave_poner(clave: str, valor: str) -> None:
     if not shutil.which("secret-tool"):
         raise RuntimeError(idioma.t("Falta secret-tool (libsecret): sin llavero no se guardan claves."))

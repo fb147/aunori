@@ -32,7 +32,7 @@ def es(nombre, cond):
 # 1. Índice ↔ páginas
 idx = (AJ / "indice.js").read_text(encoding="utf-8")
 paginas = dict(re.findall(r'id: "([a-z]+)",[^}]*archivo: "([A-Za-z]+)"', idx))
-es("19 páginas", len(paginas) == 19)
+es("20 páginas", len(paginas) == 20)
 textos = {}
 for pid, arch in paginas.items():
     f = AJ / f"Pag{arch}.qml"

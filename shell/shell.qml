@@ -189,6 +189,7 @@ ShellRoot {
         target: "avisos"
         function breve(texto: string): void { Estado.aviso(texto) }
         function conPagina(texto: string, pagina: string): void { Avisos.propio(texto, Idioma.t("Abrir Ajustes"), () => Estado.abrirAjustes(pagina)) }
+        function conCarpeta(texto: string, ruta: string): void { Avisos.propio(texto, Idioma.t("Abrir carpeta"), () => Abrir.cosa(ruta)) }
         function ofrecerTraslado(que: string, pantalla: string, kOrig: int, kDest: int): void {
             Avisos.propio(Idioma.t("¿Pasar {que} a {pantalla}?", { que: que, pantalla: Monitores.nombre(pantalla) }), Idioma.t("Pasar todo"), () => Estado.hypr("AUNORI.escritorios.pasar_entorno(nil, " + kOrig + ", " + kDest + ")"), Idioma.t("Pantalla conectada"))
         }

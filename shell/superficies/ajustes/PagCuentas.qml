@@ -69,18 +69,6 @@ Pagina {
     }
     Timer { interval: 3000; repeat: true; running: p.visible; triggeredOnStart: true; onTriggered: if (!leer.running) leer.running = true }
     function abrir(url) { Abrir.cosa(url) }
-    function hace(iso) {
-        if (!iso) return Idioma.t("nunca")
-        const d = new Date(iso)
-        if (isNaN(d.getTime())) return iso
-        const m = Math.round((Date.now() - d.getTime()) / 60000)
-        if (m < 1) return Idioma.t("hace un momento")
-        if (m < 60) return Idioma.t("hace {n} min", { n: m })
-        const hoy = new Date()
-        if (d.toDateString() === hoy.toDateString()) return Idioma.t("hoy a las {hora}", { hora: Tema.hora(d) })
-        return Idioma.locale.toString(d, "d MMM yyyy") + " · " + Tema.hora(d)
-    }
-
     component ServicioGoogle: Fila {
         required property string sid
         required property string desc

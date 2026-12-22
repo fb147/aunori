@@ -27,12 +27,6 @@ HORA_CAMBIO = 4
 
 
 def estado_sesion(momento: dt.datetime) -> dict[str, Any]:
-    if momento.minute < PASO_MIN:
-        try:
-            from . import respaldo
-            respaldo.revisar_atraso()   # 08 §9: aviso si un respaldo programado lleva 7 días sin hacerse
-        except Exception:  # noqa: BLE001
-            pass
     ap = apariencia.ajustes()["apariencia"]
     g = apariencia._tema("generar_paletas")
     from . import clima
@@ -258,6 +252,11 @@ def main() -> int:
         reposo.al_entrar()
     except Exception as ex:  # noqa: BLE001
         print(f"reposo: {ex}", file=sys.stderr, flush=True)
+    try:
+        from . import respaldo
+        respaldo.sin_temporizador()
+    except Exception as ex:  # noqa: BLE001
+        print(f"respaldo: {ex}", file=sys.stderr, flush=True)
     dormido, volvio = reposo.dormido_total(), 0.0
     ultimo = None
     sol = None
@@ -304,6 +303,12 @@ def main() -> int:
                     print(f"recordatorio: {k}", flush=True)
             except Exception as ex:  # noqa: BLE001
                 print(f"recordatorios: {ex}", file=sys.stderr, flush=True)
+            try:
+                from . import respaldo
+                if respaldo.al_paso(jugando):   # la copia programada, en cuanto toca y se puede (08 §9)
+                    print("respaldo: empieza el programado", flush=True)
+            except Exception as ex:  # noqa: BLE001
+                print(f"respaldo: {ex}", file=sys.stderr, flush=True)
         # duerme hasta el siguiente cuarto, en tramos de 10 s para el árbitro y para notar saltos del reloj
         falta = (siguiente_paso(dt.datetime.now().astimezone()) - dt.datetime.now().astimezone()).total_seconds()
         time.sleep(max(1.0, min(10.0, falta + 0.5)))

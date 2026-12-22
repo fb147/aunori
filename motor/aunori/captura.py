@@ -105,9 +105,9 @@ def _zona() -> str:
     return r.stdout.strip()
 
 
-def _copiar(datos: bytes | str, tipo: str = "") -> None:
+def _copiar(datos: bytes | str, tipo: str = "", secreto: bool = False) -> None:
     b = datos.encode() if isinstance(datos, str) else datos
-    subprocess.run(aparte(["wl-copy"] + (["--type", tipo] if tipo else [])), input=b, timeout=5, check=False)
+    subprocess.run(aparte(["wl-copy", *(["--type", tipo] if tipo else []), *(["--sensitive"] if secreto else [])]), input=b, timeout=5, check=False)
 
 
 def _terminar(f: Path, que: str, args: list[str]) -> Resultado:

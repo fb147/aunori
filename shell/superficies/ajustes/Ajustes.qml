@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Ajustes (05 §16): una ventana normal, con lateral con buscador y las 19 páginas. Hyprland la
+// Ajustes (05 §16): una ventana normal, con lateral con buscador y las 20 páginas. Hyprland la
 // acomoda en mosaico como a cualquier app: se mueve de escritorio, se pone al lado del navegador o
 // flota (entonces, de 960 × 680). Cada control pasa por una acción del motor (07); si falla, el error se dice en
 // su misma fila. Lo que puede dejar el equipo inservible se aplica con cuenta atrás de 15 s.
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import qs.comun
 import qs.controles
@@ -50,77 +49,44 @@ FloatingWindow {
     // ── Estado leído del motor ──
     property var est: ({})
     property string errorLector: ""
-    Process {
+    Pedido {
         id: lector
-        property string _out: ""
-        property string _err: ""
-        property int _streams: 0
-        property bool _salio: false
-        property int _code: 0
-        function _fin() {
-            if (!_salio || _streams < 2) return
-            let ok = false
-            if (_code === 0) {
-                try {
-                    const j = JSON.parse(_out)
-                    if (j && j.datos) { aj.est = j.datos; ok = true }
-                } catch (e) {}
-            }
-            aj.errorLector = ok ? "" : ((_err || _out).trim().split("\n").pop() || Idioma.t("No se pudo leer el estado del equipo."))
-            if (aj._relee) { aj._relee = false; running = true }
+        onRespuesta: (ok, mensaje, datos) => {
+            if (ok) aj.est = datos
+            aj.errorLector = ok ? "" : mensaje || Idioma.t("No se pudo leer el estado del equipo.")
+            if (aj._relee) { aj._relee = false; aj.leer() }
         }
-        command: ["aunori", "ajustes", "estado", "--json"]
-        stdout: StdioCollector { onStreamFinished: { lector._out = text; lector._streams++; lector._fin() } }
-        stderr: StdioCollector { onStreamFinished: { lector._err = text; lector._streams++; lector._fin() } }
-        onRunningChanged: if (running) { _streams = 0; _salio = false; _out = ""; _err = "" }
-        onExited: code => { _code = code; _salio = true; _fin() }
     }
     // si llega un cambio mientras se lee, se vuelve a leer al terminar: nunca queda un estado viejo
     property bool _relee: false
     signal hecha(string fila, bool ok)
-    function leer() { if (!lector.running) lector.running = true; else _relee = true }
+    function leer() { if (!lector.pedir(["ajustes", "estado"])) _relee = true }
 
     // ── Cambios: uno a la vez, con su error en la fila ──
     property var errores: ({})
     property var ocupadas: ({})
     property var cola: []
-    Process {
+    Pedido {
         id: orden
         property string fila: ""
         property bool cuenta: false
-        property string _out: ""
-        property string _err: ""
-        property int _streams: 0
-        property bool _salio: false
-        property int _code: 0
-        function _fin() {
-            if (!_salio || _streams < 2) return
-            let r = {}
-            try { r = JSON.parse(_out) } catch (e) { r = { ok: _code === 0, mensaje: (_err || _out).trim().split("\n").pop() } }
+        onRespuesta: (ok, mensaje, datos) => {
             const er = Object.assign({}, aj.errores), oc = Object.assign({}, aj.ocupadas)
             delete oc[fila]
-            if (r.ok) delete er[fila]; else er[fila] = r.mensaje || Idioma.t("No se pudo.")
+            if (ok) delete er[fila]; else er[fila] = mensaje || Idioma.t("No se pudo.")
             aj.errores = er; aj.ocupadas = oc
-            aj.hecha(fila, !!r.ok)
-            if (r.ok && cuenta) { aj.cuentaFila = fila; aj.cuentaId = (r.datos || {}).registro || ""; aj.segundos = 15; reloj.start() }
+            aj.hecha(fila, ok)
+            if (ok && cuenta) { aj.cuentaFila = fila; aj.cuentaId = datos.registro || ""; aj.segundos = 15; reloj.start() }
             aj.leer()
             if (aj.cola.length) { const s = aj.cola[0]; aj.cola = aj.cola.slice(1); aj._correr(s) }
         }
-        stdout: StdioCollector { onStreamFinished: { orden._out = text; orden._streams++; orden._fin() } }
-        stderr: StdioCollector { onStreamFinished: { orden._err = text; orden._streams++; orden._fin() } }
-        onRunningChanged: if (running) { _streams = 0; _salio = false; _out = ""; _err = "" }
-        onExited: code => { _code = code; _salio = true; _fin() }
     }
-    function _correr(s) {
-        orden.fila = s.fila; orden.cuenta = s.cuenta
-        orden.command = ["aunori"].concat(s.args).concat(["--json", "--origen", "shell"])
-        orden.running = true
-    }
+    function _correr(s) { orden.fila = s.fila; orden.cuenta = s.cuenta; orden.pedir(s.args) }
     // args: ["entrada", "touchpad", "natural", "sí"]; fila: el id de la fila (para su error)
     function hacer(args, fila, cuenta) {
         const oc = Object.assign({}, ocupadas); oc[fila || ""] = true; ocupadas = oc
         const s = { args: args, fila: fila || "", cuenta: cuenta === true }
-        if (orden.running) cola = cola.concat([s]); else _correr(s)
+        if (orden.ocupado) cola = cola.concat([s]); else _correr(s)
     }
 
     // Cuenta atrás de 15 s (05 §16, condición 4): si no se mantiene, se deshace solo

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Ajustes › Sistema: este equipo, actualizar, módulos, respaldo, primer uso, acerca de Aunori y el registro de acciones
+// Ajustes › Sistema: este equipo, actualizar, módulos, primer uso, acerca de Aunori y el registro de acciones
 // (con Deshacer).
 import QtQuick
 import Quickshell
@@ -12,26 +12,10 @@ Pagina {
     titulo: Idioma.t("Sistema")
     readonly property var s: p.est.sistema || ({})
     property var lineas: []
-    Connections {
-        target: p.aj; ignoreUnknownSignals: true
-        function onHecha(fila, ok) { if (!reg.running) reg.running = true }
-    }
-    Process {
-        id: reg; running: true
-        property string _out: ""
-        property string _err: ""
-        property int _streams: 0
-        property bool _salio: false
-        function _fin() {
-            if (!_salio || _streams < 2) return
-            try { p.lineas = (JSON.parse(_out).datos.lineas || []).slice().reverse().slice(0, 15) } catch (e) {}
-        }
-        command: ["aunori", "accion", "listar", "--json"]
-        stdout: StdioCollector { onStreamFinished: { reg._out = text; reg._streams++; reg._fin() } }
-        stderr: StdioCollector { onStreamFinished: { reg._err = text; reg._streams++; reg._fin() } }
-        onRunningChanged: if (running) { _streams = 0; _salio = false; _out = ""; _err = "" }
-        onExited: { _salio = true; _fin() }
-    }
+    Connections { target: p.aj; ignoreUnknownSignals: true; function onHecha(fila, ok) { p.leerRegistro() } }
+    function leerRegistro() { reg.pedir(["accion", "listar"]) }
+    Component.onCompleted: leerRegistro()
+    Pedido { id: reg; onRespuesta: (ok, mensaje, datos) => { if (ok) p.lineas = (datos.lineas || []).slice().reverse().slice(0, 15) } }
     Grupo {
         Fila { aj: p.aj; clave: "equipo"; titulo: Idioma.t("Este equipo"); detalle: (p.s.equipo || "") + " · " + (p.s.nombre || "") }
         Fila { aj: p.aj; titulo: "· " + Idioma.t("Procesador"); detalle: p.s.cpu || "" }
@@ -39,7 +23,6 @@ Pagina {
         Fila { aj: p.aj; titulo: "· " + Idioma.t("Núcleo y Aunori"); detalle: "Linux " + (p.s.nucleo || "") + " · Aunori " + (p.s.aunori || "") }
     }
     GrupoModulos { pag: p }
-    GrupoRespaldo { pag: p }
     Grupo {
         titulo: Idioma.t("Primer uso")
         Fila { aj: p.aj; clave: "bienvenida"; titulo: Idioma.t("Bienvenida"); detalle: Idioma.t("Vuelve a pasar por los siete pasos: idioma, nombre y ciudad, red, paisaje, entornos, cuentas y resumen")

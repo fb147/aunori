@@ -156,7 +156,7 @@ def lanzar(e: dict[str, Any]) -> None:
         # y las carpetas de Aunori van explícitos
         pasa = [f"--setenv={k}={os.environ[k]}" for k in ("PATH", "LANG", "XDG_CONFIG_HOME", "XDG_STATE_HOME",
                                                           "XDG_DATA_HOME", "AUNORI_IDIOMA") if os.environ.get(k)]
-        cmd = ["systemd-run", "--user", "--collect", "--quiet", f"--unit=aunori-encargo-{e['id']}", *pasa, *cmd]
+        cmd = ["systemd-run", "--user", "--collect", "--quiet", "--expand-environment=no", f"--unit=aunori-encargo-{e['id']}", *pasa, *cmd]
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 

@@ -9,6 +9,7 @@ Item {
     id: b
     property real valor: 0.5               // 0–1
     property string estado: ""             // "" · bajo · cargando
+    property bool barre: true              // false: el avance de algo que cambia cada segundo (barrería sin parar)
     implicitWidth: 220; implicitHeight: 8
     readonly property color c1: estado === "bajo" ? Tema.aviso : (estado === "cargando" ? Tema.exito : Tema.acento)
     readonly property color c2: estado === "bajo" ? Tema.error : (estado === "cargando" ? Tema.mezcla(Tema.exito, Tema.brilloFin, 0.4) : Tema.acento2)
@@ -50,6 +51,6 @@ Item {
     }
     NumberAnimation { id: barrido; target: franja; property: "x"; from: -franja.width; to: relleno.width; duration: Tema.tiempo("barrido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     function barrer() { if (Tema.conEfectos) barrido.restart() }
-    onValorChanged: barrer()
+    onValorChanged: if (barre) barrer()
     HoverHandler { onHoveredChanged: if (hovered) b.barrer() }
 }

@@ -241,7 +241,7 @@ def deshacer(simular: bool) -> Resultado:
             else:
                 _copiar(Path(resp), p)
                 lineas.append(idioma.t("devuelto: ~/{ruta}", ruta=rel))
-    # Lo que el motor crea después (el respaldo programado): no está en «creados», pero es de Aunori
+    # Lo que creaba Aunori 0.1.0 para el respaldo programado: no está en «creados», pero es de Aunori
     for extra in ("aunori-respaldo.timer", "aunori-respaldo.service"):
         p = _absoluta(f".config/systemd/user/{extra}")
         if _existe(p):

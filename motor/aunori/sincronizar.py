@@ -488,7 +488,7 @@ def _avisar(titulo: str, cuerpo: str, abrir: str = "", urgencia: str = "normal")
 
 def _rclone_env() -> dict[str, str]:
     from . import cuentas
-    clave = cuentas._llave_leer("rclone")
+    clave = cuentas.llave("rclone")          # si el llavero no contesta, falla: otra clave no abriría rclone.conf
     if not clave:
         clave = secrets.token_urlsafe(24)
         cuentas._llave_poner("rclone", clave)

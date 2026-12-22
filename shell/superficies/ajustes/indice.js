@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Índice de Ajustes (05 §16, condición 5): las 19 páginas y cada fila con sus sinónimos, para que
+// Índice de Ajustes (05 §16, condición 5): las 20 páginas y cada fila con sus sinónimos, para que
 // el buscador las encuentre sin cargar las páginas. pruebas/f11-ajustes cruza este índice con los
 // títulos de las filas de cada Pag*.qml.
 .pragma library
@@ -21,6 +21,7 @@ var PAGINAS = [
     { id: "privacidad", titulo: "Privacidad y seguridad", icono: "candado", archivo: "Privacidad" },
     { id: "fecha", titulo: "Fecha e idioma", icono: "calendario", archivo: "Fecha" },
     { id: "accesibilidad", titulo: "Accesibilidad", icono: "ojo", archivo: "Accesibilidad" },
+    { id: "respaldo", titulo: "Respaldo", icono: "escudo", archivo: "Respaldo" },
     { id: "sistema", titulo: "Sistema", icono: "ajustes", archivo: "Sistema" },
     { id: "cuentas", titulo: "Cuentas", icono: "cara", archivo: "Cuentas" },
     { id: "asistente", titulo: "Asistente", icono: "microfono", archivo: "Asistente" }
@@ -164,13 +165,13 @@ var FILAS = [
     ["sistema", "Actualizar el sistema", "actualizar pacman paquetes actualización"],
     ["sistema", "Actualizar Aunori", "actualizar version nueva github novedades"],
     ["sistema", "Módulos", "modulos instalar agregar raiz arranque reposo guardian hibernar nvidia asistente juegos teclado"],
-    ["sistema", "Respaldo", "respaldo copia seguridad restic backup versiones"],
-    ["sistema", "Qué respaldar", "respaldo carpetas documentos imagenes escritorio datos"],
-    ["sistema", "Dónde", "respaldo destino disco externo drive carpeta"],
-    ["sistema", "Cuándo", "respaldo programado diario semanal manual"],
-    ["sistema", "Respaldar ahora", "respaldo copiar ahora backup"],
-    ["sistema", "Recuperar…", "recuperar archivo borrado version anterior restaurar"],
-    ["sistema", "Clave del respaldo", "clave contraseña respaldo"],
+    ["respaldo", "Respaldo", "respaldo copia seguridad restic backup versiones"],
+    ["respaldo", "Qué respaldar", "respaldo carpetas documentos imagenes escritorio datos"],
+    ["respaldo", "Dónde", "respaldo destino disco externo drive carpeta"],
+    ["respaldo", "Cuándo", "respaldo programado diario semanal manual"],
+    ["respaldo", "Respaldar ahora", "respaldo copiar ahora backup"],
+    ["respaldo", "Recuperar…", "recuperar archivo borrado version anterior restaurar"],
+    ["respaldo", "Clave del respaldo", "clave contraseña respaldo"],
     ["sistema", "Bienvenida", "bienvenida asistente primer uso inicio"],
     ["sistema", "Recorrido", "recorrido tour guia ensename"],
     ["sistema", "Preguntar por el recorrido al entrar", "recorrido tutorial al entrar inicio preguntar no volver a mostrar"],
