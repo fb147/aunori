@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Quita lo que puso el módulo «asistente»: el servicio y, si se pide, los modelos y voces bajados.
+# whisper-cpp se queda instalado (es un paquete del sistema). El asistente por texto sigue funcionando.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+UNIDADES="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/aunori/asistente"
+hacer systemctl --user disable --now aunori-asistente.service 2>/dev/null || true
+hacer rm -f "$UNIDADES/aunori-asistente.service"
+hacer systemctl --user daemon-reload
+if [ -d "$DATOS" ] && preguntar_sn "$(t "¿Borrar también los modelos de voz y las voces bajadas ({ruta})?" ruta="$DATOS")"; then
+    hacer rm -rf "$DATOS/modelos" "$DATOS/voces" "$DATOS/parakeet"
+fi
+decir "$(t "Módulo asistente quitado. whisper-cpp sigue instalado: «sudo pacman -R whisper-cpp» si ya no lo quieres.")"

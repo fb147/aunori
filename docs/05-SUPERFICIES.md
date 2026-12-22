@@ -54,6 +54,7 @@ Cada pieza que se ve en pantalla, en una ficha: **qué es, cómo se abre, qué t
 
 ### 2.2 Centro: la isla
 
+- **El orbe del asistente** (§20), antes de la hora, solo mientras trabaja.
 - **Siempre:** la hora (cifras tabulares) y el clima: el ícono del cielo (sol o luna, nube, lluvia, tormenta) y la temperatura, separados de la hora por un punto. Sin ubicación, o si el último dato tiene más de 6 h, solo el sol o la luna. Clic en la hora: **Calendario** (§9).
 - **Una cápsula viva**, solo la de mayor prioridad: Compartiendo pantalla > Grabando (con Detener) > Temporizador > Probando un tema.
 - **Cápsula de medios** (§3) cuando algo suena o está en pausa, venga de donde venga.
@@ -63,7 +64,7 @@ Cada pieza que se ve en pantalla, en una ficha: **qué es, cómo se abre, qué t
 ### 2.3 Derecha: cómo está el equipo
 
 En este orden:
-1. **Bandeja** de apps (StatusNotifierItem), con sus menús.
+1. **Bandeja** de apps (StatusNotifierItem). Clic la activa; clic derecho abre su menú, dibujado por Aunori como los demás: casillas marcadas, opciones atenuadas y submenús (con «Atrás»).
 2. **Puntos de privacidad:** rojo si se comparte la pantalla, verde si se usa la cámara, ámbar si se usa el micrófono. Clic: qué app lo usa.
 3. **Distribución del teclado**, solo si la activa no es la principal («US»).
 4. **Rendimiento:** el ícono del perfil de energía (hoja Ahorro de batería, pulso Normal, rayo Máximo rendimiento, mando Juego) y, cada dato con su etiqueta: CPU (con un decimal por debajo de 10 %), RAM, temperatura de la CPU y, con la batería descargándose, lo que gasta en vatios (por ejemplo «CPU 1,8% RAM 20% 68°C»). Se tiñe de `aviso` con la CPU a 90 °C o más, o al 90 % o más. Se mide cada 5 s con un solo `sh` que lee con `read` (sin abrir otros programas). Clic: panel de **Rendimiento**: el perfil (y «Volver a automático» si se eligió a mano); una tarjeta del procesador con su uso grande, frecuencia media y temperatura, la gráfica del último minuto (los últimos 40 datos, línea de luz `acento2 → acento` sobre un área que se desvanece) y una barrita por núcleo; luego memoria (con la de intercambio si pasa de 100 MB), gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla), disco de la raíz y batería con su consumo y lo que le queda a ese ritmo, en barras de datos; la red ahora (↓ y ↑); los cinco programas que más usan la CPU y, abajo, cuánto lleva encendido el equipo. Con el panel abierto se mide cada 2 s.
@@ -137,6 +138,7 @@ Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo
 **Criterios:**
 - Cada mosaico cambia su estado en el sistema y el ícono lo refleja al confirmarse, no antes.
 - Un mosaico que el equipo no soporta dice «No disponible» con el motivo.
+- **Vincular por Bluetooth** (aquí y en Ajustes › Bluetooth): BlueZ no deja emparejar sin un «agente» que acepte, así que Aunori registra uno (`bluetoothctl --agent NoInputNoOutput`) solo mientras la lista está a la vista o algo se está vinculando; al cerrarla, el equipo deja de ser emparejable. Si falla, la fila lo dice y recuerda poner el aparato en modo de emparejar.
 - Apagar el Wi-Fi o el Bluetooth desde aquí en las pruebas siempre lleva temporizador de vuelta (`11`).
 
 ---
@@ -215,7 +217,7 @@ Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo
   - **Pendientes:** sus entregas y tareas (`tareas.json`, la misma lista que ve el teléfono en Google Tasks), por fecha; se marcan aquí y se agregan con «+ Pendiente».
   - **Calificación** (anillo), solo en la plantilla Escuela.
   - **Archivos:** recientes de su carpeta; con Drive conectado, un punto indica que la carpeta está sincronizada (`12`).
-  - **Notas:** las primeras líneas de `CONTEXTO.md` de su carpeta, con «Editar».
+  - **Notas:** las primeras líneas de su `CONTEXTO <nombre>.md` (`13` §8), con «Editar».
 - «Trabajar» cierra la tarjeta y abre la carpeta del elemento en su grupo.
 
 **Criterios:**
@@ -346,7 +348,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 
 **Se abre** con `Super + I`, desde el engrane del Centro de control o con `qs -c aunori ipc call shell ajustes <página>`. Es una **ventana normal**: se abre en el escritorio actual, Hyprland la acomoda junto a lo que haya y se mueve de escritorio o se pone a flotar como cualquier app. Pedirla otra vez la trae al frente. En una ventana angosta, la lista de páginas se angosta y las filas largas bajan de línea.
 
-- **Lateral** con buscador arriba y las páginas: Red · Bluetooth · Sonido · Pantallas · Energía · Teclado y atajos · Ratón y touchpad · Impresoras · Almacenamiento · Entornos · Notificaciones · Apariencia · **Cuentas** · Apps · Privacidad y seguridad · Fecha e idioma · Accesibilidad · Sistema.
+- **Lateral** con buscador arriba y las páginas: Red · Bluetooth · Sonido · Pantallas · Energía · Teclado y atajos · Ratón y touchpad · Impresoras · Almacenamiento · Entornos · Notificaciones · Apariencia · **Cuentas** · **Asistente** (§20) · Apps · Privacidad y seguridad · Fecha e idioma · Accesibilidad · Sistema.
 - **Una página está completa** cuando:
   1. cubre lo necesario sin abrir una terminal;
   2. cada control tiene su acción del motor y su nivel (`07`);
@@ -415,7 +417,70 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
 
 ---
 
-## 20. En resumen
+## 20. Asistente
+
+**Qué es.** La cara del asistente (`13`): una **luz** en el borde de arriba, un **orbe** en la isla, una **tarjeta** bajo la isla y una **píldora** para el dictado. Leen lo que publica el servicio (`$XDG_RUNTIME_DIR/aunori/asistente/estado.json`, `13` §10.2) y no deciden nada: sus botones mandan órdenes al servicio o al motor.
+
+**Se abre** con `Super + Espacio` (hablarle) o `Super + Shift + Espacio` (dictar). En reposo, el orbe no está y la isla no deja hueco.
+
+- **Luz** (todo el borde de arriba de la pantalla donde empezó; una línea de 3 px y un resplandor de 72 px que se desvanece hacia abajo). Se entiende de reojo, sin leer (`13` §10.10):
+  - **abriendo el micrófono:** un tramo corto y tenue en el centro: todavía no oye;
+  - **escuchando:** se abre desde el centro a todo el ancho, en `acento`; el resplandor sube con tu voz; al hacer una pausa se va cerrando hacia el centro, y al seguir hablando se abre otra vez;
+  - **te oye hablar:** un destello y la línea a 6 px mientras hablas; si la interrumpes, se cierra y se abre de golpe desde el centro;
+  - **transcribiendo:** un tramo corto en el centro, que late;
+  - **pensando:** el tramo corre de lado a lado;
+  - **mirando tu pantalla** (13 §5.5): completa y en `acento2`, sin moverse;
+  - **contestando:** en `acento2`, y el resplandor sube con **su** voz;
+  - **confirmando:** `aviso`, quieta;
+  - **al terminar:** se cierra hacia el centro.
+  - No recibe el puntero ni el teclado. No sale al dictar, en pantalla completa ni con un juego enfrente. En reposo no existe. Con movimiento reducido no corre ni late: solo cambia de color. Se apaga con `luz` (`13` §13).
+- **Orbe** (en la isla, antes de la hora; 18 px):
+  - **escuchando:** crece y late con el nivel de la voz (0 a 1, que el servicio publica cada 120 ms), en `acento → acento2`;
+  - **transcribiendo y pensando:** el degradado gira despacio;
+  - **confirmando:** `aviso`, quieto, hasta que se responde;
+  - **hablando:** echa ondas hacia fuera, en `acento2`.
+  - Clic: muestra u oculta la tarjeta. Con movimiento reducido no late, no gira ni echa ondas: solo cambia de color.
+- **Tarjeta** (bajo la isla, en la pantalla con el foco; 420 px de ancho; vidrio elevado):
+  - **No es un panel:** no cierra el panel abierto, no toma el teclado y no le quita el foco a la ventana donde se escribe. Esc y Enter le llegan por las teclas del servicio, que se toman solo mientras hacen falta (`13` §10.2). Por eso clic fuera no la cierra; su botón cerrar, sí, y termina la conversación entera, esté en lo que esté (`13` §10.2). Un clic en el orbe solo la oculta.
+  - **Cabecera:** el nombre del asistente (`13` §13) y lo que hace en palabras: «Escuchando…», «Te oigo…», «Transcribiendo…», «Pensando… · puedes agregar algo», «¿Lo hago?», «Contestando… · habla y me callo» y, al terminar, la IA que contestó y los segundos («Claude Code · 3,1 s»; sin IA: «Al momento»).
+  - **Barras de voz** (`OndaAsistente.qml`, 28 px de alto): en `acento` siguen tu voz al escuchar; en `acento2`, la suya al contestar; al pensar, una ola corre por ellas. Con movimiento reducido, solo cambian de color y de altura.
+  - **Lo entendido:** la frase transcrita. Antes de que hables: «Habla; termino cuando hagas una pausa».
+  - **Mientras hablas** (`13` §10.10): el borde de la tarjeta se enciende en `acento` con un destello, la cabecera dice «Te oigo…» y tus palabras salen conforme las dices, con un cursor al final; las que aún pueden cambiar, tenues. Lo último que dijo ella queda arriba, tenue y en dos líneas como máximo. En la píldora, las últimas palabras.
+  - **Orden cumplida sin hablar** (`13` §10.7): se va a los 3 s (`asistente_callada`), no a los 8.
+  - **Sigue la conversación** (`13` §10.2): tras responder vuelve a escuchar; la cabecera dice «Te escucho…» con el nivel de la voz y la respuesta sigue a la vista.
+  - **Aprendiendo el nombre** (`13` §10.5): la cabecera dice «Aprendiendo cómo me llamas», y el cuerpo, qué decir («Di «Asistente», con tu voz normal»), cuántas van («2 de 5») y el nivel.
+  - **La respuesta** (`decir`), hasta 8 líneas; si es más larga, se desplaza dentro de la tarjeta.
+  - **Lo hecho:** cada paso con ✓ o ✗ y el mensaje del motor. Los que se pueden deshacer, con **Deshacer** (`aunori accion deshacer <id>`); hecho, el botón dice «Deshecho».
+  - **Confirmación:** bajo «Necesito tu permiso», en lista, lo que lo pide (`13` §5.3): lo que no se puede deshacer (y lo dice), un cambio grande de la biografía con su sección y el texto nuevo, leer un archivo, o un encargo con lo que se pide. Dos botones: **Hacerlo (Enter)** y **No (Esc)**. Se queda hasta responder; a los 60 s, «No hice nada». Debajo, si oye: «O dime «sí» o «no»»; si no se puede deshacer: «No se puede deshacer: confírmalo con Enter» (`13` §10.8).
+  - **Aviso:** una línea en `aviso` («No escuché nada», «No hay un micrófono disponible…», «La voz no funcionó…», «Cambió la ventana: el dictado se pausó»).
+  - **Cuándo se va:** sola, `asistente_respuesta` después de la respuesta (o de terminar de hablar); no mientras el puntero esté encima ni mientras confirma. Un aviso sin respuesta se va igual.
+  - **Con una ventana en pantalla completa o un juego enfrente**, en vez de la tarjeta sale la píldora; la confirmación sí sale como tarjeta.
+- **Píldora** (bajo la isla, una línea, como las píldoras breves de §2.2):
+  - **dictando:** «Dictando…» con el nivel de la voz;
+  - **al terminar:** lo escrito, o por qué se pausó, durante `asistente_pildora`;
+  - en pantalla completa o con un juego, también para hablarle: «Escuchando…», «Pensando…» y la respuesta en una línea.
+- **Encargos** (`13` §12): al terminar, un aviso normal (§5) con el nombre del asistente, el resumen y sus botones. Si se guardó: «Ver cambios» (abre `encargo.md` con las diferencias y las correcciones) y «Deshacer». Si quedó como propuesta: «Ver cambios», «Aplicar» (si trae cambios) y «Descartar». Si falló, el aviso dice por qué.
+- **Opcionales** (`13` fase 5), todos apagados de fábrica:
+  - **Modo:** en modo ideas o juego, la cabecera de la tarjeta lo dice («Modo ideas · Claude Code · 3,2 s»).
+  - **Claude Code en voz alta:** la tarjeta muestra lo que se dice, con la cabecera «Respuesta de Claude Code»; Esc o la tecla lo callan.
+  - **Palabra clave:** el micrófono queda abierto con el nombre «Asistente · Espera su nombre», así que el indicador de la barra (§3) lo muestra todo el tiempo. Al oír su nombre suena una campanita y el orbe escucha.
+  - **Dictado en un juego:** no se escribe; la píldora dice «El dictado no escribe en un juego».
+- **Ajustes › Asistente** (§16): nombre; voz (ninguna o una, con «Escuchar» antes de elegir, y las que se pueden bajar); velocidad de la voz; qué IA usa primero, con las que no están instaladas atenuadas; el modelo y el esfuerzo de cada una; modelo del oído y si se queda cargado; cuánto sigue la conversación; si hablarle encima lo calla; las señales con sonido y la luz; si conoce tu agenda y tus tareas; dónde prepara los correos; si los encargos se guardan solos; enseñarle la voz para despertar con su nombre, probar qué tan sensible es y olvidarla; signos hablados al dictar; bitácora y cuántos días se guarda; si ve la ventana activa. Cada control es una acción `aunori asistente …`, con registro y Deshacer. Sin el módulo `asistente`, la página lo dice y cómo instalarlo.
+
+**Criterios:**
+- En reposo, el asistente no le cuesta CPU al shell: el orbe no existe, la tarjeta no está cargada y solo hay un `FileView` del estado.
+- Del toque a que aparece el orbe, menos de 150 ms.
+- Dictando en un editor con la tarjeta o la píldora a la vista, el texto sigue entrando en el editor.
+- Deshacer desde la tarjeta regresa el cambio, y queda en el registro.
+- Confirmación: Enter lo hace, Esc no, y los botones igual.
+- Con dos pantallas, la tarjeta sale en la del foco.
+- De reojo, sin leer, se distingue si escucha, piensa, contesta o pregunta.
+- Hablarle encima la calla en menos de medio segundo.
+- Los cuatro estados del orbe se distinguen en los cinco paisajes; ningún color escrito a mano; con movimiento reducido, nada late ni gira.
+
+---
+
+## 21. En resumen
 
 - **Medidas:** barra flotante de 40 px, lateral de 56, muelle de 64.
 - **`Super + B`** pone el foco en la barra superior; «Segundo navegador» va en `Super + Shift + B`.

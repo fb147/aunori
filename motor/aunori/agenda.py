@@ -5,8 +5,11 @@ Fuente única de la agenda; Google Calendar se concilia con ella en F13 (15). Ca
 la lista anterior: Deshacer la devuelve (07 §2).
 
   aunori agenda agregar "<título>" <AAAA-MM-DD|hoy|mañana> [HH:MM] [HH:MM] [elemento]
-  aunori agenda borrar <id>
+  aunori agenda editar <evento> <titulo|fecha|hora|fin|elemento> <valor>   («-» lo deja vacío)
+  aunori agenda borrar <evento>
   aunori agenda dia [AAAA-MM-DD]        (lectura: lo de ese día, con las clases de los horarios)
+
+Un evento se nombra por su id o por su título (13 §5.8).
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-import secrets
+import unicodedata
 from typing import Any
 
 from . import datos, idioma
@@ -48,7 +51,29 @@ def _hora(t: str) -> str:
     return f"{int(m.group(1)):02d}:{m.group(2)}"
 
 
+def cual(lista: list[dict[str, Any]], clave: str, dicho: str, no_hay: str) -> dict[str, Any]:
+    """El de la lista que tiene ese id o ese texto. Si varios se parecen no adivina: los enlista."""
+    x = next((x for x in lista if x.get("id") == dicho), None)
+    if x:
+        return x
+    q = _plano(dicho)
+    iguales = [x for x in lista if _plano(x[clave]) == q]
+    dentro = iguales or [x for x in lista if q and all(p in _plano(x[clave]) for p in q.split())]
+    if len(dentro) == 1:
+        return dentro[0]
+    if not dentro:
+        raise ValueError(no_hay)
+    raise ValueError(idioma.t("Hay varias que dicen «{que}»: {lista}. Di cuál.", que=dicho, lista="; ".join(
+        " ".join(p for p in (x.get("id", ""), f"«{x[clave]}»", x.get("fecha", ""), x.get("hora", "")) if p) for x in dentro[:6])))
+
+
+def _plano(t: str) -> str:
+    t = unicodedata.normalize("NFD", t.lower())
+    return " ".join(re.sub(r"[^\w\s]", " ", "".join(c for c in t if unicodedata.category(c) != "Mn")).split())
+
+
 def _agregar(args: list[str]) -> dict[str, Any]:
+    import secrets
     if len(args) < 2 or not args[0].strip():
         raise ValueError(idioma.t('Uso: aunori agenda agregar "título" <fecha|hoy|mañana> [HH:MM] [HH:MM] [elemento].'))
     a = json.loads(json.dumps(_leer()))
@@ -64,13 +89,54 @@ def _agregar(args: list[str]) -> dict[str, Any]:
     return a
 
 
+CAMPOS = ("titulo", "fecha", "hora", "fin", "elemento")
+
+
+def _minutos(h: str) -> int:
+    return int(h[:2]) * 60 + int(h[3:])
+
+
+def _editar(args: list[str]) -> dict[str, Any]:
+    campo = _plano(args[1]) if len(args) > 1 else ""
+    if len(args) < 3 or campo not in CAMPOS:
+        raise ValueError(idioma.t("Uso: aunori agenda editar <evento> <{campos}> <valor>.", campos="|".join(CAMPOS)))
+    a = json.loads(json.dumps(_leer()))
+    ev = cual(a["eventos"], "titulo", args[0], idioma.t("No hay un evento «{id}».", id=args[0]))
+    valor = " ".join(args[2:]).strip()
+    valor = "" if valor == "-" else valor
+    if campo == "titulo":
+        if not valor:
+            raise ValueError(idioma.t("Un evento necesita un título."))
+        ev["titulo"] = valor[:120]
+    elif campo == "fecha":
+        ev["fecha"] = _fecha(valor)
+    elif campo == "hora":
+        nueva, vieja, fin = _hora(valor), ev.get("hora") or "", ev.get("fin") or ""
+        if not nueva:
+            ev["fin"] = ""
+        elif vieja and fin:                         # dura lo mismo que duraba
+            m = min(_minutos(fin) - _minutos(vieja) + _minutos(nueva), 23 * 60 + 59)
+            ev["fin"] = f"{m // 60:02d}:{m % 60:02d}"
+        ev["hora"] = nueva
+    elif campo == "fin":
+        ev["fin"] = _hora(valor)
+    elif valor:
+        from . import entornos                      # aquí: entornos también usa los eventos
+        ev["elemento"] = entornos.elemento(entornos.foto(), valor)["id"]
+    else:
+        ev.pop("elemento", None)
+    if ev.get("fin") and (not ev.get("hora") or ev["fin"] <= ev["hora"]):
+        raise ValueError(idioma.t("La hora de fin va después de la de inicio."))
+    a["_que"] = (idioma.t("«{titulo}» el {fecha} a las {hora}", titulo=ev["titulo"], fecha=ev["fecha"], hora=ev["hora"])
+                 if ev.get("hora") else idioma.t("«{titulo}» el {fecha}", titulo=ev["titulo"], fecha=ev["fecha"]))
+    return a
+
+
 def _borrar(args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError(idioma.t("Di qué evento borrar (su id)."))
+        raise ValueError(idioma.t("Di qué evento borrar."))
     a = json.loads(json.dumps(_leer()))
-    ev = next((e for e in a["eventos"] if e["id"] == args[0]), None)
-    if not ev:
-        raise ValueError(idioma.t("No hay un evento «{id}».", id=args[0]))
+    ev = cual(a["eventos"], "titulo", args[0], idioma.t("No hay un evento «{id}».", id=args[0]))
     a["eventos"].remove(ev)
     a["_que"] = idioma.t("«{titulo}» borrado", titulo=ev["titulo"])
     return a
@@ -91,7 +157,9 @@ def _que(v: Any) -> str:
 accion(id="age.agregar", area="agenda", orden="agregar", resumen="Evento nuevo",
        uso='"título" <fecha> [HH:MM] [HH:MM] [elemento]', validar=_agregar, leer=_leer, aplicar=_poner,
        verificar=_igual, describir=_que)
-accion(id="age.borrar", area="agenda", orden="borrar", resumen="Evento", uso="<id>",
+accion(id="age.editar", area="agenda", orden="editar", resumen="Evento cambiado", uso="<evento> <titulo|fecha|hora|fin|elemento> <valor>",
+       validar=_editar, leer=_leer, aplicar=_poner, verificar=_igual, describir=_que)
+accion(id="age.borrar", area="agenda", orden="borrar", resumen="Evento", uso="<evento>",
        validar=_borrar, leer=_leer, aplicar=_poner, verificar=_igual, describir=_que)
 
 

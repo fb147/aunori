@@ -104,7 +104,7 @@ _ULTIMO: dict[str, list[str]] = {}
 
 
 def _cambio_seccion(id_: str, area: str, orden: str, resumen: str, uso: str, nombre: str,
-                    hacer, despues=None, describir=None) -> None:
+                    hacer, despues=None, describir=None, nota: str = "") -> None:
     """Una preferencia de ajustes.json: validar calcula la sección nueva; Deshacer la devuelve."""
     def aplicar(v: dict[str, Any]) -> None:
         antes = seccion(nombre)
@@ -133,7 +133,7 @@ def _cambio_seccion(id_: str, area: str, orden: str, resumen: str, uso: str, nom
         return ", ".join(f"{k} {f(v[k])}" for k in claves if k in v)
     accion(id=id_, area=area, orden=orden, resumen=resumen, uso=uso,
            validar=validar, leer=lambda: seccion(nombre),
-           aplicar=aplicar, verificar=lambda v: seccion(nombre) == v, describir=describir or describir_)
+           aplicar=aplicar, verificar=lambda v: seccion(nombre) == v, describir=describir or describir_, nota=nota)
 
 
 # ── Entrada: teclado, ratón y touchpad (aplicado por hypr/lua/02-entrada.lua) ────────────
@@ -180,9 +180,13 @@ def _teclado(s, args):
     return s
 
 
-for _o, _f in (("repeticion", _repeticion), ("touchpad", _touchpad), ("raton", _raton),
-               ("numlock", _numlock), ("teclado", _teclado)):
-    _cambio_seccion(f"entrada.{_o}", "entrada", _o, "Teclado y ratón", "", "entrada", _f, lambda v: _hypr_generar())
+for _o, _f, _u, _n in (
+        ("repeticion", _repeticion, "<tasa 10–60> <retardo 150–1000>", "cuántas veces por segundo se repite una tecla y a los cuántos ms empieza"),
+        ("touchpad", _touchpad, "<natural|toque|escribiendo> <sí|no>", "natural: desplazarse al revés; toque: tocar es clic; escribiendo: se apaga al escribir"),
+        ("raton", _raton, "<sensibilidad −1 a 1> | <zurdo|natural|plana> <sí|no>", "0 es la normal; zurdo cambia los botones; plana: sin aceleración"),
+        ("numlock", _numlock, "<sí|no>", "números del teclado encendidos al entrar"),
+        ("teclado", _teclado, "<distribución> [variante]", "latam, es, us… o varias: us,latam")):
+    _cambio_seccion(f"entrada.{_o}", "entrada", _o, "Teclado y ratón", _u, "entrada", _f, lambda v: _hypr_generar(), nota=_n)
 
 
 # ── El teclado al desbloquear el disco ─────────────────────────────────────
@@ -259,7 +263,7 @@ def _actualizar_hyprlock() -> None:
         pass
 
 
-_cambio_seccion("fecha.formato", "fecha", "formato", "Formato de fecha", "<24h|semana> <valor>", "fecha", _fecha_pref,
+_cambio_seccion("fecha.formato", "fecha", "formato", "Formato de fecha", "24h <sí|no> | semana <lunes|domingo>", "fecha", _fecha_pref,
                 lambda _v: _actualizar_hyprlock())
 
 
@@ -299,7 +303,12 @@ accion(id="fecha.ntp", area="fecha", orden="ntp", resumen="Hora automática", us
 def _acc(s, args):
     if len(args) != 2 or args[0] not in ("zoom", "texto", "cursor", "contraste"):
         raise ValueError(idioma.t("Uso: aunori acc ajustar <zoom 1–4 · texto 90|100|115|130 · cursor 24|32|48 · contraste sí|no>."))
-    k, x = args
+    k, x = args[0], args[1].lower().rstrip("%").strip()
+    pasos = {"zoom": [1 + i / 4 for i in range(13)], "texto": [90, 100, 115, 130], "cursor": [24, 32, 48]}.get(k)
+    if pasos and x in ("mas", "más", "+", "menos", "-", "−"):       # el siguiente que hay
+        sube, ahora = x in ("mas", "más", "+"), float(s[k])
+        otros = [p for p in pasos if (p > ahora if sube else p < ahora)]
+        x = f"{(min(otros) if sube else max(otros)) if otros else ahora:g}"
     if k == "zoom":
         s["zoom"] = round(_numero(x, 1, 4, "El zoom"), 2)
     elif k == "texto":
@@ -330,7 +339,7 @@ def _despues_acc(v: dict[str, Any]) -> None:
         ejecutar(["hyprctl", "setcursor", cursor, str(px)], timeout=3)
 
 
-_cambio_seccion("acc.ajustar", "acc", "ajustar", "Accesibilidad", "<zoom|texto|cursor|contraste> <valor>",
+_cambio_seccion("acc.ajustar", "acc", "ajustar", "Accesibilidad", "zoom <1–4|mas|menos> | texto <90|100|115|130|mas|menos> | cursor <24|32|48> | contraste <sí|no>",
                 "accesibilidad", _acc, _despues_acc)
 
 
@@ -379,8 +388,8 @@ def _inactividad(s, args):
     return s
 
 
-_cambio_seccion("energia.inactividad", "energia", "inactividad", "Inactividad", "<qué> <minutos|nunca>",
-                "energia", _inactividad, _reiniciar_inactividad)
+_cambio_seccion("energia.inactividad", "energia", "inactividad", "Inactividad", "<atenuar|bloquear|pantalla|suspender> <minutos|nunca>",
+                "energia", _inactividad, _reiniciar_inactividad, nota="a los cuántos minutos sin usarla; pantalla: se apaga")
 
 
 # ── Reposo del equipo por aunori-raiz (tapa, botón, hibernación) ─────────────────────────
@@ -654,9 +663,10 @@ _ULTIMO_PRED_TIPO: dict[str, str] = {}
 
 
 def _val_pred(args):
-    if len(args) != 2 or args[0] not in CATEGORIAS:
-        raise ValueError(idioma.t("Uso: aunori apps predeterminada <{tipos}> <app.desktop>.", tipos="|".join(CATEGORIAS)))
-    p = _escritorio(args[1])
+    if len(args) < 2 or args[0] not in CATEGORIAS:
+        raise ValueError(idioma.t("Uso: aunori apps predeterminada <{tipos}> <app>.", tipos="|".join(CATEGORIAS)))
+    from . import dispositivos
+    p = _escritorio(dispositivos.app(" ".join(args[1:])))
     if not p:
         raise ValueError(idioma.t("No encuentro la app «{app}».", app=args[1]))
     _ULTIMO_PRED_TIPO["tipo"] = args[0]
@@ -676,7 +686,7 @@ def _poner_pred(v):
 
 
 accion(id="apps.predeterminada", area="apps", orden="predeterminada", resumen="App predeterminada",
-       uso="<tipo> <app.desktop>", validar=_val_pred,
+       uso=f'<{"|".join(CATEGORIAS)}> "<app>"', validar=_val_pred,
        leer=_leer_pred, aplicar=lambda v: _poner_pred(v) if v else None,
        verificar=lambda v: v is None or predeterminada(v["tipo"]) == v["app"],
        describir=lambda v: f"{v['tipo']}: {v['app']}" if isinstance(v, dict) else idioma.t("como estaba"))
@@ -696,10 +706,13 @@ def al_iniciar() -> list[str]:
 
 
 def _val_inicio(args):
-    if len(args) != 2:
-        raise ValueError(idioma.t("Uso: aunori apps inicio <app.desktop> <sí|no>."))
-    si = _si(args[1])
-    nombre = args[0] if args[0].endswith(".desktop") else args[0] + ".desktop"
+    if len(args) < 2:
+        raise ValueError(idioma.t("Uso: aunori apps inicio <app> <sí|no>."))
+    si, dicha = _si(args[-1]), " ".join(args[:-1])
+    nombre = dicha if dicha.endswith(".desktop") else dicha + ".desktop"
+    if not _escritorio(nombre) and not (_autostart() / nombre).exists():
+        from . import dispositivos
+        nombre = dispositivos.app(dicha)
     origen = _escritorio(nombre)
     en_autostart = (_autostart() / nombre).exists()
     if not origen and not (not si and en_autostart):
@@ -734,20 +747,22 @@ def _poner_inicio(v):
 
 
 accion(id="apps.inicio", area="apps", orden="inicio", resumen="Abrir al iniciar sesión",
-       uso="<app.desktop> <sí|no>", validar=_val_inicio, leer=al_iniciar, aplicar=_poner_inicio,
+       uso='"<app>" <sí|no>', validar=_val_inicio, leer=al_iniciar, aplicar=_poner_inicio,
        verificar=lambda v: al_iniciar() == v, describir=lambda v: ", ".join(v) or idioma.t("ninguna"))
 
 
 def _silenciar(s, args):
-    if len(args) != 2:
+    if len(args) < 2:
         raise ValueError(idioma.t("Uso: aunori apps avisos <app> <sí|no> (sí: muestra sus avisos)."))
-    l = set(s["silenciadas"])
-    (l.discard if _si(args[1]) else l.add)(args[0])
-    s["silenciadas"] = sorted(l)
+    si, app = _si(args[-1]), " ".join(args[:-1])
+    if si:                                   # como esté escrita en la lista: «discord» también quita «Discord»
+        s["silenciadas"] = sorted(x for x in s["silenciadas"] if x.lower() != app.lower())
+    elif app.lower() not in {x.lower() for x in s["silenciadas"]}:
+        s["silenciadas"] = sorted([*s["silenciadas"], app])
     return s
 
 
-_cambio_seccion("apps.avisos", "apps", "avisos", "Avisos de la app", "<app> <sí|no>", "apps", _silenciar)
+_cambio_seccion("apps.avisos", "apps", "avisos", "Avisos de la app", '"<app>" <sí|no>', "apps", _silenciar, nota="«no» la calla")
 
 
 # ── Almacenamiento ───────────────────────────────────────────────────────────────────────
@@ -775,9 +790,8 @@ def discos() -> list[dict[str, Any]]:
 
 
 def _val_expulsar(args):
-    if len(args) != 1 or not any(x["ruta"] == args[0] and x["quitable"] for x in discos()):
-        raise ValueError(idioma.t("Solo se expulsan memorias y discos externos montados."))
-    return args[0]
+    from . import dispositivos
+    return dispositivos.memoria(" ".join(args))["id"]
 
 
 def _expulsar(ruta):
@@ -787,7 +801,7 @@ def _expulsar(ruta):
         ejecutar(["udisksctl", "power-off", "-b", "/dev/" + padre], timeout=20)
 
 
-accion(id="alm.expulsar", area="alm", orden="expulsar", resumen="Expulsado", uso="</dev/…>",
+accion(id="alm.expulsar", area="alm", orden="expulsar", resumen="Expulsado", uso='["<memoria o disco externo>"]',
        validar=_val_expulsar, leer=lambda: None, aplicar=lambda v: _expulsar(v) if v else None,
        verificar=lambda v: v is None or not any(x["ruta"] == v for x in discos()), describir=lambda v: str(v or ""))
 
@@ -817,8 +831,9 @@ def _limpiar(v):
 
 
 accion(id="alm.limpiar", area="alm", orden="limpiar", resumen="Espacio liberado", uso="<miniaturas|papelera>…",
+       pedir_si=lambda v: "papelera" in (v or []),
        validar=lambda a: [x for x in a if x in LIMPIABLE] or (_ for _ in ()).throw(ValueError(idioma.t("Di miniaturas o papelera."))),
-       leer=lambda: None, aplicar=lambda v: _limpiar(v) if v else None, deshacible=False,
+       leer=lambda: None, aplicar=lambda v: _limpiar(v) if v else None, deshacible=False, inocua=lambda v: v == ["miniaturas"],
        verificar=lambda v: v is None or all(not any(LIMPIABLE[k].iterdir()) for k in v if LIMPIABLE[k].is_dir()),
        describir=lambda v: ", ".join(idioma.t(x) for x in v) if isinstance(v, list) else "")
 
@@ -879,12 +894,30 @@ accion(id="priv.cortafuegos_activar", area="priv", orden="cortafuegos-activar",
 def _val_conectar(args):
     if not args:
         raise ValueError(idioma.t('Uso: aunori red conectar "<red>" ["<contraseña>"].'))
-    return {"red": args[0], "clave": args[1] if len(args) > 1 else ""}
+    if len(args) > 1:                        # con su clave se intenta tal cual: puede ser una red oculta
+        return {"id": "wifi", "red": args[0], "clave": args[1]}
+    from . import dispositivos, equipo
+    x = dispositivos.red(args[0])
+    if not x["guardada"] and x["clave"]:
+        raise ValueError(idioma.t("«{red}» tiene contraseña y no la conozco: conéctate la primera vez en Ajustes › Red.", red=x["nombre"]))
+    if not x["cerca"] and equipo._wifi():
+        raise ValueError(idioma.t("«{red}» no está a la vista.", red=x["nombre"]))
+    return {"id": "wifi", "red": x["nombre"], "clave": ""}
 
 
 def _conectar(v):
     if not v:
         return
+    from . import dispositivos, equipo
+    if not v["red"]:                         # deshacer cuando no había ninguna
+        aparatos = [l.split(":", 1)[0] for l in ejecutar(["nmcli", "-t", "-f", "DEVICE,TYPE", "device"], timeout=5).stdout.splitlines()
+                    if l.endswith(":wifi")]
+        for a in aparatos:
+            ejecutar(["nmcli", "device", "disconnect", a], timeout=10)
+        return
+    if not equipo._wifi():
+        ejecutar(["nmcli", "radio", "wifi", "on"], timeout=5)
+        equipo._esperar(lambda: any(x["cerca"] and x["id"] == v["red"] for x in dispositivos.redes()), 10)
     # la clave por la entrada de nmcli (--ask), no en sus argumentos: ps los muestra a cualquiera
     cmd = ["nmcli", "--ask", "--wait", "25", "device", "wifi", "connect", v["red"]]
     r = subprocess.run(cmd, input=(v["clave"] or "") + "\n", capture_output=True, text=True, timeout=30)
@@ -897,20 +930,27 @@ def _conectar(v):
 
 def _red_actual() -> str:
     try:
-        for l in ejecutar(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi"], timeout=5).stdout.splitlines():
+        for l in ejecutar(["nmcli", "-t", "-f", "ACTIVE,SSID", "device", "wifi", "list", "--rescan", "no"], timeout=5).stdout.splitlines():
             if l.startswith("yes:"):
-                return l[4:]
+                return l[4:].replace("\\:", ":").replace("\\\\", "\\")
     except (OSError, subprocess.TimeoutExpired):
         pass
     return ""
 
 
+def _olvidable(args):
+    if not args:
+        raise ValueError(idioma.t('Uso: aunori red olvidar "<red>".'))
+    from . import dispositivos
+    return dispositivos.red(" ".join(args), guardada=True)["id"]
+
+
 accion(id="red.conectar", area="red", orden="conectar", resumen="Wi-Fi", uso='"<red>" ["<contraseña>"]',
-       validar=_val_conectar, leer=lambda: None, aplicar=_conectar, deshacible=False,
+       validar=_val_conectar, leer=lambda: None, leer_de=lambda v: {"id": "wifi", "red": _red_actual(), "clave": ""}, aplicar=_conectar,
        verificar=lambda v: v is None or _red_actual() == v["red"],
-       describir=lambda v: idioma.t("conectado a {red}", red=v["red"]) if v else "")
+       describir=lambda v: (idioma.t("conectado a {red}", red=v["red"]) if v["red"] else idioma.t("sin conectar")) if v else "")
 accion(id="red.olvidar", area="red", orden="olvidar", resumen="Red olvidada", uso='"<red>"',
-       validar=lambda a: a[0] if a else (_ for _ in ()).throw(ValueError(idioma.t('Uso: aunori red olvidar "<red>".'))),
+       validar=lambda a: _olvidable(a),
        leer=lambda: None, aplicar=lambda v: _correr(["nmcli", "connection", "delete", "id", v], "olvidar la red") if v else None,
        deshacible=False, verificar=lambda v: True, describir=str)
 
@@ -944,23 +984,18 @@ def _val_vpn(args):
     lista = vpns()
     if not lista:
         raise ValueError(idioma.t("No hay una VPN configurada: impórtala con el archivo de tu proveedor."))
+    if not args:
+        raise ValueError(idioma.t("Uso: aunori red vpn [nombre] <sí|no>."))
     if len(args) == 1:
         elegida = next((x for x in lista if x["activa"]), lista[0])
-        return {"nombre": elegida["nombre"], "activa": _si(args[0])}
-    if len(args) == 2:
-        if not any(x["nombre"] == args[0] for x in lista):
-            raise ValueError(idioma.t("No hay una VPN llamada «{nombre}».", nombre=args[0]))
-        return {"nombre": args[0], "activa": _si(args[1])}
-    raise ValueError(idioma.t("Uso: aunori red vpn [nombre] <sí|no>."))
+    else:
+        from . import dispositivos
+        elegida = dispositivos.vpn(" ".join(args[:-1]))
+    return {"id": elegida["nombre"], "nombre": elegida["nombre"], "activa": not elegida["activa"] if args[-1] == "alternar" else _si(args[-1])}
 
 
-def _leer_vpn():
-    nombre, activa = vpn()
-    return {"nombre": nombre, "activa": activa} if nombre else None
-
-
-accion(id="red.vpn", area="red", orden="vpn", resumen="VPN", uso="[nombre] <sí|no>", validar=_val_vpn,
-       leer=_leer_vpn,
+accion(id="red.vpn", area="red", orden="vpn", resumen="VPN", uso='["<nombre>"] <sí|no|alternar>', validar=_val_vpn, leer=lambda: None,
+       leer_de=lambda v: {**v, "activa": any(x["nombre"] == v["nombre"] and x["activa"] for x in vpns())},
        aplicar=lambda v: _correr(["nmcli", "connection", "up" if v["activa"] else "down", "id", v["nombre"]], "cambiar la VPN", timeout=30) if v else None,
        verificar=lambda v: v is None or any(x["nombre"] == v["nombre"] and x["activa"] == v["activa"] for x in vpns()),
        describir=lambda v: (idioma.t("{nombre} conectada", nombre=v["nombre"]) if v["activa"]
@@ -973,12 +1008,11 @@ def _val_vpn_quitar(args):
         raise ValueError(idioma.t("No hay ninguna VPN configurada."))
     if not args:
         return lista[0]["nombre"]
-    if len(args) == 1 and any(x["nombre"] == args[0] for x in lista):
-        return args[0]
-    raise ValueError(idioma.t("No hay una VPN llamada «{nombre}».", nombre=args[0]))
+    from . import dispositivos
+    return dispositivos.vpn(" ".join(args))["nombre"]
 
 
-accion(id="red.vpn_quitar", area="red", orden="vpn-quitar", resumen="VPN quitada", uso="[nombre]",
+accion(id="red.vpn_quitar", area="red", orden="vpn-quitar", resumen="VPN quitada", uso='["<nombre>"]',
        validar=_val_vpn_quitar, leer=lambda: None,
        aplicar=lambda v: _correr(["nmcli", "connection", "delete", "id", v], "quitar la VPN", timeout=20) if v else None,
        deshacible=False, verificar=lambda v: v is None or not any(x["nombre"] == v for x in vpns()),
@@ -1008,16 +1042,7 @@ def _verificar_vpn_importar(v: Any) -> bool:
 accion(id="red.vpn_importar", area="red", orden="vpn-importar", resumen="Importar una VPN", uso="<archivo .ovpn|.conf>",
        validar=_val_vpn_importar, leer=lambda: None,
        aplicar=lambda v: _correr(["nmcli", "connection", "import", "type", v["tipo"], "file", v["archivo"]], "importar la VPN", timeout=20),
-       deshacible=False, verificar=_verificar_vpn_importar, describir=lambda v: Path(v["archivo"]).name if isinstance(v, dict) else str(v))
-
-
-RE_MAC = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
-
-
-def _val_mac(args):
-    if len(args) < 1 or not RE_MAC.match(args[0].upper()):
-        raise ValueError(idioma.t("Di el dispositivo por su dirección (AA:BB:CC:DD:EE:FF)."))
-    return args[0].upper()
+       deshacible=False, inocua=True, verificar=_verificar_vpn_importar, describir=lambda v: Path(v["archivo"]).name if isinstance(v, dict) else str(v))
 
 
 def _bt_info(mac: str) -> str:
@@ -1027,17 +1052,60 @@ def _bt_info(mac: str) -> str:
         return ""
 
 
-def _bt(orden: str, cmd: str, resumen: str, prueba):
-    accion(id=f"bt.{orden}", area="bt", orden=orden, resumen=resumen, uso="<AA:BB:…>",
-           validar=_val_mac, leer=lambda: None, deshacible=False,
-           aplicar=lambda v: _correr(["bluetoothctl", "--timeout", "15", cmd, v], resumen.lower(), timeout=25) if v else None,
-           verificar=lambda v: v is None or prueba(_bt_info(v)), describir=str)
+def _val_bt(para: str, **quiere: bool):
+    """El aparato por su nombre, por lo que es («audífonos») o por su dirección (13 §5.10)."""
+    def v(args: list[str]) -> dict[str, Any]:
+        from . import dispositivos
+        x = dispositivos.aparato_bt(" ".join(args), para)
+        return {"id": x["id"], "nombre": x["nombre"], **quiere}
+    return v
 
 
-_bt("conectar", "connect", "Conectado", lambda i: "Connected: yes" in i)
-_bt("desconectar", "disconnect", "Desconectado", lambda i: "Connected: yes" not in i)
-_bt("emparejar", "pair", "Emparejado", lambda i: "Paired: yes" in i)
-_bt("olvidar", "remove", "Olvidado", lambda i: "Paired: yes" not in i)
+def _leer_bt(v: dict[str, Any]) -> dict[str, Any]:
+    from . import equipo
+    ahora = {"conectado": "Connected: yes" in _bt_info(v["id"]), "encendido": equipo._bt()}
+    return {**v, **{k: x for k, x in ahora.items() if k in v}}
+
+
+def _poner_conexion(v: dict[str, Any]) -> None:
+    from . import equipo
+    hay = lambda: "Connected: yes" in _bt_info(v["id"])  # noqa: E731
+    if v.get("encendido") and not equipo._bt():
+        equipo._poner_bt(True)
+        equipo._esperar(equipo._bt, 4)
+    if hay() != v["conectado"]:
+        ejecutar(["bluetoothctl", "--timeout", "15", "connect" if v["conectado"] else "disconnect", v["id"]], timeout=25)
+        if not equipo._esperar(lambda: hay() == v["conectado"], 4):
+            raise RuntimeError(idioma.t("No pude conectar «{nombre}»: revisa que esté encendido y cerca.", nombre=v["nombre"]) if v["conectado"]
+                               else idioma.t("No pude desconectar «{nombre}».", nombre=v["nombre"]))
+    if v.get("encendido") is False and equipo._bt():      # deshacer cuando estaba apagado
+        equipo._poner_bt(False)
+
+
+def _emparejar(v: dict[str, Any]) -> None:
+    """Busca aquí, y no al revisar la orden: buscar enciende el Bluetooth y tarda."""
+    from . import dispositivos, equipo
+    x = dispositivos.aparato_bt(v["id"], "emparejar")
+    v.update(id=x["id"], nombre=x["nombre"])
+    ejecutar(["bluetoothctl", "--agent", "NoInputNoOutput", "--timeout", "20", "pair", x["id"]], timeout=30)
+    if not equipo._esperar(lambda: "Paired: yes" in _bt_info(x["id"]), 3):
+        raise RuntimeError(idioma.t("No pude emparejar «{nombre}»: ponlo en modo de emparejar, o hazlo en Ajustes › Bluetooth si pide un código.", nombre=x["nombre"]))
+    ejecutar(["bluetoothctl", "trust", x["id"]], timeout=5)
+    ejecutar(["bluetoothctl", "--timeout", "12", "connect", x["id"]], timeout=20)
+
+
+_CONEXION = lambda v: idioma.t("{nombre} conectado", nombre=v["nombre"]) if v["conectado"] else idioma.t("{nombre} desconectado", nombre=v["nombre"])  # noqa: E731
+_CONECTADO = lambda v: ("Connected: yes" in _bt_info(v["id"])) == v["conectado"]  # noqa: E731
+accion(id="bt.conectar", area="bt", orden="conectar", resumen="Bluetooth", uso='"<aparato>"', validar=_val_bt("conectar", conectado=True, encendido=True),
+       leer=lambda: None, leer_de=_leer_bt, aplicar=_poner_conexion, verificar=_CONECTADO, describir=_CONEXION, nota="lo enciende si hace falta")
+accion(id="bt.desconectar", area="bt", orden="desconectar", resumen="Bluetooth", uso='["<aparato>"]', validar=_val_bt("desconectar", conectado=False),
+       leer=lambda: None, leer_de=_leer_bt, aplicar=_poner_conexion, verificar=_CONECTADO, describir=_CONEXION)
+accion(id="bt.emparejar", area="bt", orden="emparejar", resumen="Emparejado", uso='["<aparato nuevo>"]', deshacible=False, inocua=True,
+       validar=lambda a: {"id": " ".join(a), "nombre": " ".join(a)}, leer=lambda: None, aplicar=_emparejar, nota="busca los que estén cerca, unos 10 s",
+       verificar=lambda v: "Paired: yes" in _bt_info(v["id"]), describir=lambda v: v["nombre"])
+accion(id="bt.olvidar", area="bt", orden="olvidar", resumen="Olvidado", uso='"<aparato>"', validar=_val_bt("olvidar"), leer=lambda: None,
+       aplicar=lambda v: _correr(["bluetoothctl", "remove", v["id"]], "olvidar ese aparato", timeout=15), deshacible=False,
+       verificar=lambda v: "Paired: yes" not in _bt_info(v["id"]), describir=lambda v: v["nombre"])
 
 
 def _por_defecto(tipo: str) -> str:
@@ -1049,12 +1117,38 @@ def _por_defecto(tipo: str) -> str:
         return ""
 
 
+def _sonido(tipo: str, args: list[str]) -> dict[str, str]:
+    from . import dispositivos
+    if not args:
+        raise ValueError(idioma.t("Di el dispositivo de sonido por su nombre."))
+    x = dispositivos.sonido(tipo, " ".join(args))
+    return {"id": x["id"], "nombre": x["nombre"]}
+
+
+def _sonido_actual(tipo: str) -> dict[str, str] | None:
+    from . import dispositivos
+    id_ = _por_defecto(tipo)
+    return {"id": id_, "nombre": next((x["nombre"] for x in dispositivos.sonidos(tipo) if x["id"] == id_), id_)} if id_ else None
+
+
+def _poner_sonido(tipo: str, v: Any) -> None:
+    """Los números cambian al reiniciar: al deshacer se busca por su nombre."""
+    from . import dispositivos
+    if not v:
+        return
+    v = v if isinstance(v, dict) else {"id": str(v), "nombre": str(v)}
+    hay = dispositivos.sonidos(tipo)
+    if not any(x["id"] == v["id"] and x["nombre"] == v["nombre"] for x in hay):
+        v["id"] = next((x["id"] for x in hay if x["nombre"] == v["nombre"]), v["id"])
+    _correr(["wpctl", "set-default", v["id"]], "cambiar el dispositivo")
+
+
 for _t in ("salida", "entrada"):
-    accion(id=f"son.{_t}", area="sonido", orden=_t, resumen=f"Sonido: {_t}", uso="<id de PipeWire>",
-           validar=lambda a: a[0] if a and a[0].isdigit() else (_ for _ in ()).throw(ValueError(idioma.t("Di el número del dispositivo.")))
-           , leer=(lambda t: lambda: _por_defecto(t))(_t),
-           aplicar=lambda v: _correr(["wpctl", "set-default", v], "cambiar el dispositivo") if v else None,
-           verificar=(lambda t: lambda v: not v or _por_defecto(t) == v)(_t), describir=str)
+    accion(id=f"son.{_t}", area="sonido", orden=_t, resumen=f"Sonido: {_t}", uso='"<dispositivo>"',
+           validar=lambda a, t=_t: _sonido(t, a), leer=lambda t=_t: _sonido_actual(t), aplicar=lambda v, t=_t: _poner_sonido(t, v),
+           verificar=lambda v, t=_t: not v or _por_defecto(t) == (v["id"] if isinstance(v, dict) else v),
+           describir=lambda v: v["nombre"] if isinstance(v, dict) else str(v),
+           nota="por dónde suena: bocinas, audífonos, la tele…" if _t == "salida" else "qué micrófono se usa")
 
 
 # ── Sistema ──────────────────────────────────────────────────────────────────────────────
@@ -1069,8 +1163,8 @@ def _actualizar(v):
                           f"echo {m1}; sudo pacman -Syu; echo; read -r -p {m2} _"], start_new_session=True)
 
 
-accion(id="sis.actualizar", area="sis", orden="actualizar", resumen="Actualización abierta", uso="",
-       validar=lambda a: True, leer=lambda: None, aplicar=_actualizar, deshacible=False,
+accion(id="sis.actualizar", area="sis", orden="actualizar", resumen="Actualización abierta", uso="", nota="abre una terminal que pide la contraseña",
+       validar=lambda a: True, leer=lambda: None, aplicar=_actualizar, deshacible=False, inocua=True,
        verificar=lambda v: True, describir=lambda v: idioma.t("en una terminal") if v else "")
 
 
@@ -1092,8 +1186,8 @@ def _val_paquete(args: list[str]) -> str:
     return args[0]
 
 
-accion(id="sis.instalar", area="sis", orden="instalar", resumen="Instalación abierta", uso="<paquete>",
-       validar=_val_paquete, leer=lambda: None, aplicar=_instalar, deshacible=False,
+accion(id="sis.instalar", area="sis", orden="instalar", resumen="Instalación abierta", uso="<paquete>", nota="abre una terminal que pide la contraseña",
+       validar=_val_paquete, leer=lambda: None, aplicar=_instalar, deshacible=False, inocua=True,
        verificar=lambda v: True, describir=lambda v: idioma.t("{paquete} en una terminal", paquete=v) if v else "")
 
 
@@ -1270,6 +1364,14 @@ def _equipo() -> dict[str, Any]:
     return d
 
 
+def _asistente() -> dict[str, Any]:
+    from . import asistente_ajustes
+    try:
+        return asistente_ajustes.estado()
+    except Exception:  # noqa: BLE001 — sin asistente, Ajustes sigue
+        return {}
+
+
 def estado(args: list[str]) -> Resultado:
     """Todo lo que muestra Ajustes, de una vez. Las consultas al sistema van en paralelo."""
     from concurrent.futures import ThreadPoolExecutor
@@ -1296,7 +1398,8 @@ def estado(args: list[str]) -> Resultado:
               "equipo": _equipo, "radios": _radios_estado, "vistas": _vistas_desktop, "candidatas": candidatas,
               "cortafuegos": _cortafuegos_activo, "cups": _cups_activo, "idioma": _idioma_sistema,
               "reposo_config": _reposo_config, "reposo_diario": _reposo_diario,
-              "inactividad": lambda: ejecutar(["systemctl", "--user", "is-active", "--quiet", "aunori-inactividad"], timeout=5).returncode == 0}
+              "inactividad": lambda: ejecutar(["systemctl", "--user", "is-active", "--quiet", "aunori-inactividad"], timeout=5).returncode == 0,
+              "asistente": _asistente}
     with ThreadPoolExecutor(max_workers=len(tareas)) as ex:
         fut = {k: ex.submit(f) for k, f in tareas.items()}
         pred_raw = dict(zip(CATEGORIAS, ex.map(predeterminada, list(CATEGORIAS))))
@@ -1319,7 +1422,7 @@ def estado(args: list[str]) -> Resultado:
         "raiz_disponible": AUNORI_RAIZ.exists(), "tiene_tapa": _tiene_tapa(),
         "reposo_config": r["reposo_config"], "reposo_diario": r["reposo_diario"],
         "discos": r["discos"], "cups": r["cups"], "cups_instalado": bool(shutil.which("lpstat")),
-        "inactividad_activa": r["inactividad"],
+        "inactividad_activa": r["inactividad"], "asistente": r["asistente"],
         "sistema": {"nombre": so.get("PRETTY_NAME", "").strip('"'), "nucleo": Path("/proc/sys/kernel/osrelease").read_text().strip(),
                     "cpu": cpu, "memoria": mem, "equipo": Path("/proc/sys/kernel/hostname").read_text().strip(), "aunori": r["aunori_v"]},
         "vpn": activa_vpn["nombre"] if activa_vpn else "", "vpn_activa": bool(activa_vpn and activa_vpn["activa"]), "vpns": lista_vpns,

@@ -20,7 +20,7 @@ Entorno  (Escuela)                         ← un ámbito de la vida
 |---|---|---|
 | **Entorno** | Un ámbito de la vida con sus elementos, su muelle, su Inicio, sus avisos y su energía | Personal, Escuela, Trabajo, Medios, Juegos |
 | **Plantilla** | El molde con el que nace un entorno: vocabulario, apps, widgets, carpetas y sugerencias | Personal, Escuela, Trabajo, Medios, Juegos, Vacía |
-| **Elemento** | Cada cosa del entorno, con carpeta, color, sigla, apps, pendientes y `CONTEXTO.md` | La materia Álgebra, el proyecto Radio, la colección Steam |
+| **Elemento** | Cada cosa del entorno, con carpeta, color, sigla, apps, pendientes y su biografía, `CONTEXTO <nombre>.md` (`13` §8) | La materia Álgebra, el proyecto Radio, la colección Steam |
 | **Grupo** | Los escritorios abiertos de un elemento | ALG con 2 escritorios |
 | **Escritorio** | Un espacio de ventanas dentro de un grupo, del 1 al 9 | ALG · 2 |
 | **Inicio** | La portada del entorno | — |
@@ -143,7 +143,7 @@ Pasar de Inicio a un elemento se siente como entrar a un taller:
 - **Color del elemento:** el borde de la ventana activa y la cápsula activa de la barra toman el color del elemento, mezclado al 50 % con el acento, con un fundido de 300 ms. Al salir, vuelven.
 - **Arranque del elemento:** al abrir un grupo cerrado, se lanza su arranque (definido en el elemento: por ejemplo, Archivos en su carpeta y Notas en sus apuntes). Las apps restauran lo suyo (el navegador sus pestañas, el editor su carpeta).
 - **Tramo del elemento** en el muelle y su barra lateral.
-- **Atajos del elemento** (categoría «Elemento activo», `09`): abrir su tarjeta, su carpeta, su `CONTEXTO.md` y sus apps 1, 2 y 3.
+- **Atajos del elemento** (categoría «Elemento activo», `09`): abrir su tarjeta, su carpeta, su `CONTEXTO <nombre>.md` y sus apps 1, 2 y 3.
 
 ### 6.3 Ciclo de vida
 
@@ -153,7 +153,7 @@ Pasar de Inicio a un elemento se siente como entrar a un taller:
 | **Algo nuevo** (un trabajo, un pasatiempo) | «Entorno nuevo»: plantilla, nombre, ícono y color, elementos, Inicio y apps, reglas, resumen | Aparece en el selector y en Ajustes › Entornos |
 | **Agregar un elemento** | (+) de la barra lateral o tarjeta | Carpeta con sus subcarpetas, ficha, color libre |
 | **Vacaciones** | Época «Vacaciones» | Sin avisos de clase; las materias se atenúan en la barra lateral; sus carpetas siguen |
-| **Fin de semestre** | «Archivar el periodo», con confirmación | Carpetas, calificaciones y `CONTEXTO.md` pasan al Archivo; la barra lateral queda libre. Nada se borra |
+| **Fin de semestre** | «Archivar el periodo», con confirmación | Carpetas, calificaciones y cada `CONTEXTO <nombre>.md` pasan al Archivo; la barra lateral queda libre. Nada se borra |
 | **Ya no se usa** | Pausar o archivar | Sale del selector; se reactiva desde Ajustes › Entornos |
 | **Borrar un entorno** | Ajustes › Entornos › «Borrar…», con confirmación que nombra lo que se va | Sus datos van a la papelera (`gio trash`) y quedan 30 días; las carpetas de sus elementos **no** se tocan salvo que se marque «también sus carpetas» |
 | **Borrar un elemento** | Menú del elemento › «Quitar del entorno…» | Igual: ficha y datos a la papelera, carpeta intacta salvo que se marque |

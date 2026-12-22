@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Menú contextual de vidrio (04 §5.1, familia «menú»). Solo pide: el menú se dibuja en su propia
 // capa (superficies/menu), que sí recibe el puntero. «opciones»: [{ texto, icono,
-// peligro, hacer }] y "-" separa. «lado»: arriba · abajo · derecha, hacia dónde abre.
+// peligro, apagado, sub, hacer }] y "-" separa. «lado»: arriba · abajo · derecha, hacia dónde abre.
 import QtQuick
 import Quickshell
 import qs.comun

@@ -15,23 +15,18 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
-import hashlib
-import http.server
 import json
 import os
-import secrets
 import shutil
 import subprocess
 import threading
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any
 
 from . import idioma
-from .acciones import accion
+from .acciones import accion, lectura
 from .base import Resultado, config_dir, ejecutar, escribir_atomico, state_dir
 
 AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -103,6 +98,8 @@ def cliente() -> tuple[str, str]:
 # ── OAuth (app de escritorio: redirección a 127.0.0.1 con PKCE) ──────────────────────────
 
 def _post(url: str, campos: dict[str, str]) -> dict[str, Any]:
+    import urllib.request
+    import urllib.error
     req = urllib.request.Request(url, data=urllib.parse.urlencode(campos).encode(), method="POST")
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -135,6 +132,8 @@ def token_acceso() -> str:
 
 
 def api(metodo: str, url: str, cuerpo: Any = None, params: dict[str, Any] | None = None) -> Any:
+    import urllib.request
+    import urllib.error
     if params:
         url += "?" + urllib.parse.urlencode({k: v for k, v in params.items() if v is not None}, doseq=True)
     req = urllib.request.Request(url, method=metodo, data=json.dumps(cuerpo).encode() if cuerpo is not None else None,
@@ -151,6 +150,9 @@ def api(metodo: str, url: str, cuerpo: Any = None, params: dict[str, Any] | None
 
 
 def _conectar(_v: Any) -> None:
+    import hashlib
+    import secrets
+    import http.server
     cid, sec = cliente()
     if not cid:
         raise RuntimeError(idioma.t("Primero pega el ID y el secreto del cliente (paso 5 del asistente)."))
@@ -430,4 +432,5 @@ accion(id="cuentas.vincular", area="cuentas", orden="vincular", resumen="Carpeta
        describir=lambda v: idioma.n(len(v), "1 vinculada", "{n} vinculadas") if isinstance(v, dict) else str(v))
 
 
+lectura(area="cuentas", orden="sincronizar", resumen="Sincronizar con Google y los calendarios", mientras="Sincronizando: en un momento está.")
 LECTURAS = {"estado": estado, "sincronizar": sincronizar_ya}

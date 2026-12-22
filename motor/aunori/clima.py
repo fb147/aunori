@@ -16,11 +16,10 @@ import datetime as dt
 import json
 import os
 import urllib.parse
-import urllib.request
 from typing import Any
 
 from . import datos, idioma
-from .acciones import accion
+from .acciones import accion, lectura
 from .base import Resultado, escribir_json, state_dir
 
 AGENTE = "Aunori/0.1 (escritorio)"
@@ -36,6 +35,7 @@ def _clima_de(codigo: int) -> str:
 
 
 def _pedir(url: str) -> Any:
+    import urllib.request
     req = urllib.request.Request(url, headers={"User-Agent": AGENTE})
     with urllib.request.urlopen(req, timeout=8) as r:   # noqa: S310 — solo https de Open-Meteo
         return json.loads(r.read().decode())
@@ -136,4 +136,5 @@ def temporada(momento: dt.datetime, lat: float | None) -> str:
             6: "verano", 7: "verano", 8: "verano"}.get(m, "otono")
 
 
+lectura(area="clima", orden="actualizar", resumen="Actualizar el clima")
 LECTURAS = {"actualizar": actualizar, "estado": estado}

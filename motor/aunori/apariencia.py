@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from . import datos, idioma
-from .acciones import accion
+from .acciones import accion, lectura
 from .base import Resultado, ruta_repo
 
 # Cielo («montana») ya no se ofrece (03 §3): sigue en fuente.json y en el esquema para que quien ya
@@ -340,6 +340,7 @@ def estado(args: list[str]) -> Resultado:
                                     efectos=idioma.t(ap["efectos"])), ap)
 
 
+lectura(area="apariencia", orden="elegir-imagen", resumen="Elegir una imagen de fondo", mientras="Elige la imagen en la ventana.")
 LECTURAS = {"estado": estado, "elegir-imagen": _elegir_imagen}
 
 
@@ -424,4 +425,5 @@ accion(id="apa.mosaicos", area="apariencia", orden="mosaicos", resumen="Centro d
        uso="<id,id,…|fabrica>", validar=_mosaicos,
        leer=lambda: ajustes()["apariencia"].get("mosaicos", list(MOSAICOS_FABRICA)),
        aplicar=_poner("mosaicos", False), verificar=lambda v: ajustes()["apariencia"].get("mosaicos") == v,
-       describir=lambda v: ", ".join(v) if isinstance(v, list) else str(v))
+       describir=lambda v: ", ".join(v) if isinstance(v, list) else str(v),
+       nota="qué mosaicos se ven y en qué orden: " + ", ".join(m for m in MOSAICOS if m not in ("punto", "ecualizador", "desechable")))

@@ -9,13 +9,15 @@ graba, la isla muestra «Grabando» con Detener.
                                                imagen a archivo y portapapeles; con «esperar=3» cuenta
                                                antes (la zona se elige primero); «editar» la abre en Satty.
                                                Al terminar, la vista previa del shell
-  aunori captura grabar [pantalla] [micro]     empieza o detiene (zona elegida, o la pantalla); con el
+  aunori captura grabar [empezar|detener] [pantalla] [micro]
+                                               empieza o detiene (zona elegida, o la pantalla); con el
                                                sonido del sistema y, con «micro», también el micrófono.
                                                Con gpu-screen-recorder graba con la GPU a 60 fps; si no
                                                está, con wf-recorder
   aunori captura texto                         QR o texto (OCR en el idioma de Aunori) de una zona, al portapapeles
   aunori captura qr                            lee un código QR de una zona
   aunori captura color                         el color bajo el puntero, en #rrggbb
+  aunori captura editar [archivo]              abre una en Satty; sin decir cuál, la última
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ import time
 from pathlib import Path
 
 from . import idioma
+from .acciones import lectura
 from .base import Resultado, ejecutar, state_dir
 
 _TESS_LANG = {"es": "spa", "en": "eng", "pt": "por", "it": "ita", "ru": "rus"}
@@ -133,7 +136,12 @@ def _imagen(geometria: str | None, que: str, args: list[str] | None = None) -> R
 
 def editar(args: list[str]) -> Resultado:
     """Abre una captura en Satty para marcarla; al guardar, la reemplaza y la deja copiada."""
-    if not args or not Path(args[0]).is_file():
+    if not args:
+        hechas = sorted(_carpeta("PICTURES", idioma.t("Capturas")).glob("*.png"), key=lambda p: p.stat().st_mtime)
+        if not hechas:
+            return Resultado(False, idioma.t("Todavía no hay capturas."))
+        args = [str(hechas[-1])]
+    if not Path(args[0]).is_file():
         return Resultado(False, idioma.t("Uso: aunori captura editar <archivo>."))
     if not shutil.which("satty"):
         return Resultado(False, idioma.t("Falta Satty para editar capturas."))
@@ -236,7 +244,12 @@ def orden_grabar(archivo: Path, zona: str, micro: bool) -> list[str]:
 
 def grabar(args: list[str]) -> Resultado:
     pid = _pid_grabacion()
-    if pid or ejecutar(["pgrep", "-x", "wf-recorder"], timeout=2).returncode == 0:
+    graba = bool(pid) or ejecutar(["pgrep", "-x", "wf-recorder"], timeout=2).returncode == 0
+    if graba and "empezar" in args:
+        return Resultado(True, idioma.t("Ya se está grabando."))
+    if not graba and "detener" in args:
+        return Resultado(True, idioma.t("No se está grabando nada."))
+    if graba:
         if pid:
             _detener(pid)
         else:                            # una que empezó el respaldo del atajo, sin el motor
@@ -314,5 +327,15 @@ def color(args: list[str]) -> Resultado:
     _shell("isla", "pildora", idioma.t("{color} copiado", color=c))
     return Resultado(True, idioma.t("Color {color} copiado.", color=c), {"color": c})
 
+
+lectura(area="captura", orden="pantalla", resumen="Capturar la pantalla", uso="[esperar=<segundos>] [editar]", mientras="Va la captura.")
+lectura(area="captura", orden="ventana", resumen="Capturar la ventana", uso="[esperar=<segundos>] [editar]", mientras="Va la captura.")
+lectura(area="captura", orden="zona", resumen="Capturar una zona", uso="[esperar=<segundos>] [editar]", mientras="Elige la zona.")
+lectura(area="captura", orden="grabar", resumen="Grabar la pantalla", uso="<empezar|detener> [pantalla] [micro]", mientras="Elige la zona.",
+        nota="sin «pantalla», la persona elige una zona; micro: también graba el micrófono")
+lectura(area="captura", orden="texto", resumen="Copiar el texto de una zona", mientras="Elige la zona.")
+lectura(area="captura", orden="qr", resumen="Leer un código QR", mientras="Elige la zona.")
+lectura(area="captura", orden="color", resumen="Copiar un color de la pantalla", mientras="Toca el color.")
+lectura(area="captura", orden="editar", resumen="Marcar la última captura")
 
 LECTURAS = {"editar": editar, "zona": zona, "ventana": ventana, "pantalla": pantalla, "grabar": grabar, "texto": texto, "qr": qr, "color": color}

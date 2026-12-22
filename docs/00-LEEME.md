@@ -10,7 +10,7 @@ Estos documentos son la **especificación de Aunori**: qué hace cada pieza, có
 
 ## 1. Qué manda
 
-1. **Estos documentos (`docs/00`–`12`) mandan sobre todo lo demás.** Si algo no está aquí, no existe en Aunori. Una pieza nueva entra primero a estos documentos y después al código.
+1. **Estos documentos (`docs/00`–`13`) mandan sobre todo lo demás.** Si algo no está aquí, no existe en Aunori. Una pieza nueva entra primero a estos documentos y después al código.
 2. **Ante una duda, se escribe aquí primero.** Cada documento termina con un resumen de lo que fija.
 
 ---
@@ -32,8 +32,9 @@ Estos documentos son la **especificación de Aunori**: qué hace cada pieza, có
 | 10 | `DOTFILE-E-INSTALACION` | El repositorio, el instalador y los módulos |
 | 11 | `CALIDAD-Y-PRUEBAS` | Cómo se prueba cada pieza y qué errores se evitan |
 | 12 | `CUENTAS-Y-SINCRONIZACION` | Google (Calendar, Tasks, Drive y Gmail) para ver lo mismo en la PC y en el teléfono |
+| 13 | `ASISTENTE` | El asistente por voz o texto: sus dos papeles, sus cerebros intercambiables y la biografía de cada lugar |
 
-**Orden de lectura** para quien empieza: 00 → 01 → 06 → 03 → 04 → 05 → 09 → 12 → 02 → 07 → 08 → 10 → 11. Primero el qué y el cómo se usa; después el cómo está hecho.
+**Orden de lectura** para quien empieza: 00 → 01 → 06 → 03 → 04 → 05 → 09 → 12 → 13 → 02 → 07 → 08 → 10 → 11. Primero el qué y el cómo se usa; después el cómo está hecho.
 
 ---
 

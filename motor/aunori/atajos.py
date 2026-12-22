@@ -280,4 +280,37 @@ def choca(args: list[str]) -> Resultado:
                      {"valida": True, "tecla": t, "libre": f is None, "de": f, "sistema": bool(f) and f.get("origen") == "sistema"})
 
 
+# ── Usar un atajo por su nombre (13 §5.10): lo que no tiene otra orden, y los que agregó la persona ──
+
+# Estos necesitan las teclas o el ratón sostenidos, son hablarle al asistente, o llevan un número («Super + 3»):
+# para esos ya hay «escritorio ir», «ventana mover» y «elemento app»
+_SOLO_TECLAS = re.compile(r"alt-tab|redimensionar|arrastrar|lateral-|entorno-(?:arriba|abajo)$|asistente$|dictado$|vista-atras$"
+                          r"|(?:escritorio|llevar|enviar|elemento-app)$")
+_PREGUNTAN = ("cerrar-todo", "cerrar-grupo", "salir")
+
+
+def usables() -> list[dict[str, Any]]:
+    return [f for f in exportados() if f.get("activo", True) and f.get("id") and not _SOLO_TECLAS.match(f["id"])]
+
+
+def _usar(args: list[str]) -> dict[str, str]:
+    from . import dispositivos
+    dicho, hay = " ".join(args), usables()
+    nombre = lambda f: idioma.t(f.get("nombre") or f["id"])  # noqa: E731
+    repetido = {n for n in map(nombre, hay) if sum(nombre(f) == n for f in hay) > 1}      # dos se llaman igual: con su grupo
+    x = dispositivos.elegir(dicho, [{"id": f["id"], "nombre": f"{nombre(f)} ({idioma.t(f['categoria'])})" if nombre(f) in repetido and f.get("categoria") else nombre(f),
+                                     "nombres": [dispositivos.plano(nombre(f)), dispositivos.plano(f.get("nombre") or ""), f["id"].replace("-", " ")]} for f in hay],
+                            lambda q: idioma.t("No hay un atajo «{atajo}».", atajo=q))
+    return {"id": x["id"], "nombre": x["nombre"]}
+
+
+def _correr(v: dict[str, str]) -> None:
+    from .entornos import _hypr
+    _hypr(f"AUNORI.atajos.correr({json.dumps(v['id'])})")
+
+
+accion(id="ata.usar", area="atajos", orden="usar", resumen="Atajo", uso='"<nombre del atajo>"', validar=_usar, leer=lambda: None, aplicar=_correr,
+       verificar=lambda v: True, deshacible=False, inocua=True, pedir_si=lambda v: v["id"] in _PREGUNTAN, describir=lambda v: v["nombre"],
+       nota="lo que hace una combinación de teclas, si no hay otra orden para eso")
+
 LECTURAS = {"choca": choca}

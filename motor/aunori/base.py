@@ -8,13 +8,12 @@ import json
 import os
 import re
 import subprocess
-import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 # Quién pide (07 §1); queda en el registro.
-ORIGENES = ("shell", "atajo", "sesion", "cli")
+ORIGENES = ("shell", "atajo", "sesion", "cli", "asistente")   # asistente: 13
 
 
 # ── Rutas (02 §4.2) ────────────────────────────────────────────────────────────────────
@@ -26,6 +25,24 @@ def ruta_repo() -> Path:
 def xdg_dir(var: str, respaldo: str) -> Path:
     v = os.environ.get(var)
     return Path(v) if v and os.path.isabs(v) else Path.home() / respaldo
+
+
+def carpetas_xdg() -> list[Path]:
+    """Las carpetas de la persona (Descargas, Documentos…), de user-dirs.dirs, en su idioma. Sin la carpeta personal."""
+    import re
+    casa = Path.home()
+    out: list[Path] = []
+    try:
+        texto = (xdg_dir("XDG_CONFIG_HOME", ".config") / "user-dirs.dirs").read_text(encoding="utf-8")
+    except OSError:
+        return out
+    for linea in texto.splitlines():
+        m = re.match(r'\s*XDG_[A-Z]+_DIR="([^"]*)"', linea)
+        if m:
+            p = Path(m.group(1).replace("$HOME", str(casa))).expanduser()
+            if p != casa and p not in out:
+                out.append(p)
+    return out
 
 
 def config_dir() -> Path:
@@ -41,6 +58,7 @@ def cache_dir() -> Path:
 
 
 def runtime_dir() -> Path:
+    import tempfile
     v = os.environ.get("XDG_RUNTIME_DIR")
     base = Path(v) if v else Path(tempfile.gettempdir()) / f"aunori-{os.getuid()}"
     return base / "aunori"
@@ -62,9 +80,21 @@ class Resultado:
         return {"ok": self.ok, "mensaje": self.mensaje, "datos": self.datos}
 
 
+# ── XML: lo mismo que xml.sax.saxutils, que tarda 19 ms en cargar ───────────────────────
+
+def escape_xml(t: str) -> str:
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def quoteattr_xml(t: str) -> str:
+    t = escape_xml(t).replace("\n", "&#10;").replace("\r", "&#13;").replace("\t", "&#9;")
+    return '"' + t.replace('"', "&quot;") + '"'
+
+
 # ── Escritura atómica (02 §4.3): temporal y renombrar ──────────────────────────────────
 
 def escribir_atomico(ruta: Path, texto: str, modo: int = 0o644) -> None:
+    import tempfile
     ruta.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix="." + ruta.name + ".", dir=ruta.parent)
     try:

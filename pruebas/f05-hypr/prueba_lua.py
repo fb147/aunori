@@ -408,6 +408,23 @@ estado.active_window = estado.windows[1]
 E.ventana_otra_pantalla(1)
 es("06-escritorios: ventana_otra_pantalla hacia Inicio conserva el grupo",
    estado.windows[1].workspace.id == 201011 and E.abiertos["1:1:1"])
+-- desde la de la derecha: hacia ese lado no hay otra; sin decir el lado, va a la que sigue; y por su nombre
+local function desde_la_derecha()
+    estado.monitors[1].focused = false; estado.monitors[2].focused = true
+    estado.monitors[1].active_workspace = { id = 1001 }; estado.monitors[2].active_workspace = { id = 201011 }
+    estado.windows = { { address = "0xe2", workspace = { id = 201011 }, monitor = estado.monitors[2], class = "kitty" } }
+    estado.active_window = estado.windows[1]
+end
+desde_la_derecha()
+local por_lado = E.ventana_otra_pantalla(1)
+local sin_lado = E.ventana_otra_pantalla()
+local donde = estado.windows[1].workspace.id
+desde_la_derecha()
+local por_nombre = E.ventana_otra_pantalla(estado.monitors[1].name)
+es("06-escritorios: ventana_otra_pantalla sin lado sirve desde cualquiera, y también por el nombre de la pantalla",
+   por_lado == false and sin_lado and donde < 200000 and por_nombre and estado.windows[1].workspace.id < 200000
+   and E.ventana_otra_pantalla("NO-HAY") == false)
+estado.monitors[1].focused = true; estado.monitors[2].focused = false
 
 -- E.ofrecer_traslado: ofrece aviso cuando k=0 tiene ventanas y k=1 está vacío
 estado.monitors[1].active_workspace = { id = 1011 }; estado.monitors[2].active_workspace = { id = 201001 }
@@ -795,6 +812,50 @@ es("06-escritorios: Super + Shift + 0 en la externa manda la ventana a su Libre 
    estado.windows[1].workspace.id == L(2) and estado.monitors[1].active_workspace.id == L(1))
 estado.monitors[1].focused = true; estado.monitors[2].focused = false
 estado.active_window = nil
+
+-- abrir una app en otro lugar sin moverse ni soltar el foco (13 §5.6)
+do
+    local regla, enc = nil, {}
+    local wr0 = hl.window_rule
+    hl.window_rule = function(r)
+        regla = r; r.enabled = r.enabled ~= false
+        return { set_enabled = function(_, v) r.enabled = v end, is_enabled = function() return r.enabled end }
+    end
+    estado.workspaces = { { id = 3021 } }
+    estado.windows = { { address = "0xtrabajo", class = "kitty", title = "k", workspace = { id = 3021 }, monitor = estado.monitors[1] } }
+    estado.active_window = estado.windows[1]
+    activo(1, 3021)
+    estado.execs, estado.exec_reglas, estado.dispatches, estado.timers = {}, {}, {}, {}
+    EL.abrir_en("zen --new-window https://x", "Zen.Web+", "libre")
+    local ws = estado.exec_reglas[1] and estado.exec_reglas[1].workspace or ""
+    es("06-escritorios: abrir en Libre lanza la app allá, callada, y sin moverse",
+       estado.execs[1] == "zen --new-window https://x" and ws:match("^19999%d%d silent$") ~= nil and estado.monitors[1].active_workspace.id == 3021)
+    es("06-escritorios: la regla es de esa app, sin foco, y su nombre va literal",
+       regla and regla.enabled and regla.no_initial_focus == true and regla.workspace == ws and regla.match.class == "(?i)^zen" .. string.char(92) .. ".web" .. string.char(92) .. "+$" and #estado.dispatches == 0)
+    local id = tonumber(ws:match("^%d+"))
+    for _, dir in ipairs({ "0xn1", "0xn2" }) do
+        local w = { address = dir, class = "Zen.Web+", title = "", workspace = { id = id }, monitor = estado.monitors[1] }
+        table.insert(estado.windows, w)
+        for _, fn in ipairs(estado.subs["window.open"] or {}) do fn(w) end
+    end
+    local movio = false
+    for _, d in ipairs(estado.dispatches) do if type(d) == "table" and (d.kind == "focus" or d.kind == "wmove") then movio = true end end
+    es("06-escritorios: al llegar (también si abre dos), nadie se mueve ni pierde el foco", not movio and estado.monitors[1].active_workspace.id == 3021)
+    es("06-escritorios: la regla aguanta la segunda ventana y luego se apaga", regla.enabled == true and (function()
+        for _, t in ipairs(estado.timers) do t.fn() end
+        return regla.enabled == false and EL.lanzamiento_pendiente == nil
+    end)())
+    local primera, cuantas = regla, 0
+    hl.window_rule = function(r) cuantas = cuantas + 1; return { set_enabled = function(_, v) r.enabled = v end } end
+    EL.abrir_en("zen", "Zen.Web+", "libre")
+    es("06-escritorios: otra vez la misma app y lugar enciende la misma regla, no agrega otra", cuantas == 0 and primera.enabled == true)
+    EL.abrir_en("obsidian", "obsidian", { e = 3, p = 4 })
+    es("06-escritorios: si se abre otra cosa antes de que llegue, la regla anterior no se queda encendida", cuantas == 1 and primera.enabled == false)
+    es("06-escritorios: también en un elemento, en su último escritorio", (estado.exec_reglas[3].workspace or "") == "3041 silent")
+    EL.sin_destino(); EL.lanzamiento_pendiente = nil
+    hl.window_rule = wr0
+    estado.windows, estado.active_window, estado.workspaces = {}, nil, {}
+end
 
 -- 08-reglas
 dofile(REPO .. "/hypr/lua/08-reglas.lua")

@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import importlib
 import time
-import traceback
 from pathlib import Path
 from dataclasses import dataclass
 from typing import Any, Callable
@@ -29,11 +28,14 @@ AREAS = {"sonido": "sonido", "apariencia": "apariencia",
          "entorno": "entornos", "elemento": "entornos", "grupo": "entornos",
          "pantalla": "equipo", "avisos": "equipo", "red": "equipo", "bt": "equipo", "energia": "equipo", "sesion": "equipo",
          "agenda": "agenda", "captura": "captura", "tareas": "tareas", "clima": "clima", "atajos": "atajos", "cuentas": "cuentas", "respaldo": "respaldo", "juegos": "juegos",
-         "recordatorios": "recordatorios",
+         "recordatorios": "recordatorios", "asistente": "asistente_ajustes", "biografia": "biografia", "encargo": "encargos",
          "entrada": "preferencias", "fecha": "preferencias", "acc": "preferencias", "apps": "preferencias",
+         "web": "abrir", "musica": "abrir", "correo": "correo", "notas": "notas", "misiones": "notas", "archivos": "archivos",
+         "ventana": "ventanas", "escritorio": "ventanas", "panel": "paneles", "temporizador": "paneles",
          "alm": "preferencias", "priv": "preferencias", "sis": "preferencias", "ajustes": "preferencias"}
 # Áreas con acciones en un segundo módulo (lo fino de Ajustes, 05 §16)
-AREAS_EXTRA = {"red": "preferencias", "bt": "preferencias", "sonido": "preferencias", "energia": "preferencias"}
+AREAS_EXTRA = {"apps": "abrir", "red": "preferencias", "bt": "preferencias", "sonido": "preferencias", "energia": "preferencias",
+               "avisos": "paneles"}
 
 
 @dataclass
@@ -49,13 +51,62 @@ class Accion:
     verificar: Callable[[Any], bool]          # ¿quedó el valor pedido?
     deshacible: bool = True
     describir: Callable[[Any], str] = str     # valor → texto para el mensaje
+    leer_de: Callable[[Any], Any] | None = None   # estado actual de lo que toca el valor (una sección, un encargo)
+    pedir: bool = False                       # se confirma aunque se pueda deshacer (cambios grandes, 02 §3)
+    inocua: bool | Callable[[Any], bool] = False    # no se deshace, pero no se pierde nada (abrir una app): no se confirma; puede depender del valor
+    pedir_si: Callable[[Any], bool] | None = None   # se confirma según el valor: cerrar una ventana no; cinco, sí
+    avisar: Callable[[Any, str], str] | None = None   # (valor, origen) → lo que hay que saber además del resultado
+    nota: str = ""                            # aclara la orden a quien la lee en el catálogo («sí lo silencia»)
 
     def ficha(self) -> dict[str, Any]:
-        return {"id": self.id, "orden": f"aunori {self.area} {self.orden} {self.uso}".strip(),
-                "resumen": idioma.t(self.resumen), "deshacible": self.deshacible}
+        f = {"id": self.id, "orden": f"aunori {self.area} {self.orden} {self.uso}".strip(),
+             "resumen": idioma.t(self.resumen), "deshacible": self.deshacible}
+        if self.pedir:
+            f["pedir"] = True
+        if self.inocua is True:
+            f["inocua"] = True
+        if self.pedir_si:
+            f["pedir_si"] = True
+        if self.nota:
+            f["nota"] = self.nota
+        return f
+
+    def aviso(self, valor: Any, origen: str) -> str:
+        try:
+            return (self.avisar(valor, origen) or "") if self.avisar else ""
+        except Exception:  # noqa: BLE001 — un aviso que falla no estropea lo que sí se hizo
+            return ""
 
 
 CATALOGO: dict[str, Accion] = {}
+
+
+@dataclass
+class Lectura:
+    """Una lectura que hace algo sin cambiar el sistema (07 §1): una captura, abrir la terminal del lugar. Sale
+    aparte en el catálogo, para que el asistente también la use (13 §5.10)."""
+    area: str
+    orden: str
+    resumen: str
+    uso: str = ""
+    pedir: bool = False                       # se confirma
+    mientras: str = ""                        # puede tardar o espera a la persona (elegir una zona): lo que se dice si sigue en marcha
+    nota: str = ""
+
+    def ficha(self) -> dict[str, Any]:
+        return {"id": f"{self.area}.{self.orden}", "orden": f"aunori {self.area} {self.orden} {self.uso}".strip(),
+                "resumen": idioma.t(self.resumen), "deshacible": False, "inocua": True,
+                **({"pedir": True} if self.pedir else {}), **({"mientras": idioma.t(self.mientras)} if self.mientras else {}),
+                **({"nota": self.nota} if self.nota else {})}
+
+
+HACEN: dict[tuple[str, str], Lectura] = {}
+
+
+def lectura(**kw: Any) -> Lectura:
+    x = Lectura(**kw)
+    HACEN[(x.area, x.orden)] = x
+    return x
 
 # Secretos que nunca van al registro ni a un mensaje (contraseñas, secretos, direcciones privadas)
 def _tapar(v: Any) -> Any:
@@ -121,7 +172,7 @@ def ejecutar(a: Accion, args: list[str], origen: str = "cli", simular: bool = Fa
 
     # 2 · guardar el estado anterior
     try:
-        anterior = a.leer()
+        anterior = a.leer_de(valor) if a.leer_de else a.leer()
     except Exception as e:  # noqa: BLE001 — un dispositivo que no responde se explica
         return Resultado(False, idioma.t("No pude leer el estado actual ({error}).", error=e), {"accion": a.id})
 
@@ -129,14 +180,16 @@ def ejecutar(a: Accion, args: list[str], origen: str = "cli", simular: bool = Fa
     res_min = res.lower()
 
     if simular:
-        desc_v = a.describir(valor)
+        desc_v, aviso = a.describir(valor), a.aviso(valor, origen)
         sin_valor = not desc_v   # acciones sin valor (sesión): «Haría: apagando.»
-        return Resultado(True, idioma.t("Haría: {resumen}.", resumen=res_min) if sin_valor else
-                         (idioma.t("Cambiaría {resumen}: {anterior} → {valor}.",
-                                   resumen=res_min, anterior=a.describir(anterior), valor=desc_v) if anterior is not None
-                          else idioma.t("Haría: {resumen} ({valor}).", resumen=res_min, valor=desc_v)),
-                         {"accion": a.id, "valor": _tapar(valor), "anterior": _tapar(anterior), "simulado": True,
-                          })
+        mensaje = (idioma.t("Haría: {resumen}.", resumen=res_min) if sin_valor else
+                   (idioma.t("Cambiaría {resumen}: {anterior} → {valor}.",
+                             resumen=res_min, anterior=a.describir(anterior), valor=desc_v) if anterior is not None
+                    else idioma.t("Haría: {resumen} ({valor}).", resumen=res_min, valor=desc_v)))
+        return Resultado(True, f"{mensaje} {aviso}".strip(),
+                         {"accion": a.id, "valor": _tapar(valor), "anterior": _tapar(anterior), "simulado": True, "texto": desc_v,
+                          **({"pedir": True} if a.pedir_si and a.pedir_si(valor) else {}),
+                          **({"inocua": True} if callable(a.inocua) and a.inocua(valor) else {}), **({"aviso": aviso} if aviso else {})})
 
     # 3 · aplicar  ·  4 · verificar
     try:
@@ -152,16 +205,19 @@ def ejecutar(a: Accion, args: list[str], origen: str = "cli", simular: bool = Fa
     except Exception:  # noqa: BLE001 — error inesperado: completo al registro, corto a la persona
         return _anotar(a, valor, anterior, origen, False,
                        idioma.t("Algo falló al cambiar {resumen}. Detalle en Ajustes › Sistema › Registro.", resumen=res_min),
-                       deshace, {"traza": traceback.format_exc(limit=6)})
+                       deshace, {"traza": __import__("traceback").format_exc(limit=6)})   # se carga solo si falla: 20 ms
     desc_v = a.describir(valor)
     mensaje = ((idioma.t("{resumen}: {valor}.", resumen=res, valor=desc_v) if desc_v else idioma.t("{resumen}.", resumen=res)) if ok else
                idioma.t("Pedí {resumen} {valor}, pero no quedó aplicado. Inténtalo de nuevo.", resumen=res_min, valor=desc_v))
+    aviso = a.aviso(valor, origen) if ok else ""
+    if aviso:
+        mensaje += " " + aviso
     ms = round((time.monotonic() - t0) * 1000)
 
     # 5 · registrar (el arrastre continuo no se registra: solo su valor final, 07 §5)
     if arrastre:
         return Resultado(ok, mensaje, {"accion": a.id, "valor": valor, "anterior": anterior, "ms": ms})
-    return _anotar(a, valor, anterior, origen, ok, mensaje, deshace, {"ms": ms})
+    return _anotar(a, valor, anterior, origen, ok, mensaje, deshace, {"ms": ms, **({"aviso": aviso} if aviso else {})})
 
 
 def _anotar(a: Accion, valor: Any, anterior: Any, origen: str, ok: bool, mensaje: str,
@@ -178,6 +234,8 @@ def _anotar(a: Accion, valor: Any, anterior: Any, origen: str, ok: bool, mensaje
 
 
 NAVEGAR = {"entorno.entrar", "entorno.inicio", "grupo.ir", "grupo.nuevo", "grupo.cerrar", "grupo.mover"}   # no cambian datos
+# Aquí cada acción guarda lo suyo: tocar la luz nocturna no impide deshacer la escala
+SUELTAS = ("apa", "acc", "fecha", "energia", "apps", "priv", "pan", "bt", "red", "son", "ene", "not")
 
 
 def _grupo_datos(id_: str) -> str:
@@ -193,11 +251,23 @@ def _grupo_datos(id_: str) -> str:
         "entrada": "entrada",
         "respaldo": "respaldo",
         "ajustes": "primer_uso",
-    }.get(pre, id_ if pre in ("apa", "acc", "fecha", "energia", "apps", "priv") else pre)
+    }.get(pre, id_ if pre in SUELTAS else pre)
 
 
-def deshacer(id_: str = "", origen: str = "cli") -> Resultado:
-    """Deshace la última acción que se pueda (o la del id dado), volviendo a su valor anterior."""
+def _mismo_lugar(l: dict[str, Any], linea: dict[str, Any]) -> bool:
+    """Las acciones sobre un archivo, un encargo o un aparato (biografía, ideas, encargos, pantallas, Bluetooth)
+    solo chocan con las del mismo archivo y sección, o el mismo aparato; las demás, con todo su grupo de datos."""
+    a, b = l.get("valor"), linea.get("valor")
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in ("ruta", "id"):
+            if k in a and k in b:
+                return a[k] == b[k] and a.get("seccion") == b.get("seccion")
+    return True
+
+
+def deshacer(id_: str = "", origen: str = "cli", simular: bool = False) -> Resultado:
+    """Deshace la última acción que se pueda (o la del id dado), volviendo a su valor anterior.
+    Con «simular» solo dice qué desharía (el asistente prueba así cada orden antes de hacerla, 13 §5.3)."""
     todas = registro.leer()
     deshechas = registro.deshechas(todas)
     if id_:
@@ -226,10 +296,10 @@ def deshacer(id_: str = "", origen: str = "cli") -> Resultado:
             if l.get("id") == linea["id"]:
                 break
             if (l.get("ok") and l.get("deshacible") and not l.get("deshace") and l.get("accion") not in NAVEGAR
-                    and _grupo_datos(l.get("accion", "")) == grupo
+                    and _grupo_datos(l.get("accion", "")) == grupo and _mismo_lugar(l, linea)
                     and l.get("id") not in deshechas):
                 return Resultado(False, idioma.t("Eso ya cambió después. Deshaz primero lo más reciente (Ajustes › Sistema › Registro)."))
-    r = ejecutar(a, [], origen=origen, deshace=linea["id"], valor=linea["anterior"])
-    if r.ok:
+    r = ejecutar(a, [], origen=origen, simular=simular, deshace=linea["id"], valor=linea["anterior"])
+    if r.ok and not simular:
         r.mensaje = idioma.t("Deshecho. {mensaje}", mensaje=r.mensaje)
     return r

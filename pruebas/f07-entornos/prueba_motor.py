@@ -8,6 +8,7 @@ import json
 from urllib.parse import quote
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -68,8 +69,8 @@ r = aunori("elemento", "agregar", "escuela", "Álgebra", "", "", str(carpeta))
 es("agregar Álgebra", r["ok"])
 x = el("algebra")
 es("sigla sin tilde y primer color libre", x["sigla"] == "ALG" and x["posicion"] == 4 and x["color"] == "Arcilla")
-es("su carpeta con las subcarpetas de Escuela y CONTEXTO.md",
-   (carpeta / "Apuntes").is_dir() and (carpeta / "Exámenes").is_dir() and (carpeta / "CONTEXTO.md").exists())
+es("su carpeta con las subcarpetas de Escuela y su «CONTEXTO Álgebra.md» (13 §8)",
+   (carpeta / "Apuntes").is_dir() and (carpeta / "Exámenes").is_dir() and (carpeta / "CONTEXTO Álgebra.md").exists())
 aunori("elemento", "agregar", "escuela", "Física", "", "", str(T / "docs/Física"))
 y = el("fisica")
 es("el siguiente toma la posición 5 y otro color", y["posicion"] == 5 and y["color"] != x["color"])
@@ -99,10 +100,11 @@ es("y su carpeta vuelve", (H / "Escuela/Matemáticas").is_dir() and not (H / "Pr
 es("renombrar hacia una carpeta que ya existe se rechaza, sin mezclar", not aunori("entorno", "editar", "escuela", "nombre", "Choca")["ok"]
    and (H / "Escuela/Matemáticas").is_dir() and not any((H / "Choca").iterdir()))
 (H / "Choca").rmdir()
-es("renombrar una materia renombra su carpeta", aunori("elemento", "editar", "matematicas", "nombre", "Mate")["ok"]
-   and (H / "Escuela/Mate").is_dir() and not (H / "Escuela/Matemáticas").exists())
-es("deshacer la devuelve", aunori("accion", "deshacer")["ok"] and (H / "Escuela/Matemáticas").is_dir()
-   and not (H / "Escuela/Mate").exists())
+es("renombrar una materia renombra su carpeta y su biografía", aunori("elemento", "editar", "matematicas", "nombre", "Mate")["ok"]
+   and (H / "Escuela/Mate").is_dir() and not (H / "Escuela/Matemáticas").exists()
+   and (H / "Escuela/Mate/CONTEXTO Mate.md").is_file() and not (H / "Escuela/Mate/CONTEXTO Matemáticas.md").exists())
+es("deshacer devuelve las dos", aunori("accion", "deshacer")["ok"] and (H / "Escuela/Matemáticas").is_dir()
+   and not (H / "Escuela/Mate").exists() and (H / "Escuela/Matemáticas/CONTEXTO Matemáticas.md").is_file())
 es("muelle +app y -app", aunori("entorno", "editar", "escuela", "muelle", "+spotify")["ok"]
    and "spotify" in datos("entornos")["entornos"][1]["muelle"])
 
@@ -144,6 +146,33 @@ lua = (T / "cache/aunori/hypr/datos.lua").read_text()
 es("Hyprland recibe el mapa (siglas y entornos)", 'sigla = "ALG"' in lua and 'nombre = "Escuela"' in lua)
 es("el catálogo lista las 23 acciones (07; ordenar y widget desde F10; sembrar y calificaciones; empezar)",
    sum(1 for a in aunori("accion", "catalogo")["datos"]["acciones"] if a["id"].split(".")[0] in ("entorno", "elemento", "grupo")) == 23)
+
+# ── La biografía de antes: CONTEXTO.md → «CONTEXTO <nombre>.md» (13 §8.1) ──
+def migrar():
+    r = subprocess.run([sys.executable, "-IB", "-c", "import sys; sys.path.insert(0, sys.argv[1]); "
+                        "from aunori import entornos; print(entornos.migrar_contextos())", str(REPO / "motor")],
+                       env=ENV, capture_output=True, text=True)
+    return int(r.stdout.strip() or -1)
+
+
+fis = T / "docs/Física"
+(fis / "CONTEXTO Física.md").rename(fis / "CONTEXTO.md")
+(fis / "CONTEXTO.md").write_text("# Física\n\nNotas de antes.\n", encoding="utf-8")
+es("un CONTEXTO.md de antes se migra al arrancar la sesión, con su contenido", migrar() >= 1
+   and (fis / "CONTEXTO Física.md").read_text(encoding="utf-8").endswith("Notas de antes.\n") and not (fis / "CONTEXTO.md").exists())
+es("migrar otra vez no hace nada", migrar() == 0 and (fis / "CONTEXTO Física.md").is_file())
+(fis / "CONTEXTO.md").write_text("otra", encoding="utf-8")
+es("si ya están los dos, no toca ninguno", migrar() == 0 and (fis / "CONTEXTO.md").read_text(encoding="utf-8") == "otra"
+   and (fis / "CONTEXTO Física.md").is_file())
+(fis / "CONTEXTO.md").unlink()
+(fis / "CONTEXTOS viejos.md").write_text("no es la biografía", encoding="utf-8")
+(fis / "CONTEXTO Física.md").rename(fis / "CONTEXTO Fisica vieja.md")
+r = subprocess.run([sys.executable, "-IB", "-c", "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+                    "from aunori import entornos; print(entornos.ruta_contexto(Path(sys.argv[2]), 'Física').name)",
+                    str(REPO / "motor"), str(fis)], env=ENV, capture_output=True, text=True)
+es("un lugar renombrado fuera de Aunori recupera su biografía; un archivo parecido no se toca",
+   migrar() == 0 and r.stdout.strip() == "CONTEXTO Física.md" and (fis / "CONTEXTO Física.md").is_file()
+   and not (fis / "CONTEXTO Fisica vieja.md").exists() and (fis / "CONTEXTOS viejos.md").is_file())
 
 print(f"Motor de entornos: {bien} de {total}.")
 raise SystemExit(0 if bien == total else 1)

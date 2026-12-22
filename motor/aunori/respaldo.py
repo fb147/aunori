@@ -18,13 +18,13 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
-import secrets
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from . import idioma, preferencias
+from .acciones import lectura
 from .base import Resultado, config_dir, escribir_json, state_dir
 
 preferencias.FABRICA["respaldo"] = {"activo": False, "carpetas": [], "destino": "", "cuando": "manual"}
@@ -178,6 +178,7 @@ def _despues_destino(c: dict[str, Any]) -> None:
 
 
 def _despues(c: dict[str, Any]) -> None:
+    import secrets
     if c["activo"]:
         _asegurar_rclone(c)
         from . import cuentas
@@ -359,4 +360,5 @@ def clave(args: list[str]) -> Resultado:
                      if k else idioma.t("Aún no hay clave."), {"clave": k})
 
 
+lectura(area="respaldo", orden="ahora", resumen="Respaldar ahora", mientras="Respaldando: sigue solo hasta terminar.")
 LECTURAS = {"ahora": ahora, "estado": estado, "versiones": versiones, "archivos": archivos, "recuperar": recuperar, "clave": clave}

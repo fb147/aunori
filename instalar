@@ -253,6 +253,7 @@ elif [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
     ofrecer raiz "$(t "¿Instalar «raiz» (recomendado): energía e instantáneas sin contraseña, solo en la sesión local?")"
     ofrecer arranque "$(t "¿Instalar «arranque»: Plymouth y pantalla de entrada de Aunori; con el disco cifrado, entrada directa a Hyprland?")"
     ofrecer juegos "$(t "¿Instalar «juegos»: Steam y Epic Games Launcher para el entorno Juegos (sus juegos aparecen solos en el muelle)?")"
+    ofrecer asistente "$(t "¿Instalar «asistente»: hablarle al equipo con Super + Espacio y dictar (la voz se reconoce en el equipo, unos 500 MB)?")"
     hay_nvidia && ofrecer nvidia "$(t "¿Instalar «nvidia»: hay una GPU NVIDIA (aceleración de video y GLX en Hyprland)?")"
     hay_teclado_rgb && ofrecer teclado-rgb "$(t "¿Instalar «teclado-rgb»: hay un teclado MSI con luz RGB (su color sigue al tema)?")"
     if es_portatil; then
@@ -436,7 +437,7 @@ DATOS="${XDG_DATA_HOME:-$HOME/.local/share}"
 BIN="$HOME/.local/bin"
 UNIDADES="$CFG/systemd/user"
 motor_aunori instalacion respaldar "$FECHA" "${SIM[@]}" \
-    --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$CFG/hypr" "$CFG/quickshell/aunori" \
+    --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$BIN/aunori-asistente" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$CFG/hypr" "$CFG/quickshell/aunori" \
     --copiar "$CFG/environment.d/90-aunori.conf" "$CFG/environment.d/90-aunori-path.conf" "$CFG/fish/conf.d/90-aunori-path.fish" \
     "$CFG/kitty/kitty.conf" "$CFG/kitty/aunori-colores.conf" "$CFG/gtk-3.0/gtk.css" "$CFG/gtk-4.0/gtk.css" \
     "$CFG/kdeglobals" "$DATOS/color-schemes/Aunori.colors" "$HOME/.icons/default/index.theme" | sed 's/^/  /'
@@ -453,7 +454,7 @@ printf '# GENERADO por aunori — no editar: lo escribe «instalar» (PATH para 
     | escribir "$CFG/fish/conf.d/90-aunori-path.fish"
 hacer systemctl --user set-environment "AUNORI_DIR=$AUNORI_DIR"
 decir "$(t "AUNORI_DIR={ruta} (environment.d y la sesión actual de systemd)" ruta="$AUNORI_DIR")"
-for b in aunori aunori-sesion aunori-sincronizar; do enlazar "$AUNORI_DIR/motor/bin/$b" "$BIN/$b"; done
+for b in aunori aunori-sesion aunori-sincronizar aunori-asistente; do enlazar "$AUNORI_DIR/motor/bin/$b" "$BIN/$b"; done
 case ":$PATH:" in *":$BIN:"*) ;; *) decir "$(t "~/.local/bin quedó en PATH para sesiones nuevas (environment.d y fish).")" ;; esac
 # Idioma elegido: se guarda en ajustes.json antes de generar datos de Hyprland y módulos de sistema.
 if [ "$SIMULAR" = 1 ]; then

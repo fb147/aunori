@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// El asistente visto desde el shell (05 §20, 13 §10.2): lee lo que publica su servicio en
+// $XDG_RUNTIME_DIR/aunori/asistente/estado.json y decide qué se ve: el orbe, la tarjeta o la píldora.
+// No decide nada del asistente: sus botones mandan órdenes al servicio («aunori-asistente …») o al motor.
+// En reposo el servicio no escribe nada: aquí no corre ni un temporizador.
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+
+Singleton {
+    id: a
+    FileView { id: f; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/asistente/estado.json"
+               watchChanges: true; onFileChanged: reload(); printErrors: false }
+    readonly property var e: { try { return JSON.parse(f.text()) || ({}) } catch (x) { return ({}) } }
+
+    readonly property string estado: e.estado || "apagado"
+    // trabajando solo si el estado llegó fresco: uno viejo (el servicio murió a medias, el shell recién
+    // arrancado) no deja el orbe girando para siempre
+    property bool _fresco: false
+    readonly property bool trabajando: _fresco && ["escuchando", "aprendiendo", "transcribiendo", "pensando", "confirmando", "hablando"].indexOf(estado) >= 0
+    readonly property bool dictando: (e.modo || "") === "dictado"
+    readonly property real nivel: Math.max(0, Math.min(1, e.nivel || 0))
+    readonly property string nombre: e.nombre || Idioma.t("Asistente")
+    readonly property string texto: e.texto || ""
+    readonly property string decir: e.decir || ""
+    readonly property string aviso: e.aviso || ""
+    readonly property var pasos: e.pasos || []
+    readonly property var pendiente: e.pendiente || []
+    readonly property string motivo: e.motivo || ""         // por qué no escucha su nombre ahora, en palabras (13 §10.5)
+    readonly property bool sigue: e.sigue === true          // tras responder, espera otra frase (13 §10.2)
+    readonly property bool abriendo: e.abriendo === true    // el micrófono (Bluetooth) aún no entrega audio
+    readonly property bool oyendo: e.oyendo !== false      // el micrófono ya entrega audio: antes de eso no hay que hablar (13 §10.10)
+    readonly property real cierre: Math.max(0, Math.min(1, e.cierre || 0))   // cuánto lleva la pausa que termina la escucha
+    readonly property bool oye: e.oye === true              // hablando o preguntando, también escucha (13 §10.8 y §10.9)
+    readonly property bool oigo: estado === "escuchando" && e.oigo === true    // ya oyó tu voz en esta escucha (13 §10.10)
+    readonly property int seguro: e.seguro === undefined ? texto.length : e.seguro   // letras de «texto» que ya no cambian (13 §10.1)
+    readonly property string mirando: estado === "pensando" ? (e.mirando || "") : ""   // qué mira de la pantalla, o qué lee (13 §5.5)
+    readonly property bool firme: e.firme === true          // lo que pregunta no se puede deshacer: solo Enter o clic
+    readonly property int van: e.van || 0                   // aprendiendo el nombre: muestras que van y cuántas son
+    readonly property int de: e.de || 0
+    // en pantalla completa o con un juego enfrente: la píldora, salvo para confirmar (05 §20)
+    readonly property bool completa: { const w = ToplevelManager.activeToplevel; return !!(w && w.fullscreen) || Jugando.id !== "" }
+    readonly property bool comoPildora: estado !== "confirmando" && (dictando || completa)
+
+    // lo que hace, en palabras (la cabecera de la tarjeta y la píldora)
+    readonly property string enPalabras: {
+        switch (estado) {
+        case "escuchando": return abriendo || !oyendo ? Idioma.t("Abriendo el micrófono…") : dictando ? Idioma.t("Dictando…")
+                                  : oigo ? Idioma.t("Te oigo…") : sigue ? Idioma.t("Te escucho…") : Idioma.t("Escuchando…")
+        case "aprendiendo": return Idioma.t("Aprendiendo cómo me llamas · {n} de {total}", { n: Math.min(van + 1, de), total: de })
+        case "transcribiendo": return Idioma.t("Transcribiendo…")
+        case "pensando": return mirando !== "" ? mirando : oye ? Idioma.t("Pensando… · puedes agregar algo") : Idioma.t("Pensando…")
+        case "confirmando": return Idioma.t("¿Lo hago?")
+        case "hablando": case "respuesta": {
+            if (e.origen === "claude-code") return Idioma.t("Respuesta de Claude Code")   // 13 §10.6
+            if (estado === "hablando") return oye ? Idioma.t("Contestando… · habla y me callo") : Idioma.t("Contestando…")
+            const base = e.cerebro ? Idioma.t("{ia} · {segundos} s", { ia: a.nombreIa(e.cerebro), segundos: Number(e.segundos || 0).toLocaleString(Idioma.locale, "f", 1) })
+                                    : Idioma.t("Al momento")
+            const quien = e.vio ? base + " · " + e.vio : base      // si miró la pantalla, ahí queda dicho
+            // en un modo (ideas, tutor…), cuál: así se sabe que las frases siguientes van ahí (13 §7.3)
+            return e.papel ? (e.papel === "ideas" ? Idioma.t("Modo ideas") : Idioma.t("Modo {modo}", { modo: e.papel })) + " · " + quien : quien
+        }
+        default: return ""
+        }
+    }
+    function nombreIa(c) { return ({ claude: "Claude Code", agy: "Antigravity", opencode: "opencode", simulado: Idioma.t("Simulado") })[c] || c }
+
+    // ── Qué se ve ──
+    property string pantalla: ""              // donde empezó: la tarjeta no salta si el foco cambia
+    property bool oculta: false               // la cerró la persona (vuelve con la próxima escucha)
+    property bool encima: false               // el puntero sobre la tarjeta: no se va
+    property bool _vigente: false
+    readonly property bool mostrar: (_fresco && estado === "confirmando") || (_vigente && !oculta)
+    // la luz de arriba (05 §20): de reojo, qué está haciendo
+    readonly property bool conLuz: e.luz !== false && trabajando && !dictando && !completa
+    readonly property int _vence: comoPildora ? Tema.espera("asistente_pildora") : e.callada === true ? Tema.espera("asistente_callada") : Tema.espera("asistente_respuesta")
+    Timer { id: vence; interval: a._vence; onTriggered: if (!a.encima) a._vigente = false }
+    onEncimaChanged: if (!encima && _vigente && !trabajando) vence.restart()
+
+    property int _vez: -1
+    readonly property int vez: e.vez || 0
+    onVezChanged: _mirar()
+    function _mirar() {
+        // un estado viejo (el shell recién arrancado) no se muestra: solo lo de los últimos 15 s
+        const fresco = (Date.now() / 1000 - (e.hora || 0)) < 15
+        if (vez === _vez) return
+        _vez = vez
+        _fresco = fresco
+        if (!fresco) { _vigente = false; return }
+        if (trabajando) {
+            if (estado === "escuchando" && !sigue || !_vigente) { pantalla = Estado.pantallaFoco; oculta = false }
+            _vigente = true; vence.stop()
+        } else if (estado === "respuesta" || (estado === "reposo" && (aviso || texto && dictando))) {
+            if (!pantalla) pantalla = Estado.pantallaFoco
+            _vigente = true; vence.restart()
+        } else {
+            _vigente = false
+        }
+    }
+
+    // ── Órdenes ──
+    function orden(args) { Quickshell.execDetached(["aunori-asistente"].concat(args)) }
+    // Cerrar es cerrar (13 §2): siempre se lo dice al servicio, aunque aquí se vea quieto (quizá está por escuchar otra vez)
+    function cerrar() { if (estado !== "apagado") orden(["terminar"]); oculta = true }
+    function alternar() { if (_vigente && !oculta) oculta = true; else if (_vigente) oculta = false }
+    property var deshechos: ({})
+    function deshacer(registro) {
+        if (!registro || deshechos[registro]) return
+        Estado.orden(["accion", "deshacer", registro])
+        const d = Object.assign({}, deshechos); d[registro] = true; deshechos = d
+    }
+}

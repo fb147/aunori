@@ -122,9 +122,9 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 
 - **(+) al final:** «Agregar <uno>»; sin elementos, «Agregar <el primero>», fija.
 - **Formulario «Agregar <uno>»** (capa de 470 px): Nombre (foco inmediato, ejemplo de la plantilla), **Sigla** (propuesta de 2–3 letras, editable), Color (12 muestras, el siguiente libre), **Horario** (solo Escuela), **Vincular** con una lista de Google Tasks y una carpeta de Drive (si hay cuenta, `12`), y la ruta que se creará: «Carpeta: <base>/<entorno>/<nombre> con Apuntes, Tareas, Exámenes, Recursos». **Cancelar** y **+ Agregar** (Intro).
-- **Al agregar:** la ficha entra con 14 partículas, aviso con Deshacer, y se crean la carpeta, sus subcarpetas y un `CONTEXTO.md`.
+- **Al agregar:** la ficha entra con 14 partículas, aviso con Deshacer, y se crean la carpeta, sus subcarpetas y su `CONTEXTO <nombre>.md` (`13` §8).
 - **Clic derecho en una ficha:** el menú del elemento, con **«Editar…»** (el mismo formulario, lleno), «Editar la barra lateral…» y «Quitar del entorno…».
-- **Quitar:** confirmación «¿Quitar <nombre> de <entorno>?» que aclara «Su carpeta, sus archivos y su CONTEXTO.md no se borran», con la casilla «También mandar su carpeta a la papelera» (apagada). 22 partículas y Deshacer.
+- **Quitar:** confirmación «¿Quitar <nombre> de <entorno>?» que aclara «Su carpeta, sus archivos y su contexto no se borran», con la casilla «También mandar su carpeta a la papelera» (apagada). 22 partículas y Deshacer.
 - **Arrastrar** fichas las reordena en vertical.
 
 ### 3.3 Barra superior
@@ -289,7 +289,7 @@ Un rol sin app instalada no registra su tecla y su fila ofrece «Elegir app…»
 |---|---|
 | `Super + Shift + E` | Tarjeta del elemento |
 | `Super + Shift + D` | Su carpeta en la app de Archivos |
-| `Super + Shift + I` | Su `CONTEXTO.md` |
+| `Super + Shift + I` | Su `CONTEXTO <nombre>.md` |
 | `Super + Ctrl + 1…3` | Su primera, segunda o tercera app |
 
 **Sistema**

@@ -65,16 +65,18 @@ def _area_accion(orden: str, args: list[str], o: dict) -> Resultado:
                           for l in lineas) or idioma.t("El registro está vacío.")
         return Resultado(True, texto, {"lineas": lineas})
     if orden == "deshacer":
-        return acciones.deshacer(args[0] if args else "", o["origen"])
+        return acciones.deshacer(args[0] if args else "", o["origen"], o["simular"])
     if orden == "catalogo":
         fichas = [a.ficha() for a in sorted(acciones.cargar_todo().values(), key=lambda a: a.id)]
-        texto = "\n".join(f"{f['id']:<14} {f['orden']}" for f in fichas)
-        return Resultado(True, texto, {"acciones": fichas})
+        lecturas = [x.ficha() for _, x in sorted(acciones.HACEN.items())]
+        texto = "\n".join(f"{f['id']:<14} {f['orden']}" for f in fichas + lecturas)
+        return Resultado(True, texto, {"acciones": fichas, "lecturas": lecturas})
     raise MalEscrita(idioma.t("Órdenes de «accion»: listar [n], deshacer [id], catalogo."))
 
 
 def _correr_lectura(area: str, orden: str, f, args: list[str], o: dict) -> Resultado:
-    if (area, orden) not in LECTURAS_ANOTADAS:
+    hace = acciones.HACEN.get((area, orden))        # las que hacen algo se prueban sin hacerse (13 §5.10)
+    if (area, orden) not in LECTURAS_ANOTADAS and not (hace and (o["simular"] or o["origen"] == "asistente")):
         return f(args)
     id_ = f"{area}.{orden}"
     # Sin secrets en el registro: respaldo.clave nunca anota su texto
@@ -89,7 +91,8 @@ def _correr_lectura(area: str, orden: str, f, args: list[str], o: dict) -> Resul
         return Resultado(True, idioma.t("Clave del respaldo: pasa --confirmado para mostrarla (o mírala en Ajustes › Sistema › Respaldo)."),
                          {"accion": id_, "simulado": True, "necesita_confirmar": True})
     if o["simular"]:
-        return Resultado(True, idioma.t("Haría: {area} {orden}.", area=area, orden=orden), {"accion": id_, "simulado": True})
+        return Resultado(True, idioma.t("Haría: {resumen}.", resumen=idioma.t(hace.resumen).lower()) if hace else
+                         idioma.t("Haría: {area} {orden}.", area=area, orden=orden), {"accion": id_, "simulado": True})
     r = f(args)
     msg_log = idioma.t("Clave del respaldo consultada.") if (area, orden) == ("respaldo", "clave") else r.mensaje
     anotar_lectura(r.ok, msg_log)

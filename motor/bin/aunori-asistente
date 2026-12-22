@@ -1,0 +1,10 @@
+#!/usr/bin/python3 -IB
+# SPDX-License-Identifier: GPL-3.0-or-later
+# El asistente de Aunori por texto (docs/13, fase 1). «aunori-asistente --help» para ver cómo usarlo.
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+from aunori.asistente import main  # noqa: E402
+
+sys.exit(main())

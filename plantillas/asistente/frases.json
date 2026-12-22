@@ -1,0 +1,1707 @@
+{
+  "_que": "Frases locales (docs/13 §6): se entienden sin IA, sin red y al instante. Cada «patron» es una expresión regular que se compara con la frase entera, ya en minúsculas, sin acentos ni signos y con los números en cifras («cincuenta» → 50). Los grupos con nombre pasan a la «accion»; {carpeta} es la carpeta del lugar. Las propias van en ~/.config/aunori/personal/asistente/frases.json, con la misma forma, y mandan. Las que llevan «di» contestan al momento un dato que ya se tiene (hora, fecha, bateria, clima, cancion, red, espacio). Las que llevan «modo» en vez de «accion» cambian el modo del asistente (13 §7.3): {modo} es el nombre de un modo (si no existe, la frase no cuenta: «modo avión» sigue siendo del sistema), «salir» vuelve al del lugar, y «sigue» pasa la frase a la IA en ese modo. Las de «fin» terminan la conversación (13 §10.2) y valen en cualquier idioma. Las de «fin_casi» también la terminan si el oído las escribió casi igual. En «accion», lo que va entre [corchetes] solo se pone si hay con qué llenarlo; «comprueba» lista lo que debe existir para que la frase cuente (app, sitio, lugar, pantalla, bt, salida, entrada, red, vpn, ventana, panel, ajuste, dura); «libre» marca las de texto libre, a las que no se les recorta la explicación. «{{nombre}}» en un patrón se cambia por la pieza con ese nombre de «piezas» («on»: pon, activa, enciende…), que también se pueden agregar o cambiar. «partes» separa, por idioma, la orden de lo demás: la cortesía de «antes» y de «despues», lo que se cuenta de paso («mientras», «explica») y las palabras que unen varias órdenes («une», seguidas de uno de los «verbos»). Las de «calla» y «asiente» son lo que se dice mientras él habla (13 §10.9): unas lo callan, otras no lo interrumpen. «si» y «no» contestan a «¿Lo hago?» (13 §10.8); «conserva» y «regresa», a «¿La dejo así?» después de cambiar una pantalla (13 §5.10). Las seis valen en cualquier idioma.",
+  "fin": [
+    "(?:no\\s+)?(?:muchas\\s+|muchisimas\\s+)?gracias(?:\\s+(?:por\\s+todo|eso\\s+es\\s+todo|ya\\s+es\\s+todo|adios))?|(?:ya\\s+|no\\s+)?(?:eso|es|eso\\s+es|eso\\s+seria|seria)\\s+todo(?:\\s+(?:por\\s+ahora|gracias|muchas\\s+gracias))*|(?:no\\s+)?nada\\s+mas(?:\\s+(?:por\\s+ahora|gracias))*|(?:listo|perfecto|ok|bueno)\\s+(?:muchas\\s+)?gracias|adios|hasta\\s+luego|nos\\s+vemos|(?:ya\\s+)?(?:deja|puedes\\s+dejar)\\s+de\\s+escuchar",
+    "(?:no\\s+)?(?:thanks|thank\\s+you)(?:\\s+(?:very\\s+much|so\\s+much|that'?s\\s+all|that\\s+is\\s+all|bye))?|that(?:'?s|\\s+is|\\s+will\\s+be|'?ll\\s+be)\\s+all(?:\\s+(?:for\\s+now|thanks|thank\\s+you))*|nothing\\s+else(?:\\s+(?:thanks|thank\\s+you))?|(?:good)?\\s*bye|see\\s+you(?:\\s+later)?|stop\\s+listening",
+    "(?:nao\\s+)?(?:muito\\s+)?obrigad[oa](?:\\s+(?:por\\s+tudo|e\\s+so\\s+isso|tchau))?|(?:e\\s+)?(?:so\\s+isso|isso\\s+e\\s+tudo|e\\s+tudo)(?:\\s+(?:por\\s+agora|por\\s+enquanto|obrigad[oa]))*|(?:nao\\s+)?mais\\s+nada(?:\\s+obrigad[oa])?|tchau|adeus|ate\\s+(?:logo|mais)|para\\s+de\\s+(?:ouvir|escutar)",
+    "(?:no\\s+)?(?:grazie(?:\\s+mille)?|molte\\s+grazie)(?:\\s+(?:di\\s+tutto|e\\s+tutto|ciao))?|(?:questo\\s+)?e\\s+tutto(?:\\s+(?:per\\s+ora|grazie))*|(?:non\\s+serve\\s+)?nient\\s*'?altro(?:\\s+grazie)?|basta\\s+cosi(?:\\s+grazie)?|ciao|arrivederci|a\\s+dopo|smetti\\s+di\\s+ascoltare",
+    "(?:нет\\s+)?(?:большое\\s+)?спасибо(?:\\s+(?:большое|это\\s+все|пока))?|это\\s+все(?:\\s+(?:пока|спасибо))*|больше\\s+ничего(?:\\s+(?:не\\s+нужно|спасибо))*|пока|до\\s+свидания|хватит\\s+слушать|перестань\\s+слушать",
+    "(?:ya\\s+)?(?:(?:termina|terminar|termines|terminemos|finaliza|finalizar|cierra|cerrar|cierres|acaba|acabar|acabemos|corta|deten|detener|para)\\s+(?:con\\s+)?(?:la\\s+|esta\\s+|nuestra\\s+)?(?:conversacion|platica|charla|sesion)|(?:fin|final)\\s+(?:de\\s+)?(?:la\\s+)?(?:conversacion|platica|charla|sesion))|(?:ya\\s+)?(?:callate|cierrate|descansa|duermete|apagate|vete)(?:\\s+ya)?|(?:ya\\s+)?no\\s+(?:me\\s+)?(?:escuches|oigas|respondas)(?:\\s+mas)?|(?:ya\\s+)?deja\\s+de\\s+(?:escuchar|escucharme|oir|oirme|hablar)|(?:ya\\s+)?puedes\\s+(?:cerrarte|irte|descansar)",
+    "(?:end|finish|close|stop)\\s+(?:the\\s+|this\\s+)?(?:conversation|chat|session)|(?:shut\\s+up|be\\s+quiet|go\\s+to\\s+sleep|go\\s+away|stop\\s+talking)(?:\\s+now)?",
+    "(?:termina|terminar|encerra|encerrar|acaba|fecha)\\s+(?:a\\s+|esta\\s+)?(?:conversa|sessao)|(?:cala\\s+a\\s+boca|fica\\s+quiet[oa])",
+    "(?:termina|finisci|chiudi)\\s+(?:la\\s+|questa\\s+)?(?:conversazione|sessione)|(?:stai\\s+zitt[oa]|sta\\s+zitt[oa]|zitt[oa])",
+    "(?:закончи|заверши|прекрати)\\s+(?:этот\\s+)?(?:разговор|беседу)|(?:замолчи|помолчи)"
+  ],
+  "fin_casi": [
+    "fin de la conversación",
+    "termina la conversación",
+    "cierra la conversación",
+    "finaliza la conversación",
+    "acaba la conversación",
+    "terminar la conversación",
+    "end the conversation",
+    "finish the conversation",
+    "encerra a conversa",
+    "termina la conversazione",
+    "закончи разговор"
+  ],
+  "calla": [
+    "(?:ya\\s+|oye\\s+)?(?:para|parale|basta|callate|silencio|detente|alto|espera(?:me|te)?|shh+|ya|calla|dejalo|un\\s+momento|dejame\\s+hablar)(?:\\s+(?:ya|por\\s+favor|un\\s+momento|un\\s+segundo|tantito|ahi|callate))*",
+    "(?:please\\s+)?(?:stop|quiet|be\\s+quiet|shut\\s+up|enough|wait|hold\\s+on|silence|shh+|hush)(?:\\s+(?:please|it|now|talking|there|a\\s+second|a\\s+moment|a\\s+minute))*",
+    "(?:para|pare|chega|calad[oa]|cala\\s+a\\s+boca|silencio|espera|espere|um\\s+momento)(?:\\s+(?:por\\s+favor|ai|um\\s+pouco))*",
+    "(?:basta|zitt[oa]|silenzio|ferma|fermati|aspetta|un\\s+attimo|un\\s+momento)(?:\\s+(?:per\\s+favore|cosi))*",
+    "(?:стоп|хватит|тихо|замолчи|подожди|погоди|помолчи)(?:\\s+(?:пожалуиста|немного))*"
+  ],
+  "asiente": [
+    "(?:aja|aha|a\\s+ver|mhm+|mjm+|mm+|hmm+|si|ok|okey|okay|claro|ya\\s+veo|entiendo|entendido|bien|muy\\s+bien|perfecto|vale|sale|orale|exacto|sigue|continua)(?:\\s+(?:si|ok|claro|bien|aja|entiendo|gracias|exacto|sigue|continua))*",
+    "(?:uh\\s+?huh|mm\\s+?hmm?|yes|yeah|yep|i\\s+see|got\\s+it|right|sure|okay|all\\s+right|go\\s+on|continue)(?:\\s+(?:yes|yeah|okay|right|sure))*",
+    "(?:aham|sim|entendi|certo|ta|ta\\s+bom|continua)(?:\\s+(?:sim|certo))*",
+    "(?:si|ah\\s+ok|capito|certo|va\\s+bene|esatto|continua)(?:\\s+(?:si|certo))*",
+    "(?:ага|угу|да|понятно|ясно|хорошо|продолжаи)(?:\\s+(?:да|хорошо))*"
+  ],
+  "si": [
+    "(?:si+|sip|simon|claro|claro\\s+que\\s+si|por\\s+supuesto|dale|ok|okey|okay|va|vale|sale|orale|hazl[oae]s?|adelante|de\\s+acuerdo|esta\\s+bien|correcto|confirmo|acepto|perfecto|por\\s+favor|me\\s+parece\\s+bien)(?:\\s+(?:si|claro|dale|hazl[oae]s?|adelante|por\\s+favor|gracias|esta\\s+bien|va|vale|ok|perfecto|de\\s+acuerdo))*",
+    "(?:yes|yeah|yep|sure|ok|okay|do\\s+it|go\\s+ahead|please\\s+do|of\\s+course|sounds\\s+good|confirm(?:ed)?)(?:\\s+(?:yes|please|do\\s+it|go\\s+ahead|sure|thanks|okay))*",
+    "(?:sim|claro|pode|pode\\s+fazer|faz|faca|ok|ta\\s+bom|isso|confirmo)(?:\\s+(?:sim|claro|pode|faz|por\\s+favor|obrigad[oa]))*",
+    "(?:si|certo|ok|va\\s+bene|fallo|procedi|vai|d\\s+?accordo|confermo)(?:\\s+(?:si|certo|fallo|vai|grazie|per\\s+favore))*",
+    "(?:да|даваи|хорошо|ок|ладно|сделаи|конечно|подтверждаю)(?:\\s+(?:да|даваи|сделаи|пожалуиста))*"
+  ],
+  "no": [
+    "(?:no|nop|nel|mejor\\s+no|ya\\s+no|todavia\\s+no|aun\\s+no|claro\\s+que\\s+no|por\\s+supuesto\\s+que\\s+no|cancela(?:lo)?|olvidal[oa]|dejal[oa]|espera|detente)(?:\\s+.*)?",
+    "(?:no|nope|don'?t|do\\s+not|cancel|never\\s+mind|not\\s+now|not\\s+yet|wait)(?:\\s+.*)?",
+    "(?:nao|cancela|deixa|ainda\\s+nao|melhor\\s+nao|esquece)(?:\\s+.*)?",
+    "(?:no|annulla|lascia\\s+stare|non\\s+ancora|meglio\\s+di\\s+no|aspetta)(?:\\s+.*)?",
+    "(?:нет|не|отмена|отмени|подожди)(?:\\s+.*)?"
+  ],
+  "conserva": [
+    "(?:si )?(?:dejal[oa]s?|dejal[oa]s? asi|asi (?:esta bien|dejal[oa]s?|se queda)|conserval[oa]s?|me gusta(?: asi)?|(?:se ve|esta|quedo) (?:muy )?bien(?: asi)?|que se quede(?: asi)?)",
+    "(?:yes )?(?:keep (?:it|them|this)(?: like (?:this|that))?|leave it(?: like (?:this|that))?|looks good|it s fine|i like it)",
+    "(?:sim )?(?:deixa assim|mantem|mantenha|ficou bom|assim esta bom)",
+    "(?:si )?(?:lascial[oa] cosi|tienil[oa]|va bene cosi|mi piace)",
+    "(?:да )?(?:оставь(?: так)?|так хорошо|нравится)"
+  ],
+  "regresa": [
+    "(?:regresal[oa]s?|regresa|devuelvel[oa]s?|vuelve|vuelvel[oa]s?|quital[oa]|cambial[oa] de vuelta)(?: (?:como|a como|a la|a) .*)?|como estaba(?:n)?(?: antes)?|(?:se ve|esta|quedo) mal",
+    "(?:go back|put it back|change it back|revert(?: it)?|undo(?: it)?|as it was|looks bad)",
+    "(?:volta|volte|desfaz|como estava)(?: .*)?",
+    "(?:torna indietro|rimettil[oa]|com era(?: prima)?)(?: .*)?",
+    "(?:верни|верни как было|как было|назад)"
+  ],
+  "mira": {
+    "ventana": [
+      "(?<!no )\\b(?:mira|mirame|miras|ve(?!\\s+a\\b)|vea|ver|revisa|revisas|checa|checas|observa|analiza|fijate\\s+en|ojo\\s+a|vistazo\\s+a)\\s+(?:a\\s+|bien\\s+)?(?:mi|la|esta)\\s+ventana\\b(?!\\s+(?:de|del)\\b)",
+      "\\bque\\s+(?:dice|significa|quiere\\s+decir)\\s+(?:este|ese|esta|esa)\\s+(?:error|mensaje|aviso|ventana|cuadro)\\b",
+      "^(?:dime\\s+)?que\\s+(?:ves|estas\\s+viendo|estoy\\s+viendo)(?:\\s+(?:aqui|ahi|ahora))?$",
+      "\\b(?:look\\s+at|see|check(?:\\s+out)?|watch)\\s+(?:my|the|this)\\s+window\\b",
+      "\\bwhat\\s+does\\s+this\\s+(?:error|message|window)\\s+(?:say|mean)\\b"
+    ],
+    "pantalla": [
+      "(?<!no )\\b(?:mira|mirame|miras|ve(?!\\s+a\\b)|vea|ver|revisa|revisas|checa|checas|observa|analiza|fijate\\s+en|ojo\\s+a|vistazo\\s+a)\\s+(?:a\\s+|bien\\s+)?(?:(?:toda|todo)\\s+)?(?:mi|la|el|esta|este)\\s+(?:pantalla|escritorio|monitor)\\b(?!\\s+(?:de|del)\\b)",
+      "\\bque\\s+(?:ves|hay|tengo|sale|aparece|se\\s+ve|dice)\\s+en\\s+(?:mi|la|el|esta|este)\\s+(?:pantalla|monitor)\\b",
+      "\\bque\\s+(?:ves|se\\s+ve)\\s+en\\s+(?:mi|el|este)\\s+escritorio\\b",
+      "\\b(?:look\\s+at|see|check(?:\\s+out)?|watch)\\s+(?:my|the|this)\\s+(?:screen|desktop|monitor)\\b",
+      "\\bwhat\\s*s?\\s+(?:is\\s+)?on\\s+(?:my|the)\\s+(?:screen|desktop)\\b",
+      "\\b(?:olha|olhe|veja)\\s+(?:para\\s+)?(?:a\\s+)?(?:minha\\s+)?tela\\b",
+      "\\bguarda\\s+(?:il\\s+|lo\\s+)?(?:mio\\s+)?schermo\\b",
+      "\\bпосмотри\\s+на\\s+(?:мо[йи]\\s+)?экран\\b"
+    ],
+    "todas": [
+      "(?<!no )\\b(?:mira|mirame|miras|ve(?!\\s+a\\b)|vea|ver|revisa|revisas|checa|checas|observa|analiza|fijate\\s+en|ojo\\s+a|vistazo\\s+a)\\s+(?:a\\s+|bien\\s+)?(?:(?:todas|todos|ambas|ambos)\\s+)?(?:(?:mis|las|los)\\s+)?(?:(?:dos|2|tres|3)\\s+)?(?:pantallas|monitores)\\b",
+      "\\b(?:look\\s+at|see|check(?:\\s+out)?|watch)\\s+(?:all\\s+|both\\s+)?(?:my\\s+|the\\s+)?(?:two\\s+|2\\s+)?(?:screens|monitors)\\b"
+    ]
+  },
+  "partes": {
+    "es": {
+      "antes": "oye|hola|hey|ey|ok|okay|va|bueno|a\\s+ver|mira|listo|perfecto|disculpa|perdon|ahora|entonces|tambien|solo|por\\s+favor|porfa|porfavor|me\\s+(?:puedes|podrias)|(?:puedes|podrias|quiero|quisiera|necesito|te\\s+pido)(?:\\s+que)?(?:\\s+me)?|ayudame\\s+a",
+      "despues": "por\\s+favor|porfa|porfavor|muchas\\s+gracias|gracias|ahora(?:\\s+mismo)?|ya|rapido|de\\s+una\\s+vez|quieres",
+      "mientras": "mientras|en\\s+lo\\s+que|al\\s+tiempo\\s+que",
+      "explica": "tengo\\s+que|tenemos\\s+que|necesito|necesitamos|porque|es\\s+que|ya\\s+que|voy\\s+a|vamos\\s+a|estoy|ando|quiero|pues|asi|para\\s+(?:poder|que|concentrarme|trabajar|estudiar|dormir|descansar|leer|jugar)|no\\s+(?:me\\s+)?(?:escucho|oigo|puedo|deja|dejan)|esta\\s+(?:muy|demasiado|bien)",
+      "une": "y(?:\\s+(?:luego|despues|tambien|ademas|de\\s+paso))?|luego|despues|ademas",
+      "verbos": "abre|abreme|abras|pon|ponme|ponle|pongas|sube|subele|baja|bajale|cierra|busca|buscame|apaga|enciende|prende|activa|desactiva|quita|silencia|pausa|reproduce|toca|ve|vete|llevame|cambia|manda|envia|escribe|crea|borra|elimina|instala|dime|recuerdame|avisame|muestrame|deshaz|guarda|responde|lee|haz|conecta|conectate|desconecta|empareja|bloquea|reinicia|suspende|hiberna|maximiza|captura|graba|toma|saca|mueve|lleva|limpia|vacia|cancela|aumenta|disminuye|reduce|agranda|duplica|extiende|inicia|ensename|regresa|vuelve|deja|ajusta|usa|habilita|deshabilita|encienda|mutea"
+    },
+    "en": {
+      "antes": "hey|hi|ok|okay|well|so|now|please|just|also|(?:can|could|would)\\s+you(?:\\s+please)?|i\\s+(?:want|need)\\s+you\\s+to|i\\s+would\\s+like\\s+you\\s+to",
+      "despues": "please|thanks|thank\\s+you|now|right\\s+now",
+      "mientras": "while|as\\s+i",
+      "explica": "because|since|so\\s+(?:i|that)|i\\s+(?:need|have|want|am|cannot|can\\s+t)|i\\s+m|to\\s+(?:focus|concentrate|work|study|sleep)|it\\s+s\\s+too",
+      "une": "and(?:\\s+(?:then|also))?|then",
+      "verbos": "open|launch|play|put|turn|set|close|quit|search|find|mute|unmute|pause|stop|resume|skip|go|switch|send|write|create|delete|remove|install|tell|remind|show|undo|save|read|lower|raise|connect|disconnect|pair|enable|disable|lock|restart|reboot|suspend|hibernate|maximize|capture|record|take|move|clear|cancel|increase|decrease|extend|mirror|use|change|make"
+    }
+  },
+  "piezas": {
+    "es": {
+      "la": "(?:(?:el|la|los|las|mi|mis|un|una|este|esta) )?",
+      "on": "(?:pon|ponme|ponle|poner|pongas|activa|activar|activame|actives|enciende|encender|enciendas|prende|prender|prendas|prendeme|habilita|habilitar)",
+      "off": "(?:quita|quitar|quites|quitame|quitale|desactiva|desactivar|desactives|apaga|apagar|apagues|apagame|deshabilita|deshabilitar)",
+      "ver": "(?:abre|abreme|abrir|abras|muestra|muestrame|mostrar|muestres|ensename|ver|quiero ver)",
+      "cerrar": "(?:cierra|cierrame|cerrar|cierres|quita|quitar|oculta|ocultar|esconde)",
+      "ir": "(?:ve|vete|vamos|ir|llevame|cambia|cambiate|pasa|pasate|pasame|regresa|regresame|vuelve)",
+      "llevar": "(?:manda|mandar|mandala|lleva|llevar|llevala|mueve|mover|muevela|pasa|pasar|pasala)",
+      "poner": "(?:cambia|cambiar|cambies|cambiale|cambiame|pon|poner|ponle|ponme|ajusta|ajustar|deja|dejame|sube|subir|subele|baja|bajar|bajale|aumenta|reduce|configura)",
+      "subir": "(?:sube|subir|subas|subele|subeme|aumenta|aumentar|aumentale)",
+      "bajar": "(?:baja|bajar|bajes|bajale|bajame|disminuye|disminuir|reduce|reducir)",
+      "poco": "(?:(?:un )?(?:poco|poquito|tantito|pelin))",
+      "mucho": "(?:mucho|muchisimo|bastante)",
+      "foto": "(?:toma|tomar|tomame|haz|hacer|hazme|saca|sacar|sacame) (?:una |un )?(?:captura|foto|screenshot|pantallazo)",
+      "luz": "{{la}}(?:(?:luz|modo|tono) (?:nocturn[ao]|calid[ao]|amarill[ao]|de noche)|pantalla (?:calida|amarilla)|filtro (?:de luz )?(?:azul|calido|nocturno))(?: de (?:la|mi) (?:pantalla|laptop|monitor))?",
+      "bluetooth": "{{la}}(?:bluetooth|blue tooth|blutooth|blutut|blutuz)",
+      "wifi": "{{la}}(?:wi-?fi|wi fi|internet|red inalambrica)",
+      "micro": "{{la}}(?:microfono|micro|mic)",
+      "compu": "(?:la |el |mi |esta )?(?:computadora|compu|laptop|pc|maquina|equipo|ordenador|sistema)",
+      "rendimiento": "{{la}}(?:(?:modo|perfil)(?: de)? )?(?:(?:maximo|alto|mejor|mayor) )?(?:rendimiento|desempeno|potencia|turbo)(?: maximo)?",
+      "ahorro": "{{la}}(?:(?:modo|perfil)(?: de)? )?(?:ahorro|ahorrador|bajo consumo)(?: de (?:energia|bateria))?",
+      "chico": "(?:chic[oa]s?|chiquit[oa]s?|pequen[oa]s?)",
+      "por_aparato": "(?:por|en|con|desde) (?:(?:el|la|los|las|mi|mis|unos|unas) )?(?:audifonos|auriculares|cascos|airpods|bocinas?|altavoz|altavoces|parlantes?|tele|television|monitor|laptop|compu(?:tadora)?)",
+      "no_musica": "(?:tu|tus|lo que|que|eso|esto|como|cuando|si|mejor|bien|mal|menos|mi voz|(?:la|las|una|unas|mas|otra) (?:opinion(?:es)?|ideas?|propuestas?|respuestas?|explicacion))",
+      "tarea": "(?:dormir|descansar|grabar|descargar|bajar|cargar|trabajar|funcionar|correr|hacer|imprimir|sonar|reproducir|actualizar|instalar|respaldar|escuchar|suspender|hibernar|contar|girar)",
+      "en_vez": "(?: (?:en vez|en lugar) (?:de|del) .+| y no (?:por|en|con) .+)?"
+    },
+    "en": {
+      "the": "(?:(?:the|my|a|an|this) )?",
+      "on": "(?:turn on|switch on|enable|activate|start|put on)",
+      "off": "(?:turn off|switch off|disable|deactivate|stop)",
+      "show": "(?:open|show|show me|bring up|display)",
+      "hide": "(?:close|hide|dismiss)",
+      "go": "(?:go|switch|move|take me|change)",
+      "set": "(?:set|change|make|put|adjust|turn)",
+      "bit": "(?:a (?:little|bit|little bit|touch))",
+      "lot": "(?:a lot|way)",
+      "night": "{{the}}(?:night light|night shift|night mode|warm light|blue light filter|warm colou?rs)",
+      "bluetooth": "{{the}}bluetooth",
+      "wifi": "{{the}}(?:wi-?fi|wi fi|internet|wireless)",
+      "mic": "{{the}}(?:microphone|mic)",
+      "computer": "(?:the |my |this )?(?:computer|laptop|pc|machine|system)",
+      "screen": "(?:the |my |this )?(?:screen|display|monitor)",
+      "shot": "(?:take|grab|make) (?:a |an )?(?:screenshot|screen capture|capture|picture)",
+      "saver": "{{the}}(?:battery saver|power saver|power saving|low power|energy saving)(?: mode| profile)?",
+      "performance": "{{the}}(?:(?:high |maximum |max |full )?performance|turbo)(?: mode| profile)?",
+      "by_device": "(?:it|this|that|everything|the (?:sound|audio)) (?:on|through|with|via|in) .+",
+      "instead": "(?: instead(?: of .+)?| and not (?:on|through) .+)?"
+    }
+  },
+  "es": [
+    {
+      "patron": "(?:(?:entra|entrar|entremos|pasa|pasemos|cambia|cambiemos)\\s+(?:al|en\\s+el|a)\\s+|(?:activa|pon|usa)\\s+(?:el\\s+)?)?modo\\s+(?P<modo>\\w+)(?:\\s+(?P<resto>.+))?",
+      "modo": "{modo}"
+    },
+    {
+      "patron": "(?:platiquemos|pensemos|hablemos\\s+de|quiero\\s+pensar|quiero\\s+platicar)\\s+(?:una|la|mi|otra)\\s+idea(?:\\s+(?P<resto>.+))?",
+      "modo": "ideas"
+    },
+    {
+      "patron": "(?:sigamos|seguimos|continuemos|retomemos|retoma|sigue)\\s+con\\s+la\\s+idea\\b.*",
+      "modo": "ideas",
+      "sigue": true
+    },
+    {
+      "patron": "(?:sal|salir|salte|salgamos|termina|terminemos|cierra|deja)\\s+(?:del|el)\\s+modo\\b.*",
+      "modo": "salir"
+    },
+    {
+      "patron": "(?:me puedes decir |dime )?(?:que hora es|que horas son|la hora)(?: ya)?",
+      "di": "hora"
+    },
+    {
+      "patron": "(?:me puedes decir |dime )?(?:que (?:dia|fecha) (?:es|estamos)(?: hoy)?|(?:a )?(?:que|cuanto) (?:dia |fecha )?estamos(?: hoy)?|la fecha|(?:hoy )?que (?:dia|fecha) es(?: hoy)?)",
+      "di": "fecha"
+    },
+    {
+      "patron": "(?:me puedes decir |dime )?(?:cuanta (?:bateria|pila|carga) (?:me |le )?(?:queda|tengo|tiene|hay)|como (?:esta|va|ando de) (?:la |de )?(?:bateria|pila)|(?:el )?(?:nivel|porcentaje) de (?:la )?bateria|bateria)",
+      "di": "bateria"
+    },
+    {
+      "patron": "(?:me puedes decir |dime )?(?:como esta el (?:clima|tiempo)(?: (?:hoy|ahora|afuera))?|que (?:clima|temperatura) (?:hace|hay)(?: (?:hoy|ahora|afuera))?|(?:hace|esta haciendo) (?:frio|calor)|el clima|cuantos grados (?:hace|hay|hacen)(?: afuera)?)",
+      "di": "clima"
+    },
+    {
+      "patron": "(?:me puedes decir |dime )?(?:que (?:cancion|musica|rola|tema) (?:es (?:esta|esa)|(?:esta )?(?:sonando|suena|oyendo))|que (?:esta )?(?:sonando|suena)|como se llama (?:esta|esa|la) (?:cancion|rola)|(?:quien|de quien es) (?:canta|esta (?:cancion|rola))(?: esto| esta)?)",
+      "di": "cancion"
+    },
+    {
+      "patron": "(?:me puedes decir |dime )?(?:a que red estoy conectad[oa]|que (?:red|wi-?fi|internet) (?:tengo|estoy usando|uso)|(?:tengo|hay) (?:internet|wi-?fi|conexion)|estoy conectad[oa](?: a internet)?)",
+      "di": "red"
+    },
+    {
+      "patron": "(?:me puedes decir |dime )?(?:cuanto (?:espacio|disco) (?:me )?(?:queda|tengo|hay)(?: libre)?(?: en (?:el )?disco)?|cuanto (?:me )?queda de (?:espacio|disco))",
+      "di": "espacio"
+    },
+    {
+      "patron": "(?:(?:pon|pone|ponme|sube|baja|ajusta|cambia|deja)\\s+)?(?:el\\s+)?brillo\\s+(?:(?:al|a|en|hasta)\\s+)?(?P<n>\\d{1,3})\\s*(?:%|por ?ciento)?",
+      "accion": "aunori pantalla brillo {n}"
+    },
+    {
+      "patron": "(?:(?:pon|baja|deja)\\s+)?(?:el\\s+)?brillo\\s+a\\s+la\\s+mitad",
+      "accion": "aunori pantalla brillo 50"
+    },
+    {
+      "patron": "(?:sube|subir|aumenta)\\s+(?:el\\s+)?brillo|mas\\s+brillo",
+      "accion": "aunori pantalla brillo +10"
+    },
+    {
+      "patron": "(?:baja|bajar|disminuye)\\s+(?:el\\s+)?brillo|menos\\s+brillo",
+      "accion": "aunori pantalla brillo -10"
+    },
+    {
+      "patron": "(?:(?:pon|pone|ponme|sube|baja|ajusta|cambia|deja)\\s+)?(?:el\\s+)?(?:volumen|sonido)\\s+(?:(?:al|a|en|hasta)\\s+)?(?P<n>\\d{1,3})\\s*(?:%|por ?ciento)?",
+      "accion": "aunori sonido vol {n}"
+    },
+    {
+      "patron": "(?:(?:pon|baja|deja)\\s+)?(?:el\\s+)?volumen\\s+a\\s+la\\s+mitad",
+      "accion": "aunori sonido vol 50"
+    },
+    {
+      "patron": "(?:sube|subir|aumenta)(?:le)?\\s+(?:el\\s+|al\\s+)?(?:volumen|sonido)|mas\\s+volumen",
+      "accion": "aunori sonido vol +10"
+    },
+    {
+      "patron": "(?:baja|bajar|disminuye)(?:le)?\\s+(?:el\\s+|al\\s+)?(?:volumen|sonido)|menos\\s+volumen",
+      "accion": "aunori sonido vol -10"
+    },
+    {
+      "patron": "silencio|silencia(?:r)?(?:\\s+(?:el\\s+)?(?:sonido|audio|volumen))?|quita(?:r)?\\s+el\\s+sonido",
+      "accion": "aunori sonido silenciar sí"
+    },
+    {
+      "patron": "quita(?:r)?\\s+(?:el\\s+)?silencio|(?:activa|devuelve|regresa)(?:r)?\\s+(?:el\\s+)?sonido",
+      "accion": "aunori sonido silenciar no"
+    },
+    {
+      "patron": "(?:(?:activa|pon|ponme)\\s+)?(?:el\\s+)?(?:modo\\s+)?no\\s+molestar",
+      "accion": "aunori avisos no-molestar sí"
+    },
+    {
+      "patron": "(?:(?:activa|pon|ponme)\\s+)?(?:el\\s+)?(?:modo\\s+)?no\\s+molestar\\s+(?:por\\s+|durante\\s+)?(?:una|1)\\s+hora",
+      "accion": "aunori avisos no-molestar hasta 1h"
+    },
+    {
+      "patron": "(?:(?:activa|pon|ponme)\\s+)?(?:el\\s+)?(?:modo\\s+)?no\\s+molestar\\s+hasta\\s+manana",
+      "accion": "aunori avisos no-molestar hasta mañana"
+    },
+    {
+      "patron": "(?:quita|desactiva|apaga)(?:r)?\\s+(?:el\\s+)?(?:modo\\s+)?no\\s+molestar",
+      "accion": "aunori avisos no-molestar no"
+    },
+    {
+      "patron": "deshaz(?:lo)?|deshacer|deshaz\\s+(?:eso|lo\\s+ultimo)|revierte(?:lo)?",
+      "accion": "aunori accion deshacer"
+    },
+    {
+      "patron": "(?:abre|abrir|abreme|muestrame)\\s+(?:la\\s+|mi\\s+|esta\\s+)?carpeta(?:\\s+(?:de\\s+aqui|del\\s+(?:proyecto|lugar|elemento)|de\\s+este\\s+(?:proyecto|lugar|elemento)))?",
+      "accion": "abrir {carpeta}"
+    },
+    {
+      "patron": "(?:cambia(?:r)?\\s+(?:el\\s+)?|siguiente\\s+|otro\\s+)paisaje",
+      "accion": "aunori apariencia paisaje siguiente"
+    },
+    {
+      "patron": "(?:{{on}} )?{{luz}}",
+      "accion": "aunori pantalla luz-nocturna sí"
+    },
+    {
+      "patron": "(?:{{on}} )?{{luz}} (?:por |durante )?(?:una|1) hora",
+      "accion": "aunori pantalla luz-nocturna hasta 1h"
+    },
+    {
+      "patron": "(?:{{on}} )?{{luz}} (?:por |durante )?(?P<n>[2-9]) horas",
+      "accion": "aunori pantalla luz-nocturna hasta {n}h"
+    },
+    {
+      "patron": "(?:{{on}} )?{{luz}} hasta manana",
+      "accion": "aunori pantalla luz-nocturna hasta mañana"
+    },
+    {
+      "patron": "{{off}} {{luz}}",
+      "accion": "aunori pantalla luz-nocturna no"
+    },
+    {
+      "patron": "(?:{{poner}}|haz|hazme) (?:la intensidad de )?{{luz}} (?:al|a|en) (?P<n>\\d{1,3}) ?(?:%|por ciento)?",
+      "accion": "aunori pantalla luz-intensidad {n}"
+    },
+    {
+      "patron": "(?:(?:pon|ponme|haz|hazme|deja) )?(?:{{la}}(?:luz|pantalla|color) )?mas (?:calid[ao]|amarill[ao])|{{subir}} (?:la intensidad (?:de|a) )?{{luz}}",
+      "accion": "aunori pantalla luz-intensidad mas"
+    },
+    {
+      "patron": "(?:(?:pon|ponme|haz|hazme|deja) )?(?:{{la}}(?:luz|pantalla|color) )?(?:menos (?:calid[ao]|amarill[ao])|mas (?:fri[ao]|blanc[ao]))|{{bajar}} (?:la intensidad (?:de|a) )?{{luz}}",
+      "accion": "aunori pantalla luz-intensidad menos"
+    },
+    {
+      "patron": "(?:{{subir}} )(?:{{poco}} (?:el |al )?brillo|(?:el |al )?brillo {{poco}})",
+      "accion": "aunori pantalla brillo +5"
+    },
+    {
+      "patron": "(?:{{bajar}} )(?:{{poco}} (?:el |al )?brillo|(?:el |al )?brillo {{poco}})",
+      "accion": "aunori pantalla brillo -5"
+    },
+    {
+      "patron": "(?:{{subir}} )(?:{{mucho}} (?:el |al )?brillo|(?:el |al )?brillo {{mucho}})",
+      "accion": "aunori pantalla brillo +30"
+    },
+    {
+      "patron": "(?:{{bajar}} )(?:{{mucho}} (?:el |al )?brillo|(?:el |al )?brillo {{mucho}})",
+      "accion": "aunori pantalla brillo -30"
+    },
+    {
+      "patron": "(?:{{poner}} )?(?:el )?brillo al (?:maximo|tope)|todo el brillo|brillo maximo",
+      "accion": "aunori pantalla brillo 100"
+    },
+    {
+      "patron": "(?:{{poner}} )?(?:el )?brillo al minimo|brillo minimo",
+      "accion": "aunori pantalla brillo 5"
+    },
+    {
+      "patron": "(?:(?:pon|haz|deja) )?(?:la )?pantalla mas (?:clara|brillante)",
+      "accion": "aunori pantalla brillo +15"
+    },
+    {
+      "patron": "(?:(?:pon|haz|deja) )?(?:la )?pantalla mas (?:oscura|opaca)",
+      "accion": "aunori pantalla brillo -15"
+    },
+    {
+      "patron": "{{subir}} (?:{{poco}} (?:el |al )?(?:volumen|sonido)|(?:el |al )?(?:volumen|sonido) {{poco}})|(?:sube|subele) {{poco}}",
+      "accion": "aunori sonido vol +5"
+    },
+    {
+      "patron": "{{bajar}} (?:{{poco}} (?:el |al )?(?:volumen|sonido)|(?:el |al )?(?:volumen|sonido) {{poco}})|(?:baja|bajale) {{poco}}",
+      "accion": "aunori sonido vol -5"
+    },
+    {
+      "patron": "{{subir}} (?:{{mucho}} (?:el |al )?(?:volumen|sonido)|(?:el |al )?(?:volumen|sonido) {{mucho}})|(?:sube|subele) {{mucho}}",
+      "accion": "aunori sonido vol +25"
+    },
+    {
+      "patron": "{{bajar}} (?:{{mucho}} (?:el |al )?(?:volumen|sonido)|(?:el |al )?(?:volumen|sonido) {{mucho}})|(?:baja|bajale) {{mucho}}",
+      "accion": "aunori sonido vol -25"
+    },
+    {
+      "patron": "subele|mas (?:alto|fuerte)",
+      "accion": "aunori sonido vol +10"
+    },
+    {
+      "patron": "bajale|mas (?:bajo|bajito|quedito)",
+      "accion": "aunori sonido vol -10"
+    },
+    {
+      "patron": "(?:{{poner}} )?(?:el |al )?(?:volumen|sonido) al (?:maximo|tope)|todo el volumen|volumen maximo",
+      "accion": "aunori sonido vol 100"
+    },
+    {
+      "patron": "(?:{{poner}} )?(?:el |al )?(?:volumen|sonido) al minimo|volumen minimo",
+      "accion": "aunori sonido vol 5"
+    },
+    {
+      "patron": "(?:silencia|silenciar|mutea|mutear|calla|callar|cierra|{{off}}) {{micro}}",
+      "accion": "aunori sonido microfono sí"
+    },
+    {
+      "patron": "(?:abre|abrir|desmutea|desilencia|{{on}}) {{micro}}|{{off}} el silencio (?:del|al) (?:microfono|micro)",
+      "accion": "aunori sonido microfono no"
+    },
+    {
+      "patron": "(?:cambia|cambiar|pasa|pasar|pon|poner|manda|mandar|saca|sacar|mueve) (?:el |la )?(?:sonido|audio|salida(?: de (?:sonido|audio))?) (?:a|al|en|por|hacia|con) (?P<salida>.+?){{en_vez}}",
+      "accion": "aunori sonido salida {salida}",
+      "comprueba": [
+        "salida"
+      ]
+    },
+    {
+      "patron": "(?:(?:(?:quiero )?que )?(?:(?:todo|esto|la musica|el sonido|el audio) )?(?:suene|se (?:oiga|escuche))|(?:escuchar|oir)(?:lo|la|los|las)?(?: (?:todo|esto|la musica|el sonido|el audio))?) (?:por|en|con) (?P<salida>.+?){{en_vez}}",
+      "accion": "aunori sonido salida {salida}",
+      "comprueba": [
+        "salida"
+      ]
+    },
+    {
+      "patron": "(?:(?:(?:(?:quiero )?que )?(?:(?:todo|esto|la musica|el sonido|el audio) )?(?:suene|se (?:oiga|escuche))|(?:escuchar|oir)(?:lo|la|los|las)?(?: (?:todo|esto|la musica|el sonido|el audio))?) (?:por|en|con)|(?:cambia|cambiar|pasa|pasar|pon|poner|manda|mandar|saca|sacar|mueve) (?:el |la )?(?:sonido|audio|salida(?: de (?:sonido|audio))?) (?:a|al|en|por|hacia|con)) (?P<bt>.+?){{en_vez}}",
+      "accion": "aunori bt conectar {bt}",
+      "comprueba": [
+        "bt"
+      ]
+    },
+    {
+      "patron": "(?:usa|usar|uses) (?P<salida>.+)",
+      "accion": "aunori sonido salida {salida}",
+      "comprueba": [
+        "salida"
+      ]
+    },
+    {
+      "patron": "(?:usa|usar|uses|cambia al?|pon) (?:el )?micro(?:fono)? (?:de |del )(?P<entrada>.+)",
+      "accion": "aunori sonido entrada {entrada}",
+      "comprueba": [
+        "entrada"
+      ]
+    },
+    {
+      "patron": "(?:{{on}}|conecta|conectar) {{bluetooth}}",
+      "accion": "aunori bt encendido sí"
+    },
+    {
+      "patron": "(?:{{off}}|desconecta|desconectar) {{bluetooth}}",
+      "accion": "aunori bt encendido no"
+    },
+    {
+      "patron": "(?:conecta|conectar|conectame|conectate|enlaza|vincula) (?:(?:a|con) )?(?P<bt>.+?)(?: (?:por|con|al) bluetooth)?",
+      "accion": "aunori bt conectar {bt}",
+      "comprueba": [
+        "bt"
+      ]
+    },
+    {
+      "patron": "(?:desconecta|desconectar|desconectame|desconectate de) (?P<bt>.+?)(?: del bluetooth)?",
+      "accion": "aunori bt desconectar {bt}",
+      "comprueba": [
+        "bt"
+      ]
+    },
+    {
+      "patron": "(?:empareja|emparejar|emparejame) (?P<que>.+?)(?: nuev[oa]s?)?(?: (?:por|con|al) bluetooth)?",
+      "accion": "aunori bt emparejar {que}"
+    },
+    {
+      "patron": "(?:{{on}}|conecta|conectar) {{wifi}}",
+      "accion": "aunori red wifi sí"
+    },
+    {
+      "patron": "(?:{{off}}|desconecta|desconectar) {{wifi}}",
+      "accion": "aunori red wifi no"
+    },
+    {
+      "patron": "(?:conectate|conectame|conecta|conectar|cambia|cambiate|cambiame|pasa|pasate) (?:{{compu}} )?(?:a|al|con) (?:la |el |mi )?(?:red|wi-?fi|internet)(?: de)? (?P<red>.+)",
+      "accion": "aunori red conectar {red}",
+      "comprueba": [
+        "red"
+      ]
+    },
+    {
+      "patron": "(?:conectate|conectame) (?:a|al) (?P<red>.+)",
+      "accion": "aunori red conectar {red}",
+      "comprueba": [
+        "red"
+      ]
+    },
+    {
+      "patron": "(?:{{on}} )?{{la}}modo (?:de )?avion",
+      "accion": "aunori red avion sí"
+    },
+    {
+      "patron": "(?:{{off}}|sal|salte|salir) (?:del |el )?(?:modo (?:de )?)?avion",
+      "accion": "aunori red avion no"
+    },
+    {
+      "patron": "(?:{{on}}|conecta|conectar|conectate a|usa) {{la}}vpn",
+      "accion": "aunori red vpn sí"
+    },
+    {
+      "patron": "(?:{{off}}|desconecta|desconectar|desconectate de) {{la}}vpn",
+      "accion": "aunori red vpn no"
+    },
+    {
+      "patron": "(?:{{on}}|conecta|conectar|conectate a|usa) {{la}}vpn (?:de )?(?P<vpn>.+)",
+      "accion": "aunori red vpn {vpn} sí",
+      "comprueba": [
+        "vpn"
+      ]
+    },
+    {
+      "patron": "(?:{{on}}|cambia|cambiar|pasa|pasar|usa|usar)(?: a| al)? {{rendimiento}}|{{la}}(?:modo|perfil)(?: de)? (?:maximo )?(?:rendimiento|turbo)|(?:maximo|todo el) rendimiento|maxima potencia",
+      "accion": "aunori energia perfil rendimiento"
+    },
+    {
+      "patron": "(?:{{on}}|cambia|cambiar|pasa|pasar|usa|usar)(?: a| al)? {{ahorro}}|{{la}}(?:modo|perfil)(?: de)? ahorro(?: de (?:energia|bateria))?|ahorr(?:a|ar) (?:bateria|energia)|ahorro de (?:energia|bateria)",
+      "accion": "aunori energia perfil ahorro"
+    },
+    {
+      "patron": "(?:(?:{{on}}|cambia|cambiar|pasa|pasar|usa|usar)(?: a| al)? )?{{la}}(?:modo|perfil)(?: de energia)? (?:equilibrado|balanceado|normal)|{{off}} (?:{{ahorro}}|{{rendimiento}})",
+      "accion": "aunori energia perfil equilibrado"
+    },
+    {
+      "patron": "(?:(?:{{on}}|cambia|cambiar|pasa|pasar|usa|usar)(?: a| al)? )?{{la}}perfil(?: de energia)? automatico",
+      "accion": "aunori energia perfil automatico"
+    },
+    {
+      "patron": "(?:no te (?:duermas|apagues|suspendas|bloquees)|(?:que )?no se (?:duerma|apague|suspenda|bloquee)(?: {{compu}}| la pantalla)?|mantente (?:despierta|encendida|prendida)|manten (?:{{compu}}|la pantalla) (?:despierta|encendida|prendida)|{{on}} (?:el )?(?:modo )?no dormir|no dormir)(?: (?:por |durante )?(?:una|1) hora)?",
+      "accion": "aunori energia no-dormir 1h"
+    },
+    {
+      "patron": "(?:no te (?:duermas|apagues|suspendas|bloquees)|(?:que )?no se (?:duerma|apague|suspenda|bloquee)(?: {{compu}}| la pantalla)?|mantente (?:despierta|encendida|prendida)|manten (?:{{compu}}|la pantalla) (?:despierta|encendida|prendida)|(?:{{on}} )?(?:el )?(?:modo )?no dormir) (?:por |durante )?(?P<n>[2-9]|1[0-2]) horas",
+      "accion": "aunori energia no-dormir {n}h"
+    },
+    {
+      "patron": "(?:ya )?(?:te )?puedes dormir(?:te)?|{{off}} (?:el )?(?:modo )?no dormir|dejala dormir",
+      "accion": "aunori energia no-dormir no"
+    },
+    {
+      "patron": "(?:{{poner}} )?(?:la |el )?escala(?:do)?(?: (?:de|del|en|a) (?P<pantalla>.+?))? (?:a|al|en|de) (?P<n>[12](?:[. ]\\d{1,3})?|1\\d\\d|200)(?: ?(?:%|por ciento))?",
+      "accion": "aunori pantalla ajustar[ {pantalla}] escala {n}",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "{{poner}} (?P<pantalla>.+?) (?:a|al|en|con) (?:(?:la |una )?escala (?:de |en |a |al )?)(?P<n>[12](?:[. ]\\d{1,3})?|1\\d\\d|200)(?: ?(?:%|por ciento))?",
+      "accion": "aunori pantalla ajustar {pantalla} escala {n}",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "{{subir}} (?:la )?escala(?: (?:de|del|en|a) (?P<pantalla>.+))?",
+      "accion": "aunori pantalla ajustar[ {pantalla}] escala mas",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "{{bajar}} (?:la )?escala(?: (?:de|del|en|a) (?P<pantalla>.+))?",
+      "accion": "aunori pantalla ajustar[ {pantalla}] escala menos",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "(?:(?:haz|hazme|pon|ponme|quiero) )?(?:todo|las cosas|la interfaz|los iconos) mas grandes?|agranda(?:r)? (?:todo|las cosas|la interfaz)|mas escala",
+      "accion": "aunori pantalla ajustar escala mas"
+    },
+    {
+      "patron": "(?:(?:haz|hazme|pon|ponme|quiero) )?(?:todo|las cosas|la interfaz|los iconos) mas {{chico}}|(?:achica|encoge)(?:r)? (?:todo|las cosas|la interfaz)|menos escala",
+      "accion": "aunori pantalla ajustar escala menos"
+    },
+    {
+      "patron": "{{poner}} (?:la )?resolucion(?: (?:de|del|en) (?P<pantalla>.+?))? (?:a|al|en) (?P<res>\\d{3,4}p|\\d{3,5} ?(?:x|por) ?\\d{3,5}|4k|2k|full hd|maxima)",
+      "accion": "aunori pantalla ajustar[ {pantalla}] resolucion {res}",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "{{poner}} (?:los |las |la )?(?:hz|hercios|frecuencia|tasa de refresco)(?: (?:de|del|en) (?P<pantalla>.+?))? (?:a|al|en) (?:(?P<hz>\\d{2,3})(?: ?(?:hz|hercios))?|(?:el |lo )?(?P<tope>maximo))",
+      "accion": "aunori pantalla ajustar[ {pantalla}] hz[ {hz}][ {tope}]",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "{{poner}} (?P<pantalla>.+?) (?:a|al|en) (?:(?P<hz>\\d{2,3}) ?(?:hz|hercios|hertz)|(?:su |el |los |sus )?(?P<tope>maximo)s? (?:de )?(?:hz|hercios|hertz|frecuencia))",
+      "accion": "aunori pantalla ajustar {pantalla} hz[ {hz}][ {tope}]",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "(?:duplica|duplicar|clona|clonar|refleja|reflejar) (?:la |las |mi |el )?(?:pantallas?|monitor|escritorio)|(?:modo )?(?:pantalla |pantallas )(?:duplicada|duplicadas|espejo)",
+      "accion": "aunori pantalla modo duplicar"
+    },
+    {
+      "patron": "(?:extiende|extender) (?:la |las |mi |el )?(?:pantallas?|monitor|escritorio)|(?:modo )?(?:pantalla |pantallas )(?:extendida|extendidas)",
+      "accion": "aunori pantalla modo extender"
+    },
+    {
+      "patron": "(?:(?:usa|usar|pon|deja) )?(?:solo|solamente|nada mas) (?:en |con )?(?:la )?(?:pantalla de la )?(?:laptop|compu|computadora)",
+      "accion": "aunori pantalla modo interna"
+    },
+    {
+      "patron": "(?:(?:usa|usar|pon|deja) )?(?:solo|solamente|nada mas) (?:en |con )?(?:el monitor|la otra pantalla|la pantalla externa|la externa|la tele|el proyector)",
+      "accion": "aunori pantalla modo externa"
+    },
+    {
+      "patron": "{{off}} la pantalla de la (?:laptop|compu|computadora)",
+      "accion": "aunori pantalla interna no"
+    },
+    {
+      "patron": "{{on}} la pantalla de la (?:laptop|compu|computadora)",
+      "accion": "aunori pantalla interna sí"
+    },
+    {
+      "patron": "(?:(?:haz|pon|ponme|hazme) )?(?:el |la |las )?(?:texto|letra|letras) mas grandes?|agranda(?:r)? (?:el |la |las )?(?:texto|letras?)",
+      "accion": "aunori acc ajustar texto mas"
+    },
+    {
+      "patron": "(?:(?:haz|pon|ponme|hazme) )?(?:el |la |las )?(?:texto|letra|letras) mas {{chico}}|achica(?:r)? (?:el |la |las )?(?:texto|letras?)",
+      "accion": "aunori acc ajustar texto menos"
+    },
+    {
+      "patron": "(?:haz |dale |hazme |pon )?zoom|mas zoom|{{subir}} el zoom|acerca(?:r)?(?: la)? pantalla",
+      "accion": "aunori acc ajustar zoom mas"
+    },
+    {
+      "patron": "menos zoom|{{bajar}} el zoom|aleja(?:r)?(?: la)? pantalla",
+      "accion": "aunori acc ajustar zoom menos"
+    },
+    {
+      "patron": "{{off}} (?:el )?zoom|sin zoom",
+      "accion": "aunori acc ajustar zoom 1"
+    },
+    {
+      "patron": "{{foto}}(?: (?:de|a) (?:la |mi |toda la )?pantalla(?: completa)?| completa)?|captura(?:r)? (?:la |mi |toda la )?pantalla(?: completa)?|(?:una )?captura(?: de (?:la )?pantalla)?|pantallazo|screenshot",
+      "accion": "aunori captura pantalla"
+    },
+    {
+      "patron": "(?:{{foto}} (?:de|a)|captura(?:r)?) (?:la |esta |mi )?ventana",
+      "accion": "aunori captura ventana"
+    },
+    {
+      "patron": "(?:{{foto}} (?:de|a)|captura(?:r)?) (?:una |esta |la )?(?:zona|parte|area|region|seccion)(?: de la pantalla)?|recorta(?:r)? (?:una (?:parte|zona) de )?(?:la )?pantalla",
+      "accion": "aunori captura zona"
+    },
+    {
+      "patron": "graba(?:r|me)? (?:la |mi |toda la )?pantalla|(?:empieza|empezar|comienza) a grabar(?: la pantalla)?|(?:inicia|empieza) (?:la |una )?grabacion",
+      "accion": "aunori captura grabar empezar pantalla"
+    },
+    {
+      "patron": "(?:graba(?:r|me)? (?:la |mi |toda la )?pantalla|(?:empieza|empezar|comienza) a grabar(?: la pantalla)?) con (?:el |mi )?(?:microfono|micro|voz)",
+      "accion": "aunori captura grabar empezar pantalla micro"
+    },
+    {
+      "patron": "graba(?:r)? (?:una |esta )?(?:zona|parte|area)(?: de la pantalla)?",
+      "accion": "aunori captura grabar empezar"
+    },
+    {
+      "patron": "(?:deja|para|parale) de grabar|(?:deten|detener|para|parar|termina|terminar|corta|acaba|{{off}}) (?:la |de )?grab(?:acion|ar)",
+      "accion": "aunori captura grabar detener"
+    },
+    {
+      "patron": "(?:copia|copiar|extrae|extraer|saca|sacar) (?:el )?texto de (?:la |una |esta )?(?:pantalla|imagen|zona|parte)(?: de la pantalla)?",
+      "accion": "aunori captura texto"
+    },
+    {
+      "patron": "(?:lee|leer|escanea|escanear) (?:el |este |un )?(?:codigo )?qr",
+      "accion": "aunori captura qr"
+    },
+    {
+      "patron": "(?:copia|copiar|toma|tomar|saca|sacar) (?:un |el |este )?color(?: de la pantalla)?|selector de color(?:es)?|cuentagotas",
+      "accion": "aunori captura color"
+    },
+    {
+      "patron": "(?:edita|editar|marca|marcar) (?:la )?(?:ultima )?captura",
+      "accion": "aunori captura editar"
+    },
+    {
+      "patron": "(?:(?:{{on}}|inicia|empieza|haz|crea) )?(?:un |el |una )?(?:temporizador|timer|cuenta (?:atras|regresiva)|alarma)(?: (?:de|por|para|en|a))? (?P<dura>.+?)(?: (?:para|de|que diga|llamado) (?P<titulo>.+))?",
+      "accion": "aunori temporizador poner {dura}[ {titulo}]",
+      "comprueba": [
+        "dura"
+      ]
+    },
+    {
+      "patron": "(?:avisame|avisa|recuerdame|despiertame) (?:en|dentro de) (?P<dura>.+?)(?: (?:que|de|para) (?P<titulo>.+))?",
+      "accion": "aunori temporizador poner {dura}[ {titulo}]",
+      "comprueba": [
+        "dura"
+      ]
+    },
+    {
+      "patron": "(?:avisame|recuerdame) (?:que |de )?(?P<titulo>.+) (?:en|dentro de) (?P<dura>.+)",
+      "accion": "aunori temporizador poner {dura} {titulo}",
+      "comprueba": [
+        "dura"
+      ]
+    },
+    {
+      "patron": "(?:{{off}}|cancela|cancelar|deten|detener|para|borra) (?:el |la )?(?:temporizador|timer|cuenta (?:atras|regresiva)|alarma)",
+      "accion": "aunori temporizador quitar"
+    },
+    {
+      "patron": "(?:borra|borrar|limpia|limpiar|vacia|vaciar|elimina|eliminar|quita|quitar) (?:tod[oa]s )?(?:los |las |mis )?(?:avisos|notificaciones)",
+      "accion": "aunori avisos borrar"
+    },
+    {
+      "patron": "(?:{{on}} )?(?:el )?(?:modo )?no molestar (?:por |durante )?(?P<n>[2-9]|1[0-2]) horas",
+      "accion": "aunori avisos no-molestar hasta {n}h"
+    },
+    {
+      "patron": "(?:{{on}} )?(?:el )?(?:modo )?no molestar (?:por |durante )?(?P<n>[1-9]\\d) minutos",
+      "accion": "aunori avisos no-molestar hasta {n}min"
+    },
+    {
+      "patron": "(?:{{on}} )?(?:el )?(?:modo )?no molestar (?:por |durante )?media hora",
+      "accion": "aunori avisos no-molestar hasta 30min"
+    },
+    {
+      "patron": "(?:cierra|cerrar|cierres|cierrame) (?:(?:la |esta |esa )?ventana|esto|eso|esta (?:app|aplicacion))",
+      "accion": "aunori ventana cerrar"
+    },
+    {
+      "patron": "(?:cierra|cerrar|cierres|cierrame) (?:todo|todas(?: las)? (?:ventanas|apps|aplicaciones)|todos los programas)",
+      "accion": "aunori escritorio cerrar-todo"
+    },
+    {
+      "patron": "(?:(?:pon|ponlo|ponla|poner|haz|hazlo|hazla) )?(?:(?:la |esta )?ventana |esto )?(?:en |a )?pantalla completa|(?:sal|salir|salte|quita|quitar) (?:de )?(?:la )?pantalla completa",
+      "accion": "aunori ventana completa"
+    },
+    {
+      "patron": "(?:pon|poner|haz) (?P<ventana>.+) (?:en|a) pantalla completa",
+      "accion": "aunori ventana completa {ventana}",
+      "comprueba": [
+        "ventana"
+      ]
+    },
+    {
+      "patron": "maximiza(?:r|la|lo)?(?: (?:la |esta )?ventana)?|agranda (?:la |esta )?ventana",
+      "accion": "aunori ventana maximizar"
+    },
+    {
+      "patron": "maximiza(?:r)? (?P<ventana>.+)",
+      "accion": "aunori ventana maximizar {ventana}",
+      "comprueba": [
+        "ventana"
+      ]
+    },
+    {
+      "patron": "(?:haz(?:la|lo)?|pon(?:la|lo)?|vuelve(?:la|lo)?) (?:(?:la |esta )?ventana )?flotante|(?:haz )?flota(?:r)? (?:la |esta )?ventana",
+      "accion": "aunori ventana flotar"
+    },
+    {
+      "patron": "{{llevar}} (?:(?P<ventana>.+?) )?(?:a|al) (?:el )?escritorio (?P<n>[1-9])",
+      "accion": "aunori ventana mover {n}[ {ventana}]",
+      "comprueba": [
+        "ventana"
+      ]
+    },
+    {
+      "patron": "{{llevar}} (?:(?P<ventana>.+?) )?(?:a|al) (?:siguiente escritorio|escritorio siguiente|otro escritorio)",
+      "accion": "aunori ventana mover siguiente[ {ventana}]",
+      "comprueba": [
+        "ventana"
+      ]
+    },
+    {
+      "patron": "{{llevar}} (?:(?P<ventana>.+?) )?(?:a|al) (?:escritorio anterior|anterior escritorio)",
+      "accion": "aunori ventana mover anterior[ {ventana}]",
+      "comprueba": [
+        "ventana"
+      ]
+    },
+    {
+      "patron": "{{llevar}} (?:el entorno|este entorno|todo) (?:a|al) (?:la otra pantalla|el otro monitor|otro monitor)",
+      "accion": "aunori escritorio pasar"
+    },
+    {
+      "patron": "{{llevar}} (?:(?P<ventana>.+?) )?(?:a|al) (?:la otra pantalla|otro monitor|el otro monitor)",
+      "accion": "aunori ventana mover otra-pantalla[ {ventana}]",
+      "comprueba": [
+        "ventana"
+      ]
+    },
+    {
+      "patron": "(?:{{llevar}}|pon|poner|ponme) (?P<ventana>(?!(?:la |el |una |un |algo de |un poco de )?(?:musica|cancion(?:es)?|rolas?|videos?|volumen|sonido|audio|brillo|luz|escala|fondo)\\b).+?) (?:a|al|en) (?P<pantalla>.+)",
+      "accion": "aunori ventana mover {pantalla} {ventana}",
+      "comprueba": [
+        "ventana",
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "{{llevar}} (?:(?:la |esta )?ventana )?a libre",
+      "accion": "aunori ventana mover libre"
+    },
+    {
+      "patron": "(?:{{ir}} )?(?:(?:a|al) )?(?:el )?escritorio (?P<n>[1-9])",
+      "accion": "aunori escritorio ir {n}"
+    },
+    {
+      "patron": "(?:{{ir}} )?(?:(?:a|al) )?(?:el )?(?:siguiente escritorio|proximo escritorio|otro escritorio|escritorio siguiente)|cambia(?:r)? de escritorio",
+      "accion": "aunori escritorio ir siguiente"
+    },
+    {
+      "patron": "(?:{{ir}} )?(?:(?:a|al) )?(?:el )?(?:escritorio anterior|anterior escritorio)",
+      "accion": "aunori escritorio ir anterior"
+    },
+    {
+      "patron": "(?:(?:abre|abrir|crea|crear|pon|dame|haz) )?(?:un )?(?:nuevo escritorio|escritorio (?:nuevo|vacio))",
+      "accion": "aunori escritorio ir nuevo"
+    },
+    {
+      "patron": "{{ir}} (?:a|al) (?:el )?inicio|(?:muestra|muestrame|ensename) (?:el )?inicio",
+      "accion": "aunori escritorio ir inicio"
+    },
+    {
+      "patron": "bloquea(?:r|la|lo)?(?: (?:{{compu}}|la pantalla|la sesion|mi sesion))?",
+      "accion": "aunori sesion bloquear"
+    },
+    {
+      "patron": "(?:apaga|apagar|apagues|apagame) (?:{{compu}}|todo)",
+      "accion": "aunori sesion apagar"
+    },
+    {
+      "patron": "(?:reinicia|reiniciar|reinicies|reiniciame) {{compu}}|reiniciate",
+      "accion": "aunori sesion reiniciar"
+    },
+    {
+      "patron": "(?:suspende|suspender|suspendas|duerme|dormir) {{compu}}|(?:pon|manda) (?:a dormir {{compu}}|{{compu}} a dormir)",
+      "accion": "aunori sesion suspender"
+    },
+    {
+      "patron": "(?:hiberna|hibernar|hibernes)(?: {{compu}})?",
+      "accion": "aunori sesion hibernar"
+    },
+    {
+      "patron": "(?:cierra|cerrar|cierres) mi sesion",
+      "accion": "aunori sesion salir"
+    },
+    {
+      "patron": "(?:{{on}} )?{{la}}modo (?:lite|ligero)",
+      "accion": "aunori apariencia lite sí"
+    },
+    {
+      "patron": "(?:{{off}}|sal|salte|salir) (?:del |el )?modo (?:lite|ligero)",
+      "accion": "aunori apariencia lite no"
+    },
+    {
+      "patron": "{{poner}} la transparencia (?:a|al|en) (?P<n>\\d{1,2}) ?(?:%|por ciento)?",
+      "accion": "aunori apariencia transparencia {n}"
+    },
+    {
+      "patron": "{{off}} (?:las )?animaciones",
+      "accion": "aunori apariencia reducido sí"
+    },
+    {
+      "patron": "{{on}} (?:las )?animaciones",
+      "accion": "aunori apariencia reducido no"
+    },
+    {
+      "patron": "actualiza(?:r)? el clima",
+      "accion": "aunori clima actualizar"
+    },
+    {
+      "patron": "(?:respalda|respaldar|haz (?:un |el )?respaldo(?: de)?)(?: (?:ahora|todo|mis (?:archivos|cosas)))?",
+      "accion": "aunori respaldo ahora"
+    },
+    {
+      "patron": "{{ver}} (?:la |una )?terminal (?:aqui|(?:de|en) (?:aqui|este (?:lugar|proyecto)))",
+      "accion": "aunori entorno terminal"
+    },
+    {
+      "patron": "{{ver}} (?:el )?(?:editor|codigo|proyecto en el editor) (?:aqui|(?:de|en) (?:aqui|este (?:lugar|proyecto)))",
+      "accion": "aunori entorno editor"
+    },
+    {
+      "patron": "{{ver}} (?:los )?archivos (?:aqui|(?:de|en) (?:aqui|este (?:lugar|proyecto)))",
+      "accion": "aunori entorno archivos"
+    },
+    {
+      "patron": "(?:{{ver}}|{{ir}}) (?:a |al |en )?(?:los |las |la )?(?:ajustes|configuracion|opciones|preferencias) (?:de |del |para )(?P<ajuste>.+)",
+      "accion": "aunori panel ajustes {ajuste}",
+      "comprueba": [
+        "ajuste"
+      ]
+    },
+    {
+      "patron": "(?:cierra|cerrar|quita|oculta) (?:el panel|los paneles|ese panel|este panel)",
+      "accion": "aunori panel cerrar"
+    },
+    {
+      "patron": "{{ver}} (?P<panel>.+)",
+      "accion": "aunori panel abrir {panel}",
+      "comprueba": [
+        "panel"
+      ]
+    },
+    {
+      "patron": "{{cerrar}} (?P<panel>.+)",
+      "accion": "aunori panel cerrar {panel}",
+      "comprueba": [
+        "panel"
+      ]
+    },
+    {
+      "patron": "(?:baja|bajar|bajes|bajale|bajame|disminuye|reduce)\\s+(?:mucho|bastante)\\s+(?:(?:el\\s+|al\\s+)?(?:volumen|sonido)\\s+)?(?:del\\s+|al\\s+|(?:a\\s+|de\\s+)?(?:la\\s+|el\\s+|esta\\s+|esa\\s+|este\\s+|ese\\s+)?)(?:musica|cancion|rola|video|pelicula)|(?:baja|bajar|bajes|bajale|bajame|disminuye|reduce)\\s+(?:(?:el\\s+|al\\s+)?(?:volumen|sonido)\\s+)?(?:del\\s+|al\\s+|(?:a\\s+|de\\s+)?(?:la\\s+|el\\s+|esta\\s+|esa\\s+|este\\s+|ese\\s+)?)(?:musica|cancion|rola|video|pelicula)\\s+(?:mucho|bastante)",
+      "accion": "aunori musica volumen -40"
+    },
+    {
+      "patron": "(?:baja|bajar|bajes|bajale|bajame|disminuye|reduce)\\s+(?:(?:(?:un\\s+)?(?:poco|poquito|tantito))\\s+)?(?:(?:el\\s+|al\\s+)?(?:volumen|sonido)\\s+)?(?:del\\s+|al\\s+|(?:a\\s+|de\\s+)?(?:la\\s+|el\\s+|esta\\s+|esa\\s+|este\\s+|ese\\s+)?)(?:musica|cancion|rola|video|pelicula)(?:\\s+(?:(?:un\\s+)?(?:poco|poquito|tantito)))?|(?:la\\s+)?musica\\s+mas\\s+(?:baja|bajita)|mas\\s+(?:baja|bajita)\\s+la\\s+musica|menos\\s+musica",
+      "accion": "aunori musica volumen -20"
+    },
+    {
+      "patron": "(?:sube|subir|subas|subele|subeme|aumenta)\\s+(?:(?:(?:un\\s+)?(?:poco|poquito|tantito))\\s+)?(?:(?:el\\s+|al\\s+)?(?:volumen|sonido)\\s+)?(?:del\\s+|al\\s+|(?:a\\s+|de\\s+)?(?:la\\s+|el\\s+|esta\\s+|esa\\s+|este\\s+|ese\\s+)?)(?:musica|cancion|rola|video|pelicula)(?:\\s+(?:(?:un\\s+)?(?:poco|poquito|tantito)))?|(?:la\\s+)?musica\\s+mas\\s+(?:alta|fuerte)|mas\\s+(?:alta|fuerte)\\s+la\\s+musica",
+      "accion": "aunori musica volumen +20"
+    },
+    {
+      "patron": "(?:pon|ponle|deja|baja|bajar|bajes|bajale|bajame|disminuye|reduce|sube|subir|subas|subele|subeme|aumenta)\\s+(?:(?:el\\s+|al\\s+)?(?:volumen|sonido)\\s+)?(?:del\\s+|al\\s+|(?:a\\s+|de\\s+)?(?:la\\s+|el\\s+|esta\\s+|esa\\s+|este\\s+|ese\\s+)?)(?:musica|cancion|rola|video|pelicula)\\s+(?:al?|en|hasta)\\s+(?:el\\s+)?(?P<n>\\d{1,3})(?:\\s*%|\\s+por\\s+?ciento)?",
+      "accion": "aunori musica volumen {n}"
+    },
+    {
+      "patron": "(?:pon|deja|baja|bajar|bajes|bajale|bajame|disminuye|reduce)\\s+(?:(?:el\\s+|al\\s+)?(?:volumen|sonido)\\s+)?(?:del\\s+|al\\s+|(?:a\\s+|de\\s+)?(?:la\\s+|el\\s+|esta\\s+|esa\\s+|este\\s+|ese\\s+)?)(?:musica|cancion|rola|video|pelicula)\\s+a\\s+la\\s+mitad",
+      "accion": "aunori musica volumen 50"
+    },
+    {
+      "patron": "(?:pausa|pausar|pauses|deten|detener|para|parar|quita|quitar|apaga|apagar)\\s+(?:a\\s+)?(?:la\\s+|el\\s+|esta\\s+|esa\\s+|este\\s+|ese\\s+)?(?:(?:musica|cancion|rola|video|pelicula)|reproduccion)|pausa|pon(?:le)?\\s+pausa(?:\\s+a(?:l|\\s+la|\\s+el)?\\s+(?:musica|cancion|rola|video|pelicula))?",
+      "accion": "aunori musica control pausa"
+    },
+    {
+      "patron": "(?:sigue|continua|reanuda|reproduce|pon)\\s+(?:con\\s+)?(?:la\\s+|el\\s+)(?:musica|cancion|rola|video|pelicula)|(?:dale\\s+)?play|quita(?:le)?\\s+la\\s+pausa(?:\\s+a(?:l|\\s+la|\\s+el)?\\s+(?:musica|cancion|rola|video|pelicula))?",
+      "accion": "aunori musica control sigue"
+    },
+    {
+      "patron": "(?:pon|ponle|poner|ponerle|dale|dar|darle)\\s+play(?:\\s+a(?:l|\\s+la|\\s+el)?\\s+(?:musica|cancion|rola|video|pelicula))?",
+      "accion": "aunori musica control sigue"
+    },
+    {
+      "patron": "(?:pon|ponle|poner|ponerle|dale|dar|darle)\\s+play(?:\\s+a(?:l|\\s+la|\\s+el)?)?\\s+(?P<que>.+)",
+      "accion": "aunori musica poner {que}",
+      "libre": true
+    },
+    {
+      "patron": "(?:(?:pon|pasa|salta|cambia)\\s+(?:a\\s+)?)?(?:la\\s+)?(?:(?:siguiente|otra)\\s+(?:cancion|rola)|(?:cancion|rola)\\s+siguiente)|(?:pasa|salta|cambia)\\s+(?:a\\s+|de\\s+)?(?:la\\s+|esta\\s+|esa\\s+)?(?:cancion|rola)|siguiente",
+      "accion": "aunori musica control siguiente"
+    },
+    {
+      "patron": "(?:(?:pon|regresa|vuelve)\\s+(?:a\\s+)?)?(?:la\\s+)?(?:cancion|rola)\\s+anterior|regresa\\s+(?:la\\s+|esta\\s+)?(?:cancion|rola)",
+      "accion": "aunori musica control anterior"
+    },
+    {
+      "patron": "(?:pon|pone|ponme|poner|pongas|ponga|reproduce|reproducir|reproduzcas|toca|tocame|escuchar|oir)\\s+(?:(?:un\\s+)?(?:poco|poquito)\\s+de\\s+|algo\\s+de\\s+|una\\s+|unas\\s+|la\\s+|las\\s+|el\\s+)?(?:musica|cancion(?:es)?|rolas?|exitos|playlist|mezcla)\\s+(?:de|del)\\s+(?P<que>.+)\\s+en\\s+(?:el\\s+|la\\s+)?(?P<lugar>.+)",
+      "accion": "aunori musica poner {que} en {lugar}",
+      "comprueba": [
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:pon|pone|ponme|poner|pongas|ponga|reproduce|reproducir|reproduzcas|toca|tocame|escuchar|oir)\\s+(?:(?:un\\s+)?(?:poco|poquito)\\s+de\\s+|algo\\s+de\\s+|una\\s+|unas\\s+|la\\s+|las\\s+|el\\s+)?(?:musica|cancion(?:es)?|rolas?|exitos|playlist|mezcla)\\s+(?:de|del)\\s+(?P<que>.+)",
+      "accion": "aunori musica poner {que}"
+    },
+    {
+      "patron": "(?:pon|pone|ponme|poner|pongas|ponga|reproduce|reproducir|reproduzcas|toca|tocame|escuchar|oir)\\s+(?:la\\s+|una\\s+)?(?:cancion|rola)(?:\\s+que\\s+se\\s+llama)?\\s+(?P<que>(?!de\\s+|del\\s+|en\\s+|anterior|siguiente).+)\\s+en\\s+(?:el\\s+|la\\s+)?(?P<lugar>.+)",
+      "accion": "aunori musica poner {que} en {lugar}",
+      "comprueba": [
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:pon|pone|ponme|poner|pongas|ponga|reproduce|reproducir|reproduzcas|toca|tocame|escuchar|oir)\\s+(?:la\\s+|una\\s+)?(?:cancion|rola)(?:\\s+que\\s+se\\s+llama)?\\s+(?P<que>(?!de\\s+|del\\s+|en\\s+|anterior|siguiente).+)",
+      "accion": "aunori musica poner {que}"
+    },
+    {
+      "patron": "(?:pon|pone|ponme|poner|pongas|ponga|reproduce|reproducir|reproduzcas|toca|tocame|escuchar|oir)\\s+(?:(?:un\\s+)?(?:poco|poquito)\\s+de\\s+|algo\\s+de\\s+|una\\s+|unas\\s+|la\\s+|las\\s+|el\\s+)?(?P<que>(?:musica|canciones)\\s+(?!de\\s+|del\\s+|en\\s+).+)\\s+en\\s+(?:el\\s+|la\\s+)?(?P<lugar>.+)",
+      "accion": "aunori musica poner {que} en {lugar}",
+      "comprueba": [
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:pon|pone|ponme|poner|pongas|ponga|reproduce|reproducir|reproduzcas|toca|tocame|escuchar|oir)\\s+(?:(?:un\\s+)?(?:poco|poquito)\\s+de\\s+|algo\\s+de\\s+|una\\s+|unas\\s+|la\\s+|las\\s+|el\\s+)?(?P<que>(?:musica|canciones)\\s+(?!de\\s+|del\\s+|en\\s+).+)",
+      "accion": "aunori musica poner {que}"
+    },
+    {
+      "patron": "(?:(?:reproduce|toca|tocame)\\s+(?:a\\s+)?(?!{{por_aparato}}\\b)|(?:escuchar|oir)\\s+(?:a\\s+)?(?!(?:{{por_aparato}}|{{no_musica}})\\b)|(?:pon|ponme|poner)\\s+a\\s+(?!{{tarea}}\\b))(?P<que>(?!\\d|(?:la\\s+|el\\s+|mi\\s+)?(?:musica|cancion|video)\\b).+)\\s+en\\s+(?:el\\s+|la\\s+)?(?P<lugar>.+)",
+      "accion": "aunori musica poner {que} en {lugar}",
+      "comprueba": [
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:(?:reproduce|toca|tocame)\\s+(?:a\\s+)?(?!{{por_aparato}}\\b)|(?:escuchar|oir)\\s+(?:a\\s+)?(?!(?:{{por_aparato}}|{{no_musica}})\\b)|(?:pon|ponme|poner)\\s+a\\s+(?!{{tarea}}\\b))(?P<que>(?!\\d|(?:la\\s+|el\\s+|mi\\s+)?(?:musica|cancion|video)\\b).+)",
+      "accion": "aunori musica poner {que}"
+    },
+    {
+      "patron": "(?:abre|abreme|abrir|abrirme|abras|inicia|lanza|ejecuta)\\s+(?:(?:la\\s+app|el\\s+programa|la\\s+aplicacion|el\\s+juego|app|juego)(?:\\s+de)?\\s+)?(?P<app>.+)\\s+en\\s+(?:el\\s+|la\\s+)?(?P<lugar>.+)",
+      "accion": "aunori apps abrir {app} en {lugar}",
+      "comprueba": [
+        "app",
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:abre|abreme|abrir|abrirme|abras|inicia|lanza|ejecuta)\\s+(?:(?:la\\s+app|el\\s+programa|la\\s+aplicacion|el\\s+juego|app|juego)(?:\\s+de)?\\s+)?(?P<app>.+)",
+      "accion": "aunori apps abrir {app}",
+      "comprueba": [
+        "app"
+      ]
+    },
+    {
+      "patron": "(?:pon|ponme|poner|pongas)\\s+(?:(?:la\\s+app|el\\s+programa|la\\s+aplicacion|el\\s+juego|app|juego)(?:\\s+de)?\\s+)?(?P<app>.+)\\s+en\\s+(?:el\\s+|la\\s+)?(?P<lugar>.+)",
+      "accion": "aunori apps abrir {app} en {lugar}",
+      "comprueba": [
+        "app",
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:jugar|juguemos|vamos\\s+a\\s+jugar)(?:\\s+a(?:l)?)?\\s+(?P<app>.+)",
+      "accion": "aunori apps abrir {app}",
+      "comprueba": [
+        "app"
+      ]
+    },
+    {
+      "patron": "(?:abre|abreme|abrir|abrirme|abras|inicia|lanza|ejecuta)\\s+(?:(?:la\\s+pagina|el\\s+sitio)(?:\\s+web)?(?:\\s+de)?\\s+)?(?P<sitio>.+)\\s+en\\s+(?:el\\s+|la\\s+)?(?P<lugar>.+)",
+      "accion": "aunori web abrir {sitio} en {lugar}",
+      "comprueba": [
+        "sitio",
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:abre|abreme|abrir|abrirme|abras|inicia|lanza|ejecuta)\\s+(?:(?:la\\s+pagina|el\\s+sitio)(?:\\s+web)?(?:\\s+de)?\\s+)?(?P<sitio>.+)",
+      "accion": "aunori web abrir {sitio}",
+      "comprueba": [
+        "sitio"
+      ]
+    },
+    {
+      "patron": "(?:ve|vete|vamos|ir|llevame|pasa|pasame|cambia|cambiate|regresa|regresame|vuelve)\\s+(?:a|al|para|hacia)\\s+(?:el\\s+|la\\s+|mi\\s+)?(?P<lugar>.+)",
+      "accion": "aunori grupo ir {lugar}",
+      "comprueba": [
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:abre|abreme|abrir|abrirme|abras|inicia|lanza|ejecuta)\\s+(?:el\\s+|la\\s+|mi\\s+)?(?P<lugar>.+)",
+      "accion": "aunori grupo ir {lugar}",
+      "comprueba": [
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:ve|vamos|ir|llevame|cambia|cambiate|regresa|vuelve)\\s+(?:a|al)\\s+(?P<app>.+)",
+      "accion": "aunori apps ir {app}",
+      "comprueba": [
+        "app"
+      ]
+    },
+    {
+      "patron": "(?:cierra|cerrar|cierres|cierrame)\\s+(?:(?:la\\s+app|el\\s+programa|la\\s+aplicacion|el\\s+juego|app|juego)(?:\\s+de)?\\s+)?(?P<app>.+)",
+      "accion": "aunori apps cerrar {app}",
+      "comprueba": [
+        "app"
+      ]
+    },
+    {
+      "patron": "(?:busca|buscar|buscame|busques)\\s+(?:en\\s+(?:la\\s+web|internet|google|la\\s+red|el\\s+navegador)\\s+)(?P<texto>.+)",
+      "accion": "aunori web buscar {texto}",
+      "libre": true
+    },
+    {
+      "patron": "(?:busca|buscar|buscame|busques)\\s+(?P<texto>.+)\\s+en\\s+(?:la\\s+web|internet|google|la\\s+red|el\\s+navegador)",
+      "accion": "aunori web buscar {texto}",
+      "libre": true
+    }
+  ],
+  "en": [
+    {
+      "patron": "(?:(?:enter|use|switch\\s+to|start)\\s+(?:the\\s+)?)?(?P<modo>\\w+)\\s+mode(?:\\s+(?P<resto>.+))?",
+      "modo": "{modo}"
+    },
+    {
+      "patron": "(?:let\\s*s|lets)\\s+(?:think\\s+about|talk\\s+about|brainstorm)\\s+(?:an|my|the|another)\\s+idea(?:\\s+(?P<resto>.+))?",
+      "modo": "ideas"
+    },
+    {
+      "patron": "(?:continue|keep\\s+going|go\\s+on|resume)\\s+with\\s+the\\s+idea\\b.*",
+      "modo": "ideas",
+      "sigue": true
+    },
+    {
+      "patron": "(?:exit|leave|quit|stop)\\s+(?:the\\s+)?(?:\\w+\\s+)?mode",
+      "modo": "salir"
+    },
+    {
+      "patron": "(?:tell me )?(?:what time is it|what s the time|the time)",
+      "di": "hora"
+    },
+    {
+      "patron": "(?:tell me )?(?:what (?:day|date) is (?:it|today)|what s (?:the date|today s date)(?: today)?|the date)",
+      "di": "fecha"
+    },
+    {
+      "patron": "(?:how much battery (?:do i have|is|s)(?: left)?|battery(?: level)?|what s (?:the|my) battery(?: level)?)",
+      "di": "bateria"
+    },
+    {
+      "patron": "(?:how s|how is|what s|what is) the (?:weather|temperature)(?: (?:like|now|today|outside))*",
+      "di": "clima"
+    },
+    {
+      "patron": "(?:what song is (?:this|that|playing)|what s (?:playing|this song)|what is (?:playing|this song))",
+      "di": "cancion"
+    },
+    {
+      "patron": "(?:what (?:network|wi-?fi) am i (?:on|connected to|using)|am i (?:online|connected)|do i have internet)",
+      "di": "red"
+    },
+    {
+      "patron": "how much (?:disk |free )?space (?:do i have|is|s)(?: left)?",
+      "di": "espacio"
+    },
+    {
+      "patron": "(?:set\\s+)?(?:the\\s+)?brightness\\s+(?:to\\s+|at\\s+)?(?P<n>\\d{1,3})\\s*%?",
+      "accion": "aunori pantalla brillo {n}"
+    },
+    {
+      "patron": "(?:brightness\\s+up|increase\\s+(?:the\\s+)?brightness)",
+      "accion": "aunori pantalla brillo +10"
+    },
+    {
+      "patron": "(?:brightness\\s+down|decrease\\s+(?:the\\s+)?brightness|dim\\s+(?:the\\s+)?screen)",
+      "accion": "aunori pantalla brillo -10"
+    },
+    {
+      "patron": "(?:set\\s+)?(?:the\\s+)?volume\\s+(?:to\\s+|at\\s+)?(?P<n>\\d{1,3})\\s*%?",
+      "accion": "aunori sonido vol {n}"
+    },
+    {
+      "patron": "(?:volume\\s+up|turn\\s+(?:it|the\\s+volume)\\s+up)",
+      "accion": "aunori sonido vol +10"
+    },
+    {
+      "patron": "(?:volume\\s+down|turn\\s+(?:it|the\\s+volume)\\s+down)",
+      "accion": "aunori sonido vol -10"
+    },
+    {
+      "patron": "mute|mute\\s+(?:the\\s+)?(?:sound|audio)",
+      "accion": "aunori sonido silenciar sí"
+    },
+    {
+      "patron": "unmute|unmute\\s+(?:the\\s+)?(?:sound|audio)",
+      "accion": "aunori sonido silenciar no"
+    },
+    {
+      "patron": "(?:turn\\s+on\\s+)?do\\s+not\\s+disturb",
+      "accion": "aunori avisos no-molestar sí"
+    },
+    {
+      "patron": "turn\\s+off\\s+do\\s+not\\s+disturb",
+      "accion": "aunori avisos no-molestar no"
+    },
+    {
+      "patron": "undo|undo\\s+(?:that|it)",
+      "accion": "aunori accion deshacer"
+    },
+    {
+      "patron": "open\\s+(?:the\\s+|this\\s+|my\\s+)?folder",
+      "accion": "abrir {carpeta}"
+    },
+    {
+      "patron": "{{on}} {{night}}|(?:turn|switch) {{night}} on|night light",
+      "accion": "aunori pantalla luz-nocturna sí"
+    },
+    {
+      "patron": "(?:{{on}} )?{{night}} for (?:an|1|one) hour",
+      "accion": "aunori pantalla luz-nocturna hasta 1h"
+    },
+    {
+      "patron": "{{off}} {{night}}|(?:turn|switch) {{night}} off",
+      "accion": "aunori pantalla luz-nocturna no"
+    },
+    {
+      "patron": "(?:make )?(?:(?:it|{{screen}}) )?warmer",
+      "accion": "aunori pantalla luz-intensidad mas"
+    },
+    {
+      "patron": "(?:make )?(?:(?:it|{{screen}}) )?(?:cooler|less warm)",
+      "accion": "aunori pantalla luz-intensidad menos"
+    },
+    {
+      "patron": "(?:{{set}} )?{{night}} (?:to|at) (?P<n>\\d{1,3}) ?(?:%|percent)?",
+      "accion": "aunori pantalla luz-intensidad {n}"
+    },
+    {
+      "patron": "(?:make )?(?:(?:it|{{screen}}) )?brighter|turn up (?:the )?brightness|turn (?:the )?brightness up",
+      "accion": "aunori pantalla brillo +10"
+    },
+    {
+      "patron": "(?:make )?(?:(?:it|{{screen}}) )?(?:darker|dimmer)|turn down (?:the )?brightness|turn (?:the )?brightness down",
+      "accion": "aunori pantalla brillo -10"
+    },
+    {
+      "patron": "(?:{{set}} )?(?:the )?brightness (?:to )?(?:the )?max(?:imum)?|(?:full|maximum|max) brightness",
+      "accion": "aunori pantalla brillo 100"
+    },
+    {
+      "patron": "(?:{{set}} )?(?:the )?brightness (?:to )?(?:the )?min(?:imum)?|(?:minimum|lowest) brightness",
+      "accion": "aunori pantalla brillo 5"
+    },
+    {
+      "patron": "louder",
+      "accion": "aunori sonido vol +10"
+    },
+    {
+      "patron": "quieter|softer",
+      "accion": "aunori sonido vol -10"
+    },
+    {
+      "patron": "(?:turn (?:it|the volume) up|(?:turn up|raise) the volume) {{bit}}|{{bit}} louder",
+      "accion": "aunori sonido vol +5"
+    },
+    {
+      "patron": "(?:turn (?:it|the volume) down|(?:turn down|lower) the volume) {{bit}}|{{bit}} quieter",
+      "accion": "aunori sonido vol -5"
+    },
+    {
+      "patron": "(?:{{set}} )?(?:the )?volume (?:to )?(?:the )?max(?:imum)?|(?:full|maximum|max) volume",
+      "accion": "aunori sonido vol 100"
+    },
+    {
+      "patron": "(?:mute|{{off}}) {{mic}}|(?:turn|switch) {{mic}} off",
+      "accion": "aunori sonido microfono sí"
+    },
+    {
+      "patron": "(?:unmute|{{on}}) {{mic}}|(?:turn|switch) {{mic}} on",
+      "accion": "aunori sonido microfono no"
+    },
+    {
+      "patron": "(?:(?:switch|change|move|send|play|route|put) (?:the )?(?:sound|audio|output|sound output)|(?:listen(?: to (?:it|this|everything))?|hear (?:it|this|everything)|play (?:it|this|that|everything))) (?:to|on|through|in|with|via) (?P<salida>.+?){{instead}}",
+      "accion": "aunori sonido salida {salida}",
+      "comprueba": [
+        "salida"
+      ]
+    },
+    {
+      "patron": "(?:(?:switch|change|move|send|play|route|put) (?:the )?(?:sound|audio|output|sound output)|(?:listen(?: to (?:it|this|everything))?|hear (?:it|this|everything)|play (?:it|this|that|everything))) (?:to|on|through|in|with|via) (?P<bt>.+?){{instead}}",
+      "accion": "aunori bt conectar {bt}",
+      "comprueba": [
+        "bt"
+      ]
+    },
+    {
+      "patron": "(?:use|switch to|play (?:on|through)) (?P<salida>.+)",
+      "accion": "aunori sonido salida {salida}",
+      "comprueba": [
+        "salida"
+      ]
+    },
+    {
+      "patron": "{{on}} {{bluetooth}}|(?:turn|switch) {{bluetooth}} on",
+      "accion": "aunori bt encendido sí"
+    },
+    {
+      "patron": "{{off}} {{bluetooth}}|(?:turn|switch) {{bluetooth}} off",
+      "accion": "aunori bt encendido no"
+    },
+    {
+      "patron": "connect (?:to )?(?P<bt>.+?)(?: (?:over|via|by|to) bluetooth)?",
+      "accion": "aunori bt conectar {bt}",
+      "comprueba": [
+        "bt"
+      ]
+    },
+    {
+      "patron": "disconnect (?:from )?(?P<bt>.+?)(?: from bluetooth)?",
+      "accion": "aunori bt desconectar {bt}",
+      "comprueba": [
+        "bt"
+      ]
+    },
+    {
+      "patron": "pair (?:with )?(?P<que>.+?)(?: (?:over|via|by) bluetooth)?",
+      "accion": "aunori bt emparejar {que}"
+    },
+    {
+      "patron": "{{on}} {{wifi}}|(?:turn|switch) {{wifi}} on|connect {{wifi}}",
+      "accion": "aunori red wifi sí"
+    },
+    {
+      "patron": "{{off}} {{wifi}}|(?:turn|switch) {{wifi}} off|disconnect {{wifi}}",
+      "accion": "aunori red wifi no"
+    },
+    {
+      "patron": "(?:connect|switch|change) (?:{{computer}} )?to (?:the |my )?(?:(?:network|wi-?fi|wi-?fi network) )?(?P<red>.+?)(?: (?:network|wi-?fi))?",
+      "accion": "aunori red conectar {red}",
+      "comprueba": [
+        "red"
+      ]
+    },
+    {
+      "patron": "{{on}} {{the}}(?:airplane|flight|aeroplane) mode|(?:airplane|flight) mode(?: on)?|(?:turn|switch) (?:airplane|flight) mode on",
+      "accion": "aunori red avion sí"
+    },
+    {
+      "patron": "(?:{{off}}|exit|leave) {{the}}(?:airplane|flight|aeroplane) mode|(?:turn|switch) (?:airplane|flight) mode off|(?:airplane|flight) mode off",
+      "accion": "aunori red avion no"
+    },
+    {
+      "patron": "(?:{{on}}|connect(?: to)?) {{the}}vpn|(?:turn|switch) {{the}}vpn on",
+      "accion": "aunori red vpn sí"
+    },
+    {
+      "patron": "(?:{{off}}|disconnect(?: from)?) {{the}}vpn|(?:turn|switch) {{the}}vpn off",
+      "accion": "aunori red vpn no"
+    },
+    {
+      "patron": "(?:{{on}}|use|switch to|{{set}}) {{performance}}|(?:maximum|max|high|full) performance|performance mode",
+      "accion": "aunori energia perfil rendimiento"
+    },
+    {
+      "patron": "(?:{{on}}|use|switch to) {{saver}}|(?:battery|power) saver(?: mode)?|save (?:battery|power)",
+      "accion": "aunori energia perfil ahorro"
+    },
+    {
+      "patron": "(?:(?:use|switch to|{{on}}) )?{{the}}balanced (?:mode|profile|power)|{{off}} (?:{{saver}}|{{performance}})",
+      "accion": "aunori energia perfil equilibrado"
+    },
+    {
+      "patron": "(?:(?:use|switch to|{{on}}) )?{{the}}automatic (?:power )?profile",
+      "accion": "aunori energia perfil automatico"
+    },
+    {
+      "patron": "(?:stay awake|do not (?:sleep|go to sleep)|don'?t (?:sleep|go to sleep)|keep (?:{{computer}}|{{screen}}) (?:on|awake))(?: for (?:an|1|one) hour)?",
+      "accion": "aunori energia no-dormir 1h"
+    },
+    {
+      "patron": "(?:stay awake|do not (?:sleep|go to sleep)|don'?t (?:sleep|go to sleep)|keep (?:{{computer}}|{{screen}}) (?:on|awake)) for (?P<n>[2-9]|1[0-2]) hours",
+      "accion": "aunori energia no-dormir {n}h"
+    },
+    {
+      "patron": "you can (?:sleep|go to sleep)(?: now)?",
+      "accion": "aunori energia no-dormir no"
+    },
+    {
+      "patron": "(?:{{set}} )?(?:the )?scale(?: (?:of|on) (?P<pantalla>.+?))? (?:to|at) (?P<n>[12](?:[. ]\\d{1,3})?|1\\d\\d|200) ?(?:%|percent)?",
+      "accion": "aunori pantalla ajustar[ {pantalla}] escala {n}",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "(?:{{set}}|scale) (?P<pantalla>.+?)(?: scale| scaling)? (?:to|at) (?P<n>[12][. ]\\d{1,3}|1\\d\\d|200) ?(?:%|percent)?(?: scale)?",
+      "accion": "aunori pantalla ajustar {pantalla} escala {n}",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "make everything (?:bigger|larger)|(?:increase|raise) the scale",
+      "accion": "aunori pantalla ajustar escala mas"
+    },
+    {
+      "patron": "make everything smaller|(?:decrease|lower|reduce) the scale",
+      "accion": "aunori pantalla ajustar escala menos"
+    },
+    {
+      "patron": "{{set}} (?:the )?resolution(?: (?:of|on) (?P<pantalla>.+?))? (?:to|at) (?P<res>\\d{3,4}p|\\d{3,5} ?(?:x|by) ?\\d{3,5}|4k|2k|full hd|maximum)",
+      "accion": "aunori pantalla ajustar[ {pantalla}] resolucion {res}",
+      "comprueba": [
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "{{set}} (?:(?:the )?refresh rate(?: (?:of|on) (?P<otra>.+?))?|(?P<pantalla>.+?)) (?:to|at) (?:(?P<hz>\\d{2,3}) ?(?:hz|hertz)|(?:the |its )?(?P<tope>maximum|highest|max)(?: (?:hz|hertz|refresh rate))?)",
+      "accion": "aunori pantalla ajustar[ {pantalla}][ {otra}] hz[ {hz}][ {tope}]",
+      "comprueba": [
+        "pantalla",
+        "otra"
+      ]
+    },
+    {
+      "patron": "(?:mirror|duplicate|clone) (?:the |my )?(?:screens?|displays?|monitors?)",
+      "accion": "aunori pantalla modo duplicar"
+    },
+    {
+      "patron": "extend (?:the |my )?(?:screens?|displays?|monitors?|desktop)",
+      "accion": "aunori pantalla modo extender"
+    },
+    {
+      "patron": "(?:use )?(?:only the laptop|(?:the )?laptop(?: screen)? only)",
+      "accion": "aunori pantalla modo interna"
+    },
+    {
+      "patron": "(?:use )?(?:only the (?:monitor|external(?: (?:screen|monitor|display))?)|(?:the )?(?:monitor|external(?: (?:screen|monitor|display))?) only)",
+      "accion": "aunori pantalla modo externa"
+    },
+    {
+      "patron": "(?:make )?(?:the )?text (?:bigger|larger)|(?:bigger|larger) text",
+      "accion": "aunori acc ajustar texto mas"
+    },
+    {
+      "patron": "(?:make )?(?:the )?text smaller|smaller text",
+      "accion": "aunori acc ajustar texto menos"
+    },
+    {
+      "patron": "zoom(?: in)?",
+      "accion": "aunori acc ajustar zoom mas"
+    },
+    {
+      "patron": "zoom out",
+      "accion": "aunori acc ajustar zoom menos"
+    },
+    {
+      "patron": "(?:reset|{{off}}|no) (?:the )?zoom",
+      "accion": "aunori acc ajustar zoom 1"
+    },
+    {
+      "patron": "{{shot}}(?: of (?:{{screen}}|the whole screen|the full screen))?|screenshot|capture {{screen}}",
+      "accion": "aunori captura pantalla"
+    },
+    {
+      "patron": "(?:{{shot}} of|capture) (?:the |this )?window",
+      "accion": "aunori captura ventana"
+    },
+    {
+      "patron": "(?:{{shot}} of|capture) (?:a |an |this )?(?:region|area|part|section)(?: of {{screen}})?",
+      "accion": "aunori captura zona"
+    },
+    {
+      "patron": "(?:record|start recording)(?: {{screen}})?",
+      "accion": "aunori captura grabar empezar pantalla"
+    },
+    {
+      "patron": "(?:stop|end|finish) (?:the )?recording",
+      "accion": "aunori captura grabar detener"
+    },
+    {
+      "patron": "(?:copy|grab|extract) (?:the )?text from {{screen}}",
+      "accion": "aunori captura texto"
+    },
+    {
+      "patron": "(?:read|scan) (?:the |this |a )?qr(?: code)?",
+      "accion": "aunori captura qr"
+    },
+    {
+      "patron": "(?:pick|copy) (?:a |the |this )?colou?r(?: from {{screen}})?|colou?r picker",
+      "accion": "aunori captura color"
+    },
+    {
+      "patron": "(?:(?:set|start|put|make) )?(?:a |the )?(?:timer|countdown)(?: (?:for|of))? (?P<dura>.+?)(?: (?:for|to|called) (?P<titulo>.+))?",
+      "accion": "aunori temporizador poner {dura}[ {titulo}]",
+      "comprueba": [
+        "dura"
+      ]
+    },
+    {
+      "patron": "(?:set |start )?(?:a |an )?(?P<dura>\\d+ (?:seconds?|minutes?|hours?)) timer",
+      "accion": "aunori temporizador poner {dura}",
+      "comprueba": [
+        "dura"
+      ]
+    },
+    {
+      "patron": "(?:remind|tell|alert) me in (?P<dura>.+?)(?: (?:to|that) (?P<titulo>.+))?",
+      "accion": "aunori temporizador poner {dura}[ {titulo}]",
+      "comprueba": [
+        "dura"
+      ]
+    },
+    {
+      "patron": "remind me to (?P<titulo>.+) in (?P<dura>.+)",
+      "accion": "aunori temporizador poner {dura} {titulo}",
+      "comprueba": [
+        "dura"
+      ]
+    },
+    {
+      "patron": "(?:cancel|stop|clear|remove) (?:the |my )?(?:timer|countdown)",
+      "accion": "aunori temporizador quitar"
+    },
+    {
+      "patron": "(?:clear|delete|remove|dismiss) (?:all )?(?:the |my )?notifications",
+      "accion": "aunori avisos borrar"
+    },
+    {
+      "patron": "do not disturb for (?:an|1|one) hour",
+      "accion": "aunori avisos no-molestar hasta 1h"
+    },
+    {
+      "patron": "close (?:this|the window|this window|that window)",
+      "accion": "aunori ventana cerrar"
+    },
+    {
+      "patron": "close (?:everything|all(?: the)? (?:windows|apps|programs))",
+      "accion": "aunori escritorio cerrar-todo"
+    },
+    {
+      "patron": "(?:(?:go|make it|make this|enter|exit|leave) )?full ?screen",
+      "accion": "aunori ventana completa"
+    },
+    {
+      "patron": "maximize(?: (?:the |this )?window)?",
+      "accion": "aunori ventana maximizar"
+    },
+    {
+      "patron": "(?:make (?:it|this|the window) float(?:ing)?|float (?:the |this )?window)",
+      "accion": "aunori ventana flotar"
+    },
+    {
+      "patron": "(?:move|send|take) (?:(?P<ventana>.+?) )?to (?:workspace|desktop) (?P<n>[1-9])",
+      "accion": "aunori ventana mover {n}[ {ventana}]",
+      "comprueba": [
+        "ventana"
+      ]
+    },
+    {
+      "patron": "(?:move|send|take) (?:(?P<ventana>.+?) )?to the other (?:screen|monitor|display)",
+      "accion": "aunori ventana mover otra-pantalla[ {ventana}]",
+      "comprueba": [
+        "ventana"
+      ]
+    },
+    {
+      "patron": "(?:move|send|take|put|show) (?P<ventana>(?!(?:the |a |some )?(?:music|songs?|videos?|volume|sound|audio|brightness|light|scale|wallpaper)\\b).+?) (?:to|on) (?P<pantalla>.+)",
+      "accion": "aunori ventana mover {pantalla} {ventana}",
+      "comprueba": [
+        "ventana",
+        "pantalla"
+      ]
+    },
+    {
+      "patron": "(?:{{go}} to )?(?:workspace|desktop) (?P<n>[1-9])",
+      "accion": "aunori escritorio ir {n}"
+    },
+    {
+      "patron": "(?:{{go}} to )?(?:the )?next (?:workspace|desktop)",
+      "accion": "aunori escritorio ir siguiente"
+    },
+    {
+      "patron": "(?:{{go}} to )?(?:the )?previous (?:workspace|desktop)",
+      "accion": "aunori escritorio ir anterior"
+    },
+    {
+      "patron": "(?:open |create |make )?(?:a )?new (?:workspace|desktop)",
+      "accion": "aunori escritorio ir nuevo"
+    },
+    {
+      "patron": "(?:go|take me)(?: to)?(?: the)? home|show (?:the )?home",
+      "accion": "aunori escritorio ir inicio"
+    },
+    {
+      "patron": "lock(?: (?:{{computer}}|{{screen}}|it))?",
+      "accion": "aunori sesion bloquear"
+    },
+    {
+      "patron": "(?:shut down|power off|turn off)(?: {{computer}})|shut down",
+      "accion": "aunori sesion apagar"
+    },
+    {
+      "patron": "(?:restart|reboot)(?: {{computer}})?",
+      "accion": "aunori sesion reiniciar"
+    },
+    {
+      "patron": "(?:suspend|sleep)(?: {{computer}})|put {{computer}} to sleep",
+      "accion": "aunori sesion suspender"
+    },
+    {
+      "patron": "hibernate(?: {{computer}})?",
+      "accion": "aunori sesion hibernar"
+    },
+    {
+      "patron": "(?:log|sign) (?:me )?out",
+      "accion": "aunori sesion salir"
+    },
+    {
+      "patron": "{{on}} {{the}}lite mode|lite mode",
+      "accion": "aunori apariencia lite sí"
+    },
+    {
+      "patron": "{{off}} {{the}}lite mode",
+      "accion": "aunori apariencia lite no"
+    },
+    {
+      "patron": "(?:back up|backup)(?: (?:now|my files|everything))?",
+      "accion": "aunori respaldo ahora"
+    },
+    {
+      "patron": "(?:update|refresh) the weather",
+      "accion": "aunori clima actualizar"
+    },
+    {
+      "patron": "{{show}} (?:the |a )?terminal here",
+      "accion": "aunori entorno terminal"
+    },
+    {
+      "patron": "(?:{{show}}|go to) (?:the |my )?(?P<ajuste>.+?) settings",
+      "accion": "aunori panel ajustes {ajuste}",
+      "comprueba": [
+        "ajuste"
+      ]
+    },
+    {
+      "patron": "(?:{{show}}|go to) (?:the )?settings (?:for|of) (?P<ajuste>.+)",
+      "accion": "aunori panel ajustes {ajuste}",
+      "comprueba": [
+        "ajuste"
+      ]
+    },
+    {
+      "patron": "{{hide}} (?:the |this )?panel",
+      "accion": "aunori panel cerrar"
+    },
+    {
+      "patron": "{{show}} (?P<panel>.+)",
+      "accion": "aunori panel abrir {panel}",
+      "comprueba": [
+        "panel"
+      ]
+    },
+    {
+      "patron": "{{hide}} (?P<panel>.+)",
+      "accion": "aunori panel cerrar {panel}",
+      "comprueba": [
+        "panel"
+      ]
+    },
+    {
+      "patron": "(?:turn|bring)\\s+down\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)(?:\\s+volume)?|(?:turn|bring)\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)(?:\\s+volume)?\\s+down|lower\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)(?:\\s+volume)?|(?:turn\\s+down|lower)\\s+the\\s+volume\\s+of\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)|(?:music|song|video|movie)\\s+down",
+      "accion": "aunori musica volumen -20"
+    },
+    {
+      "patron": "turn\\s+up\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)(?:\\s+volume)?|turn\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)(?:\\s+volume)?\\s+up|(?:raise|increase)\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)(?:\\s+volume)?|(?:turn\\s+up|raise)\\s+the\\s+volume\\s+of\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)|(?:music|song|video|movie)\\s+up",
+      "accion": "aunori musica volumen +20"
+    },
+    {
+      "patron": "(?:set\\s+|turn\\s+)?(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)(?:\\s+volume)?\\s+(?:to|at)\\s+(?P<n>\\d{1,3})\\s*(?:%|percent)?",
+      "accion": "aunori musica volumen {n}"
+    },
+    {
+      "patron": "(?:pause|stop)\\s+(?:the\\s+|this\\s+|that\\s+)?(?:music|song|video|movie)|pause",
+      "accion": "aunori musica control pausa"
+    },
+    {
+      "patron": "(?:resume|continue|unpause|play)\\s+(?:the\\s+)(?:music|song|video|movie)|resume|play",
+      "accion": "aunori musica control sigue"
+    },
+    {
+      "patron": "(?:play\\s+)?(?:the\\s+)?next\\s+(?:song|track)|skip(?:\\s+(?:this\\s+|the\\s+)?(?:song|track))?|next",
+      "accion": "aunori musica control siguiente"
+    },
+    {
+      "patron": "(?:play\\s+)?(?:the\\s+)?previous\\s+(?:song|track)",
+      "accion": "aunori musica control anterior"
+    },
+    {
+      "patron": "(?:play|put\\s+on)\\s+(?!{{by_device}}$)(?:some\\s+|a\\s+)?(?:(?:music|songs?|something)\\s+(?:by|from)\\s+)?(?P<que>.+)\\s+(?:in|on)\\s+(?:the\\s+)?(?P<lugar>.+)",
+      "accion": "aunori musica poner {que} en {lugar}",
+      "comprueba": [
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:play|put\\s+on)\\s+(?!{{by_device}}$)(?:some\\s+|a\\s+)?(?:(?:music|songs?|something)\\s+(?:by|from)\\s+)?(?P<que>.+)",
+      "accion": "aunori musica poner {que}"
+    },
+    {
+      "patron": "(?:open|launch|start)\\s+(?:the\\s+|my\\s+)?(?P<app>.+)\\s+(?:in|on)\\s+(?:the\\s+)?(?P<lugar>.+)",
+      "accion": "aunori apps abrir {app} en {lugar}",
+      "comprueba": [
+        "app",
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:open|launch|start)\\s+(?:the\\s+|my\\s+)?(?P<app>.+)",
+      "accion": "aunori apps abrir {app}",
+      "comprueba": [
+        "app"
+      ]
+    },
+    {
+      "patron": "(?:open|go\\s+to)\\s+(?:the\\s+|my\\s+)?(?P<sitio>.+)\\s+(?:in|on)\\s+(?:the\\s+)?(?P<lugar>.+)",
+      "accion": "aunori web abrir {sitio} en {lugar}",
+      "comprueba": [
+        "sitio",
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:open|go\\s+to)\\s+(?:the\\s+|my\\s+)?(?P<sitio>.+)",
+      "accion": "aunori web abrir {sitio}",
+      "comprueba": [
+        "sitio"
+      ]
+    },
+    {
+      "patron": "(?:go|switch|take\\s+me|move)\\s+to\\s+(?:the\\s+|my\\s+)?(?P<lugar>.+)",
+      "accion": "aunori grupo ir {lugar}",
+      "comprueba": [
+        "lugar"
+      ]
+    },
+    {
+      "patron": "(?:go|switch|take\\s+me)\\s+to\\s+(?P<app>.+)",
+      "accion": "aunori apps ir {app}",
+      "comprueba": [
+        "app"
+      ]
+    },
+    {
+      "patron": "(?:close|quit)\\s+(?:the\\s+)?(?P<app>.+)",
+      "accion": "aunori apps cerrar {app}",
+      "comprueba": [
+        "app"
+      ]
+    },
+    {
+      "patron": "(?:search|look\\s+up|google)\\s+(?:(?:the\\s+web|online|google)\\s+for\\s+|for\\s+)?(?P<texto>.+?)(?:\\s+online|\\s+on\\s+the\\s+web|\\s+on\\s+google)?",
+      "accion": "aunori web buscar {texto}",
+      "libre": true
+    }
+  ]
+}

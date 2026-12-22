@@ -679,6 +679,12 @@ end
 local function otra_pantalla(m_ref, lado)
     local lista = AUNORI.pantallas.principal()
     if #lista < 2 then return nil, nil end
+    if type(lado) == "string" then      -- por su nombre, con tres o más pantallas
+        for _, m in ipairs(lista) do
+            if m.name == lado and not (m_ref and m.name == m_ref.name) then return m, AUNORI.pantallas.indice(m.name) end
+        end
+        return nil, nil
+    end
     if lado then
         local ord = {}
         for i, m in ipairs(lista) do ord[i] = m end
@@ -1534,20 +1540,72 @@ E.ubicar_juego = ubicar_juego
 local function ubicar_lanzamiento(w)
     local p = E.lanzamiento_pendiente
     if not (p and w and w.address) then return false end
-    if os.time() - (p.t or 0) > 5 then E.lanzamiento_pendiente = nil; return false end
+    if os.time() - (p.t or 0) > (p.callado and 15 or 5) then E.lanzamiento_pendiente = nil; return false end
     local c = tostring(w.class or ""):lower()
     if c == "" or not p.clase or (c ~= p.clase and not c:find(p.clase, 1, true) and not p.clase:find(c, 1, true)) then
         return false
     end
     E.lanzamiento_pendiente = nil
-    if w.workspace and w.workspace.id == p.id then return false end
+    if p.callado then                                -- algunas abren dos (Zen y su «Little Zen»): la regla sigue un momento
+        local vez = E.vez_destino
+        hl.timer(function() if E.vez_destino == vez then E.sin_destino() end end, { timeout = 2500, type = "oneshot" })
+    end
+    if w.workspace and w.workspace.id == p.id then return p.callado == true end
     local mon = p.mon and (function() for _, m in ipairs(hl.get_monitors() or {}) do if m.name == p.mon then return m end end end)() or nil
     E.asegurar(p.id, mon)
     local a = E.aqui()
-    local seguir = a ~= nil and a.m and a.m.name == p.mon
+    local seguir = not p.callado and a ~= nil and a.m and a.m.name == p.mon
     pcall(hl.dispatch, hl.dsp.window.move({ window = "address:" .. w.address, workspace = p.id, follow = seguir }))
     E.exportar()
     return true
+end
+
+-- Abrir una app en otro lugar sin ir a él ni soltar el foco (13 §5.6): destino es "libre" o { e =, p = }.
+-- Un navegador que ya corre crea la ventana desde su propio proceso, así que la regla de exec_cmd no la
+-- alcanza: hace falta una regla por clase, encendida solo mientras llega la ventana. Las reglas de Hyprland no
+-- se quitan ni se reemplazan: se guarda una por app y lugar, y se vuelve a encender esa.
+local reglas_destino, regla_destino = {}, nil
+function E.sin_destino()
+    if regla_destino then pcall(function() regla_destino:set_enabled(false) end); regla_destino = nil end
+end
+function E.abrir_en(cmd, clase, destino)
+    if not cmd or cmd == "" then return end
+    local a = E.aqui()
+    local m = a and a.m or pantalla()
+    local id
+    if destino == "libre" then
+        id = E.libre(m)
+    elseif type(destino) == "table" and destino.e and destino.p then
+        local k = a and a.k or 0
+        local hay = E.escritorios(k, destino.e, destino.p)
+        local n = E.ultimo[clave(k, destino.e, destino.p)]
+        if not n or n < 1 then n = hay[1] or 1 end
+        id = E.id(k, destino.e, destino.p, n)
+        E.abiertos[clave(k, destino.e, destino.p)] = true
+        guardar_abiertos()
+    end
+    if not id then return end
+    E.asegurar(id, m)
+    local ws = tostring(id) .. " silent"
+    clase = tostring(clase or ""):lower()
+    if clase ~= "" then
+        E.sin_destino()                              -- la de antes, si aún esperaba: que no se quede encendida
+        local patron = "(?i)^" .. clase:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?{}|\\]", "\\%0") .. "$"
+        local cual = clase .. " " .. ws
+        if not reglas_destino[cual] then
+            local ok, r = pcall(hl.window_rule, { name = "aunori-destino " .. cual, match = { class = patron }, workspace = ws, no_initial_focus = true, enabled = true })
+            if ok then reglas_destino[cual] = r else B.anotar("regla aunori-destino: " .. tostring(r)) end
+        end
+        regla_destino = reglas_destino[cual]
+        if regla_destino then pcall(function() regla_destino:set_enabled(true) end) end
+        E.vez_destino = (E.vez_destino or 0) + 1
+        E.lanzamiento_pendiente = { id = id, mon = m and m.name or nil, clase = clase, t = os.time(), callado = true }
+        local mio = E.lanzamiento_pendiente
+        hl.timer(function()                          -- nunca llegó: que no se lleve otra ventana de esa app
+            if E.lanzamiento_pendiente == mio then E.lanzamiento_pendiente = nil; E.sin_destino() end
+        end, { timeout = 15000, type = "oneshot" })
+    end
+    hl.exec_cmd(cmd, { workspace = ws })
 end
 
 local function a_pantalla_completa(w)

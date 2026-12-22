@@ -87,7 +87,10 @@
   "asentar": 500,
   "racha": 70000,
   "racha_dura": 9000,
-  "idioma_titulo": 1800
+  "idioma_titulo": 1800,
+  "asistente_respuesta": 8000,
+  "asistente_pildora": 3000,
+  "asistente_callada": 3000
  },
  "detalles_ms": {
   "onda": 900,

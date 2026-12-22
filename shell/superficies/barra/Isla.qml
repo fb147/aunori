@@ -4,6 +4,7 @@
 // Clic en la hora: calendario. Si algo suena o está en pausa, la cápsula de medios (05 §3) al lado:
 // carátula de 16, título (una sola pasada si no cabe), reproducir/pausar y siguiente; clic en la
 // carátula o en el título: el banner de medios.
+// Antes de todo, el orbe del asistente mientras trabaja (05 §20).
 import QtQuick
 import Quickshell
 import qs.comun
@@ -86,6 +87,13 @@ Item {
         parent: marco
         anchors.centerIn: parent
         spacing: 8
+        Item {   // el orbe del asistente (05 §20): solo mientras trabaja o se ve su tarjeta; clic la muestra u oculta
+            visible: Asistente.trabajando || Asistente.mostrar
+            width: visible ? 22 : 0; height: 22
+            anchors.verticalCenter: parent.verticalCenter
+            OrbeAsistente { anchors.centerIn: parent; lado: 18 }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Asistente.alternar() }
+        }
         Rectangle {   // cápsula «Grabando» con Detener (05 §12)
             visible: Estado.grabando
             width: visible ? gr.implicitWidth + 20 : 0; height: 22; radius: 11

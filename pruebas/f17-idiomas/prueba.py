@@ -110,7 +110,7 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
     for f in sorted((raiz / "shell").rglob("*")):
         if f.suffix not in (".qml", ".js") or f.name.startswith("zz-"):
             continue
-        if f.name in ("Idioma.qml", "galeria.qml") or "galeria" in f.parts:
+        if f.name == "Idioma.qml" or f.name.startswith("galeria") or "galeria" in f.parts:
             continue
         txt = f.read_text(encoding="utf-8")
         for m in re_t.finditer(txt):
@@ -149,14 +149,16 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
                     sing.add(node.args[0].value)
                 elif name == "n" and len(node.args) >= 3 and isinstance(node.args[2], ast.Constant) and isinstance(node.args[2].value, str):
                     plur.add(node.args[2].value)
-                elif name in ("accion", "_cambio", "_cambio_seccion", "_bt"):
+                elif name in ("accion", "lectura", "_cambio", "_cambio_seccion", "_ajuste", "_opcion"):
                     for kw in node.keywords:
-                        if kw.arg == "resumen" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                        if kw.arg in ("resumen", "mientras") and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
                             sing.add(kw.value.value)
                     if name in ("_cambio", "_cambio_seccion") and len(node.args) >= 4 and isinstance(node.args[3], ast.Constant) and isinstance(node.args[3].value, str):
                         sing.add(node.args[3].value)
-                    if name == "_bt" and len(node.args) >= 3 and isinstance(node.args[2], ast.Constant) and isinstance(node.args[2].value, str):
-                        sing.add(node.args[2].value)
+                    # _ajuste("equipo", …, "El asistente conoce…", …) y _opcion({…}, "Di «sí» o «no».")
+                    donde = {"_ajuste": 2, "_opcion": 1}.get(name)
+                    if donde and len(node.args) > donde and isinstance(node.args[donde], ast.Constant) and isinstance(node.args[donde].value, str):
+                        sing.add(node.args[donde].value)
         if f.name == "bloqueo.py":
             sing.update((
                 "Despejado", "Nublado", "Lluvia", "Tormenta",

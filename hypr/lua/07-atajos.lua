@@ -394,6 +394,9 @@ local LOCK = "hyprlock -c " .. B.q(B.rutas.cache .. "/aunori/hyprlock.conf")
 local SISTEMA = {
     -- Shell. Super solo abre el menú de apps (como en otros sistemas); Super + Espacio queda libre
     { "apps", "Shell", "SUPER + Super_L", "Super (toque corto)", "Menú de apps", shell("shell alternar apps"), { release = true } },
+    -- Asistente (13 §10.2): un toque escucha hasta la pausa; mantener, mientras está pulsada (al soltar: ASISTENTE_SOLTAR)
+    { "asistente", "Asistente", S .. " + space", nil, "Hablarle al asistente (toque o mantener)", function() hl.exec_cmd("aunori-asistente tecla abajo") end },
+    { "dictado", "Asistente", S .. " + SHIFT + space", nil, "Dictar en la ventana activa", function() hl.exec_cmd("aunori-asistente tecla abajo dictado") end },
     { "barra", "Shell", S .. " + B", nil, "Foco en la barra superior", shell("barra foco") },
     { "centro", "Shell", S .. " + T", nil, "Centro de control", shell("shell alternar centro") },
     { "avisos", "Shell", S .. " + N", nil, "Centro de avisos", shell("shell alternar avisos") },
@@ -455,7 +458,7 @@ local SISTEMA = {
     -- Elemento activo (solo dentro de un grupo)
     { "elemento-tarjeta", "Elemento activo", S .. " + SHIFT + E", nil, "Tarjeta del elemento", shell("shell abrir elemento") },
     { "elemento-carpeta", "Elemento activo", S .. " + SHIFT + D", nil, "Su carpeta en la app de Archivos", aunori("elemento carpeta") },
-    { "elemento-contexto", "Elemento activo", S .. " + SHIFT + I", nil, "Su CONTEXTO.md", aunori("elemento contexto") },
+    { "elemento-contexto", "Elemento activo", S .. " + SHIFT + I", nil, "Su contexto", aunori("elemento contexto") },
     -- Sistema
     { "deshacer", "Sistema", S .. " + CTRL + Z", nil, "Deshacer lo último que hizo Aunori", aunori("accion deshacer") },
     { "silenciar", "Sistema", S .. " + F1", nil, "Silenciar", aunori("sonido silenciar alternar", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle") },
@@ -494,7 +497,9 @@ local RANGO_APPS = { "elemento-app", "Elemento activo", S .. " + CTRL + %d", "Su
 local MULTIMEDIA = {
     { "XF86AudioMute", "silenciar" }, { "XF86AudioLowerVolume", "bajar-vol" }, { "XF86AudioRaiseVolume", "subir-vol" },
     { "XF86AudioMicMute", "microfono" }, { "XF86MonBrightnessDown", "bajar-brillo" }, { "XF86MonBrightnessUp", "subir-brillo" },
-    { "XF86AudioPlay", "reproducir" }, { "XF86AudioPause", "reproducir" },
+    { "XF86AudioPlay", "reproducir" },
+    -- Los audífonos Bluetooth mandan «pausa» al cambiar a modo de llamada: solo pausa, nunca reanuda (13 §10.2)
+    { "XF86AudioPause", "reproducir", aunori("sonido medios pausa", "playerctl pause") },
 }
 
 -- ── Propuestos y roles (09 §5.5) ─────────────────────────────────────────────────────
@@ -636,10 +641,14 @@ local function sistema()
     fila({ id = RANGO_APPS[1], origen = "sistema", categoria = RANGO_APPS[2], teclas = RANGO_APPS[4], raw = raw_apps, nombre = RANGO_APPS[5], activo = true })
     for _, m in ipairs(MULTIMEDIA) do
         local par = A.por_id[m[2]]
-        reg_sys(m[1], par.accion, { locked = true, repeating = (par.opts or {}).repeating })
+        reg_sys(m[1], m[3] and resolver(m[3], m[1]) or par.accion, { locked = true, repeating = (par.opts or {}).repeating })
     end
     -- Bloq Mayús: no consume la tecla, solo avisa al shell para mostrar la píldora y el toque suave
     reg_sys("Caps_Lock", function() B.shell("isla mayus") end, { release = true, non_consuming = true, ignore_mods = true })
+    -- al soltar la tecla del asistente: si se mantuvo, termina de escuchar (si fue un toque, no hace nada)
+    for _, t in ipairs({ S .. " + space", S .. " + SHIFT + space" }) do
+        reg_sys(t, function() hl.exec_cmd("aunori-asistente tecla arriba") end, { release = true })
+    end
     -- Gestos (09 §5.6): 3 dedos a los lados, arriba y abajo
     function A._gesto_vista(d) vista_entrar(d) end
     if not (antes_atajos and antes_atajos.gestos_listos) then
@@ -735,9 +744,28 @@ end
 -- El muelle y el buscador abren igual que los atajos: aquí, y en ventana nueva si la app es de una sola instancia
 function A.abrir(app) abrir_aqui(app)() end
 -- lanzar tal cual (un juego, una dirección steam://…): nunca enfoca otra ventana de la misma app
-function A.lanzar(orden) if orden and orden ~= "" then ejecutar_aqui(orden) end end
+function A.lanzar(orden, clase) if orden and orden ~= "" then ejecutar_aqui(orden, clase) end end
 -- «Ventana nueva aquí» y clic medio: siempre otra ventana
 function A.nueva(app) if app and app ~= "" then ventana_nueva(app) end end
+-- El asistente toma Esc (y Enter al confirmar) solo mientras escucha o pregunta (13 §10.2 y §11).
+-- Lo llama el servicio: hyprctl eval 'AUNORI.atajos.asistente_teclas("escuchar"|"confirmar"|"")'
+local teclas_asistente = (antes_atajos and antes_atajos.teclas_asistente) or {}
+for _, h in ipairs(teclas_asistente) do pcall(function() h:remove() end) end
+A.teclas_asistente = {}
+function A.asistente_teclas(modo)
+    for _, h in ipairs(A.teclas_asistente) do pcall(function() h:remove() end) end
+    A.teclas_asistente = {}
+    local function poner(t, orden)
+        local ok, h = pcall(hl.bind, t, function() hl.exec_cmd("aunori-asistente " .. orden) end, {})
+        if ok and h then A.teclas_asistente[#A.teclas_asistente + 1] = h end
+    end
+    if modo == "escuchar" then poner("Escape", "cancelar") end
+    if modo == "confirmar" then
+        poner("Escape", "confirmar no")
+        poner("Return", "confirmar si")
+    end
+end
+
 AUNORI.atajos = A
 sistema()
 base_sistema = #A.exportados

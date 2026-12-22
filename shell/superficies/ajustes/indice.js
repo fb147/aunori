@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Índice de Ajustes (05 §16, condición 5): las 18 páginas y cada fila con sus sinónimos, para que
+// Índice de Ajustes (05 §16, condición 5): las 19 páginas y cada fila con sus sinónimos, para que
 // el buscador las encuentre sin cargar las páginas. pruebas/f11-ajustes cruza este índice con los
 // títulos de las filas de cada Pag*.qml.
 .pragma library
@@ -22,11 +22,45 @@ var PAGINAS = [
     { id: "fecha", titulo: "Fecha e idioma", icono: "calendario", archivo: "Fecha" },
     { id: "accesibilidad", titulo: "Accesibilidad", icono: "ojo", archivo: "Accesibilidad" },
     { id: "sistema", titulo: "Sistema", icono: "ajustes", archivo: "Sistema" },
-    { id: "cuentas", titulo: "Cuentas", icono: "cara", archivo: "Cuentas" }
+    { id: "cuentas", titulo: "Cuentas", icono: "cara", archivo: "Cuentas" },
+    { id: "asistente", titulo: "Asistente", icono: "microfono", archivo: "Asistente" }
 ]
 
 // [página, título de la fila (igual al de su Fila), sinónimos]
 var FILAS = [
+    ["asistente", "Nombre", "asistente jarvis nombre llamar presentar ia voz"],
+    ["asistente", "Teclas", "asistente super espacio tecla hablar dictar atajo"],
+    ["asistente", "Voz", "asistente voz hablar respuesta en voz alta piper sintetizador"],
+    ["asistente", "Escuchar las voces", "asistente voz muestra escuchar probar bajar descargar"],
+    ["asistente", "Velocidad de la voz", "asistente voz velocidad rápida lenta"],
+    ["asistente", "Al cumplir una orden", "asistente voz tono callar silencio orden confirmar listo"],
+    ["asistente", "Hablarle encima lo calla", "asistente interrumpir callar parar hablar encima prioridad voz"],
+    ["asistente", "Sonidos al escuchar", "asistente sonido nota campanita señal escuchar empezar terminar"],
+    ["asistente", "Luz arriba de la pantalla", "asistente luz borde señal animación color escuchar contestar"],
+    ["asistente", "Claude Code en voz alta", "asistente voz leer respuesta claude code terminal escuchar"],
+    ["asistente", "IA preferida", "asistente ia inteligencia claude antigravity opencode deepseek cerebro modelo"],
+    ["asistente", "Conocer tu agenda y tus tareas", "asistente agenda tareas notas eventos privacidad datos lugares"],
+    ["asistente", "Conocer tu equipo", "asistente pantallas redes bluetooth volumen batería privacidad datos aparatos"],
+    ["asistente", "Guardar lo que escribe", "asistente encargo archivos código documentos revisar permiso guardar"],
+    ["asistente", "Documentos nuevos", "asistente documento archivo word excel libreoffice odt docx crear"],
+    ["asistente", "Preparar correos en", "asistente correo email gmail outlook borrador escribir"],
+    ["asistente", "Ver la ventana activa", "asistente privacidad ventana título contexto"],
+    ["asistente", "Leer archivos", "asistente privacidad leer archivos documentos carpeta permiso word pdf"],
+    ["asistente", "Ver la pantalla", "asistente privacidad captura pantalla ventana ver imagen error"],
+    ["asistente", "Modo juego", "asistente juego jugar videojuego compañero consejos guía spoilers"],
+    ["asistente", "Despertar con su nombre", "asistente palabra clave despertar nombre manos libres jarvis micrófono"],
+    ["asistente", "Oír su nombre con música", "asistente palabra nombre música audífonos bocina escuchar"],
+    ["asistente", "Enseñarle mi voz", "asistente voz nombre aprender timbre reconocer llamar entrenar gritar"],
+    ["asistente", "Sensibilidad", "asistente palabra clave nombre despertar sensibilidad parecido"],
+    ["asistente", "Seguir la conversación", "asistente conversación seguir hablar escuchar otra vez continuar"],
+    ["asistente", "Pausar lo que suena", "asistente pausar música video medios escuchar hablar silencio"],
+    ["asistente", "Reconocer la voz", "asistente micrófono whisper oído transcribir reconocimiento modelo"],
+    ["asistente", "Modelo y esfuerzo", "asistente ia claude haiku antigravity gemini opencode deepseek pensar máximo rápido"],
+    ["asistente", "Con qué reconoce", "asistente whisper gráfica nvidia procesador rápido lento aceleración"],
+    ["asistente", "Mantener cargado", "asistente memoria modelo rápido cargado whisper"],
+    ["asistente", "Signos hablados", "asistente dictado dictar punto coma signos escribir"],
+    ["asistente", "Guardar las conversaciones", "asistente bitácora conversaciones historial registro markdown"],
+    ["asistente", "Cuánto tiempo", "asistente bitácora días borrar conversaciones viejas"],
     ["red", "Wi-Fi", "wifi inalámbrica internet red conexión"],
     ["red", "Red por cable", "ethernet cable red conectada puerto"],
     ["red", "Modo avión", "avion radios desconectar todo"],

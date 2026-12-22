@@ -84,6 +84,9 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 | `racha` | 70 000 | Lo mínimo entre dos rachas del fondo (`03` §6.5); la siguiente llega entre 1 y 3.2 veces esto después |
 | `racha_dura` | 9 000 | Lo que dura una racha del fondo, ±40 % |
 | `idioma_titulo` | 1 800 | Cada idioma del título «Choose your language» de la bienvenida, antes de pasar al siguiente (`09` §6.1) |
+| `asistente_respuesta` | 8 000 | La tarjeta del asistente se va sola tras la respuesta, o tras terminar de hablar (`05` §20) |
+| `asistente_pildora` | 3 000 | La píldora del dictado muestra lo escrito, o por qué se pausó (`05` §20) |
+| `asistente_callada` | 3 000 | La tarjeta se va antes si solo cumplió una orden: el efecto ya se nota (`13` §10.7) |
 
 ### 3.3 Detalles (`detalles_ms`)
 

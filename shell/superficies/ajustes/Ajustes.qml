@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Ajustes (05 §16): una ventana normal, con lateral con buscador y las 18 páginas. Hyprland la
+// Ajustes (05 §16): una ventana normal, con lateral con buscador y las 19 páginas. Hyprland la
 // acomoda en mosaico como a cualquier app: se mueve de escritorio, se pone al lado del navegador o
 // flota (entonces, de 960 × 680). Cada control pasa por una acción del motor (07); si falla, el error se dice en
 // su misma fila. Lo que puede dejar el equipo inservible se aplica con cuenta atrás de 15 s.

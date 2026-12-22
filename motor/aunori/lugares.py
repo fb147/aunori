@@ -12,7 +12,8 @@ import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
-from xml.sax.saxutils import escape
+
+from .base import escape_xml as escape
 
 ARCHIVO = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "user-places.xbel"
 ICONOS = {"personal": "folder-favorites", "escuela": "folder-book", "trabajo": "folder-documents",

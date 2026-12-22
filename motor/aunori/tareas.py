@@ -5,19 +5,21 @@ Fuente única de los pendientes; Google Tasks se concilia con ella en F13 (15). 
 la lista anterior: Deshacer la devuelve (07 §2).
 
   aunori tareas agregar "<texto>" [AAAA-MM-DD|hoy|mañana|-] [elemento]
-  aunori tareas hecha <id> [sí|no]
-  aunori tareas borrar <id>
+  aunori tareas editar <tarea> <texto|fecha|elemento> <valor>   («-» lo deja vacío)
+  aunori tareas hecha <tarea> [sí|no]
+  aunori tareas borrar <tarea>
+
+Una tarea se nombra por su id o por su texto (13 §5.8).
 """
 
 from __future__ import annotations
 
 import json
-import secrets
 from typing import Any
 
 from . import datos, idioma
 from .acciones import accion
-from .agenda import _fecha
+from .agenda import _fecha, _plano, cual
 
 
 def _leer() -> dict[str, Any]:
@@ -29,13 +31,18 @@ def _copia() -> dict[str, Any]:
 
 
 def _buscar(t: dict[str, Any], i: str) -> dict[str, Any]:
-    x = next((x for x in t["tareas"] if x["id"] == i), None)
-    if not x:
-        raise ValueError(idioma.t("No hay una tarea «{id}».", id=i))
-    return x
+    no_hay = idioma.t("No hay una tarea «{id}».", id=i)
+    pendientes = [x for x in t["tareas"] if not x.get("hecha")]     # por su texto, primero lo que falta por hacer
+    try:
+        return cual(pendientes, "texto", i, no_hay)
+    except ValueError as ex:
+        if str(ex) != no_hay:
+            raise
+    return cual(t["tareas"], "texto", i, no_hay)
 
 
 def _agregar(args: list[str]) -> dict[str, Any]:
+    import secrets
     if not args or not args[0].strip():
         raise ValueError(idioma.t('Uso: aunori tareas agregar "texto" [fecha|hoy|mañana|-] [elemento].'))
     t = _copia()
@@ -49,9 +56,35 @@ def _agregar(args: list[str]) -> dict[str, Any]:
     return t
 
 
+CAMPOS = ("texto", "fecha", "elemento")
+
+
+def _editar(args: list[str]) -> dict[str, Any]:
+    campo = _plano(args[1]) if len(args) > 1 else ""
+    if len(args) < 3 or campo not in CAMPOS:
+        raise ValueError(idioma.t("Uso: aunori tareas editar <tarea> <{campos}> <valor>.", campos="|".join(CAMPOS)))
+    t = _copia()
+    x = _buscar(t, args[0])
+    valor = " ".join(args[2:]).strip()
+    valor = "" if valor == "-" else valor
+    if campo == "texto":
+        if not valor:
+            raise ValueError(idioma.t("Una tarea necesita un texto."))
+        x["texto"] = valor[:200]
+    elif campo == "fecha":
+        x["fecha"] = _fecha(valor) if valor else ""
+    elif valor:
+        from . import entornos
+        x["elemento"] = entornos.elemento(entornos.foto(), valor)["id"]
+    else:
+        x.pop("elemento", None)
+    t["_que"] = (idioma.t("«{texto}» para el {fecha}", texto=x["texto"], fecha=x["fecha"]) if x.get("fecha") else f"«{x['texto']}»")
+    return t
+
+
 def _hecha(args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError(idioma.t("Di qué tarea marcar (su id)."))
+        raise ValueError(idioma.t("Di qué tarea marcar."))
     t = _copia()
     x = _buscar(t, args[0])
     x["hecha"] = (args[1].lower() if len(args) > 1 else "sí") in ("sí", "si", "true", "1", "yes", "y", "sim", "sì", "да", "д")
@@ -62,7 +95,7 @@ def _hecha(args: list[str]) -> dict[str, Any]:
 
 def _borrar(args: list[str]) -> dict[str, Any]:
     if not args:
-        raise ValueError(idioma.t("Di qué tarea borrar (su id)."))
+        raise ValueError(idioma.t("Di qué tarea borrar."))
     t = _copia()
     x = _buscar(t, args[0])
     t["tareas"].remove(x)
@@ -83,6 +116,7 @@ def _que(v: Any) -> str:
 
 
 for _o, _f, _r, _u in (("agregar", _agregar, "Tarea nueva", '"texto" [fecha] [elemento]'),
-                       ("hecha", _hecha, "Tarea", "<id> [sí|no]"), ("borrar", _borrar, "Tarea", "<id>")):
+                       ("editar", _editar, "Tarea cambiada", "<tarea> <texto|fecha|elemento> <valor>"),
+                       ("hecha", _hecha, "Tarea", "<tarea> [sí|no]"), ("borrar", _borrar, "Tarea", "<tarea>")):
     accion(id=f"tar.{_o}", area="tareas", orden=_o, resumen=_r, uso=_u, validar=_f,
            leer=_leer, aplicar=_poner, verificar=_igual, describir=_que)

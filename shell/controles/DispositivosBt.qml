@@ -4,6 +4,7 @@
 // pasa («Vinculando…», «Conectando…»), con Cancelar.
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Bluetooth
 import qs.comun
 
@@ -16,6 +17,13 @@ Column {
     spacing: 6
     readonly property bool enBt: d.activo
     Binding { target: d.adaptador; property: "discovering"; value: d.enBt; when: d.buscar && !!d.adaptador && d.adaptador.enabled }
+    // Sin un agente registrado, BlueZ rechaza todo emparejamiento. Vive solo mientras hace falta: al cerrar
+    // la lista, el equipo deja de ser emparejable. Con la entrada abierta espera; sin ella, se cierra solo.
+    Process {
+        command: ["sh", "-c", "exec bluetoothctl --agent NoInputNoOutput >/dev/null 2>&1"]
+        stdinEnabled: true
+        running: !!d.adaptador && d.adaptador.enabled && (d.enBt || d.orden.some(x => x.pairing))
+    }
     property var orden: []
     function reordenar() {
         const v = d.adaptador ? d.adaptador.devices.values.slice() : []
@@ -36,6 +44,15 @@ Column {
                 required property var modelData
                 readonly property bool conectando: modelData.state === BluetoothDeviceState.Connecting || modelData.pairing
                 readonly property bool soltando: modelData.state === BluetoothDeviceState.Disconnecting
+                property bool vinculaba: false     // para decir cuándo un intento no salió
+                property bool fallo: false
+                Connections {
+                    target: f.modelData
+                    function onPairingChanged() {
+                        if (f.modelData.pairing) { f.vinculaba = true; f.fallo = false }
+                        else if (f.vinculaba) { f.vinculaba = false; f.fallo = true }
+                    }
+                }
                 width: parent.width; height: 52; radius: 14
                 color: Tema.alfa(f.conectando ? Tema.acento : Tema.tinte, modelData.connected ? 0.14 : (f.conectando ? 0.12 : (z.hovered ? 0.09 : 0.04)))
                 Behavior on color { MovColor { clave: "hover" } }
@@ -57,7 +74,8 @@ Column {
                             text: f.modelData.pairing ? Idioma.t("Vinculando… acepta en el otro aparato si lo pide")
                                 : f.conectando ? Idioma.t("Conectando…") : f.soltando ? Idioma.t("Desconectando…")
                                 : f.modelData.connected ? (f.modelData.batteryAvailable ? Idioma.t("Conectado · {n} %", { n: Math.round(f.modelData.battery * 100) }) : Idioma.t("Conectado"))
-                                : (f.modelData.paired ? Idioma.t("Vinculado") : Idioma.t("Cerca")) }
+                                : f.modelData.paired ? Idioma.t("Vinculado")
+                                : f.fallo ? Idioma.t("No se pudo: ponlo en modo de emparejar y reintenta") : Idioma.t("Cerca") }
                 }
                 Boton {
                     id: btnOlvidar
@@ -72,7 +90,7 @@ Column {
                     texto: f.conectando ? Idioma.t("Cancelar") : f.modelData.connected ? Idioma.t("Desconectar") : (f.modelData.paired ? Idioma.t("Conectar") : Idioma.t("Vincular"))
                     onPulsado: {
                         const x = f.modelData
-                        if (x.pairing) x.cancelPair()
+                        if (x.pairing) { f.vinculaba = false; x.cancelPair() }
                         else if (f.conectando || x.connected) x.disconnect()
                         else if (!x.paired) { x.trusted = true; x.pair() }
                         else x.connect()

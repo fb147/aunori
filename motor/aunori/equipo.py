@@ -18,7 +18,7 @@ import subprocess
 import time
 
 from . import datos, idioma
-from .acciones import accion
+from .acciones import accion, lectura
 from .base import Resultado, ejecutar, escribir_json, runtime_dir
 
 
@@ -90,7 +90,9 @@ for _id, _orden, _disp, _res in (("son.silenciar", "silenciar", "@DEFAULT_AUDIO_
                                   ("son.microfono", "microfono", "@DEFAULT_AUDIO_SOURCE@", "Micrófono")):
     accion(id=_id, area="sonido", orden=_orden, resumen=_res, uso="[alternar|sí|no]",
            validar=_si_no_alternar(lambda d=_disp: _mudo(d)), leer=lambda d=_disp: _mudo(d), aplicar=_poner_mudo(_disp),
-           verificar=lambda v, d=_disp: _mudo(d) == v, describir=_palabra("silenciado", "con sonido"))
+           verificar=lambda v, d=_disp: _mudo(d) == v, describir=_palabra("silenciado", "con sonido"), nota="«sí» lo deja en silencio; «no», con sonido",
+           avisar=lambda v, o, i=_id: idioma.t("Sin micrófono no puedo oírte: para encenderlo usa la tecla o el Centro de control.")
+           if v and o == "asistente" and i == "son.microfono" else "")
 
 
 def medios(args: list[str]) -> Resultado:
@@ -173,6 +175,14 @@ def _modo() -> str:
     return "extender"
 
 
+def _confirmar_en(args: list[str]) -> int:
+    """Segundos para conservar un cambio de pantalla antes de que vuelva solo; 0 con «sin-confirmar»."""
+    if "sin-confirmar" in args:
+        return 0
+    n = next((a[10:] for a in args if a.startswith("confirmar=")), "")
+    return max(5, min(60, int(n))) if n.isdigit() else 15
+
+
 def _validar_modo(args: list[str]) -> dict:
     if not args or args[0] not in MODOS:
         raise ValueError(idioma.t("Di el modo: {modos}.", modos=", ".join(MODOS)))
@@ -181,7 +191,7 @@ def _validar_modo(args: list[str]) -> dict:
         raise ValueError(idioma.t("Solo hay una pantalla conectada."))
     if args[0] in ("interna", "duplicar") and not internas:
         raise ValueError(idioma.t("Este equipo no tiene pantalla interna."))
-    return {"modo": args[0], "confirmar": "sin-confirmar" not in args[1:]}
+    return {"modo": args[0], "confirmar": _confirmar_en(args[1:])}
 
 
 def _lua_modo(modo: str) -> list[str]:
@@ -203,29 +213,37 @@ def _lua_modo(modo: str) -> list[str]:
     return lua
 
 
+def _vuelve_sola(orden: list[str], anterior: str, segundos: int) -> bool:
+    """Programa la orden que deja las pantallas como estaban si nadie confirma, y lo pregunta en pantalla."""
+    for que in ("stop", "reset-failed"):
+        ejecutar(["systemctl", "--user", que, f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
+    aunori = shutil.which("aunori") or str(Path(__file__).resolve().parents[1] / "bin" / "aunori")
+    r = ejecutar(["systemd-run", "--user", "--collect", f"--unit={UNIDAD_CONFIRMAR}", f"--on-active={segundos}", "--timer-property=AccuracySec=200ms",
+                  "--description=Aunori: volver a las pantallas de antes si no se confirma",
+                  aunori, "pantalla", *orden, "sin-confirmar", "--origen", "sesion"], timeout=5)
+    if r.returncode != 0:
+        return False
+    if shutil.which("qs"):
+        subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "pantallas", "confirmar", anterior, str(segundos)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return True
+
+
 def _poner_modo(v) -> None:
-    modo, confirmar = (v, True) if isinstance(v, str) else (v["modo"], v["confirmar"])
+    modo, confirmar = (v, 0) if isinstance(v, str) else (v["modo"], int(v["confirmar"]))   # al deshacer vuelve a uno que ya servía
     anterior = _modo()
     _ok(ejecutar(["hyprctl", "eval", "; ".join(_lua_modo(modo))], timeout=5), "las pantallas")
-    if confirmar and anterior != modo:
-        ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
-        ejecutar(["systemctl", "--user", "reset-failed", f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
-        aunori = shutil.which("aunori") or str(Path(__file__).resolve().parents[1] / "bin" / "aunori")
-        r = ejecutar(["systemd-run", "--user", "--collect", f"--unit={UNIDAD_CONFIRMAR}", "--on-active=15", "--timer-property=AccuracySec=200ms",
-                      "--description=Aunori: volver al modo de pantalla anterior si no se confirma",
-                      aunori, "pantalla", "modo", anterior, "sin-confirmar", "--origen", "sesion"], timeout=5)
-        if r.returncode != 0:   # sin la vuelta automática no se cambia: con la externa negra no habría salida
-            ejecutar(["hyprctl", "eval", "; ".join(_lua_modo(anterior))], timeout=5)
-            raise RuntimeError(idioma.t("no pude programar la vuelta automática; dejé el modo como estaba"))
-        if shutil.which("qs"):
-            subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "pantallas", "confirmar", idioma.t(MODOS[anterior]), "15"],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    if confirmar and anterior != modo and not _vuelve_sola(["modo", anterior], idioma.t(MODOS[anterior]), confirmar):
+        # sin la vuelta automática no se cambia: con la externa negra no habría salida
+        ejecutar(["hyprctl", "eval", "; ".join(_lua_modo(anterior))], timeout=5)
+        raise RuntimeError(idioma.t("no pude programar la vuelta automática; dejé el modo como estaba"))
 
 
 accion(id="pan.modo", area="pantalla", orden="modo", resumen="Modo de pantalla",
        uso="<interna|duplicar|extender|externa>", validar=_validar_modo, leer=_modo, aplicar=_poner_modo,
        verificar=lambda v: _esperar(lambda: _modo() == (v if isinstance(v, str) else v["modo"]), 3),
-       describir=lambda v: idioma.t(MODOS.get(v if isinstance(v, str) else v["modo"], str(v))))
+       describir=lambda v: idioma.t(MODOS.get(v if isinstance(v, str) else v["modo"], str(v))),
+       nota="con dos pantallas: interna es solo la laptop; externa, solo la otra; duplicar, lo mismo en las dos")
 
 
 def _validar_interna(args: list[str]) -> dict:
@@ -245,12 +263,12 @@ def _validar_interna(args: list[str]) -> dict:
     if not encender and not externas:
         raise ValueError(idioma.t("Solo está la pantalla de la laptop; conéctale otra para apagarla."))
     modo = ("extender" if externas else "interna") if encender else "externa"
-    return {"modo": modo, "encender": encender, "confirmar": "sin-confirmar" not in args[1:]}
+    return {"modo": modo, "encender": encender, "confirmar": _confirmar_en(args[1:])}
 
 
 accion(id="pan.interna", area="pantalla", orden="interna", resumen="Pantalla de la laptop",
        uso="[alternar|sí|no]", validar=_validar_interna,
-       leer=lambda: {"modo": _modo(), "encender": _modo() != "externa", "confirmar": False},
+       leer=lambda: {"modo": _modo(), "encender": _modo() != "externa", "confirmar": 0},
        aplicar=_poner_modo,
        verificar=lambda v: _esperar(lambda: (_modo() != "externa") == v["encender"], 3) if isinstance(v, dict) else True,
        describir=lambda v: (idioma.t("encendida") if v["encender"] else idioma.t("apagada")) if isinstance(v, dict) else str(v))
@@ -328,49 +346,139 @@ def _ajuste_actual(nombre: str, que: str) -> str:
         return ""
 
 
-def _validar_ajuste(args: list[str]) -> dict:
-    from .hypr import RE_INTERNA
-    if len(args) < 3 or args[1] not in ("modo", "escala", "lado"):
-        raise ValueError(idioma.t("Uso: aunori pantalla ajustar <pantalla> modo <ancho>x<alto>@<Hz> | escala <1…2> | lado <izquierda|derecha|arriba|abajo>."))
-    nombre, que, valor = args[0], args[1], args[2]
-    m = next((m for m in _monitores() if m["name"] == nombre), None)
-    if not m:
-        raise ValueError(idioma.t("No hay una pantalla «{nombre}» conectada.", nombre=nombre))
+def _escalas(m: dict) -> list[float]:
+    """Las que admite Hyprland en esa pantalla: las que dejan un tamaño lógico entero."""
+    w, h = (m["height"], m["width"]) if m.get("transform", 0) % 2 else (m["width"], m["height"])
+    return [k / 120 for k in range(120, 241) if (w * 120) % k == 0 and (h * 120) % k == 0]
+
+
+def _texto_escala(x: float) -> str:
+    x = round(x, 6)
+    return str(int(x)) if x == int(x) else str(x)
+
+
+def _pct(escala: Any) -> str:
+    return f"{round(float(escala) * 100)} %"
+
+
+MAS = ("+", "mas", "más", "subir", "mayor", "siguiente", "more", "bigger", "up")
+MENOS = ("-", "−", "menos", "bajar", "menor", "anterior", "less", "smaller", "down")
+
+
+def _leer_escala(dicho: str, m: dict, nombre: str) -> tuple[str, str]:
+    """(la que se pone, el aviso si no es justo la pedida): «1.6», «160%», «mas»."""
+    hay, ahora = _escalas(m), float(m.get("scale") or 1)
+    t = re.sub(r"^([12]) (\d{1,3})$", r"\1.\2", dicho.lower().replace("%", "").strip()).replace(" ", "").replace(",", ".")   # «1 25»: 1.25
+    if t in MAS or t in MENOS:     # el siguiente que se note: Hyprland admite algunas casi iguales
+        otras = [e for e in hay if e >= ahora * 1.08] if t in MAS else [e for e in hay if e <= ahora / 1.08]
+        if not otras:
+            raise ValueError(idioma.t("{nombre} ya está en la escala más grande, {escala}.", nombre=nombre, escala=_pct(ahora)) if t in MAS else
+                             idioma.t("{nombre} ya está en la escala más chica, {escala}.", nombre=nombre, escala=_pct(ahora)))
+        return _texto_escala(min(otras) if t in MAS else max(otras)), ""
+    try:
+        x = float(t)
+    except ValueError:
+        x = 0.0
+    x = x / 100 if x > 10 else x
+    if not 1 <= x <= 2:
+        raise ValueError(idioma.t("Escala: un número de 1 a 2, como {escalas}.", escalas=", ".join(ESCALAS)))
+    cerca = min(hay, key=lambda e: abs(e - x))
+    if abs(cerca - x) < 0.005:
+        return _texto_escala(cerca), ""
+    return _texto_escala(cerca), idioma.t("La escala {pedida} no se divide parejo en esa pantalla: puse {puesta}, la más cercana.",
+                                          pedida=_pct(x), puesta=_pct(cerca))
+
+
+_RES = {"720p": (1280, 720), "hd": (1280, 720), "1080p": (1920, 1080), "full hd": (1920, 1080), "fullhd": (1920, 1080), "1440p": (2560, 1440),
+        "2k": (2560, 1440), "qhd": (2560, 1440), "4k": (3840, 2160), "2160p": (3840, 2160), "uhd": (3840, 2160)}
+_TOPE = ("maxima", "máxima", "maximo", "máximo", "nativa", "recomendada", "max", "native", "maximum", "highest")
+
+
+def _leer_modo(que: str, dicho: str, m: dict, actual: str, nombre: str) -> tuple[str, str]:
+    """(«ancho x alto @ Hz», aviso) para «modo», «resolucion» (la de más Hz) o «hz» (con la resolución de ahora)."""
+    modos = [(int(r[1]), int(r[2]), float(r[3]), f"{r[1]}x{r[2]}@{r[3]}")
+             for r in (re.fullmatch(r"(\d+)x(\d+)@([\d.]+)Hz", x) for x in m.get("availableModes") or []) if r]
+    t = " ".join(dicho.lower().split())
     if que == "modo":
-        hay = {re.sub(r"Hz$", "", x) for x in m.get("availableModes") or []}
-        r = re.fullmatch(r"(\d+)x(\d+)@([\d.]+)", valor)
-        if not r or not any(x.startswith(f"{r.group(1)}x{r.group(2)}@") and abs(float(x.split("@")[1]) - float(r.group(3))) < 0.05 for x in hay):
+        r = re.fullmatch(r"(\d+)x(\d+)@([\d.]+)", t)
+        x = next((x for x in modos if r and x[:2] == (int(r[1]), int(r[2])) and abs(x[2] - float(r[3])) < 0.05), None)
+        if not x:
             raise ValueError(idioma.t("«{valor}» no es un modo de {nombre}. Tiene: {modos}…",
-                                      valor=valor, nombre=nombre, modos=", ".join(sorted(hay)[:6])))
-    elif que == "escala":
-        try:
-            ok = 1 <= float(valor) <= 2
-        except ValueError:
-            ok = False
-        if not ok:
-            raise ValueError(idioma.t("Escala: un número de 1 a 2, como {escalas}.", escalas=", ".join(ESCALAS)))
-        # Hyprland solo acepta escalas que dejan un tamaño lógico entero
-        w, h = (m["height"], m["width"]) if m.get("transform", 0) % 2 else (m["width"], m["height"])
-        if any(abs(x / float(valor) - round(x / float(valor))) > 0.01 for x in (w, h)):
-            buenas = sorted({k / 120 for k in range(120, 241) if (w * 120) % k == 0 and (h * 120) % k == 0},
-                            key=lambda k: abs(k - float(valor)))[:3]
-            raise ValueError(idioma.t("{nombre} no admite la escala {valor} ({w} × {h} no se divide parejo). Prueba {buenas}.",
-                                      nombre=nombre, valor=valor, w=w, h=h,
-                                      buenas=", ".join(f"{round(k * 100)} %" for k in sorted(buenas))))
-    elif que == "lado":
-        if valor not in LADOS:
+                                      valor=dicho, nombre=nombre, modos=", ".join(sorted(x[3] for x in modos)[:6])))
+        return dicho, ""
+    if que == "resolucion":
+        r = re.fullmatch(r"(\d{3,5})\s*(?:x|×|por|by|per|на)\s*(\d{3,5})", t)
+        w, h = (int(r[1]), int(r[2])) if r else _RES.get(t, (0, 0))
+        if t in _TOPE and modos:
+            w, h = max((x[0] * x[1], x[0], x[1]) for x in modos)[1:]
+        suyos = [x for x in modos if x[:2] == (w, h)]
+        if not suyos:
+            raise ValueError(idioma.t("{nombre} no tiene la resolución «{valor}». Tiene: {lista}.", nombre=nombre, valor=dicho, lista=", ".join(
+                dict.fromkeys(f"{x[0]} × {x[1]}" for x in sorted(modos, key=lambda x: -x[0] * x[1])[:40]).keys()) or "—"))
+        return max(suyos, key=lambda x: x[2])[3], ""
+    r = re.fullmatch(r"(\d+)x(\d+)@([\d.]+)", actual)
+    suyos = [x for x in modos if r and x[:2] == (int(r[1]), int(r[2]))]
+    n = re.fullmatch(r"(\d{2,3})(?:\.\d+)?\s*(?:hz|hercios|hertz)?", t)
+    if not suyos or not (n or t in _TOPE or t in MAS or t in MENOS):
+        raise ValueError(idioma.t("Di los Hz: {lista}.", lista=", ".join(dict.fromkeys(str(round(x[2])) for x in sorted(suyos, key=lambda x: -x[2]))) or "—"))
+    ahora = float(r[3])
+    if t in _TOPE:
+        x = max(suyos, key=lambda x: x[2])
+    elif n:
+        x = min(suyos, key=lambda x: abs(x[2] - float(n[1])))
+    else:
+        otros = [x for x in suyos if (x[2] > ahora + 1 if t in MAS else x[2] < ahora - 1)]
+        x = (min if t in MAS else max)(otros or suyos, key=lambda x: x[2])
+    aviso = idioma.t("No tiene {pedidos} Hz: puse {puestos}, lo más cercano.", pedidos=n[1], puestos=round(x[2])) if n and abs(x[2] - float(n[1])) > 1.5 else ""
+    return x[3], aviso
+
+
+_QUE = {"modo": "modo", "resolucion": "resolucion", "resolución": "resolucion", "hz": "hz", "frecuencia": "hz", "refresco": "hz", "escala": "escala",
+        "lado": "lado", "posicion": "lado", "posición": "lado"}
+
+
+def _validar_ajuste(args: list[str]) -> dict:
+    """La pantalla puede ir por su nombre, o no ir: entonces es la que tiene el foco (13 §5.10)."""
+    from . import dispositivos
+    opciones = [a for a in args if a == "sin-confirmar" or a.startswith("confirmar=")]
+    args = [a for a in args if a not in opciones]
+    i = next((i for i, a in enumerate(args) if a.lower() in _QUE), None)
+    if i is None or i + 1 >= len(args):
+        raise ValueError(idioma.t("Uso: aunori pantalla ajustar [pantalla] escala <1–2|mas|menos> | resolucion <ancho>x<alto> | hz <n> | lado <izquierda|derecha|arriba|abajo>."))
+    p = dispositivos.pantalla(" ".join(args[:i]))
+    que, valor, aviso = _QUE[args[i].lower()], " ".join(args[i + 1:]), ""
+    if que == "lado":
+        lado = next((k for k, ns in dispositivos.LADOS.items() if dispositivos.limpio(valor) in ns), "")
+        if not lado:
             raise ValueError(idioma.t("Lado: {lados}.", lados=", ".join(LADOS)))
-        if RE_INTERNA.match(nombre):
+        otras = [x for x in dispositivos.pantallas() if not x["interna"] and not x["apagada"]]
+        if p["interna"] and len(otras) == 1:       # «la laptop a la izquierda» es la otra a la derecha
+            p, lado = otras[0], {"izquierda": "derecha", "derecha": "izquierda", "arriba": "abajo", "abajo": "arriba"}[lado]
+        if p["interna"]:
             raise ValueError(idioma.t("El lado se elige para la otra pantalla, no para la de la laptop."))
         if not _partes()[0]:
             raise ValueError(idioma.t("No hay pantalla interna con la cual acomodarla."))
-    return {"nombre": nombre, "que": que, "valor": valor, "interna": bool(RE_INTERNA.match(nombre)),
-            "confirmar": "sin-confirmar" not in args[3:]}
+        valor = lado
+    elif que == "escala":
+        valor, aviso = _leer_escala(valor, p["m"], p["nombre"])
+    else:
+        valor, aviso = _leer_modo(que, valor, p["m"], _ajuste_actual(p["id"], "modo"), p["nombre"])
+        que = "modo"
+    return {"id": p["id"], "seccion": que, "que": que, "valor": valor, "nombre": p["nombre"], "interna": p["interna"], "aviso": aviso,
+            "confirmar": _confirmar_en(opciones)}
+
+
+def _anterior_ajuste(v: dict) -> dict | None:
+    """Lo mismo, con lo que está puesto ahora: es lo que devuelve Deshacer, sin preguntar otra vez."""
+    antes = _ajuste_actual(v["id"], v["que"])
+    return {**v, "valor": antes, "confirmar": 0, "aviso": ""} if antes else None
 
 
 def _aplicar_ajuste(v: dict) -> None:
-    nombre, que, valor = v["nombre"], v["que"], v["valor"]
-    m = next(m for m in _monitores() if m["name"] == nombre)
+    nombre, que, valor = v["id"], v["que"], v["valor"]
+    m = next((m for m in _monitores() if m["name"] == nombre), None)
+    if not m:
+        raise ValueError(idioma.t("{nombre} ya no está conectada.", nombre=v["nombre"]))
     g = _guardado(nombre)
     modo = g.get("modo") or f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
     escala = g.get("escala") or m["scale"]
@@ -396,26 +504,19 @@ def _aplicar_ajuste(v: dict) -> None:
     lua = f"hl.monitor({{ output = '{nombre}', disabled = false, mode = '{modo}', position = '{posicion}', scale = '{escala}' }})"
     _ok(ejecutar(["hyprctl", "eval", lua], timeout=5), "la pantalla")
     if v["confirmar"] and anterior and anterior != valor:
-        ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
-        ejecutar(["systemctl", "--user", "reset-failed", f"{UNIDAD_CONFIRMAR}.timer", f"{UNIDAD_CONFIRMAR}.service"], timeout=3)
-        aunori = shutil.which("aunori") or str(Path(__file__).resolve().parents[1] / "bin" / "aunori")
-        r = ejecutar(["systemd-run", "--user", "--collect", f"--unit={UNIDAD_CONFIRMAR}", "--on-active=15", "--timer-property=AccuracySec=200ms",
-                      "--description=Aunori: volver al ajuste de pantalla anterior si no se confirma",
-                      aunori, "pantalla", "ajustar", nombre, que, anterior, "sin-confirmar", "--origen", "sesion"], timeout=5)
-        if r.returncode == 0 and shutil.which("qs"):
-            etiqueta = idioma.t("escala {pct} %", pct=round(float(anterior) * 100)) if que == "escala" else idioma.t(anterior)
-            subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "pantallas", "confirmar", etiqueta, "15"],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        etiqueta = idioma.t("escala {pct} %", pct=round(float(anterior) * 100)) if que == "escala" else idioma.t(anterior)
+        if not _vuelve_sola(["ajustar", nombre, que, anterior], etiqueta, int(v["confirmar"])) and que == "modo":
+            _aplicar_ajuste({**v, "valor": anterior, "confirmar": 0})   # podría quedar negra y sin salida
+            raise RuntimeError(idioma.t("no pude programar la vuelta automática; dejé el modo como estaba"))
 
 
 def _verificar_ajuste(v: dict) -> bool:
-    if v["interna"] and v["que"] != "escala":
-        g = _guardado(v["nombre"])
-        return str(g.get("modo" if v["que"] == "modo" else "escala" if v["que"] == "escala" else "posicion")) != ""
+    if v["interna"] and v["que"] == "modo":
+        return str(_guardado(v["id"]).get("modo") or "") == v["valor"]
     if v["que"] == "lado":
-        return _esperar(lambda: _lado_actual(v["nombre"]) == v["valor"], 3)
+        return _esperar(lambda: _lado_actual(v["id"]) == v["valor"], 3)
     def ok():
-        m = next((m for m in _monitores() if m["name"] == v["nombre"]), None)
+        m = next((m for m in _monitores() if m["name"] == v["id"]), None)
         if not m:
             return False
         if v["que"] == "escala":
@@ -429,23 +530,47 @@ def _desc_ajuste(v) -> str:
     if not isinstance(v, dict):
         return str(v)
     if v["que"] == "modo":
-        base = idioma.t("{nombre}: modo {valor}", nombre=v["nombre"], valor=v["valor"])
-    elif v["que"] == "escala":
-        base = idioma.t("{nombre}: escala {valor}", nombre=v["nombre"], valor=v["valor"])
-    else:
-        base = idioma.t("{nombre}: a la {valor}", nombre=v["nombre"], valor=idioma.t(v["valor"]))
-    return idioma.t("{base} (al volver a entrar)", base=base) if v["interna"] and v["que"] != "escala" else base
+        r = re.fullmatch(r"(\d+)x(\d+)@([\d.]+)", v["valor"])
+        return idioma.t("{nombre}: {w} × {h} a {hz} Hz", nombre=v["nombre"], w=r[1], h=r[2], hz=round(float(r[3]))) if r else f"{v['nombre']}: {v['valor']}"
+    if v["que"] == "escala":
+        return idioma.t("{nombre}: escala {valor}", nombre=v["nombre"], valor=_pct(v["valor"]))
+    return idioma.t("{nombre}: a la {valor}", nombre=v["nombre"], valor=idioma.t(v["valor"])) if v["valor"] in ("izquierda", "derecha") \
+        else f"{v['nombre']}: {idioma.t(v['valor'])}"
 
 
 accion(id="pan.ajustar", area="pantalla", orden="ajustar", resumen="Ajustar una pantalla",
-       uso="<pantalla> modo <ancho>x<alto>@<Hz> | escala <1…2> | lado <izquierda|derecha|arriba|abajo>",
-       validar=_validar_ajuste, leer=lambda: "", aplicar=_aplicar_ajuste, verificar=_verificar_ajuste, deshacible=False,
-       describir=_desc_ajuste)
+       uso="[\"<pantalla>\"] escala <1–2|mas|menos> | resolucion <<ancho>x<alto>|max> | hz <n|max> | lado <izquierda|derecha|arriba|abajo>",
+       validar=_validar_ajuste, leer=lambda: "", leer_de=_anterior_ajuste, aplicar=_aplicar_ajuste, verificar=_verificar_ajuste,
+       describir=_desc_ajuste, nota="la pantalla va como se diga («laptop», «la otra», su marca); sin nombrarla, la que tiene el foco; escala 1.6 es 160 %",
+       avisar=lambda v, o: " ".join(x for x in (v.get("aviso", ""), idioma.t("Se aplica al volver a entrar a tu sesión.")
+                                                if v["interna"] and v["que"] == "modo" else "") if x))
+
+
+def _por_confirmar() -> bool:
+    return ejecutar(["systemctl", "--user", "is-active", "--quiet", f"{UNIDAD_CONFIRMAR}.timer"], timeout=3).returncode == 0
+
+
+def _cerrar_pregunta() -> None:
+    if shutil.which("qs"):
+        subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "pantallas", "cerrar"], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def _conservar(args: list[str]) -> Resultado:
     ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer"], timeout=3)
+    _cerrar_pregunta()
     return Resultado(True, idioma.t("Configuración de pantallas conservada."))
+
+
+def _regresar(args: list[str]) -> Resultado:
+    """No esperar a la vuelta automática: ahora mismo."""
+    if not _por_confirmar():
+        return Resultado(False, idioma.t("No hay un cambio de pantallas por confirmar."))
+    r = ejecutar(["systemctl", "--user", "start", f"{UNIDAD_CONFIRMAR}.service"], timeout=8)
+    ejecutar(["systemctl", "--user", "stop", f"{UNIDAD_CONFIRMAR}.timer"], timeout=3)
+    _cerrar_pregunta()
+    return Resultado(r.returncode == 0, idioma.t("Las pantallas volvieron a como estaban.") if r.returncode == 0 else
+                     idioma.t("No pude regresar las pantallas: {error}.", error=(r.stderr or "").strip()[:120]))
 
 
 TEMP_NOCHE = 4300   # sin ajuste guardado (intensidad 53)
@@ -533,9 +658,11 @@ accion(id="pan.luz", area="pantalla", orden="luz-nocturna", resumen="Luz nocturn
 
 
 def _validar_intensidad(args: list[str]) -> int:
-    if len(args) != 1 or not re.fullmatch(r"\d{1,3}", args[0]) or not 10 <= int(args[0]) <= 100:
-        raise ValueError(idioma.t("Uso: aunori pantalla luz-intensidad <10–100>."))
-    return int(args[0])
+    a = "".join(args).replace("%", "").replace("−", "-").lower()
+    a = "+15" if a in MAS else "-15" if a in MENOS else a
+    if not re.fullmatch(r"[+-]?\d{1,3}", a) or a[0] not in "+-" and not 10 <= int(a) <= 100:
+        raise ValueError(idioma.t("Uso: aunori pantalla luz-intensidad <10–100|+N|-N>."))
+    return max(10, min(100, _noche()["intensidad"] + int(a))) if a[0] in "+-" else int(a)
 
 
 def _poner_intensidad(i: int) -> None:
@@ -549,8 +676,9 @@ def _poner_intensidad(i: int) -> None:
 
 
 accion(id="pan.luz_intensidad", area="pantalla", orden="luz-intensidad", resumen="Intensidad de la luz nocturna",
-       uso="<10–100>", validar=_validar_intensidad, leer=lambda: _noche()["intensidad"], aplicar=_poner_intensidad,
-       verificar=lambda v: _noche()["intensidad"] == v, describir=lambda v: f"{v} % ({temperatura(v)} K)")
+       uso="<10–100|+N|-N>", validar=_validar_intensidad, leer=lambda: _noche()["intensidad"], aplicar=_poner_intensidad,
+       verificar=lambda v: _noche()["intensidad"] == v, describir=lambda v: f"{v} % ({temperatura(v)} K)",
+       nota="más es más cálida; no la enciende")
 
 
 def _validar_horario(args: list[str]) -> dict:
@@ -634,21 +762,7 @@ def _validar_nm(args: list[str]) -> dict:
     if a == "hasta":
         if len(args) != 2:
             raise ValueError(idioma.t("Di la hora: aunori avisos no-molestar hasta 18:30, o «mañana»."))
-        if args[1].lower() in ("mañana", "manana", "tomorrow", "amanhã", "amanha", "domani", "завтра"):
-            ahora = dt.datetime.now().replace(second=0, microsecond=0)
-            fin = ahora.replace(hour=7, minute=0)
-            if ahora.hour >= 7:
-                fin += dt.timedelta(days=1)
-        elif re.fullmatch(r"\d{1,2}:\d\d", args[1]):
-            h, m = map(int, args[1].split(":"))
-            fin = dt.datetime.now().replace(hour=h, minute=m, second=0, microsecond=0)
-            if fin <= dt.datetime.now():
-                fin += dt.timedelta(days=1)
-        elif re.fullmatch(r"\d+h", args[1]):
-            fin = dt.datetime.now().replace(second=0, microsecond=0) + dt.timedelta(hours=int(args[1][:-1]))
-        else:
-            raise ValueError(idioma.t("Di una hora como 18:30, una duración como 1h, o «mañana»."))
-        return {"no_molestar": True, "hasta": fin.isoformat(timespec="minutes")}
+        return {"no_molestar": True, "hasta": _hasta(args[1])}
     return {"no_molestar": _si_no_alternar(lambda: _nm()["no_molestar"])([a]), "hasta": ""}
 
 
@@ -723,7 +837,12 @@ def _wifi() -> bool:
 accion(id="red.wifi", area="red", orden="wifi", resumen="Wi-Fi", uso="[alternar|sí|no]",
        validar=_si_no_alternar(_wifi), leer=_wifi,
        aplicar=lambda v: _ok(ejecutar(["nmcli", "radio", "wifi", "on" if v else "off"], timeout=5), "el Wi-Fi"),
-       verificar=lambda v: _esperar(lambda: _wifi() == v, 3), describir=_palabra("encendido", "apagado"))
+       verificar=lambda v: _esperar(lambda: _wifi() == v, 3), describir=_palabra("encendido", "apagado"),
+       avisar=lambda v, o: _sin_internet() if not v and o == "asistente" else "")
+
+
+def _sin_internet() -> str:
+    return idioma.t("Sin internet solo entiendo las órdenes de siempre.")
 
 
 def _avion() -> bool:
@@ -741,7 +860,8 @@ def _validar_avion(args: list[str]) -> bool:
 accion(id="red.avion", area="red", orden="avion", resumen="Modo avión", uso="[alternar|sí|no]",
        validar=_validar_avion, leer=_avion,
        aplicar=lambda v: _ok(ejecutar(["rfkill", "block" if v else "unblock", "all"], timeout=3), "el modo avión"),
-       verificar=lambda v: _esperar(lambda: _avion() == v, 3), describir=_palabra("activado", "desactivado"))
+       verificar=lambda v: _esperar(lambda: _avion() == v, 3), describir=_palabra("activado", "desactivado"),
+       avisar=lambda v, o: _sin_internet() if v and o == "asistente" else "")
 
 
 def _bt() -> bool:
@@ -784,8 +904,10 @@ def _validar_perfil(args: list[str]) -> str:
     if len(args) == 1 and args[0] == "siguiente":
         orden = list(PERFILES)
         return orden[(orden.index(_perfil()) + 1) % len(orden)] if _perfil() in orden else "equilibrado"
+    if len(args) == 1 and args[0] in ("automatico", "automático", "auto"):
+        return f"auto:{_perfil()}"
     if len(args) != 1 or args[0] not in PERFILES:
-        raise ValueError(idioma.t("Elige un perfil: ahorro, equilibrado o rendimiento."))
+        raise ValueError(idioma.t("Elige un perfil: ahorro, equilibrado, rendimiento o automatico."))
     return args[0]
 
 
@@ -814,16 +936,14 @@ def _desc_perfil(v: str) -> str:
     return idioma.t("Automático ({perfil})", perfil=nombre(v[5:])) if v.startswith("auto:") else nombre(v)
 
 
-def _automatico(v: bool) -> None:
-    from . import arbitro
-    if v:
-        arbitro.elegir_manual(None)
-        arbitro.paso()
+def _automatico(v: bool | str) -> None:
+    _poner_perfil(v if isinstance(v, str) else "auto:")      # con texto, al deshacer: el perfil que había
 
 
 # «No dormir» (08 §5): un bloqueo de logind de reposo automático y tapa —nunca de «sleep»—
 # que se quita solo. Es una unidad de usuario pasajera; «no» la detiene.
 _DESPIERTO = "aunori-no-dormir"
+_RE_DESPIERTO = re.compile(r"(?:[1-9]|1[0-2])h|(?:[1-9]\d|[1-6]\d\d)min")   # de 10 min a 12 h
 
 
 def despierto_estado() -> dict[str, str | bool]:
@@ -844,7 +964,7 @@ def despierto_estado() -> dict[str, str | bool]:
         pass
     if not hasta:
         hasta = hasta_f.read_text(encoding="utf-8").strip() if hasta_f.exists() else "activo"
-    if dur not in ("1h", "2h"):
+    if not _RE_DESPIERTO.fullmatch(dur):
         dur = "1h"
     return {"activo": True, "hasta": hasta, "duracion": dur}
 
@@ -854,12 +974,23 @@ def despierto() -> str:
     return despierto_estado()["hasta"]
 
 
+def _segundos_despierto(v: str) -> int:
+    return int(v[:-1]) * 3600 if v.endswith("h") else int(v[:-3]) * 60
+
+
+def _desc_despierto(v: str) -> str:
+    if v == "no":
+        return idioma.t("se vuelve a dormir solo")
+    return idioma.t("sin reposo automático hasta las {hora}", hora=time.strftime("%H:%M", time.localtime(time.time() + _segundos_despierto(v))))
+
+
 def _val_despierto(args: list[str]) -> str:
-    if len(args) != 1 or args[0] not in ("1h", "2h", "no", "alternar"):
-        raise ValueError(idioma.t("Di 1h, 2h o no."))
-    if args[0] == "alternar":
-        return "no" if despierto() else "1h"
-    return args[0]
+    a = args[0].lower() if len(args) == 1 else ""
+    if a in ("alternar", "sí", "si", "on", "yes", "sim", "sì"):
+        return "no" if a == "alternar" and despierto() else "1h"
+    if a != "no" and not _RE_DESPIERTO.fullmatch(a):
+        raise ValueError(idioma.t("Di cuánto, como 1h, 3h o 30min, o no."))
+    return a
 
 
 def _poner_despierto(v: str) -> None:
@@ -871,7 +1002,7 @@ def _poner_despierto(v: str) -> None:
         m.unlink(missing_ok=True)
         f_dur.unlink(missing_ok=True)
         return
-    seg = 3600 if v == "1h" else 7200
+    seg = _segundos_despierto(v)
     r = ejecutar(["systemd-run", "--user", "--collect", f"--unit={_DESPIERTO}", "--description=Aunori: No dormir",
                   "systemd-inhibit", "--what=idle:handle-lid-switch", "--who=aunori", "--why=No dormir", "--mode=block",
                   "sleep", str(seg)], timeout=10)
@@ -884,18 +1015,17 @@ def _poner_despierto(v: str) -> None:
     escribir_json(f_dur, {"hasta": hora, "duracion": v})
 
 
-accion(id="ene.despierto", area="energia", orden="no-dormir", resumen="No dormir", uso="<1h|2h|no|alternar>",
-       validar=_val_despierto, leer=lambda: despierto_estado()["duracion"] or "no", aplicar=_poner_despierto, deshacible=False,
-       verificar=lambda v: bool(despierto()) == (v != "no"),
-       describir=lambda v: idioma.t("se vuelve a dormir solo") if v == "no" else idioma.t("sin reposo automático hasta las {hora}", hora=despierto()))
+accion(id="ene.despierto", area="energia", orden="no-dormir", resumen="No dormir", uso="<1h|3h|30min|no|alternar>",
+       validar=_val_despierto, leer=lambda: despierto_estado()["duracion"] or "no", aplicar=_poner_despierto,
+       verificar=lambda v: bool(despierto()) == (v != "no"), describir=_desc_despierto)
 
 
 accion(id="ene.automatico", area="energia", orden="automatico", resumen="Perfil automático", uso="",
-       validar=lambda a: True, leer=lambda: False, aplicar=_automatico, deshacible=False,
-       verificar=lambda v: True, describir=lambda v: idioma.t("el árbitro decide") if v else "")
+       validar=lambda a: True, leer=_leer_perfil, aplicar=_automatico, verificar=lambda v: True,
+       describir=lambda v: _desc_perfil(v) if isinstance(v, str) else idioma.t("Aunori elige según la batería y lo que hagas"))
 
 
-accion(id="ene.perfil", area="energia", orden="perfil", resumen="Perfil de energía", uso="<ahorro|equilibrado|rendimiento|siguiente>",
+accion(id="ene.perfil", area="energia", orden="perfil", resumen="Perfil de energía", uso="<ahorro|equilibrado|rendimiento|automatico|siguiente>",
        validar=_validar_perfil, leer=_leer_perfil,
        aplicar=_poner_perfil,
        verificar=lambda v: v.startswith("auto:") or _esperar(lambda: _perfil() == v, 2), describir=_desc_perfil)
@@ -978,7 +1108,8 @@ for _o, (_cmd, _txt) in SESION.items():
            validar=lambda a, o=_o: _validar_sesion(o, a), leer=lambda: None,
            aplicar=lambda v, o=_o, c=_cmd: _sesion(o, c, v if o in ("salir", "reiniciar", "apagar") else None),
            verificar=(lambda v: _esperar(_bloqueado, 3)) if _o == "bloquear" else (lambda v: True),
-           deshacible=False, describir=lambda v: "")
+           # no pierden nada: las apps se cierran como con su × y, si una quiere guardar, no se apaga (13 §10.8)
+           deshacible=False, inocua=True, pedir=_o not in ("bloquear", "suspender"), describir=lambda v: "")
 
 
 def _retomar(args: list[str]) -> Resultado:
@@ -991,4 +1122,7 @@ def _descartar(args: list[str]) -> Resultado:
     return reabrir.descartar()
 
 
-LECTURAS = {"medios": medios, "conservar": _conservar, "retomar": _retomar, "descartar": _descartar}
+LECTURAS = {"medios": medios, "conservar": _conservar, "regresar": _regresar, "retomar": _retomar, "descartar": _descartar}
+lectura(area="pantalla", orden="conservar", resumen="Dejar las pantallas como quedaron")
+lectura(area="pantalla", orden="regresar", resumen="Regresar las pantallas a como estaban")
+lectura(area="sesion", orden="retomar", resumen="Volver a abrir las ventanas de la vez pasada")

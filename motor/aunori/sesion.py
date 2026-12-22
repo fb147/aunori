@@ -278,6 +278,13 @@ def main() -> int:
         entornos.lugares_sincronizar()   # las carpetas de los entornos en Lugares
     except Exception as ex:  # noqa: BLE001
         print(f"lugares: {ex}", file=sys.stderr, flush=True)
+    try:
+        from . import entornos
+        n = entornos.migrar_contextos()   # CONTEXTO.md de antes → «CONTEXTO <nombre>.md» (13 §8.1)
+        if n:
+            print(f"contexto: {n} renombrado(s)", flush=True)
+    except Exception as ex:  # noqa: BLE001
+        print(f"contexto: {ex}", file=sys.stderr, flush=True)
     ultimo = None
     sol = None
     rec_minuto = None

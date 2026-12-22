@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Módulo «asistente» (13 §10): el oído (whisper-cpp y su modelo, en el equipo: el audio nunca sale)
+# y el servicio que escucha con Super + Espacio. La voz de salida se elige después, escuchando muestras.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+MODELO="${AUNORI_ASISTENTE_MODELO:-small}"   # base (~150 MB) o small (~470 MB)
+DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/aunori/asistente/modelos"
+UNIDADES="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+
+# ── El oído ──
+if command -v whisper-cli >/dev/null; then
+    decir "$(t "whisper-cpp: ya está instalado.")"
+else
+    decir "$(t "Instalando whisper-cpp: reconoce la voz en el equipo, sin mandar el audio a ningún lado.")"
+    root pacman -S --needed whisper-cpp || aviso "$(t "whisper-cpp no se instaló: el asistente usará openai-whisper si está, o solo texto.")"
+fi
+modelo="$DATOS/ggml-$MODELO.bin"
+if [ -s "$modelo" ]; then
+    decir "$(t "Modelo de voz «{modelo}»: ya está." modelo="$MODELO")"
+elif command -v whisper-cli >/dev/null || [ "$SIMULAR" = 1 ]; then
+    decir "$(t "Bajando el modelo de voz «{modelo}» (una sola vez)…" modelo="$MODELO")"
+    hacer mkdir -p "$DATOS"
+    if hacer curl -fL --retry 3 -C - -o "$modelo.parcial" "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$MODELO.bin"; then
+        hacer mv "$modelo.parcial" "$modelo"
+    else
+        aviso "$(t "No se pudo bajar el modelo: vuelve a correr «./instalar --modulos asistente».")"
+    fi
+fi
+
+# ── El servicio ──
+hacer mkdir -p "$UNIDADES"
+hacer ln -sfn "$AUNORI_DIR/systemd/aunori-asistente.service" "$UNIDADES/aunori-asistente.service"
+hacer systemctl --user daemon-reload
+hacer systemctl --user enable aunori-asistente.service
+hacer systemctl --user restart aunori-asistente.service
+if [ "$SIMULAR" = 1 ]; then
+    decir "$(t "[simular] módulo asistente quedaría instalado.")"
+else
+    decir "$(t "Asistente listo: Super + Espacio para hablarle, Super + Shift + Espacio para dictar.")"
+    decir "$(t "Para que hable, elige una voz escuchándolas: aunori-asistente voces")"
+fi

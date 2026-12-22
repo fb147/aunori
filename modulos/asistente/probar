@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Prueba del módulo «asistente»: con qué oye, su modelo, el servicio y las herramientas. Sin micrófono
+# ni IA: no graba ni manda nada.
+set -uo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+fallos=0
+ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
+mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
+MODELO="${AUNORI_ASISTENTE_MODELO:-small}"
+DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/aunori/asistente/modelos"
+if [ -s "${DATOS%/modelos}/parakeet/modelo/encoder.int8.onnx" ]; then
+    ok "$(t "Parakeet está bajado")"
+elif command -v whisper-cli >/dev/null; then
+    ok "$(t "whisper-cpp instalado")"
+    [ -s "$DATOS/ggml-$MODELO.bin" ] && ok "$(t "modelo de voz «{modelo}»" modelo="$MODELO")" || mal "$(t "falta el modelo de voz «{modelo}»" modelo="$MODELO")"
+elif python3 -c 'import whisper' 2>/dev/null; then
+    ok "$(t "sin whisper-cpp: oye con openai-whisper")"
+else
+    mal "$(t "no hay con qué reconocer la voz (Parakeet, whisper-cpp u openai-whisper)")"
+fi
+for h in pw-record wtype; do command -v "$h" >/dev/null && ok "$h" || mal "$(t "falta {herramienta}" herramienta="$h")"; done
+systemctl --user is-active -q aunori-asistente.service && ok "$(t "servicio aunori-asistente en marcha")" || mal "$(t "el servicio aunori-asistente no está en marcha")"
+aunori-asistente estado >/dev/null 2>&1 && ok "$(t "el servicio responde")" || mal "$(t "el servicio no responde")"
+[ $fallos -eq 0 ] && decir "$(t "módulo asistente: todo bien")" || decir "$(tn "$fallos" "módulo asistente: {n} falla" "módulo asistente: {n} fallas")"
+exit $((fallos > 0))

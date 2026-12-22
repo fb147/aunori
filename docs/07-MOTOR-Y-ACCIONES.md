@@ -7,16 +7,16 @@ El motor es **la única puerta de los cambios** (`02` §1). Este documento fija 
 ## 1. La orden `aunori`
 
 ```text
-aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [--simular]
+aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|asistente] [--simular]
 ```
 
 - **`--json`:** responde `{"ok": bool, "mensaje": str, "datos": {…}}`. El shell siempre la usa.
 - **`--origen`:** quién lo pide; queda en el registro (§5). Por omisión, `cli`.
-- **`--simular`:** valida y dice qué haría, sin cambiar nada. Lo usan las pruebas y quien quiera ver qué cambiaría.
+- **`--simular`:** valida y dice qué haría, sin cambiar nada; también `accion deshacer`. Lo usan las pruebas, el asistente antes de hacer cada orden (`13` §5.3) y quien quiera ver qué cambiaría.
 - **`--confirmado`:** la persona ya confirmó; sin ella, `aunori respaldo clave` no muestra la clave en una terminal. **`--arrastre`:** un paso intermedio de un deslizador; se aplica y verifica pero no se registra (§5).
 - **`mensaje`** está en el idioma de Aunori, dice lo que pasó y, si falló, qué hacer: «No encontré la red “Casa”. Revisa el nombre o acércate al router».
 - **Código de salida:** 0 si `ok`, 1 si falló la acción, 2 si la orden está mal escrita.
-- **Lecturas** (`estado`, `listar`) no cambian nada y no se registran.
+- **Lecturas** (`estado`, `listar`) no cambian nada y no se registran. Las que hacen algo sin cambiar el sistema (una captura, abrir la terminal del lugar) se declaran con `lectura(...)`: salen aparte en el catálogo (`lecturas`), respetan `--simular` y, si las pide el asistente, quedan en el registro.
 - El área `accion` tiene `listar [n]`, `deshacer [id]` y `catalogo`. Las órdenes del instalador (`instalacion`, `hardware`) también pasan por `aunori`, fuera del catálogo. Igual el área `hypr`: `aunori hypr pantallas` (detecta y escribe `pantallas.json`) y `aunori hypr generar [--sin-aplicar]` (escribe `~/.cache/aunori/hypr/datos.lua` y llama a `AUNORI.recargar()`). Toda acción de apariencia y cada paso de `aunori-sesion` la regeneran, así los bordes siguen la hora.
 
 ### 1.1 Áreas
@@ -24,36 +24,49 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [
 | Área | Órdenes |
 |---|---|
 | `red` | avion, conectar, olvidar, vpn, vpn-importar, vpn-quitar, wifi |
-| `bt` | conectar, desconectar, emparejar, encendido, olvidar |
+| `bt` | conectar, desconectar, emparejar, encendido, olvidar (por su nombre o por lo que es: «audífonos») |
 | `sonido` | entrada, microfono, salida, silenciar, vol, vol-entrada |
-| `pantalla` | ajustar, brillo, interna, luz-horario, luz-intensidad, luz-nocturna, modo |
+| `pantalla` | ajustar (escala, resolución, Hz y lado), brillo, interna, luz-horario, luz-intensidad, luz-nocturna, modo (lectura: conservar, regresar) |
 | `energia` | automatico, boton, hibernar-tras, inactividad, no-dormir, perfil, siguiente, tapa |
 | `sesion` | apagar, bloquear, hibernar, reiniciar, salir, suspender (salir, reiniciar y apagar aceptan `reabrir` o `limpio`; lectura: retomar, descartar) |
-| `avisos` | no-molestar, no-molestar-horario |
+| `avisos` | borrar, no-molestar, no-molestar-horario |
+| `ventana` | cerrar, completa, division, especial, flotar, ir, maximizar, mover (`13` §5.10) |
+| `escritorio` | cerrar-todo, ir, pasar |
+| `panel` | abrir, ajustes, cerrar |
+| `temporizador` | poner, quitar |
 | `entrada` | arranque, numlock, raton, repeticion, teclado, touchpad |
-| `atajos` | activar, agregar, quitar, restaurar, tecla |
+| `atajos` | activar, agregar, quitar, restaurar, tecla, usar (lectura: choca) |
 | `alm` | expulsar, limpiar |
 | `entorno` | archivar, borrar, crear, desarchivar, editar, entrar, inicio, pausar, sembrar, widget (lectura: aqui, archivos, editor, listar, terminal) |
 | `elemento` | agregar, arranque, calificar, descalificar, editar, horario, ordenar, quitar |
 | `grupo` | cerrar, empezar, ir, mover, nuevo |
-| `agenda` | agregar, borrar |
-| `tareas` | agregar, borrar, hecha |
+| `agenda` | agregar, borrar, editar |
+| `tareas` | agregar, borrar, editar, hecha |
+| `notas` | agregar, cambiar |
+| `misiones` | agregar, borrar, hecha, nota |
+| `correo` | preparar (nunca envía) |
+| `archivos` | crear, carpeta, mover, renombrar, copiar (`13` §5.9) |
 | `recordatorios` | activos, clases, entregas, eventos (lectura: proximos) |
 | `cuentas` | cliente, conectar, conflicto-descartar, desconectar, ical, servicio, vincular |
 | `apariencia` | atmosfera, bloqueo, boton, clima, diario, fondo, hora, imagen, imagen-paleta, luz, mosaicos, paisaje, profundidad, reducido, ritmo, sonidos, teclado_brillo, transparencia, variante |
-| `apps` | avisos, inicio, predeterminada |
+| `apps` | abrir, avisos, cerrar, inicio, ir, predeterminada |
+| `web` | abrir, buscar, recordar |
+| `musica` | control, poner, volumen |
+| `biografia` | anotar, cambiar, historia, idea (las arma el asistente, `13` §8.3) |
+| `encargo` | aplicar, descartar |
+| `asistente` | Ajustes › Asistente (`13` §13) |
 | `priv` | cortafuegos-activar, recientes |
 | `fecha` | formato, ntp, zona |
 | `acc` | ajustar |
 | `sis` | actualizar, instalar |
 | `ajustes` | apoyo, bienvenida, idioma, llegada, recorrido |
-| `clima` | olvidar, ubicar |
+| `clima` | olvidar, ubicar (lectura: actualizar, estado) |
 | `respaldo` | activar, carpetas, cuando, destino |
 | `juegos` | instalar, jugar, modo, sincronizar |
 | `captura` | color, editar, grabar, pantalla, qr, texto, ventana, zona |
 | `accion` | El registro: listar, deshacer, catálogo |
 
-**El lugar de ahora, para scripts y apps.** `aunori entorno aqui --json` dice el entorno, el elemento, su carpeta, su `CONTEXTO.md` y sus pendientes; en Libre, `libre: true` y la carpeta personal. `aunori entorno terminal|editor|archivos [app]` abre esa app en esa carpeta con las variables `AUNORI_ENTORNO`, `AUNORI_ELEMENTO`, `AUNORI_CARPETA`, `AUNORI_PROYECTO` y `AUNORI_CONTEXTO_MD` (en Libre, solo `AUNORI_LIBRE=1`). El muelle y los atajos las usan para que la terminal, el editor y el administrador de archivos nazcan en la carpeta del lugar. El editor recibe `--profile <entorno>` solo si ese perfil ya existe en él: un perfil nuevo vendría vacío, sin extensiones ni ajustes.
+**El lugar de ahora, para scripts y apps.** `aunori entorno aqui --json` dice el entorno, el elemento, su carpeta, la ruta de su `CONTEXTO <nombre>.md` (`contexto_md`, `13` §8) y sus pendientes; en Libre, `libre: true` y la carpeta personal. `aunori entorno terminal|editor|archivos [app]` abre esa app en esa carpeta con las variables `AUNORI_ENTORNO`, `AUNORI_ELEMENTO`, `AUNORI_CARPETA`, `AUNORI_PROYECTO` y `AUNORI_CONTEXTO_MD` (en Libre, solo `AUNORI_LIBRE=1`). El muelle y los atajos las usan para que la terminal, el editor y el administrador de archivos nazcan en la carpeta del lugar. El editor recibe `--profile <entorno>` solo si ese perfil ya existe en él: un perfil nuevo vendría vacío, sin extensiones ni ajustes.
 
 ---
 
@@ -76,7 +89,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [
 ## 3. Lo delicado
 
 - **Lo que se puede deshacer** se hace al primer clic y queda en el registro con Deshacer (§5): volumen, brillo, No molestar, perfil, paisaje, abrir un elemento, crear un evento.
-- **Lo que no se puede deshacer, o se lleva datos,** se confirma en la misma línea de la interfaz antes de pedirlo al motor: olvidar una red, cambiar pantallas (con reversión), borrar un entorno o elemento, apagar o reiniciar, desconectar una cuenta con sus datos, restaurar una instantánea.
+- **Lo que no se puede deshacer, o se lleva datos,** se confirma en la misma línea de la interfaz antes de pedirlo al motor: olvidar una red, cambiar pantallas (con reversión), borrar un entorno o elemento, apagar o reiniciar, desconectar una cuenta con sus datos, restaurar una instantánea. Las marcadas `inocua` (abrir una app, ir a un lugar) no se deshacen, pero tampoco cambian nada: no se confirman. Puede depender del valor: vaciar las miniaturas es inocuo, porque se rehacen solas; vaciar la papelera, no. Con `pedir` además de `inocua` (apagar, hibernar, cerrar un grupo) se pregunta, pero nada se pierde: cada app pide guardar. `pedir_si` decide con el valor: cerrar una ventana no pregunta; cerrar cinco, sí.
 - **Contraseñas:** se escriben en su formulario (red, 802.1X) o en el diálogo de permisos del shell; el registro nunca las guarda (se tapan antes de anotar).
 
 ---
@@ -84,6 +97,11 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli] [
 ## 4. Catálogo
 
 Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo` las lista con su orden y su resumen. Las áreas y sus órdenes están en §1.1.
+
+- **Los aparatos se nombran como se habla** (`dispositivos.py`): «laptop», «la otra», «mis audífonos», o el identificador exacto. Si varios coinciden, se enlistan; si ninguno, dice los que hay.
+- **`avisar(valor, origen)`:** lo que la persona debe saber además del resultado («la más cercana a 150 % es 160 %»). Va al final del `mensaje` y en `datos.aviso`. Con el origen se puede callar lo que solo importa a quien habla («sin micrófono no puedo oírte»).
+- **`nota`:** una línea para el catálogo del asistente cuando el `uso` no alcanza («sin nombrarla, la que tiene el foco»). No se ve en ningún otro lado.
+- **`mientras`** (solo en `lectura`): espera a la persona o tarda. El asistente la deja corriendo y dice esa frase («Elige la zona.»).
 
 ---
 
@@ -126,7 +144,7 @@ Cada servicio se reinicia solo si falla (3 veces en 1 min como máximo) y, si no
 ## 8. Comprobaciones
 
 - Toda acción del catálogo tiene prueba de validar → aplicar → verificar → deshacer (con `--simular` donde aplicar no es seguro en una prueba).
-- Ningún control de Ajustes ni mosaico del Centro de control cambia algo sin pasar por una acción del catálogo (prueba que cruza la interfaz con el catálogo).
+- Ningún control de Ajustes ni mosaico del Centro de control cambia algo sin pasar por una acción del catálogo (prueba que cruza la interfaz con el catálogo). La misma prueba comprueba que todo se le puede pedir al asistente (`13` §16).
 - La tabla de §1.1 coincide con `aunori accion catalogo`.
 - Un `entornos.json` dañado a propósito: el escritorio arranca con la última copia buena y avisa.
 - El tiempo de una acción libre, del clic al cambio visible, es menor a 150 ms.

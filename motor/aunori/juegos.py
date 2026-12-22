@@ -15,8 +15,6 @@ la categoría «Game» (Epic por Heroic, GOG, itch, Lutris, juegos nativos). Los
 
 from __future__ import annotations
 
-import configparser
-import hashlib
 import json
 import re
 import shlex
@@ -75,6 +73,7 @@ EPIC = HOME / ".local/share/com.epicgames.eglv2"
 
 
 def _epic() -> list[dict[str, Any]]:
+    import hashlib
     try:
         lineas = (EPIC / "installations.jsonl").read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -131,6 +130,7 @@ def _nombre_desktop(e: Any, respaldo: str) -> str:
 
 
 def _escritorio() -> list[dict[str, Any]]:
+    import configparser
     juegos = []
     dirs = [HOME / ".local/share/applications", Path("/usr/share/applications"), Path("/var/lib/flatpak/exports/share/applications"),
             HOME / ".local/share/flatpak/exports/share/applications"]
@@ -194,6 +194,34 @@ _ORIGEN = {"steam": ("Steam",), "epic": ("Epic",), "heroic": ("Heroic",), "lutri
 def _plano(t: str) -> str:
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
+
+
+# Ventanas que nunca son el juego aunque su título lo nombre («Hollow Knight Wiki — Zen»): igual que Jugando.qml
+_NO_JUEGO = re.compile(r"^(org\.kde\.)?(zen(-browser)?|firefox|librewolf|chromium|google-chrome(-stable)?|brave(-browser)?"
+                       r"|vivaldi[-a-z]*|opera|microsoft-edge[-a-z]*|kitty|alacritty|foot|konsole|org\.wezfurlong\.wezterm"
+                       r"|com\.mitchellh\.ghostty|code|code-oss|cursor|zed|dolphin|okular|kate|obsidian|org\.telegram\.desktop"
+                       r"|discord|vesktop|spotify|mpv|vlc|steam|heroic|com\.heroicgameslauncher\.hgl|lutris|net\.lutris\.lutris"
+                       r"|org\.quickshell)$", re.I)
+
+
+def de_ventana(clase: str, titulo: str, lista: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
+    """El juego de una ventana (13 §7.5), con la misma regla que la barra (Jugando.qml): la clase
+    steam_app_<id>, o el título de un juego de la biblioteca, nunca en un navegador ni en una terminal."""
+    m = re.fullmatch(r"steam_app_(\d+)", clase or "")
+    js = lista if lista is not None else listar()
+    if m:
+        jid = f"steam-{m.group(1)}"
+        return next((j for j in js if j["id"] == jid), {"id": jid, "nombre": titulo or jid})
+    if not titulo or _NO_JUEGO.match(clase or ""):
+        return None
+    t = re.sub(r"[^a-z0-9]+", " ", _plano(titulo)).strip()
+    if len(t) < 4:
+        return None
+    for j in js:
+        n = re.sub(r"[^a-z0-9]+", " ", _plano(j["nombre"])).strip()
+        if len(n) >= 4 and (t == n or t.startswith(n + " ")):
+            return j
+    return None
 
 
 def _flatpak(app: str) -> bool:
@@ -460,7 +488,7 @@ def _jugar(v: dict[str, Any]) -> None:
 
 
 accion(id="juegos.jugar", area="juegos", orden="jugar", resumen="Jugar", uso="<id>",
-       validar=_validar_jugar, leer=lambda: None, aplicar=_jugar, deshacible=False, verificar=lambda v: True,
+       validar=_validar_jugar, leer=lambda: None, aplicar=_jugar, deshacible=False, inocua=True, verificar=lambda v: True,
        describir=lambda v: v.get("nombre", "") if isinstance(v, dict) else "")
 
 def _desc_modo(v: Any) -> str:
@@ -472,11 +500,12 @@ def _desc_modo(v: Any) -> str:
 
 
 accion(id="juegos.modo", area="juegos", orden="modo", resumen="Modo juegos", uso="<sí|no> [sin-reiniciar]",
-       validar=_validar_modo, leer=lambda: modo()["fijo"], aplicar=_poner_modo, deshacible=False,
+       validar=_validar_modo, leer=lambda: modo()["fijo"], aplicar=_poner_modo, deshacible=False, inocua=True, pedir=True,
+       nota="reinicia la computadora, salvo con sin-reiniciar",
        verificar=lambda v: modo()["fijo"] == v["juegos"], describir=_desc_modo)
 
 accion(id="juegos.instalar", area="juegos", orden="instalar", resumen="Instalar tienda", uso="<steam|epic|heroic|lutris>",
-       validar=_validar_instalar, leer=lambda: None, aplicar=_instalar, deshacible=False, verificar=lambda v: True,
+       validar=_validar_instalar, leer=lambda: None, aplicar=_instalar, deshacible=False, inocua=True, verificar=lambda v: True,
        describir=lambda v: idioma.t("{nombre} en una terminal", nombre=v["nombre"]) if isinstance(v, dict) else "")
 
 from .entornos import _cambio  # noqa: E402

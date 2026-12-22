@@ -1,0 +1,18 @@
+# GENERADO por aunori — no editar: lo enlaza el módulo «asistente» (docs/13 §10). Escucha con Super + Espacio.
+[Unit]
+Description=Aunori: asistente (escucha con la tecla, atiende y habla)
+After=hyprland-session.target pipewire.service
+PartOf=hyprland-session.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/aunori-asistente servicio
+Restart=on-failure
+RestartSec=3
+# sin la gráfica por omisión: el oído usa el procesador salvo que se elija CUDA o Vulkan (13 §13)
+Nice=5
+
+[Install]
+WantedBy=hyprland-session.target

@@ -29,6 +29,7 @@ import qs.superficies.editor
 import qs.superficies.ajustes
 import qs.superficies.bienvenida
 import qs.superficies.hoy
+import qs.superficies.asistente
 import Quickshell.Services.Polkit
 import Quickshell.Services.Pipewire
 
@@ -132,6 +133,7 @@ ShellRoot {
     IpcHandler {   // el motor pide confirmar un modo de pantalla (05 §14)
         target: "pantallas"
         function confirmar(anterior: string, segundos: int): void { Estado.pantallasConfirmar = { anterior: anterior, segundos: segundos } }
+        function cerrar(): void { Estado.pantallasConfirmar = null }   // ya se contestó por otro lado (al asistente)
     }
     IpcHandler {   // el motor avisa de capturas y grabaciones
         target: "captura"
@@ -140,7 +142,7 @@ ShellRoot {
             Estado.capturaHecha = ""
             Estado.capturaHecha = archivo
         }
-        function ocultar(): void { Estado.capturaHecha = "" }
+        function ocultar(): void { Estado.capturaHecha = ""; Asistente.oculta = true }   // lo del shell no sale en la captura
         function grabando(si: string): void { Estado.grabando = si === "sí" }
     }
     IpcHandler {
@@ -169,6 +171,7 @@ ShellRoot {
         }
         function descartar(): void { Avisos.banners.slice().forEach(x => Avisos.descartar(x)) }   // quitar los banners (siguen en el centro)
         function borrarDe(app: string): void { Avisos.lista.filter(x => x.app === app).forEach(x => Avisos.borrar(x)) }   // los avisos de una app, del todo (pruebas)
+        function borrarTodo(): void { Avisos.borrarTodo() }   // como «Borrar todo» del centro, con su Deshacer
         function estado(): string { return JSON.stringify({ banners: Avisos.banners.length, cola: Avisos.cola.length, centro: Avisos.lista.length, retenidos: Avisos.retenidos }) }   // cuántos hay en cada sitio
     }
     IpcHandler {   // Super + Tab (submapa de Hyprland): la vista solo muestra y marca
@@ -323,6 +326,15 @@ ShellRoot {
     SuperficieDiferida { id: sup18; gracia: 1200
         pedir: Estado.captura !== ""
         Variants { model: Quickshell.screens; BarraCaptura {} }
+    }
+    // el asistente (05 §20): su tarjeta solo existe mientras se ve; en reposo, nada
+    SuperficieDiferida { id: supAsistente; gracia: 700
+        pedir: Asistente.mostrar
+        Variants { model: Quickshell.screens; TarjetaAsistente {} }
+    }
+    SuperficieDiferida { id: supLuzAsistente; gracia: 700   // y su luz, solo mientras trabaja
+        pedir: Asistente.conLuz
+        Variants { model: Quickshell.screens; LuzAsistente {} }
     }
     SuperficieDiferida { id: supVistaCaptura; gracia: 1200
         pedir: Estado.capturaHecha !== ""

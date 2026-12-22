@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import os
-import secrets
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -23,6 +22,7 @@ def ruta() -> Path:
 
 
 def nuevo_id() -> str:
+    import secrets
     return secrets.token_hex(4)
 
 

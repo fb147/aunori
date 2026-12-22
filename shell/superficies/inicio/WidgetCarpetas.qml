@@ -25,11 +25,11 @@ Column {
         stdout: StdioCollector { onStreamFinished: { w.subs = text.split("\n").filter(x => x); recientes.running = true } }
     }
     // lo último que tocaste en su carpeta, para seguir donde lo dejaste: tres archivos,
-    // sin ocultos ni CONTEXTO.md, con la fecha de su último cambio
+    // sin ocultos ni su «CONTEXTO <nombre>.md», con la fecha de su último cambio
     property var ultimos: []
     Process {
         id: recientes
-        command: ["sh", "-c", 'find "$1" -type f -not -name CONTEXTO.md -not -path "*/.*" -printf "%T@\t%P\n" 2>/dev/null | sort -rn | head -3', "_", w.ruta]
+        command: ["sh", "-c", 'find "$1" -type f -not -name "CONTEXTO*.md" -not -path "*/.*" -printf "%T@\t%P\n" 2>/dev/null | sort -rn | head -3', "_", w.ruta]
         stdout: StdioCollector { onStreamFinished: w.ultimos = text.split("\n").filter(x => x).map(x => { const c = x.split("\t"); return { cuando: +c[0], ruta: c[1] } }) }
     }
     function hace(seg) {

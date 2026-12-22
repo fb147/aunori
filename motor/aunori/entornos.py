@@ -18,14 +18,13 @@ import shlex
 import subprocess
 import shutil
 import sys
-import tempfile
 import time
 import unicodedata
 from pathlib import Path
 from typing import Any
 
 from . import datos, idioma
-from .acciones import accion
+from .acciones import accion, lectura
 from .base import Resultado, ejecutar, ruta_repo, runtime_dir
 
 # ── Lectura ──────────────────────────────────────────────────────────────────────────────
@@ -165,6 +164,7 @@ def _papelera_propia(p: Path) -> bool:
 
 def _guardar_borrado(tipo: str, nombre: str, contenido: Any) -> None:
     """Lo borrado va a la papelera del sistema como un .json (06 §6.3: 30 días)."""
+    import tempfile
     # junto a la papelera (~/.local/share): /tmp es otro sistema de archivos y gio no mueve entre ellos
     base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "aunori"
     base.mkdir(parents=True, exist_ok=True)
@@ -234,6 +234,7 @@ def _poner(v: dict[str, Any]) -> None:
     if b:
         _guardar_borrado(b["tipo"], b["nombre"], b["contenido"])
     _mover_carpetas(antes, f)
+    _renombrar_contextos(antes, f)
     if f["elementos"] != antes["elementos"]:
         datos.guardar("elementos", f["elementos"])
     if f["entornos"] != antes["entornos"]:
@@ -338,7 +339,7 @@ def _sembrar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     return f
 
 
-CAMPOS_ENT = ("nombre", "icono", "color", "epoca", "muelle", "inicio", "no_molestar", "perfil", "descartar")
+CAMPOS_ENT = ("nombre", "icono", "color", "epoca", "muelle", "inicio", "no_molestar", "perfil", "descartar", "recuperar")
 
 
 def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
@@ -361,6 +362,10 @@ def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     elif campo == "descartar":
         if valor not in e["descartadas"]:
             e["descartadas"].append(valor)
+    elif campo == "recuperar":                  # una sugerencia descartada vuelve al Inicio (06 §2.1)
+        if valor != "todas" and valor not in e["descartadas"]:
+            raise ValueError(idioma.t("Esa sugerencia no está descartada. Descartadas: {lista}.", lista=", ".join(e["descartadas"]) or "—"))
+        e["descartadas"] = [] if valor == "todas" else [x for x in e["descartadas"] if x != valor]
     elif campo == "nombre":
         if any(_plano(o["nombre"]) == _plano(valor) and o is not e for o in f["entornos"]["entornos"]):
             raise ValueError(idioma.t("Ya hay un entorno «{nombre}».", nombre=valor))
@@ -563,7 +568,7 @@ def _quitar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 
 def _preparar_carpeta(x: dict[str, Any], f: dict[str, Any]) -> None:
-    """Carpeta del elemento con sus subcarpetas y su CONTEXTO.md (06 §1)."""
+    """Carpeta del elemento con sus subcarpetas y su biografía, «CONTEXTO <nombre>.md» (06 §1, 13 §8)."""
     if not x.get("carpeta"):
         return
     c = Path(x["carpeta"]).expanduser()
@@ -572,7 +577,7 @@ def _preparar_carpeta(x: dict[str, Any], f: dict[str, Any]) -> None:
     for s in subs:
         (c / idioma.t(s)).mkdir(parents=True, exist_ok=True)
     c.mkdir(parents=True, exist_ok=True)
-    ctx = c / "CONTEXTO.md"
+    ctx = ruta_contexto(c, x["nombre"])
     if not ctx.exists():
         ctx.write_text(f"# {x['nombre']}\n\n"
                        + idioma.t("Notas de {nombre} ({entorno}).", nombre=x["nombre"], entorno=e.get("nombre", "")) + "\n",
@@ -580,7 +585,7 @@ def _preparar_carpeta(x: dict[str, Any], f: dict[str, Any]) -> None:
 
 
 _cambio("entorno.crear", "entorno", "crear", "Entorno nuevo", "<plantilla> [\"nombre\"] [ícono] [color]", _crear)
-_cambio("entorno.editar", "entorno", "editar", "Entorno editado", "<entorno> <campo> <valor>", _editar_ent)
+_cambio("entorno.editar", "entorno", "editar", "Entorno editado", f"<entorno> <{'|'.join(CAMPOS_ENT)}> <valor>", _editar_ent)
 _cambio("entorno.pausar", "entorno", "pausar", "Entorno en pausa", "<entorno>", _estado("pausado", "en pausa"))
 _cambio("entorno.desarchivar", "entorno", "desarchivar", "Entorno activo", "<entorno>", _estado("activo", "activo otra vez"))
 _cambio("entorno.archivar", "entorno", "archivar", "Entorno archivado", "<entorno>", _estado("archivado", "archivado"))
@@ -589,7 +594,7 @@ _cambio("entorno.sembrar", "entorno", "sembrar", "Elementos iniciales", "<entorn
 _cambio("elemento.calificar", "elemento", "calificar", "Calificación", '<elemento> "nombre" <valor> [fecha]', _calificar)
 _cambio("elemento.descalificar", "elemento", "descalificar", "Calificación quitada", "<elemento> <id>", _descalificar)
 _cambio("elemento.agregar", "elemento", "agregar", "Elemento nuevo", "<entorno> \"nombre\" [sigla] [color] [carpeta]", _agregar)
-_cambio("elemento.editar", "elemento", "editar", "Elemento editado", "<elemento> <campo> <valor>", _editar_ele)
+_cambio("elemento.editar", "elemento", "editar", "Elemento editado", f"<elemento> <{'|'.join(CAMPOS_ELE)}> <valor>", _editar_ele)
 _cambio("elemento.arranque", "elemento", "arranque", "Arranque del elemento", "<elemento> \"orden; orden\"", _arranque)
 _cambio("elemento.horario", "elemento", "horario", "Horario del elemento", "<elemento> \"lun 08:00-09:30, …\"", _horario)
 def _ordenar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
@@ -656,7 +661,7 @@ def _widget(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 
 _cambio("elemento.ordenar", "elemento", "ordenar", "Barra lateral ordenada", "<entorno> id,id,…", _ordenar)
-_cambio("entorno.widget", "entorno", "widget", "Inicio", "<entorno> <agregar|quitar|tamaño|mover> <widget> […]", _widget)
+_cambio("entorno.widget", "entorno", "widget", "Inicio", "<entorno> <agregar|quitar|tamaño|mover> <widget> [p|m|g|auto · antes|despues]", _widget)
 _cambio("elemento.quitar", "elemento", "quitar", "Elemento quitado", "<elemento> [--carpeta]", _quitar)
 
 
@@ -710,11 +715,28 @@ accion(id="entorno.entrar", area="entorno", orden="entrar", resumen="Entorno", u
        verificar=lambda n: _esperar(lambda: _entorno_actual() == n), describir=_nombre_ent)
 
 
+def _otro_lugar(f: dict[str, Any], quien: str) -> dict[str, Any]:
+    """«grupo ir» también entiende Libre, un entorno y un nombre mal oído (13 §5.6)."""
+    from .abrir import resolver_lugar
+    q = _plano(quien)
+    e = next((e for e in f["entornos"]["entornos"] if q == _plano(e["nombre"]) and e["estado"] == "activo"), None)
+    if e:
+        return {"tipo": "entorno", "e": e["numero"], "nombre": e["nombre"]}
+    v = resolver_lugar(quien)
+    if v is None:
+        raise ValueError(idioma.t("Ya estás aquí."))
+    return v if v["tipo"] == "libre" else _validar_ir([next(
+        x["nombre"] for x in f["elementos"]["elementos"] if x["nombre"] == v["nombre"])])
+
+
 def _validar_ir(args: list[str]) -> dict[str, Any]:
     if not args:
         raise ValueError(idioma.t("Di a qué elemento ir."))
     f = foto()
-    x = elemento(f, " ".join(args))
+    try:
+        x = elemento(f, " ".join(args))
+    except ValueError:
+        return _otro_lugar(f, " ".join(args))
     e = next(e for e in f["entornos"]["entornos"] if e["id"] == x["entorno"])
     v = {"e": e["numero"], "p": x["posicion"], "sigla": x["sigla"], "nombre": x["nombre"],
          "arranque": x.get("arranque") or [], "carpeta": x.get("carpeta", "")}
@@ -748,6 +770,10 @@ def _ir(v: dict[str, Any]) -> None:
     if "tipo" in v:   # Deshacer: volver al lugar anterior
         if v.get("tipo") == "grupo":
             _hypr(f"AUNORI.escritorios.abrir_grupo({int(v['e'])}, {int(v['p'])})")
+        elif v.get("tipo") == "libre":
+            _hypr("AUNORI.escritorios.ir_libre()")
+        elif v.get("tipo") == "entorno":
+            _hypr(f"AUNORI.escritorios.entorno_cambiar({int(v['e'])})")
         elif v.get("e"):
             _hypr(f"AUNORI.escritorios.entorno_cambiar({int(v['e'])}); AUNORI.escritorios.inicio()")
         return
@@ -771,12 +797,14 @@ def _ir(v: dict[str, Any]) -> None:
 def _llegue(v: dict[str, Any]) -> bool:
     if v.get("tienda"):   # puede haber ido a la ventana del lanzador, esté donde esté
         return True
+    if v.get("tipo") == "libre":
+        return _esperar(lambda: _lugar_corto()["tipo"] == "libre")
     if "tipo" in v:
         return _esperar(lambda: _lugar_corto()["e"] == v.get("e"))
     return _esperar(lambda: (lambda l: l["tipo"] == "grupo" and l["e"] == v["e"] and l["p"] == v["p"])(_lugar_corto()))
 
 
-accion(id="grupo.ir", area="grupo", orden="ir", resumen="Grupo", uso="<elemento>",
+accion(id="grupo.ir", area="grupo", orden="ir", resumen="Ir a", uso="<elemento|entorno|Libre>",
        validar=_validar_ir, leer=_lugar_corto, aplicar=_ir, verificar=_llegue,
        describir=lambda v: v.get("nombre") or (idioma.t("Inicio") if v.get("tipo") == "inicio" else idioma.t("el lugar anterior")))
 
@@ -847,7 +875,7 @@ accion(id="grupo.cerrar", area="grupo", orden="cerrar", resumen="Grupo cerrado",
        validar=_validar_cerrar, leer=lambda: None,
        aplicar=lambda v: _hypr(f"AUNORI.escritorios.cerrar_grupo({int(v['e'])}, {int(v['p'])})"),
        verificar=lambda v: _esperar(lambda: (v["e"], v["p"]) not in _abiertos(), 4), deshacible=False,
-       describir=lambda v: v["nombre"])
+       inocua=True, pedir=True, describir=lambda v: v["nombre"], nota="cierra sus ventanas; sin decir cuál, donde está")
 
 
 def _sin_args(args: list[str]) -> bool:
@@ -870,10 +898,10 @@ def _validar_n(args: list[str]) -> int:
 
 accion(id="grupo.nuevo", area="grupo", orden="nuevo", resumen="Escritorio nuevo", uso="",
        validar=_sin_args, leer=lambda: None, aplicar=lambda v: _hypr("AUNORI.escritorios.nuevo()"),
-       verificar=lambda v: True, deshacible=False, describir=lambda v: idioma.t("al final del grupo"))
+       verificar=lambda v: True, deshacible=False, inocua=True, describir=lambda v: idioma.t("al final del grupo"))
 accion(id="grupo.mover", area="grupo", orden="mover", resumen="Ventana llevada", uso="<1–9>",
        validar=_validar_n, leer=lambda: None, aplicar=lambda n: _hypr(f"AUNORI.escritorios.mover({n}, true)"),
-       verificar=lambda n: True, deshacible=False, describir=lambda n: idioma.t("al escritorio {n}", n=n))
+       verificar=lambda n: True, deshacible=False, inocua=True, describir=lambda n: idioma.t("al escritorio {n}", n=n))
 
 
 # ── Lecturas (no cambian nada que haya que deshacer) ─────────────────────────────────────
@@ -882,6 +910,70 @@ def _nombre_carpeta(nombre: str) -> str:
     """Un nombre de entorno o elemento como nombre de carpeta: sin «/», sin «..» y sin punto al inicio."""
     n = re.sub(r"[/\\\x00]", "-", nombre).strip().lstrip(".").strip()
     return n or "elemento"
+
+
+# ── La biografía de cada lugar: «CONTEXTO <nombre>.md» (13 §8) ─────────────────────────────
+
+CONTEXTO_VIEJO = "CONTEXTO.md"
+_RE_CONTEXTO = re.compile(r"^CONTEXTO( .+)?\.md$")
+
+
+def nombre_contexto(nombre: str) -> str:
+    """El archivo de la biografía de un lugar, armado como el nombre de su carpeta."""
+    return f"CONTEXTO {_nombre_carpeta(nombre)}.md"
+
+
+def ruta_contexto(carpeta: Path, nombre: str) -> Path:
+    """La biografía de un lugar, en la raíz de su carpeta. Si solo hay una con otro nombre (el
+    CONTEXTO.md de antes, o el lugar cambió de nombre fuera de Aunori), la renombra; si hay más de
+    una, no toca ninguna y usa la de antes."""
+    nueva = carpeta / nombre_contexto(nombre)
+    if nueva.exists() or not carpeta.is_dir():
+        return nueva
+    otras = sorted(p for p in carpeta.iterdir() if p.is_file() and _RE_CONTEXTO.match(p.name))
+    if len(otras) == 1:
+        try:
+            otras[0].rename(nueva)
+            return nueva
+        except OSError as ex:
+            print(f"contexto: no pude renombrar {otras[0]} a {nueva}: {ex}", file=sys.stderr, flush=True)
+            return otras[0]
+    vieja = carpeta / CONTEXTO_VIEJO
+    return vieja if vieja.is_file() else nueva
+
+
+def _renombrar_contextos(antes: dict[str, Any], f: dict[str, Any]) -> None:
+    """Un lugar renombrado (o su Deshacer) renombra su biografía con él; nunca pisa otra."""
+    def renombrar(carpeta: Path, viejo: str, nuevo: str) -> None:
+        a, b = carpeta / nombre_contexto(viejo), carpeta / nombre_contexto(nuevo)
+        if a != b and a.is_file() and not b.exists():
+            try:
+                a.rename(b)
+            except OSError as ex:
+                print(f"contexto: no pude renombrar {a} a {b}: {ex}", file=sys.stderr, flush=True)
+    ents = {e["id"]: e for e in antes["entornos"]["entornos"]}
+    for e in f["entornos"]["entornos"]:
+        v = ents.get(e["id"])
+        if v and v["nombre"] != e["nombre"]:
+            renombrar(carpeta_entorno(e), v["nombre"], e["nombre"])
+    eles = {x["id"]: x for x in antes["elementos"]["elementos"]}
+    for x in f["elementos"]["elementos"]:
+        v = eles.get(x["id"])
+        if v and v["nombre"] != x["nombre"] and x.get("carpeta"):
+            renombrar(Path(x["carpeta"]).expanduser(), v["nombre"], x["nombre"])
+
+
+def migrar_contextos(f: dict[str, Any] | None = None) -> int:
+    """Al arrancar la sesión: cada CONTEXTO.md de antes pasa a «CONTEXTO <nombre>.md». Se puede
+    repetir sin efecto. Devuelve cuántos renombró."""
+    f = f or foto()
+    lugares = [(carpeta_entorno(e), e["nombre"]) for e in f["entornos"]["entornos"]]
+    lugares += [(Path(x["carpeta"]).expanduser(), x["nombre"]) for x in f["elementos"]["elementos"] if x.get("carpeta")]
+    n = 0
+    for carpeta, nombre in lugares:
+        if (carpeta / CONTEXTO_VIEJO).is_file() and not (carpeta / nombre_contexto(nombre)).exists():
+            n += ruta_contexto(carpeta, nombre).name != CONTEXTO_VIEJO
+    return n
 
 
 def _env_app(extra: dict[str, str] | None = None) -> dict[str, str]:
@@ -990,14 +1082,14 @@ def contexto_aqui(f: dict[str, Any] | None = None) -> dict[str, Any]:
         _preparar_carpeta(x, f)
         cp = Path(x["carpeta"]).expanduser()
         carpeta_p = str(cp)
-        md = cp / "CONTEXTO.md"
+        md = ruta_contexto(cp, x["nombre"])
         if md.is_file():
             contexto_md = str(md)
     elif e:
         ce = carpeta_entorno(e)
         if ce.is_dir():
             carpeta_p = str(ce)
-            md = ce / "CONTEXTO.md"
+            md = ruta_contexto(ce, e["nombre"])
             if md.is_file():
                 contexto_md = str(md)
 
@@ -1171,9 +1263,9 @@ def contexto(args: list[str]) -> Resultado:
     f = foto()
     x = elemento(f, " ".join(args)) if args else activo(f)
     if not x or not x.get("carpeta"):
-        return Resultado(False, idioma.t("Entra a un elemento para abrir su CONTEXTO.md."), {"sin_reintento": True})
+        return Resultado(False, idioma.t("Entra a un elemento para abrir su contexto."), {"sin_reintento": True})
     _preparar_carpeta(x, f)
-    return _abrir_con(str(Path(x["carpeta"]).expanduser() / "CONTEXTO.md"))
+    return _abrir_con(str(ruta_contexto(Path(x["carpeta"]).expanduser(), x["nombre"])))
 
 
 def app(args: list[str]) -> Resultado:
@@ -1213,5 +1305,12 @@ LECTURAS_ENTORNO = {
     "terminal": terminal,
     "editor": editor,
 }
+lectura(area="entorno", orden="terminal", resumen="Abrir la terminal en este lugar")
+lectura(area="entorno", orden="editor", resumen="Abrir el editor de código en este lugar")
+lectura(area="entorno", orden="archivos", resumen="Abrir los archivos de este lugar")
+lectura(area="elemento", orden="carpeta", resumen="Abrir la carpeta del elemento", uso="[elemento]")
+lectura(area="elemento", orden="contexto", resumen="Abrir la biografía del elemento", uso="[elemento]")
+lectura(area="elemento", orden="app", resumen="Abrir una app del elemento", uso="<1–3>")
+lectura(area="elemento", orden="tarjeta", resumen="Ver la tarjeta del elemento", uso="[elemento]")
 LECTURAS_ELEMENTO = {"carpeta": carpeta, "contexto": contexto, "app": app, "listar": listar, "tarjeta": tarjeta}
 LECTURAS = {**LECTURAS_ENTORNO, **LECTURAS_ELEMENTO}

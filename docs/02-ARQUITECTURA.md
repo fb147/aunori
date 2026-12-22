@@ -53,7 +53,7 @@ Este documento dice **de qué piezas está hecho Aunori, qué hace cada una y c�
 
 | # | Canal | Para qué | Regla |
 |---|---|---|---|
-| 1 | **Orden `aunori`** | Pedir un cambio o una consulta | Siempre con `--json` y `--origen` (`shell`, `atajo`, `cli`, `sesion`). Respuesta: `{"ok": bool, "mensaje": str, "datos": {…}}`. Cuesta unos 50 ms (medido) |
+| 1 | **Orden `aunori`** | Pedir un cambio o una consulta | Siempre con `--json` y `--origen` (`shell`, `atajo`, `cli`, `sesion`, `asistente`). Respuesta: `{"ok": bool, "mensaje": str, "datos": {…}}`. Cuesta unos 50 ms (medido) |
 | 2 | **Archivos de estado** | Que el shell se entere de los cambios | El motor escribe de forma atómica (temporal y renombrar); el shell los vigila con `FileView`. Nunca se consulta en bucle |
 | 3 | **IPC de Quickshell** | Abrir, cerrar o alternar superficies | `qs -c aunori ipc call shell alternar <panel>` (y `shell abrir <panel> [sección]`). Los submapas hablan con su superficie: `vista abrir · elegir <n> · cerrar`, `entornos abrir · elegir <n> · cerrar`, `barra foco · soltar`, `avisos breve <texto>`. Lo usan los atajos de Hyprland, el motor y las pruebas |
 | 4 | **`hyprctl`** | Mover escritorios, ventanas y aplicar aspecto en caliente | En Hyprland 0.57 se usa `hyprctl eval` con funciones de `AUNORI.*` definidas en `hypr/lua/`, nunca el viejo `keyword`. Las que hay: `AUNORI.recargar()` (vuelve a leer `datos.lua`), `AUNORI.escritorios.*` (`inicio`, `escritorio n`, `paso ±1`, `nuevo`, `grupo_paso ±1`, `mover n seguir`, `abrir_grupo e p sigla`, `entorno_cambiar e`), `AUNORI.atajos.recargar()`, `AUNORI.atajos.captura(sí/no)` y `AUNORI.atajos.entornos = n`. Hyprland escribe el mapa vivo en `$XDG_RUNTIME_DIR/aunori/escritorios.json` (canal 2) |
@@ -67,12 +67,12 @@ Este documento dice **de qué piezas está hecho Aunori, qué hace cada una y c�
 Toda acción del motor sigue los mismos cinco pasos (`07` tiene el catálogo):
 
 1. **Validar** la orden y sus valores. Si algo falta o no sirve, responde `ok: false` con un mensaje que dice qué hacer.
-2. **Guardar el estado anterior** (para Deshacer).
+2. **Guardar el estado anterior** (para Deshacer). Si depende de a qué se aplica (una sección de un archivo, un encargo), se lee con el valor ya validado.
 3. **Aplicar.**
 4. **Verificar** que de verdad quedó aplicado. Si no, lo dice: nunca responde «hecho» sin comprobarlo.
 5. **Registrar** en `~/.local/state/aunori/acciones.log`: hora, identificador, valor, origen y resultado.
 
-Lo que no se puede deshacer, o se lleva datos, se confirma en la interfaz antes de pedirlo al motor (`07` §3).
+Lo que no se puede deshacer, o se lleva datos, se confirma en la interfaz antes de pedirlo al motor (`07` §3). Una acción puede pedir confirmación aunque se pueda deshacer (`pedir`): así los cambios grandes de la biografía de un lugar (`13` §8.3). Y una que no se deshace puede no pedirla si no cambia nada (`inocua`): abrir una app, ir a un lugar, poner música.
 
 ---
 

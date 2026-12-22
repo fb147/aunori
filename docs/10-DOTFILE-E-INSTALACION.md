@@ -101,6 +101,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | `cuentas` | Se pregunta | Lo necesario para sincronizar con Google (`12`) y el servicio `aunori-sincronizar` | Por hacer |
 | `respaldo` | Se pregunta | `restic` y su temporizador, apagado hasta que se configure (`08` §9) | Por hacer |
 | `teclado-rgb` | Hay un teclado MSI MysticLight | Regla udev con `uaccess` (solo quien está sentado en el equipo) para que el color del teclado siga al tema; su brillo está en Ajustes › Teclado (`08` §1) | Existe |
+| `asistente` | Se pregunta | El asistente por voz (`13`): `whisper-cpp`, su modelo (`small` por omisión; `AUNORI_ASISTENTE_MODELO=base` para uno más chico) y el servicio `aunori-asistente` que escucha con `Super + Espacio`. Sin `whisper-cpp` oye con openai-whisper si está. Sin el módulo, el asistente sigue disponible por texto con `aunori-asistente` | Existe |
 | De otros fabricantes | Si el controlador lo admite | Por ejemplo, luz de otros teclados | Por hacer |
 
 ---

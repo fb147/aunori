@@ -2,7 +2,7 @@
 // Tarjeta del elemento (05 §7): crece desde la barra lateral. Cabecera con la cara de 64 px,
 // nombre, la próxima clase o fecha clave y los botones Trabajar y cerrar.
 // Secciones: en una tienda de Juegos, sus juegos con sus misiones; si no, Pendientes (tareas.json; se marcan aquí y se agregan con «+ Pendiente»), Archivos
-// recientes de su carpeta y sus Notas (las primeras líneas de CONTEXTO.md, con Editar).
+// recientes de su carpeta y sus Notas (las primeras líneas de su «CONTEXTO <nombre>.md», con Editar).
 // «Trabajar» cierra la tarjeta y abre la carpeta en su grupo. Esc o clic fuera: vuelve a la ficha.
 import QtQuick
 import Quickshell
@@ -60,13 +60,19 @@ PanelWindow {
     Process {   // los seis archivos más recientes de su carpeta
         id: archivos
         property var lista: []
-        command: ["sh", "-c", 'find "$1" -type f -not -name CONTEXTO.md -not -path "*/.*" -printf "%T@\\t%p\\n" 2>/dev/null | sort -rn | head -6 | cut -f2', "_",
+        command: ["sh", "-c", 'find "$1" -type f -not -name "CONTEXTO*.md" -not -path "*/.*" -printf "%T@\\t%p\\n" 2>/dev/null | sort -rn | head -6 | cut -f2', "_",
                   t.el && t.el.carpeta ? t.el.carpeta.replace(/^~/, Quickshell.env("HOME")) : "/nonexistent"]
         stdout: StdioCollector { onStreamFinished: archivos.lista = text.split("\n").filter(x => x) }
     }
+    // su biografía, «CONTEXTO <nombre>.md», con el nombre armado como el de su carpeta (13 §8.1;
+    // motor/aunori/entornos.py, nombre_contexto). El motor migra el CONTEXTO.md de antes al arrancar la sesión.
+    function archivoContexto(nombre) {
+        const n = (nombre || "").replace(/[\/\\\u0000]/g, "-").trim().replace(/^\.+/, "").trim()
+        return "CONTEXTO " + (n || "elemento") + ".md"
+    }
     FileView {
         id: contexto
-        path: t.el && t.el.carpeta ? t.el.carpeta.replace(/^~/, Quickshell.env("HOME")) + "/CONTEXTO.md" : ""
+        path: t.el && t.el.carpeta ? t.el.carpeta.replace(/^~/, Quickshell.env("HOME")) + "/" + t.archivoContexto(t.el.nombre) : ""
         printErrors: false
         // sin los títulos de Markdown (repetían el nombre) y con viñetas de verdad
         readonly property string inicio: { const l = (text() || "").split("\n").filter(x => x.trim() && !x.startsWith("<!--") && !/^#+\s/.test(x))
@@ -236,11 +242,11 @@ PanelWindow {
                 }
                 Texto { visible: archivos.lista.length === 0; text: Idioma.t("Su carpeta todavía está vacía."); estilo: "base"; color: Tema.textoSecundario }
 
-                // ── Notas (CONTEXTO.md de su carpeta) ──
+                // ── Notas (su «CONTEXTO <nombre>.md») ──
                 Seccion { titulo: Idioma.t("Notas"); icono: "estrella"
                           accion: Idioma.t("Editar"); onAccionPulsada: { const id = t.el.id; t.cerrar(); Estado.orden(["elemento", "contexto", id]) } }
                 Texto { width: col.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-                        text: contexto.inicio || Idioma.t("Aún nada. Anota aquí lo importante de este {elemento}: queda en CONTEXTO.md, en su carpeta.", { elemento: Idioma.t(t.modelo.elemento || "elemento") }) }
+                        text: contexto.inicio || Idioma.t("Aún nada. Anota aquí lo importante de este {elemento}: queda en su contexto, en su carpeta.", { elemento: Idioma.t(t.modelo.elemento || "elemento") }) }
             }
         }
     }

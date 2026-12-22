@@ -31,7 +31,8 @@ fallas += [f"tecla repetida: {t}" for t, n in c.items() if n > 1]
 
 # Hyprland sin choques
 b = json.loads(subprocess.run(["hyprctl", "binds", "-j"], capture_output=True, text=True).stdout)
-c = collections.Counter((x["submap"], x["modmask"], x["key"], x.get("mouse")) for x in b)
+# la misma tecla al pulsar y al soltar no choca: así escucha el asistente mientras se mantiene (13 §10.2)
+c = collections.Counter((x["submap"], x["modmask"], x["key"], x.get("mouse"), x.get("release")) for x in b)
 fallas += [f"choque en Hyprland: {k}" for k, n in c.items() if n > 1]
 
 for f in fallas:
