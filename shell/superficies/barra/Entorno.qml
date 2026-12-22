@@ -14,12 +14,13 @@ Item {
         if (prev > 0 && prev !== entorno) ondaE.lanzar(18, height / 2)
     }
     property string pantalla
+    property var detalle: Medidas.izquierda[0]   // sin lugar, solo su ícono (05 §2.5)
     readonly property var datos: Estado.entorno(entorno)
     activeFocusOnTab: true
     Keys.onReturnPressed: { toque.tocar(); ondaE.lanzar(); Estado._cerrarOtros("selector"); Estado.selector = pantalla }
     Keys.onSpacePressed: { toque.tocar(); ondaE.lanzar(); Estado._cerrarOtros("selector"); Estado.selector = pantalla }
     AnilloFoco { mostrar: s.activeFocus }
-    implicitWidth: fila.implicitWidth + 20
+    implicitWidth: Medidas.entorno(datos.nombre, detalle)
     implicitHeight: 30
     Toque { id: toque; pulsado: zona.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
 
@@ -42,7 +43,8 @@ Item {
         anchors.centerIn: parent
         spacing: 6
         Icono { nombre: s.datos.icono || "casa"; lado: 16; anchors.verticalCenter: parent.verticalCenter }
-        Texto { text: s.datos.nombre; estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
+        Texto { visible: s.detalle.nombre; width: Math.min(Medidas.nombreMaximo, implicitWidth); elide: Text.ElideRight
+                text: s.datos.nombre; estilo: "control"; color: Tema.textoFuerte; anchors.verticalCenter: parent.verticalCenter }
         Texto { text: "▾"; estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter
                 rotation: Estado.selector === s.pantalla ? 180 : 0
                 Behavior on rotation { Mov { clave: "paneles"; curvaNombre: "entra" } } }

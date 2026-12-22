@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Paneles que nacen de la barra (05 §4, §5, §9): Centro de control y centro de avisos desde la
+// Paneles que nacen de la barra (05 §4, §5, §9): Centro de control, micrófono y centro de avisos desde la
 // esquina derecha, calendario desde el centro. Uno a la vez, en la pantalla desde la que se pidió;
 // clic fuera o Esc lo cierra. Crecen desde su origen (04 §5.1, familia «barra»).
 import QtQuick
@@ -33,7 +33,12 @@ PanelWindow {
 
     function cerrar() { Estado.panel = null }
     readonly property bool centro: mostrado === "calendario" || mostrado === "medios" || mostrado === "misiones"
-    readonly property int ancho: mostrado === "calendario" ? 420 : mostrado === "atajos" ? 440 : mostrado === "portapapeles" ? 440 : mostrado === "misiones" ? 400 : (mostrado === "medios" ? 400 : 380)
+    // lo de un grupo sale bajo él, y se mueve si el puntero pasa a otro
+    readonly property bool deGrupo: mostrado === "grupo"
+    property var grupo: ({ posicion: -1, x: 0 })
+    readonly property var _datos: Estado.panel && Estado.panel.pantalla === modelData.name && Estado.panel.nombre === "grupo" ? Estado.panel.datos : null
+    on_DatosChanged: if (_datos) grupo = _datos
+    readonly property int ancho: deGrupo ? (carga.item && carga.item.ideal ? carga.item.ideal + 40 : 240) : mostrado === "estado" ? 300 : mostrado === "calendario" ? 420 : mostrado === "atajos" ? 440 : mostrado === "portapapeles" ? 440 : mostrado === "misiones" ? 400 : (mostrado === "medios" ? 400 : 380)
 
     MouseArea { anchors.fill: parent; enabled: v.abierto; onClicked: v.cerrar() }
 
@@ -44,10 +49,12 @@ PanelWindow {
         MouseArea { anchors.fill: parent; z: 1000; onPressed: m => { Estado.porHover = false; m.accepted = false } }
         abierto: v.abierto
         familia: "barra"
-        width: Math.min(v.width - 20, Tema.ancho(v.ancho)); height: marco.height
-        x: v.centro ? (v.width - width) / 2 : v.width - width - 10
+        width: Math.min(v.width - 20, v.deGrupo ? v.ancho : Tema.ancho(v.ancho)); height: marco.height
+        x: v.deGrupo ? Math.max(10, Math.min(v.width - width - 10, v.grupo.x - width / 2)) : v.centro ? (v.width - width) / 2 : v.width - width - 10
         y: 54
-        origenX: v.centro ? width / 2 : width - 30
+        origenX: v.deGrupo ? v.grupo.x - x : v.centro ? width / 2 : width - 30
+        Behavior on x { enabled: v.deGrupo && v.abierto && alcance._listoAlt; Mov { clave: "paneles"; curvaNombre: "entra" } }
+        Behavior on width { enabled: v.deGrupo && v.abierto && alcance._listoAlt; Mov { clave: "paneles"; curvaNombre: "entra" } }
         FocusScope {
             id: alcance
             anchors.fill: parent
@@ -102,6 +109,8 @@ PanelWindow {
                                        : v.mostrado === "portapapeles" ? cPortapapeles
                                        : v.mostrado === "juegos" ? cJuegos
                                        : v.mostrado === "misiones" ? cMisiones
+                                       : v.mostrado === "microfono" ? cMicrofono
+                                       : v.mostrado === "grupo" ? cGrupo : v.mostrado === "estado" ? cEstado
                                        : v.mostrado === "rendimiento" ? cRendimiento : null
                     }
                 }
@@ -117,4 +126,7 @@ PanelWindow {
     Component { id: cJuegos; ModoJuegos { } }
     Component { id: cMisiones; MisionesJuego { } }
     Component { id: cRendimiento; Rendimiento { } }
+    Component { id: cGrupo; BannerGrupo { ventana: v.modelData; posicion: v.grupo.posicion; vivo: v.abierto } }
+    Component { id: cEstado; BannerEstado { } }
+    Component { id: cMicrofono; DetalleMicrofono { conTitulo: true; activo: v.abierto } }
 }

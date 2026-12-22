@@ -27,9 +27,7 @@ Pagina {
     // teclado RGB que sigue al tema (hardware.json, lo rehace aunori-sesion al entrar)
     readonly property var rgb: { try { return JSON.parse(fHw.text() || "{}").teclado_rgb || ({}) } catch (e) { return ({}) } }
     readonly property int brilloRgb: (p.est.apariencia || {}).teclado_brillo ?? 10
-    readonly property var nombres: ({ latam: Idioma.t("Español (Latinoamérica)"), es: Idioma.t("Español (España)"), us: Idioma.t("Inglés (EE. UU.)"), gb: Idioma.t("Inglés (Reino Unido)"),
-                                      br: Idioma.t("Portugués (Brasil)"), pt: Idioma.t("Portugués"), fr: Idioma.t("Francés"), de: Idioma.t("Alemán"), it: Idioma.t("Italiano") })
-    function nombreXkb(l) { const x = String(l || "us").split(",")[0]; return p.nombres[x] || x }
+    function nombreXkb(l) { return Teclado.nombre(l) }
     readonly property var distribuciones: [["latam", Idioma.t("Español (Latinoamérica)")], ["es", Idioma.t("Español (España)")], ["us", Idioma.t("Inglés (EE. UU.)")],
                                            ["us,latam", Idioma.t("Inglés y español (Lat.)")], ["us,es", Idioma.t("Inglés y español (Esp.)")], ["gb", Idioma.t("Inglés (Reino Unido)")],
                                            ["br", Idioma.t("Portugués (Brasil)")], ["pt", Idioma.t("Portugués")], ["fr", Idioma.t("Francés")], ["de", Idioma.t("Alemán")], ["it", Idioma.t("Italiano")]]

@@ -4,13 +4,25 @@
 // Clic en la hora: calendario. Si algo suena o está en pausa, la cápsula de medios (05 §3) al lado:
 // carátula de 16, título (una sola pasada si no cabe), reproducir/pausar y siguiente; clic en la
 // carátula o en el título: el banner de medios.
-// Antes de todo, el orbe del asistente mientras trabaja (05 §20).
+// Antes de todo, el orbe del asistente mientras trabaja (05 §20). Si a los lados les falta lugar, «nivel»
+// le quita primero el título de lo que suena, luego sus controles, el clima y al final la carátula (05 §2.5).
 import QtQuick
 import Quickshell
 import qs.comun
 
 Item {
     id: i
+    property int nivel: 0
+    readonly property var detalle: Medidas.isla[nivel]
+    // lo que mide en cada nivel, ya asentada (la barra reparte con esto, no con el ancho a media animación)
+    readonly property var anchos: Medidas.isla.map(x => {
+        const w = [orbeVisible ? 22 : 0, Estado.grabando ? gr.implicitWidth + 20 : 0,
+                   !Medios.hay || !x.medios ? 0 : 18 + (x.controles ? 6 + 10 : 0) + (x.titulo ? 6 + Math.min(titulo.implicitWidth, 150) : 0),
+                   Medios.hay && x.controles ? 44 : 0, Medios.hay && x.medios ? 1 : 0, Estado.temporizador ? cuenta.implicitWidth : 0,
+                   x.clima ? 14 + (climaIsla.hay ? 5 + climaTexto.implicitWidth : 0) : 0, x.clima && climaIsla.hay ? 3 : 0, horaIsla.implicitWidth].filter(n => n > 0)
+        return w.reduce((a, b) => a + b, 0) + 8 * (w.length - 1) + 28
+    })
+    readonly property bool orbeVisible: Asistente.trabajando || Asistente.mostrar
     implicitWidth: fila.implicitWidth + 28
     implicitHeight: 30
     // cuando aparece o se va la música, la grabación o el temporizador, la isla cambia de ancho con
@@ -88,7 +100,7 @@ Item {
         anchors.centerIn: parent
         spacing: 8
         Item {   // el orbe del asistente (05 §20): solo mientras trabaja o se ve su tarjeta; clic la muestra u oculta
-            visible: Asistente.trabajando || Asistente.mostrar
+            visible: i.orbeVisible
             width: visible ? 22 : 0; height: 22
             anchors.verticalCenter: parent.verticalCenter
             OrbeAsistente { anchors.centerIn: parent; lado: 18 }
@@ -110,11 +122,12 @@ Item {
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Estado.orden(["captura", "grabar"]) }
         }
         Item {   // cápsula de medios
-            visible: Medios.hay
+            visible: Medios.hay && i.detalle.medios
             width: visible ? medios.implicitWidth : 0; height: 22
             anchors.verticalCenter: parent.verticalCenter
             Row {
                 id: medios
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Rectangle {
                     width: 18; height: 18; radius: 5; clip: true
@@ -125,6 +138,7 @@ Item {
                 // Ecualizador mínimo vivo mientras suena música (se calma en pausa, ahorro o juego)
                 Row {
                     id: eq
+                    visible: i.detalle.controles
                     readonly property bool vivo: Medios.sonando && !Tema.reducido && Tema.conEfectos && Jugando.id === "" && Estado.energia.perfil !== "ahorro"
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
@@ -151,6 +165,7 @@ Item {
                     }
                 }
                 Item {
+                    visible: i.detalle.titulo
                     width: Math.min(titulo.implicitWidth, 150); height: 20; clip: true
                     anchors.verticalCenter: parent.verticalCenter
                     Texto {
@@ -176,7 +191,7 @@ Item {
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Estado.alternarPanel("medios") }
         }
         Row {
-            visible: Medios.hay; spacing: 0
+            visible: Medios.hay && i.detalle.controles; spacing: 0
             anchors.verticalCenter: parent.verticalCenter
             Repeater {
                 model: ["reproducir", "siguiente"]
@@ -194,7 +209,7 @@ Item {
                 }
             }
         }
-        Rectangle { visible: Medios.hay; width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: Tema.alfa(Tema.textoFuerte, 0.2) }
+        Rectangle { visible: Medios.hay && i.detalle.medios; width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: Tema.alfa(Tema.textoFuerte, 0.2) }
         Item {   // cuenta atrás («qs ipc call shell temporizador 600 Pomodoro»); clic la cancela
             visible: !!Estado.temporizador
             width: visible ? cuenta.implicitWidth : 0; height: 22
@@ -220,6 +235,7 @@ Item {
         }
         Row {   // el clima: el cielo y la temperatura; si cambia, se funde y se asienta
             id: climaIsla
+            visible: i.detalle.clima
             spacing: 5
             anchors.verticalCenter: parent.verticalCenter
             readonly property var d: Estado.clima
@@ -238,6 +254,7 @@ Item {
                     NumberAnimation { target: climaIsla; property: "opacity"; to: 1; duration: Tema.tiempo("contenido") } } }
             }
             Texto {
+                id: climaTexto
                 visible: climaIsla.hay
                 text: Math.round(climaIsla.d.temperatura || 0) + "°"
                 estilo: "control"; tabular: true; font.weight: 600
@@ -246,12 +263,13 @@ Item {
             }
         }
         Rectangle {   // un punto entre el clima y la hora
-            visible: climaIsla.hay
+            visible: climaIsla.hay && i.detalle.clima
             width: 3; height: 3; radius: 1.5
             color: Tema.alfa(Tema.textoFuerte, 0.35)
             anchors.verticalCenter: parent.verticalCenter
         }
         Texto {
+            id: horaIsla
             text: Tema.hora(reloj.date)
             estilo: "control"; tabular: true; font.weight: 600
             color: Tema.textoVivo

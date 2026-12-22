@@ -109,7 +109,7 @@ s.publicar(estado="reposo", aviso="")
 s.aj["palabra"] = {"activa": True, "pausas": []}
 S.ESPERA_MICROFONO, abiertos = 0.2, []
 abrir_real = O.abrir_microfono
-O.abrir_microfono = lambda que="", destino=None: abiertos.append(que) or abrir_real(que, destino)
+O.abrir_microfono = lambda que="", destino=None, uso="": abiertos.append(que) or abrir_real(que, destino, uso)
 avisos_mic, publicar_real = [], s.publicar
 s.publicar = lambda **c: (avisos_mic.append(c["aviso"]) if c.get("aviso") else None, publicar_real(**c))
 s.vigilar()

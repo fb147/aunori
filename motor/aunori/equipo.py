@@ -78,11 +78,8 @@ def _mudo(dispositivo: str) -> bool:
 
 def _poner_mudo(dispositivo: str):
     def poner(v: bool) -> None:
+        # el shell ve el cambio por PipeWire y lo dice él (Latido.qml), venga de donde venga
         _ok(ejecutar(["wpctl", "set-mute", _resolver(dispositivo), "1" if v else "0"], timeout=2), "el silencio")
-        if dispositivo == "@DEFAULT_AUDIO_SOURCE@" and shutil.which("qs"):   # el micrófono no tiene ícono en la barra: una píldora lo dice
-            subprocess.Popen(["qs", "-c", "aunori", "ipc", "call", "isla", "pildora",
-                              idioma.t("Micrófono silenciado") if v else idioma.t("Micrófono con sonido")],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return poner
 
 

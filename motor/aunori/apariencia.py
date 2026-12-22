@@ -405,8 +405,7 @@ accion(id="apa.boton", area="apariencia", orden="boton", resumen="Botones de la 
        describir=lambda v: ", ".join(k for k, x in v.items() if x) or idioma.t("ninguno") if isinstance(v, dict) else str(v))
 
 
-MOSAICOS = ("wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "punto", "ecualizador", "perfil", "desechable", "despierto",
-            "lite")
+MOSAICOS = ("wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "perfil", "despierto", "lite")
 MOSAICOS_FABRICA = ["wifi", "bt", "nm", "luz"]
 
 
@@ -452,4 +451,4 @@ accion(id="apa.mosaicos", area="apariencia", orden="mosaicos", resumen="Centro d
        leer=lambda: ajustes()["apariencia"].get("mosaicos", list(MOSAICOS_FABRICA)),
        aplicar=_poner("mosaicos", False), verificar=lambda v: ajustes()["apariencia"].get("mosaicos") == v,
        describir=lambda v: ", ".join(v) if isinstance(v, list) else str(v),
-       nota="qué mosaicos se ven y en qué orden: " + ", ".join(m for m in MOSAICOS if m not in ("punto", "ecualizador", "desechable")))
+       nota="qué mosaicos se ven y en qué orden: " + ", ".join(MOSAICOS))

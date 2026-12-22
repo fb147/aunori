@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Un grupo de la barra (05 §2.1). Inactivo: sigla (o casa) sobre vidrio. Activo: cápsula de
 // acento → acento2 con sus escritorios 1 2 3… y un «+»; una gota marca el actual y se desliza
-// en el sentido del mapa con el tiempo «escritorio» y la curva «entra» (04 §4.2).
+// en el sentido del mapa con el tiempo «escritorio» y la curva «entra» (04 §4.2). Cuánto se ve de él
+// lo dice «detalle» (Medidas), según lo que quepa en la barra; todos sus anchos salen de ahí.
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -10,14 +11,13 @@ import qs.comun
 Item {
     id: g
     property bool inicio: false
-    property string sigla
-    property var escritorios: []
-    property var apps: []              // por escritorio, las clases de sus ventanas (hasta 3)
-    function appsDe(i) { const l = (g.apps || [])[i]; return (l && l.length) ? Array.from(l) : [] }   // vacío llega como {}
+    property var datos: ({ posicion: -1, sigla: "", escritorios: [], apps: [] })   // como los escribe Hyprland; «apps»: por escritorio, las clases de sus ventanas (hasta 3)
+    property var detalle: Medidas.izquierda[0]
+    readonly property var escritorios: Medidas.lista(datos.escritorios)
+    readonly property bool punto: detalle.punto && !activo && !inicio
     function iconoDe(clase) { const e = Estado.entrada(clase); return Quickshell.iconPath(e ? e.icon : clase.toLowerCase(), "application-x-executable") }
     property bool activo: false
     property int actual: 0
-    property int compacto: 0           // 0 sigla · 1 sigla corta · 2 punto (solo inactivos)
     // Inmersión (06 §6.2): dentro de un elemento, la cápsula toma su color mezclado con el acento
     property color c1: Tema.acento
     property color c2: Tema.acento2
@@ -33,15 +33,17 @@ Item {
     signal escritorio(int n)
     signal nuevo()
     signal menuPedido()
+    signal encima(bool dentro)
+    HoverHandler { onHoveredChanged: g.encima(hovered) }
     activeFocusOnTab: true
     Keys.onReturnPressed: g.ir()
     Keys.onSpacePressed: g.ir()
     AnilloFoco { mostrar: g.activeFocus }
 
     readonly property bool conNumeros: activo && !inicio
-    readonly property real anchoBase: inicio ? 34 : (compacto === 2 && !activo ? 20 : etiqueta.implicitWidth + 22)
+    readonly property real anchoBase: inicio ? Medidas.casa : Medidas.base(datos, detalle, activo)
     implicitHeight: 30
-    implicitWidth: conNumeros ? anchoBase - 6 + numeros.implicitWidth + 8 : anchoBase
+    implicitWidth: inicio ? Medidas.casa : Medidas.grupo(datos, actual, detalle, activo)
     Behavior on implicitWidth { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
 
     // cápsula: degradado de acento si está activo (se enciende en su sitio); vidrio tenue si no
@@ -93,23 +95,21 @@ Item {
         id: etiqueta
         x: g.inicio ? (g.anchoBase - width) / 2 : 11
         anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: g.inicio ? 18 : (g.compacto === 2 && !g.activo ? 6
-                       : texto.implicitWidth + (todas.visible ? todas.implicitWidth + 5 : 0))
-        width: implicitWidth; height: 18
+        width: g.inicio ? 18 : g.anchoBase - 22; height: 18
         Icono { visible: g.inicio; nombre: "casa"; lado: 18; color: g.activo ? Tema.sobreAcento : Tema.textoFuerte }
         Texto {
             id: texto
-            visible: !g.inicio && !(g.compacto === 2 && !g.activo)
+            visible: !g.inicio && !g.punto
             anchors.verticalCenter: parent.verticalCenter
-            text: g.compacto === 1 && !g.activo ? g.sigla.slice(0, 2) : g.sigla
+            text: g.inicio ? "" : Medidas.sigla(g.datos, g.detalle)
             estilo: "control"; font.weight: 600
             color: g.activo ? Tema.sobreAcento : Tema.textoFuerte
         }
         Row {   // inactivo: las apps abiertas del grupo, junto a su sigla
             id: todas
-            readonly property var clases: { const v = []; (g.apps || []).forEach((l, i) => g.appsDe(i).forEach(c => { if (v.indexOf(c) < 0 && v.length < 3) v.push(c) })); return v }
-            visible: !g.activo && !g.inicio && g.compacto === 0 && clases.length > 0
-            x: texto.implicitWidth + 5
+            readonly property var clases: g.inicio || g.activo || g.detalle.apps !== "todos" ? [] : Medidas.appsDeTodo(g.datos)
+            visible: clases.length > 0
+            x: parent.width - width
             anchors.verticalCenter: parent.verticalCenter
             spacing: -3
             Repeater {
@@ -118,8 +118,8 @@ Item {
             }
         }
         Rectangle {
-            visible: g.compacto === 2 && !g.activo && !g.inicio
-            anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: g.k1
+            visible: g.punto
+            x: -4; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: g.k1
         }
     }
 
@@ -163,8 +163,8 @@ Item {
                         id: casilla
                         required property int modelData
                         required property int index
-                        readonly property var clases: g.appsDe(index)
-                        width: Math.max(24, contenido.implicitWidth + 14); height: 24
+                        readonly property var clases: Medidas.conApps(g.detalle, modelData === g.actual) ? Medidas.appsDe(g.datos, index) : []
+                        width: Medidas.casilla(g.datos, index, g.actual, g.detalle); height: 24
                         Behavior on width { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
                         Rectangle {   // con el puntero, un velo claro (no crece)
                             anchors.fill: parent; radius: 12
@@ -200,7 +200,7 @@ Item {
         }
         Item {
             width: 22; height: 24
-            visible: g.escritorios.filter(n => n > 0).length < 9
+            visible: Medidas.conNuevo(g.datos, g.detalle)
             Toque { pulsado: mas.pressed; hundir: 0.92 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
             Rectangle { anchors.centerIn: parent; width: 22; height: 22; radius: 11
                         color: Tema.alfa(Tema.sobreAcento, mas.containsMouse ? 0.14 : 0)

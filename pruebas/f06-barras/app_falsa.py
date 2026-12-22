@@ -72,5 +72,5 @@ def registrar(*_):
 
 
 Gio.bus_watch_name_on_connection(bus, "org.kde.StatusNotifierWatcher", Gio.BusNameWatcherFlags.NONE, registrar, None)
-GLib.timeout_add_seconds(20, lambda: sys.exit(0))
+GLib.timeout_add_seconds(90, lambda: sys.exit(0))
 GLib.MainLoop().run()

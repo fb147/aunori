@@ -135,7 +135,7 @@ Clic derecho en su fondo: «Editar la barra superior…» y «Atajos». Botones 
 
 - **Lápiz** al pie, junto al engrane.
 - **En edición:** deslizadores, perfil y medios se atenúan a 0.35; cada mosaico visible tiene contorno y (−) (no en el último); se ordenan arrastrando; debajo, «Ocultos · clic para agregar» con (+); el pie dice «Arrastra para ordenar», **Restaurar** y **Listo**.
-- **Catálogo:** Wi-Fi, Bluetooth, No molestar, Luz nocturna (visibles de fábrica); Modo avión, VPN, Micrófono, Punto de acceso, Ecualizador, Perfil, Desechable (ocultos de fábrica).
+- **Catálogo:** Wi-Fi, Bluetooth, No molestar, Luz nocturna (visibles de fábrica); Modo avión, VPN, Micrófono, Perfil, No dormir, Modo lite (ocultos de fábrica).
 
 ### 3.5 Entornos
 

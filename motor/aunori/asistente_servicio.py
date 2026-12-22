@@ -1243,7 +1243,7 @@ class Servicio:
                     if self.fuente_vigilia:
                         fuente = self.fuente_vigilia()
                     else:
-                        proc = oido.abrir_microfono(idioma.t("Espera su nombre"))
+                        proc = oido.abrir_microfono(idioma.t("Espera su nombre"), uso="nombre")
                         fuente = proc.stdout
                     seg, oyo = oido.Segmentador(minimo=0.12 if sabe else 0.2), False
                     llamado.nuevo()

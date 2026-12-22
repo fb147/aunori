@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable
@@ -252,8 +253,49 @@ def _tipos_audio(x: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def _hay_puerto(x: dict[str, Any]) -> bool:
+    """¿Tiene algo conectado? Una gráfica anuncia una salida por conector, aunque solo uno tenga monitor."""
+    ps = x.get("ports") or []
+    return not ps or any(str(c.get("availability") or "").lower() != "not available" for c in ps)
+
+
+def _monitores_con_sonido(tarjeta: str) -> list[str]:
+    """El nombre de cada monitor que recibe sonido por esa tarjeta, en el orden de sus conectores (lo dice su EDID)."""
+    nombres = []
+    for f in sorted(Path(f"/proc/asound/card{tarjeta}").glob("eld#*"), key=lambda f: [int(n) for n in re.findall(r"\d+", f.name)]):
+        try:
+            d = dict(l.split(None, 1) for l in f.read_text(errors="replace").splitlines() if len(l.split(None, 1)) == 2)
+        except OSError:
+            continue
+        if d.get("eld_valid", "").strip() == "1" and d.get("monitor_name", "").strip():
+            nombres.append(d["monitor_name"].strip())
+    return nombres
+
+
+# Lo que ALSA y PipeWire agregan al nombre del aparato: el modo, no quién es
+_MODO_AUDIO = re.compile(r"[\s,·-]+(?:analog(?:ue)?|digital|est[ée]reo|stereo|mono|multichannel|multicanal|surround|pro|envolvente)\b.*$", re.I)
+
+
+def _nombre_audio(x: dict[str, Any], tipo: str, tipos: list[str], monitor: str) -> str:
+    """Como lo llamaría una persona: «Bocinas del equipo», el modelo del monitor, los audífonos por su nombre."""
+    crudo = str(x.get("description") or x.get("name"))
+    p = x.get("properties") or {}
+    if "monitor" in tipos and "hdmi" in str(x.get("name") or "").lower():
+        tecnico = re.search(r"hdmi|displayport|controller|output|salida|estéreo|stereo", crudo, re.I)
+        return monitor or (idioma.t("Monitor") if tecnico else crudo)
+    if str(p.get("device.form_factor") or "").lower() == "internal" or p.get("device.bus") == "pci":
+        activo = next((c for c in x.get("ports") or [] if c.get("name") == x.get("active_port")), {})
+        que = str(activo.get("type") or "").lower()
+        if tipo == "salida":
+            return idioma.t("Audífonos") if que in ("headphones", "headset", "earpiece") else idioma.t("Bocinas del equipo") if que in ("speaker", "analog", "") else crudo
+        clavija = re.search(r"headset|headphone|audífono|jack|stereo microphone", str(activo.get("description") or ""), re.I)
+        return idioma.t("Micrófono de los audífonos") if clavija else idioma.t("Micrófono del equipo")
+    return _MODO_AUDIO.sub("", crudo).strip() or crudo
+
+
 def sonidos(tipo: str) -> list[dict[str, Any]]:
-    """Las salidas o entradas de sonido: {id (de PipeWire), nombre, elegida, tipos}."""
+    """Las salidas o entradas de sonido que tienen algo conectado, y la elegida:
+    {id (de PipeWire), nodo, nombre, elegida, tipos, clase}."""
     que, defecto = ("sinks", "get-default-sink") if tipo == "salida" else ("sources", "get-default-source")
     try:
         crudos = json.loads(ejecutar(["pactl", "-f", "json", "list", que], timeout=4).stdout or "[]")
@@ -265,9 +307,30 @@ def sonidos(tipo: str) -> list[dict[str, Any]]:
         id_ = str((x.get("properties") or {}).get("object.id") or "")
         if not id_ or str(x.get("name") or "").endswith(".monitor") or (x.get("monitor_source") and tipo == "entrada"):
             continue
-        tipos = _tipos_audio(x)
-        out.append({"id": id_, "nombre": str(x.get("description") or x.get("name")), "elegida": x.get("name") == ahora, "tipos": tipos,
+        if not _hay_puerto(x) and x.get("name") != ahora:
+            continue
+        p, tipos = x.get("properties") or {}, _tipos_audio(x)
+        out.append({"id": id_, "nodo": str(x.get("name") or ""), "nombre": "", "elegida": x.get("name") == ahora, "tipos": tipos,
+                    "clase": tipos[0] if tipos else ("bocina" if tipo == "salida" else "microfono"), "crudo": x,
+                    "orden": (str(p.get("alsa.card") or ""), int(p.get("alsa.device") or 0) if str(p.get("alsa.device") or "0").isdigit() else 0),
                     "nombres": [n for t in tipos for n in TIPOS.get(t, ())]})
+    # los monitores de cada tarjeta, en el orden de sus conectores
+    for tarjeta in {x["orden"][0] for x in out if "monitor" in x["tipos"] and x["orden"][0]}:
+        suyos = sorted((x for x in out if x["orden"][0] == tarjeta and "monitor" in x["tipos"]), key=lambda x: x["orden"][1])
+        for x, n in zip(suyos, _monitores_con_sonido(tarjeta)):
+            x["monitor"] = n
+    for x in out:
+        x["nombre"] = _nombre_audio(x["crudo"], tipo, x["tipos"], x.pop("monitor", ""))
+    for x in out:                                                  # dos iguales: con el nombre técnico, para distinguirlas
+        if sum(1 for y in out if y["nombre"] == x["nombre"]) > 1:
+            x["nombres"].append(x["nombre"])
+            x["repetido"] = True
+    for x in out:
+        crudo = x.pop("crudo")
+        x.pop("orden")
+        x["nombres"].append(plano(str(crudo.get("description") or "")))   # también se le puede llamar como lo nombra PipeWire
+        if x.pop("repetido", False):
+            x["nombre"] = f"{x['nombre']} · {crudo.get('description') or crudo.get('name')}"
     return out
 
 

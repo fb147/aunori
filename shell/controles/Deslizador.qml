@@ -10,6 +10,7 @@
 // luz viaja hacia la punta; al soltar, una franja ancha y suave recorre el relleno una vez y la luz se
 // asienta con un pulso medido (04 §1.8, §5.4). Todo por evento: en reposo no corre nada.
 // Al abrir, el relleno aparece ya en su valor (el brillo llega leído un instante después).
+// «titulo» e «imagen»: el de una app, con su nombre y su ícono. «conBoton»: el ícono silencia o enciende.
 import QtQuick
 import qs.comun
 import QtQuick.Shapes
@@ -27,6 +28,10 @@ Item {
     property bool simEncima: false
     property string etiqueta: formato ? formato(visto) : Math.round(visto) + " %"
     property string icono: tipo === "brillo" ? "brillo" : "volumen"
+    property string imagen: ""            // el ícono de una app, en lugar del de Aunori
+    property string titulo: ""            // de quién es, junto al ícono
+    property bool conBoton: false         // el ícono es un botón (silenciar): avisa con «botonPulsado»
+    signal botonPulsado()
     signal cambiado(real valor)           // como mucho uno cada 70 ms al arrastrar
     signal soltado(real valor)            // al soltar (o tras la rueda/teclas): el valor final, el que va al registro
     readonly property bool arrastrando: zona.pressed
@@ -196,9 +201,17 @@ Item {
     Icono {
         id: icono
         x: 12; anchors.verticalCenter: parent.verticalCenter
+        visible: d.imagen === ""
         nombre: d.icono
         lado: 18
         color: Tema.sobreAcento   // el relleno mide al menos la altura: siempre queda debajo del ícono (al 1 % también)
+    }
+    IconoImagen { visible: d.imagen !== ""; x: 9; anchors.verticalCenter: parent.verticalCenter; implicitSize: 22; source: d.imagen }
+    Texto {
+        id: tituloT
+        visible: d.titulo !== ""
+        x: 42; anchors.verticalCenter: parent.verticalCenter; width: d.width - x - etiquetaT.width - 24; elide: Text.ElideRight
+        text: d.titulo; estilo: "control"; color: Tema.texto
     }
     Texto {
         id: etiquetaT
@@ -217,6 +230,11 @@ Item {
             estilo: "control"; font.weight: 600; tabular: true
             color: Tema.sobreAcento
         }
+        Texto {
+            objectName: "calco"
+            visible: tituloT.visible; x: tituloT.x; y: tituloT.y; width: tituloT.width; elide: Text.ElideRight
+            text: d.titulo; estilo: "control"; color: Tema.sobreAcento
+        }
     }
     NumberAnimation { id: destelloAnim; target: destello; property: "t"; from: 0; to: 1
                       duration: Tema.tiempo("barrido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
@@ -226,12 +244,15 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onPressed: m => d.fijar(d.desdeX(m.x))
-        onPositionChanged: m => { if (pressed) d.fijar(d.desdeX(m.x)) }
-        onReleased: final.restart()
+        property bool enBoton: false
+        onPressed: m => { enBoton = d.conBoton && m.x < d.height; if (!enBoton) d.fijar(d.desdeX(m.x)) }
+        onPositionChanged: m => { if (pressed && !enBoton) d.fijar(d.desdeX(m.x)) }
+        onReleased: m => { if (!enBoton) final.restart(); else if (m.x < d.height) d.botonPulsado() }
         onWheel: w => { if (!d.conRueda) { w.accepted = false; return } d.fijar(d.visto + (w.angleDelta.y > 0 ? d._salto : -d._salto)); final.restart() }
     }
     Timer { id: final; interval: Tema.tiempo("deslizador_envio") * 2; onTriggered: { d.soltado(d._local); retiene.restart(); d.brillar() } }
     Keys.onLeftPressed: { fijar(visto - _salto); final.restart() }
+    Keys.onSpacePressed: ev => { if (conBoton) botonPulsado(); else ev.accepted = false }
+    Keys.onReturnPressed: ev => { if (conBoton) botonPulsado(); else ev.accepted = false }
     Keys.onRightPressed: { fijar(visto + _salto); final.restart() }
 }

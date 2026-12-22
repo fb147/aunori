@@ -76,7 +76,15 @@ def estado(args: list[str]) -> Resultado:
         return Resultado(False, idioma.t("No pude leer el sonido: {error}.", error=e))
 
 
+def aparatos(args: list[str]) -> Resultado:
+    """Por dónde puede sonar y escuchar el equipo, con el nombre que le daría una persona (05 §4)."""
+    from . import dispositivos
+    datos = {que: [{k: x[k] for k in ("id", "nodo", "nombre", "elegida", "clase")} for x in dispositivos.sonidos(tipo)]
+             for que, tipo in (("salidas", "salida"), ("entradas", "entrada"))}
+    return Resultado(True, "\n".join(("• " if x["elegida"] else "  ") + x["nombre"] for l in datos.values() for x in l), datos)
+
+
 # Silenciar, micrófono y medios viven en equipo.py; se cargan con el área
 from . import equipo  # noqa: E402
 
-LECTURAS = {"estado": estado, "medios": equipo.medios}
+LECTURAS = {"estado": estado, "medios": equipo.medios, "aparatos": aparatos}

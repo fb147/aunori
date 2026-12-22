@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Cápsula de estado (05 §2.3): Wi-Fi, Bluetooth (atenuado si está apagado), volumen y batería, con
-// porcentajes. Todo por eventos (Pipewire, UPower, NetworkManager, BlueZ), nunca por consulta.
+// Cápsula de estado (05 §2.3): Wi-Fi (en color de aviso si está conectado pero sin internet), Bluetooth
+// (atenuado si está apagado, con un punto si hay algo conectado), volumen y batería, con porcentajes; los
+// que caben según «detalle» (05 §2.5), la batería siempre. Todo por eventos (Pipewire, UPower,
+// NetworkManager, BlueZ), nunca por consulta.
 // Clic: Centro de control. Rueda del ratón: volumen. Clic medio: silenciar.
 import QtQuick
 import Quickshell
@@ -12,7 +14,16 @@ import qs.comun
 
 Item {
     id: c
-    implicitWidth: fila.implicitWidth + 20
+    property var detalle: Medidas.derecha[0]
+    property string pantalla
+    // lo que mide en un nivel: 16 por ícono, 10 entre uno y otro, y 4 más su cifra si la lleva
+    function ancho(x) {
+        const cifra = t => 4 + Medidas.chicas(t)
+        return 20 + 16 + (x.red && red ? cifra(textoRed) : 0) + 10 + 16 + 10 + 16 + (x.volumen ? cifra(textoVolumen) : 0)
+             + (hayBateria ? 10 + 16 + cifra(carga + "%") + (cargando ? 4 + 13 : 0) : 0)
+    }
+    implicitWidth: ancho(detalle)
+    Behavior on implicitWidth { Mov { clave: "crecer"; curvaNombre: "entra" } }
     implicitHeight: 30
     activeFocusOnTab: true
     Keys.onReturnPressed: Estado.alternarPanel("centro")
@@ -47,6 +58,12 @@ Item {
         return false
     }
     readonly property bool bt: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
+    readonly property bool btConectado: bt && Bluetooth.defaultAdapter.devices.values.some(x => x.connected)
+    readonly property string textoRed: red ? Math.round(red.signalStrength * (red.signalStrength <= 1 ? 100 : 1)) + "%" : ""
+    readonly property string textoVolumen: mudo ? "—" : volumen + "%"
+    // conectado al Wi-Fi o al cable, pero sin salida a internet (o la red pide iniciar sesión en su página)
+    readonly property bool sinInternet: (!!red || cable) && (Networking.connectivity === NetworkConnectivity.None
+        || Networking.connectivity === NetworkConnectivity.Limited || Networking.connectivity === NetworkConnectivity.Portal)
 
     Toque { id: toque; pulsado: zona.pressed }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
     Rectangle {
@@ -60,16 +77,19 @@ Item {
         spacing: 10
         Row {
             spacing: 4; anchors.verticalCenter: parent.verticalCenter
-            Icono { nombre: c.red ? "wifi" : (c.cable ? "cable" : "sin-red"); lado: 16; anchors.verticalCenter: parent.verticalCenter }
-            Texto { visible: !!c.red; text: c.red ? Math.round(c.red.signalStrength * (c.red.signalStrength <= 1 ? 100 : 1)) + "%" : ""
+            Icono { nombre: c.red ? "wifi" : (c.cable ? "cable" : "sin-red"); lado: 16; anchors.verticalCenter: parent.verticalCenter
+                    color: c.sinInternet ? Tema.aviso : "transparent" }
+            Texto { visible: !!c.red && c.detalle.red; text: c.textoRed
                     estilo: "meta"; tabular: true; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
         }
         Icono { nombre: "bluetooth"; lado: 16; opacity: c.bt ? 1 : 0.4; anchors.verticalCenter: parent.verticalCenter
-                Behavior on opacity { Mov { clave: "hover" } } }
+                Behavior on opacity { Mov { clave: "hover" } }
+                Rectangle { x: 13; y: 0; width: 4; height: 4; radius: 2; color: Tema.acento2
+                            opacity: c.btConectado ? 1 : 0; visible: opacity > 0.01; Behavior on opacity { Mov { clave: "hover" } } } }
         Row {
             spacing: 4; anchors.verticalCenter: parent.verticalCenter
             Icono { nombre: c.mudo ? "silencio" : "volumen"; lado: 16; anchors.verticalCenter: parent.verticalCenter }
-            Texto { text: c.mudo ? "—" : c.volumen + "%"; estilo: "meta"; tabular: true; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
+            Texto { visible: c.detalle.volumen; text: c.textoVolumen; estilo: "meta"; tabular: true; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
         }
         Row {
             id: batFila
@@ -106,6 +126,7 @@ Item {
         id: zona
         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        onContainsMouseChanged: Estado.hoverBarra("estado", containsMouse, c.pantalla)
         onClicked: ev => { ondaEst.lanzar(ev.x, ev.y); if (ev.button === Qt.MiddleButton) Estado.atajo("silenciar"); else Estado.alternarPanel("centro") }
         onWheel: ev => { if (ev.pixelDelta.y !== 0) { ev.accepted = false; return }   // touchpad: el gesto de la barra
                          Estado.atajo(ev.angleDelta.y > 0 ? "subir-vol" : "bajar-vol") }

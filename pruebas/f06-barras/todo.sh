@@ -6,6 +6,8 @@ cd "$(dirname "$0")/../.."
 bien=0; total=0
 correr() { total=$((total + 1)); if "$@"; then bien=$((bien + 1)); fi; }
 correr bash pruebas/f06-barras/bandeja.sh
+correr bash pruebas/f06-barras/barra.sh
+correr python3 -I pruebas/f06-barras/camara.py
 correr bash pruebas/f06-barras/en_sesion.sh
 echo
 echo "F6: $bien de $total en verde."

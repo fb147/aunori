@@ -93,9 +93,9 @@ MOSAICO = {"wifi": ("red", "wifi"), "bt": ("bt", "encendido"), "nm": ("avisos", 
            "vpn": ("red", "vpn"), "microfono": ("sonido", "microfono"), "perfil": ("energia", "perfil"), "despierto": ("energia", "no-dormir"), "lite": ("apariencia", "lite")}
 from aunori import apariencia  # noqa: E402
 centro = (REPO / "shell/superficies/paneles/CentroControl.qml").read_text(encoding="utf-8")
-proximos = {m for m in apariencia.MOSAICOS if re.search(rf'"{re.escape({"punto": "Punto de acceso", "ecualizador": "Ecualizador", "desechable": "Desechable"}.get(m, "?"))}"\); disponible: false', centro)}
+proximos = re.findall(r'disponible: false; motivo: Idioma.t\("Próximamente"\)', centro)
 sin = [m for m in apariencia.MOSAICOS if m not in proximos and MOSAICO.get(m) not in cat]
-es("cada mosaico del Centro de control se le puede pedir (los que dicen «Próximamente», todavía no)", not sin and proximos == {"punto", "ecualizador", "desechable"}, sin)
+es("cada mosaico del Centro de control se le puede pedir, y ninguno dice «Próximamente»", not sin and not proximos, (sin, proximos))
 
 # orden del shell que no está en su catálogo → por qué no hace falta
 NO_HACE_FALTA = {("accion", "deshacer"): "«deshazlo» es una frase local", ("agenda", "hoy"): "su agenda ya va con la frase",
@@ -112,6 +112,7 @@ es("cada orden que usa el escritorio está en su catálogo, o en la lista corta 
    sorted(set(usa) - set(cat) ^ set(NO_HACE_FALTA)))
 SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia", "proximos", "choca", "versiones", "archivos", "recuperar", "clave",
              "medios",        # «música control» hace lo mismo, con cualquier reproductor
+             "aparatos",      # por dónde puede sonar: el asistente ya lo recibe en el resumen del equipo
              "descartar",     # cierra la oferta de volver a abrir: esa tarjeta se cierra con su ×
              "actualizar"}    # la lista de juegos se actualiza sola
 fuera = set()
@@ -171,7 +172,7 @@ es("pero si uno ya está conectado, es el otro", bt("mis audífonos") == "Sonora
 fabrica()
 s = lambda d, t="salida": D.sonido(t, d)["nombre"]  # noqa: E731
 es("sonido: «las bocinas», «el monitor», «mis audífonos», su nombre y su número", [s(x) for x in ("las bocinas", "el monitor", "mis audífonos", "altavoces de la laptop")]
-   == ["Altavoces de la laptop", "A27V5", "Audífonos USB", "Altavoces de la laptop"] and D.sonido("salida", "52")["id"] == "52" and s("la cámara", "entrada") == "Cámara C920")
+   == ["Bocinas del equipo", "A27V5", "Audífonos USB", "Bocinas del equipo"] and D.sonido("salida", "52")["id"] == "52" and s("la cámara", "entrada") == "Cámara C920")
 es("redes: por su nombre, sin acentos; las guardadas primero", [D.red(x)["nombre"] for x in ("casa rio", "la red Escuela", "cafeteria")] == ["Casa Río", "Escuela", "Cafetería"])
 m = error(D.red, "la del vecino feliz")
 es("una red que no hay no enseña las de los vecinos", "Las tuyas: Casa Río, Escuela, Oficina" in m and "VECINO" not in m, m)
@@ -275,7 +276,7 @@ fabrica(bt=True)
 B._clientes = lambda: [{"address": "0x1", "class": "zen", "title": "Banco: saldo 1234", "mapped": True}, {"address": "0x2", "class": "kitty", "title": "claude", "mapped": True}]
 t = "\n".join(Q.resumen(None, "hola"))
 es("trae los nombres: pantallas, sonido, Bluetooth, redes suyas, VPN y apps", all(x in t for x in (
-    "«Laptop» 2560×1600 a 240 Hz, escala 200 %", "«Acme A27V5»", "a la derecha", "modo extender", "suena por «Altavoces de la laptop»", "«Audífonos USB»", "«Sonora Aire Uno X3» (audífonos)",
+    "«Laptop» 2560×1600 a 240 Hz, escala 200 %", "«Acme A27V5»", "a la derecha", "modo extender", "suena por «Bocinas del equipo»", "«Audífonos USB»", "«Sonora Aire Uno X3» (audífonos)",
     "conectado a «Casa Río»", "guardadas a la vista: «Escuela»", "«Trabajo» desconectada", "Zen Browser", "perfil equilibrado", "brillo 50 %")), t)
 es("no trae títulos de ventanas, redes ajenas ni aparatos sin emparejar", not any(x in t for x in ("Banco", "claude", "VECINO", "Cafetería", "Bocina nueva")))
 es("lo que más trabaja, solo si se pregunta por eso", "lo que más trabaja" not in t and "lo que más trabaja" in "\n".join(Q.resumen({"sis"}, "¿por qué está lenta la compu?")))

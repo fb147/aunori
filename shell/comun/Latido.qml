@@ -7,7 +7,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
-import Quickshell.Services.Pipewire
 
 Singleton {
     id: s
@@ -63,9 +62,8 @@ Singleton {
     }
 
     // ── 3. Micrófono silenciado / activo (PipeWire) ──
-    readonly property var entrada: Pipewire.defaultAudioSource
-    PwObjectTracker { objects: [s.entrada] }
-    readonly property bool micMudo: !!(entrada && entrada.audio && entrada.audio.muted)
+    readonly property var entrada: Microfono.entrada
+    readonly property bool micMudo: Microfono.mudo
     property bool _micAntes: false
     onEntradaChanged: _micAntes = micMudo
     onMicMudoChanged: {
@@ -73,7 +71,7 @@ Singleton {
         _micAntes = micMudo
         if (!_listo || !entrada || antes === micMudo) return
         Avisos.sonar("toggle-click")
-        if (Jugando.id === "") Estado.pildora(micMudo ? Idioma.t("Micrófono silenciado") : Idioma.t("Micrófono activo"))
+        if (Jugando.id === "") Estado.pildora(micMudo ? Idioma.t("Micrófono silenciado") : Idioma.t("Micrófono encendido"))
     }
 
     // ── 4. Dispositivos USB conectados / desconectados (udevadm monitor) ──

@@ -6,7 +6,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Pipewire
 import Quickshell.Networking
 import Quickshell.Bluetooth
 import qs.comun
@@ -15,7 +14,7 @@ import qs.controles
 Item {
     id: c
     property string pantalla
-    property string detalle: ""               // "" · red · bt · luz · nm
+    property string detalle: ""               // "" · red · bt · luz · nm · microfono · sonido
     implicitHeight: detalle ? det.implicitHeight : todo.implicitHeight
 
     // ── Estado del sistema ──────────────────────────────────────────────────────────────
@@ -23,23 +22,18 @@ Item {
     readonly property var red: wifi && wifi.networks ? wifi.networks.values.find(n => n.connected) || null : null
     readonly property var adaptador: Bluetooth.defaultAdapter
     readonly property var conectados: adaptador ? adaptador.devices.values.filter(d => d.connected) : []
-    readonly property var salida: Pipewire.defaultAudioSink
-    PwObjectTracker { objects: [c.salida] }
 
     property bool editando: false
-    readonly property var visibles: (Estado.ajustes.apariencia || {}).mosaicos || ["wifi", "bt", "nm", "luz"]
-    readonly property var catalogo: ["wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "punto", "ecualizador", "perfil", "desechable", "despierto", "lite"]
+    readonly property var visibles: ((Estado.ajustes.apariencia || {}).mosaicos || ["wifi", "bt", "nm", "luz"]).filter(x => catalogo.indexOf(x) >= 0)
+    readonly property var catalogo: ["wifi", "bt", "nm", "luz", "avion", "vpn", "microfono", "perfil", "despierto", "lite"]
     readonly property var ocultos: catalogo.filter(x => visibles.indexOf(x) < 0)
     readonly property var nombres: ({ wifi: "Wi-Fi", bt: "Bluetooth", nm: Idioma.t("No molestar"), luz: Idioma.t("Luz nocturna"), avion: Idioma.t("Modo avión"),
-        vpn: "VPN", microfono: Idioma.t("Micrófono"), punto: Idioma.t("Punto de acceso"), ecualizador: Idioma.t("Ecualizador"), perfil: Idioma.t("Perfil"), desechable: Idioma.t("Desechable"), despierto: Idioma.t("No dormir"),
+        vpn: "VPN", microfono: Idioma.t("Micrófono"), perfil: Idioma.t("Perfil"), despierto: Idioma.t("No dormir"),
         lite: Idioma.t("Modo lite") })
     function guardarMosaicos(l) { Estado.orden(["apariencia", "mosaicos", l.join(",")]) }
     function mover(i, d) { const l = visibles.slice(); l.splice(i + d, 0, l.splice(i, 1)[0]); guardarMosaicos(l) }
-    readonly property var entrada: Pipewire.defaultAudioSource
-                                   || Pipewire.nodes.values.find(n => n.audio && !n.isStream && !n.isSink) || null   // sin entrada elegida, la primera
-    PwObjectTracker { objects: [c.entrada] }
     readonly property var mosaico: ({ wifi: mWifi, bt: mBt, nm: mNm, luz: mLuz, avion: mAvion, vpn: mVpn, microfono: mMic,
-        punto: mPunto, ecualizador: mEcu, perfil: mPerfil, desechable: mDes, despierto: mDesp, lite: mLite })
+        perfil: mPerfil, despierto: mDesp, lite: mLite })
 
     Component { id: mWifi; Mosaico {
         icono: "wifi"; titulo: "Wi-Fi"; conDetalle: true
@@ -75,14 +69,13 @@ Item {
         estado: encendido ? c.leido.vpn : Idioma.t("Desconectada")
         onAlternar: c.pedir("vpn", ["red", "vpn", encendido ? "no" : "sí"]) } }
     Component { id: mMic; Mosaico {
-        icono: "microfono"; titulo: Idioma.t("Micrófono")
-        disponible: !!(c.entrada && c.entrada.audio); motivo: Idioma.t("Sin micrófono")
-        encendido: !!(c.entrada && c.entrada.audio) && !c.entrada.audio.muted
-        estado: encendido ? Idioma.t("Escucha") : Idioma.t("Silenciado")
+        icono: Microfono.mudo ? "microfono-mudo" : "microfono"; titulo: Idioma.t("Micrófono"); conDetalle: true; onDetalle: c.detalle = "microfono"
+        disponible: Microfono.hay; motivo: Idioma.t("Sin micrófono")
+        encendido: Microfono.hay && !Microfono.mudo; espera: !!c.esperando.microfono
+        // quién lo usa, si alguien; que esté encendido no quiere decir que alguien escuche
+        estado: !encendido ? Idioma.t("Silenciado") : Microfono.grabando.length ? Microfono.grabando.map(x => x.nombre).join(", ") : Idioma.t("Nadie lo usa")
         // por el motor: queda en el registro y se puede deshacer
         onAlternar: c.pedir("microfono", ["sonido", "microfono", encendido ? "sí" : "no"]) } }
-    Component { id: mPunto; Mosaico { icono: "wifi"; titulo: Idioma.t("Punto de acceso"); disponible: false; motivo: Idioma.t("Próximamente") } }
-    Component { id: mEcu; Mosaico { icono: "ecualizador"; titulo: Idioma.t("Ecualizador"); disponible: false; motivo: Idioma.t("Próximamente") } }
     Component { id: mPerfil; Mosaico {
         icono: "rayo"; titulo: Idioma.t("Energía"); encendido: c.perfilActual !== 1; espera: !!c.esperando.perfil
         disponible: c.leido.perfil !== undefined && c.leido.perfil !== ""; motivo: Idioma.t("Falta un servicio")
@@ -98,7 +91,6 @@ Item {
         estado: pedido ? Idioma.t("Activado") : !Tema.modoLite ? Idioma.t("Apagado")
               : Estado.energia.efectos_bajos ? Idioma.t("Por la batería") : Idioma.t("Por Ahorro de batería")
         onAlternar: c.pedir("lite", ["apariencia", "lite", pedido ? "no" : "sí"]) } }
-    Component { id: mDes; Mosaico { icono: "desechable"; titulo: Idioma.t("Desechable"); disponible: false; motivo: Idioma.t("Próximamente") } }
     Timer { id: relectura; interval: 1500; onTriggered: lector.running = true }
 
     property var leido: ({})                  // { luz, avion, perfil, brillo, vpn, vpnon }
@@ -195,20 +187,31 @@ Item {
             }
         }
 
-        Deslizador {
+        // al lado de cada uno, lo que sigue: por dónde suena y cada app; los modos de pantalla
+        Row {
             opacity: c.editando ? 0.35 : 1; enabled: !c.editando
-            width: parent.width; tipo: "volumen"
-            icono: c.salida && c.salida.audio && c.salida.audio.muted ? "silencio" : "volumen"
-            valor: c.salida && c.salida.audio ? c.salida.audio.volume * 100 : 0
-            onCambiado: v => { if (c.salida && c.salida.audio) c.salida.audio.volume = v / 100 }
+            width: parent.width; spacing: 8
+            Deslizador {
+                width: parent.width - 42; tipo: "volumen"
+                conBoton: true; icono: Sonido.mudo ? "silencio" : "volumen"
+                valor: Math.min(100, Sonido.volumen)
+                onBotonPulsado: Sonido.alternar()
+                onCambiado: v => { if (Sonido.hay) Sonido.salida.audio.volume = v / 100 }
+                onSoltado: v => Estado.orden(["sonido", "vol", String(Math.round(v))])
+            }
+            BotonBarraPanel { anchors.verticalCenter: parent.verticalCenter; icono: "adelante"; onPulsado: c.detalle = "sonido" }
         }
-        Deslizador {
+        Row {
             opacity: c.editando ? 0.35 : 1; enabled: !c.editando
-            width: parent.width; tipo: "brillo"
+            width: parent.width; spacing: 8
             visible: c.leido.brillo !== undefined && c.leido.brillo !== ""
-            valor: Number(c.leido.brillo || 0)
-            onCambiado: v => { Estado.ordenArrastre(["pantalla", "brillo", String(Math.max(1, Math.round(v)))]); c.leido = Object.assign({}, c.leido, { brillo: String(Math.round(v)) }) }
-            onSoltado: v => Estado.orden(["pantalla", "brillo", String(Math.max(1, Math.round(v)))])
+            Deslizador {
+                width: parent.width - 42; tipo: "brillo"
+                valor: Number(c.leido.brillo || 0)
+                onCambiado: v => { Estado.ordenArrastre(["pantalla", "brillo", String(Math.max(1, Math.round(v)))]); c.leido = Object.assign({}, c.leido, { brillo: String(Math.round(v)) }) }
+                onSoltado: v => Estado.orden(["pantalla", "brillo", String(Math.max(1, Math.round(v)))])
+            }
+            BotonBarraPanel { anchors.verticalCenter: parent.verticalCenter; icono: "pantalla"; onPulsado: Estado.alternarPanel("pantallas") }
         }
 
         Column {

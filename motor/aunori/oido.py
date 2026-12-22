@@ -371,11 +371,12 @@ def entrada_sin_anunciar(foto: list[dict[str, Any]] | None = None) -> str:
     return respaldo
 
 
-def abrir_microfono(que: str = "", destino: str | None = None) -> subprocess.Popen[bytes]:
+def abrir_microfono(que: str = "", destino: str | None = None, uso: str = "") -> subprocess.Popen[bytes]:
     """pw-record a 16 kHz mono; con nombre, para que el indicador de micrófono de la barra diga quién escucha.
+    «uso»: «nombre» si solo espera que lo llamen, para que la barra no lo confunda con alguien grabando.
     `--raw`: sin él, por la salida estándar llega en formato .snd, con los bytes al revés."""
     destino = entrada_sin_anunciar() if destino is None else destino
-    props = {"application.name": idioma.t("Asistente"), "media.name": que or idioma.t("Escuchando")}
+    props = {"application.name": idioma.t("Asistente"), "media.name": que or idioma.t("Escuchando"), **({"aunori.uso": uso} if uso else {})}
     return subprocess.Popen(["pw-record", "--raw", *(["--target", destino] if destino else []), "--rate", str(FRECUENCIA), "--channels", "1", "--format", "s16",
                              "-P", json.dumps(props, ensure_ascii=False), "-"],
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)

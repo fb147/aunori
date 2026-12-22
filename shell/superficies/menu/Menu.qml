@@ -119,6 +119,7 @@ PanelWindow {
                             x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                             Icono { visible: !!op.modelData.icono; nombre: op.modelData.icono || ""; lado: 15; anchors.verticalCenter: parent.verticalCenter
                                     color: op.modelData.peligro ? Tema.error : "transparent" }
+                            IconoImagen { visible: !!op.modelData.imagen; source: op.modelData.imagen || ""; implicitSize: 16; anchors.verticalCenter: parent.verticalCenter }
                             Texto { text: op.modelData.texto || ""; estilo: "control"; anchors.verticalCenter: parent.verticalCenter
                                     color: op.modelData.peligro ? Tema.error : Tema.textoFuerte }
                         }

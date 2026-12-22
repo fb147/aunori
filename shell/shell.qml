@@ -31,7 +31,6 @@ import qs.superficies.bienvenida
 import qs.superficies.hoy
 import qs.superficies.asistente
 import Quickshell.Services.Polkit
-import Quickshell.Services.Pipewire
 
 ShellRoot {
     id: raiz
@@ -114,10 +113,9 @@ ShellRoot {
     }
     // Volumen: cualquier cambio de la salida (teclas, otra app) muestra el indicador, salvo que el
     // Centro de control esté abierto (su deslizador ya lo dice) o el shell recién haya arrancado.
-    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
     Timer { id: arranque; interval: 2500; running: true }
     Connections {
-        target: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
+        target: Sonido.hay ? Sonido.salida.audio : null
         function onVolumeChanged() { avisarVolumen() }
         function onMutedChanged() { avisarVolumen() }
     }
@@ -126,7 +124,7 @@ ShellRoot {
         catch (e) { return {} }
     }
     function avisarVolumen() {
-        const a = Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
+        const a = Sonido.hay ? Sonido.salida.audio : null
         if (!a || arranque.running || (Estado.panel && Estado.panel.nombre === "centro")) return
         Estado.indicar("volumen", Math.round(a.volume * 100), a.muted)
     }

@@ -124,7 +124,7 @@ Singleton {
     property string selector: ""; property int selectorElegido: 0; property bool selectorTeclado: false
     readonly property string pantallaFoco: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
     property var formulario: null
-    readonly property var paneles: ["centro", "avisos", "calendario", "medios", "apagado", "apps", "portapapeles", "pantallas", "captura", "atajos", "ajustes", "elemento", "juegos", "misiones", "rendimiento"]
+    readonly property var paneles: ["centro", "avisos", "calendario", "medios", "apagado", "apps", "portapapeles", "pantallas", "captura", "atajos", "ajustes", "elemento", "juegos", "misiones", "rendimiento", "microfono"]
     property var modoJuegos: ({}); property string juegosApp: ""
     function releerJuegos() { contarJuegos() }
     // Juegos y tiendas: cada minuto, al abrir el selector o el Inicio de Juegos y con «Actualizar»; los nuevos llegan solos al muelle y se avisan
@@ -254,28 +254,28 @@ Singleton {
         cierreSelector.restart()
     }
     Timer { id: cierreSelector; interval: Tema.espera("selector_muestra"); onTriggered: { e.selector = ""; e.selectorTeclado = false } }
-    // Pasar el puntero por la barra abre lo de esa zona (el menú de entornos, el calendario) tras una pausa corta; si se abrió así, se cierra al salir de la barra y del panel. Con clic queda abierto.
-    property bool porHover: false
-    property var _hoverPedido: null
+    // Pasar el puntero por la barra abre lo de esa zona (el menú de entornos, el calendario, los escritorios de un grupo) tras una pausa corta; si se abrió así, se cierra al salir de la barra y del panel. Con clic queda abierto. «datos»: de qué parte de la zona es (un grupo y dónde está)
+    property bool porHover: false; property var _hoverPedido: null
     // Cerrado con clic o Esc con el puntero encima, la zona «recibía» otra vez el puntero y se reabría sola: no se abre por hover hasta que el puntero salga
     property string _hoverCerrado: ""; property string _ultimoPanel: ""; property string _ultimoSelector: ""   // los ponen onPanelChanged y onSelectorChanged
-    function hoverBarra(nombre, dentro, pantalla) {
+    function quitarHover(nombre) { abrirHover.stop(); porHover = false; if (panel && panel.nombre === nombre) panel = null; _hoverCerrado = nombre }   // ya se eligió con un clic
+    function hoverBarra(nombre, dentro, pantalla, datos) {
         if (nombre === _hoverCerrado) { if (!dentro) _hoverCerrado = ""; return }
-        if (dentro) { _hoverPedido = { nombre: nombre, pantalla: pantalla }; abrirHover.restart(); cierreHover.stop() }
-        else { abrirHover.stop(); if (porHover) cierreHover.restart() }
+        const zona = nombre + (datos ? datos.posicion : "")   // la salida de una zona puede llegar después de la entrada a la otra: entonces no cuenta
+        if (dentro) { _hoverPedido = { nombre: nombre, pantalla: pantalla, datos: datos, zona: zona }; abrirHover.restart(); cierreHover.stop() }
+        else if (!_hoverPedido || _hoverPedido.zona === zona) { abrirHover.stop(); if (porHover) cierreHover.restart() }
     }
     function hoverPanel(dentro) { if (!porHover) return; if (dentro) cierreHover.stop(); else cierreHover.restart() }
     Timer {
         id: abrirHover; interval: Tema.espera("hover_abrir")
         onTriggered: {
-            const p = e._hoverPedido; if (!p) return
+            const p = e._hoverPedido; if (!p || e.menu) return
             if (p.nombre === "entornos") { if (e.selector === p.pantalla) return; e._cerrarOtros("selector"); e.selector = p.pantalla }
-            else { if (e.panel && e.panel.nombre === p.nombre && e.panel.pantalla === p.pantalla) return; e._cerrarOtros("panel"); e.panel = { nombre: p.nombre, pantalla: p.pantalla } }
+            else { if (e.panel && e.panel.nombre === p.nombre && e.panel.pantalla === p.pantalla && e.panel.datos === p.datos) return; e._cerrarOtros("panel"); e.panel = { nombre: p.nombre, pantalla: p.pantalla, datos: p.datos } }
             e.porHover = true
         }
     }
-    Timer {
-        id: cierreHover; interval: Tema.espera("hover_cerrar")
+    Timer { id: cierreHover; interval: Tema.espera("hover_cerrar")
         onTriggered: { if (!e.porHover) return; e.selector = ""; e.panel = null; e.porHover = false }   // porHover al final: no bloquea el próximo hover
     }
     property bool atajosAgregar: false
@@ -337,7 +337,7 @@ Singleton {
     readonly property var _nombres: ({ centro: Idioma.t("Centro de control"), avisos: Idioma.t("Centro de avisos"),
         pantallas: Idioma.t("Modos de pantalla"), portapapeles: Idioma.t("Portapapeles"), ajustes: Idioma.t("Ajustes"), atajos: Idioma.t("Panel de Atajos"),
         apagado: Idioma.t("Menú de apagado"), captura: Idioma.t("Barra de captura"), calendario: Idioma.t("Calendario"), elemento: Idioma.t("Tarjeta del elemento"),
-        "editar-inicio": Idioma.t("Editar Inicio") })
+        microfono: Idioma.t("Micrófono"), "editar-inicio": Idioma.t("Editar Inicio") })
     function falta(panel) { aviso(Idioma.t("Aún no existe en Aunori: {nombre}", { nombre: _nombres[panel] || panel })) }
     // ¿hay tarjeta de Wi-Fi? Con el radio apagado la tarjeta deja de verse en NetworkManager; el interruptor no debe quedar sin poder encenderse
     property bool hayWifi: false

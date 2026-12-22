@@ -50,7 +50,7 @@ Cada pieza que se ve en pantalla, en una ficha: **qué es, cómo se abre, qué t
   - El grupo activo se expande en una cápsula `acento` con sus escritorios `1 2 3…` y un «+». Una **gota** marca el escritorio activo y se desliza al cambiar (`04` §4.2).
   - Los números siempre son seguidos: un escritorio vacío desaparece al salir de él y los demás se renumeran.
   - Clic en un grupo: va a él. Clic en un número: va a ese escritorio. «+»: escritorio nuevo al final.
-- **Banner al dejar el puntero** (400 ms): miniaturas de los escritorios del grupo señalado.
+- **Al dejar el puntero** sobre un grupo: su nombre y las miniaturas de sus escritorios (§2.4).
 
 ### 2.2 Centro: la isla
 
@@ -64,11 +64,12 @@ Cada pieza que se ve en pantalla, en una ficha: **qué es, cómo se abre, qué t
 ### 2.3 Derecha: cómo está el equipo
 
 En este orden:
-1. **Bandeja** de apps (StatusNotifierItem). Clic la activa; clic derecho abre su menú, dibujado por Aunori como los demás: casillas marcadas, opciones atenuadas y submenús (con «Atrás»).
-2. **Puntos de privacidad:** rojo si se comparte la pantalla, verde si se usa la cámara, ámbar si se usa el micrófono. Clic: qué app lo usa.
-3. **Distribución del teclado**, solo si la activa no es la principal («US»).
+1. **Privacidad:** una cápsula encendida en `acento`, con un punto, mientras una app graba con el micrófono, usa la cámara o comparte la pantalla: un ícono por cada cosa. Tranquila y sin color si el micrófono está silenciado o si el asistente solo espera su nombre (`13` §10.5). Sin nada que decir, no está. Clic: el panel **Micrófono** (§4), con quién lo usa. Clic medio: silenciar o encender.
+   - Lo que pasa por PipeWire se sabe por sus eventos. La cámara que una app abre por su cuenta (`/dev/video*`: Chrome, Zoom, OBS…) la vigila `aunori-sesion` (`motor/aunori/camara.py`): el núcleo avisa de cada apertura y solo entonces se mira de quién es.
+2. **Bandeja** de apps (StatusNotifierItem). Clic la activa; clic derecho abre su menú, dibujado por Aunori como los demás: casillas marcadas, opciones atenuadas y submenús (con «Atrás»). Las que no caben, y las que se declaran en reposo, van tras un **«Más»** con su ícono y su nombre.
+3. **Distribución del teclado** («US»), solo si hay varias y la puesta no es la principal. Clic: la siguiente. Al cambiarla (`Alt + Shift`), una píldora dice cuál quedó.
 4. **Rendimiento:** el ícono del perfil de energía (hoja Ahorro de batería, pulso Normal, rayo Máximo rendimiento, mando Juego) y, cada dato con su etiqueta: CPU (con un decimal por debajo de 10 %), RAM, temperatura de la CPU y, con la batería descargándose, lo que gasta en vatios (por ejemplo «CPU 1,8% RAM 20% 68°C»). Se tiñe de `aviso` con la CPU a 90 °C o más, o al 90 % o más. Se mide cada 5 s con un solo `sh` que lee con `read` (sin abrir otros programas). Clic: panel de **Rendimiento**: el perfil (y «Volver a automático» si se eligió a mano); una tarjeta del procesador con su uso grande, frecuencia media y temperatura, la gráfica del último minuto (los últimos 40 datos, línea de luz `acento2 → acento` sobre un área que se desvanece) y una barrita por núcleo; luego memoria (con la de intercambio si pasa de 100 MB), gráfica integrada, gráfica dedicada (o «En reposo», sin despertarla), disco de la raíz y batería con su consumo y lo que le queda a ese ritmo, en barras de datos; la red ahora (↓ y ↑); los cinco programas que más usan la CPU y, abajo, cuánto lleva encendido el equipo. Con el panel abierto se mide cada 2 s.
-5. **Cápsula de estado:** Wi-Fi, Bluetooth (atenuado si está apagado), volumen y batería, con porcentajes. Clic: Centro de control (§4). Rueda: volumen. Clic medio: silenciar.
+5. **Cápsula de estado:** Wi-Fi (en `aviso` si está conectado pero sin internet, o si la red pide iniciar sesión), Bluetooth (atenuado si está apagado, con un punto si hay algo conectado), volumen y batería, con porcentajes. Clic: Centro de control (§4). Rueda: volumen. Clic medio: silenciar.
 6. **Atajos** (ícono de teclado en degradado): panel de Atajos (`09`).
 7. **Campana** con el número de no leídos: centro de avisos (§5).
 8. **Apagado:** menú de apagado (§13).
@@ -77,20 +78,24 @@ Rendimiento, atajos, portapapeles y apagado se pueden ocultar (`09`).
 
 ### 2.4 Banners de la barra
 
-Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo (familia «Banners de la barra», `04` §5.1). Se queda mientras el puntero esté encima o a menos de 150 ms de haber salido. **Nunca aparece si la ventana activa está en pantalla completa.**
+Estas zonas, al dejar el puntero 280 ms (`hover_abrir`), despliegan bajo ellas un banner interactivo (familia «Banners de la barra», `04` §5.1). Se queda mientras el puntero esté encima y hasta 450 ms después de salir (`hover_cerrar`); con un clic dentro, se queda abierto. No le quita el teclado a la ventana. **Nunca aparece si la ventana activa está en pantalla completa**, ni con un menú abierto.
 
 | Zona | Qué muestra el banner |
 |---|---|
-| Grupos | Miniaturas de los escritorios del grupo |
-| Hora | La agenda de hoy (clases, eventos, tareas que vencen) y el clima de las próximas horas |
-| Medios | El banner de medios completo (§3) |
-| Cápsula viva | Detalle: tiempo restante, o qué se graba, con su botón |
-| Cápsula de estado | Red y su señal, dispositivos Bluetooth con batería, batería con tiempo restante y perfil |
-| Campana | Los tres últimos avisos |
+| Entorno | El selector de entornos (§15) |
+| Grupos | Su nombre, cuántas ventanas tiene y sus escritorios en miniatura, en vivo; un clic en uno va a él. Así un grupo reducido a un punto también dice cuál es |
+| Hora | El calendario, con la agenda de hoy (§9) |
+| Cápsula de estado | En palabras: la red, su señal y si hay internet; lo conectado por Bluetooth con su pila; por dónde suena; la batería con lo que le queda y el perfil de energía con su motivo |
+
+Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso hacia sus botones no debe salir nada.
 
 ### 2.5 Criterios de aceptación
 
-- Con 1, 3 y 8 grupos abiertos, y con 1, 5 y 9 escritorios en el activo, nada se corta ni se encima; si no cabe, los grupos inactivos pasan a solo sigla y luego a punto.
+- **Nada se encima ni se sale**, a cualquier ancho y con lo que haya abierto. La isla va siempre en el centro exacto; `CuerpoBarra.qml` prueba cada tamaño de la isla con el detalle que le deja a cada lado y se queda con la combinación que pierde menos. Los niveles, en orden, están en `Medidas.qml`:
+  - izquierda: los íconos de las apps (todos, solo el grupo activo, solo su escritorio), la sigla a dos letras, el nombre del entorno, los grupos inactivos a un punto de su color y, al final, lo que no cabe tras un **«+N»** que los nombra. El grupo activo siempre se ve; si tiene más escritorios de los que caben, los de alrededor del actual;
+  - derecha: Rendimiento a solo la CPU, los porcentajes, la bandeja, y los botones de portapapeles, atajos y apagado, todos en **«Más»**: nada se pierde, ni tampoco su atajo;
+  - isla: el título de lo que suena, sus controles, el clima y la carátula. La hora, nunca.
+  - Las medidas se calculan con la letra y los datos, no con lo dibujado: así la barra no vuelve a repartir por su propio resultado. Lo comprueba `pruebas/f06-barras/barra.sh` en 999 casos (nueve anchos de 720 a 2560 px, 0 a 12 grupos, 1 a 9 escritorios, con y sin música y bandeja, y la letra al 140 %).
 - La gota se desliza al escritorio correcto con tecla, gesto y clic, en el sentido del mapa.
 - Los números siempre son seguidos después de cerrar un escritorio intermedio.
 - Con dos pantallas, cada barra muestra el entorno, grupos y escritorios de la suya; cambiar en una no cambia la otra.
@@ -129,8 +134,9 @@ Cada zona, al dejar el puntero 400 ms, despliega bajo ella un banner interactivo
 
 **Se abre** con `Super + T` o clic en la cápsula de estado; nace de la esquina derecha. Ancho 380 px.
 
-- **Mosaicos** (cuadrícula de 2 columnas): Wi-Fi, Bluetooth, No molestar, Luz nocturna, Modo avión, Perfil de energía, Ecualizador, Desechable, Modo lite (`03` §6.6; dice si está encendido por la batería o por Ahorro de batería). El de Perfil de energía dice el nombre completo del perfil. El círculo del ícono enciende o apaga; el resto del mosaico abre su **detalle** dentro del mismo panel (lista de redes, dispositivos…), con la transición de `04` §5.3 y una flecha para volver.
-- **Deslizadores** de volumen y brillo (`03` §8.5), con arrastre en vivo.
+- **Mosaicos** (cuadrícula de 2 columnas): Wi-Fi, Bluetooth, No molestar, Luz nocturna, Modo avión, VPN, Micrófono, Perfil de energía, No dormir, Modo lite (`03` §6.6; dice si está encendido por la batería o por Ahorro de batería). El de Perfil de energía dice el nombre completo del perfil. El círculo del ícono enciende o apaga; el resto del mosaico abre su **detalle** dentro del mismo panel (lista de redes, dispositivos…), con la transición de `04` §5.3 y una flecha para volver.
+- **Deslizadores** de volumen y brillo (`03` §8.5), con arrastre en vivo. El ícono del volumen lo silencia. A su derecha, un botón: el del volumen abre el detalle **Sonido** (por dónde suena, con el nombre que le daría una persona y sin las salidas donde no hay nada conectado, y el volumen de cada app); el del brillo, los modos de pantalla (§14).
+- **Micrófono** (mosaico, y panel propio desde la barra): interruptor, un medidor en vivo para ver si te oye (en decibeles, desde el ruido de fondo; no en un micrófono Bluetooth, porque abrirlo bajaría la calidad de lo que suena), su volumen, con cuál escuchar si hay varios, y qué apps usan ahora el micrófono, la cámara o la pantalla: un clic va a su ventana. El mosaico dice quién lo usa, o «Nadie lo usa».
 - **Perfil de energía:** control segmentado Ahorro · Normal · Máximo · Automático (nombres cortos, para que quepan; el completo va en el motivo), con el **motivo** del perfil activo debajo («Juego: lo pidió Steam») (`08`).
 - **Medios:** tarjeta compacta del reproductor activo.
 - **Pie:** lápiz (editar mosaicos, `09`) y engrane (Ajustes).

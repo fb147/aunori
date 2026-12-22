@@ -11,7 +11,8 @@ Item {
     id: c
     property bool corta: false
     readonly property real anchoCompleto: fila.implicitWidth + 20
-    implicitWidth: (corta ? filaCorta.implicitWidth : fila.implicitWidth) + 20
+    readonly property real anchoCorto: filaCorta.implicitWidth + 20
+    implicitWidth: corta ? anchoCorto : anchoCompleto
     implicitHeight: 30
     activeFocusOnTab: true
     Keys.onReturnPressed: Estado.alternarPanel("rendimiento")
@@ -21,10 +22,12 @@ Item {
     readonly property string perfil: Estado.energia.perfil || ""
     readonly property bool exigido: Recursos.temp >= 90 || Recursos.cpu >= 0.9
     function dec(x) { return x < 10 ? x.toFixed(1).replace(".", ",") : String(Math.round(x)) }
+    // «hueco»: el ancho reservado de cada cifra. Sin él, de «9,8%» a «12%» la cápsula cambiaba de ancho en
+    // cada lectura y empujaba lo que tiene a la izquierda
     readonly property var datos: {
-        const r = Recursos, d = [{ e: "CPU", v: dec(r.cpu * 100) + "%" }, { e: "RAM", v: Math.round(r.mem * 100) + "%" }]
-        if (r.temp >= 0) d.push({ e: "", v: Math.round(r.temp) + "°C", alerta: r.temp >= 90 })
-        if (c.vatios !== "") d.push({ e: "", v: c.vatios })
+        const r = Recursos, d = [{ e: "CPU", v: dec(r.cpu * 100) + "%", hueco: "0,0%" }, { e: "RAM", v: Math.round(r.mem * 100) + "%", hueco: "00%" }]
+        if (r.temp >= 0) d.push({ e: "", v: Math.round(r.temp) + "°C", hueco: "00°C", alerta: r.temp >= 90 })
+        if (c.vatios !== "") d.push({ e: "", v: c.vatios, hueco: "0,0 W" })
         return d
     }
     readonly property string vatios: Recursos.vatios > 0 ? (Recursos.vatios < 10 ? Recursos.vatios.toFixed(1).replace(".", ",") : Math.round(Recursos.vatios)) + " W" : ""
@@ -43,7 +46,8 @@ Item {
         Icono { anchors.verticalCenter: parent.verticalCenter; lado: 16
                 nombre: ({ ahorro: "hoja", rendimiento: "rayo", juego: "mando" })[c.perfil] || "pulso"
                 color: c.exigido ? Tema.aviso : "transparent" }
-        Texto { text: c.datos[0].v; estilo: "meta"; tabular: true; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
+        Texto { width: Math.max(implicitWidth, Medidas.chicas(c.datos[0].hueco)); horizontalAlignment: Text.AlignRight
+                text: c.datos[0].v; estilo: "meta"; tabular: true; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
     }
     Row {
         id: fila
@@ -60,7 +64,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 3
                 Texto { visible: modelData.e !== ""; text: modelData.e; estilo: "meta"; font.weight: 600; color: Tema.textoSecundario
                         anchors.verticalCenter: parent.verticalCenter }
-                Texto { text: modelData.v; estilo: "meta"; tabular: true; color: modelData.alerta ? Tema.aviso : Tema.texto
+                Texto { width: Math.max(implicitWidth, Medidas.chicas(modelData.hueco)); horizontalAlignment: Text.AlignRight
+                        text: modelData.v; estilo: "meta"; tabular: true; color: modelData.alerta ? Tema.aviso : Tema.texto
                         anchors.verticalCenter: parent.verticalCenter }
             }
         }
