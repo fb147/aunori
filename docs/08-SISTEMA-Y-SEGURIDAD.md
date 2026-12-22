@@ -1,4 +1,4 @@
-# 09 — Sistema y seguridad
+# 08 — Sistema y seguridad
 
 Lo que Aunori hace con el equipo: root, energía, gráficos, reposo, cifrado, instantáneas, actualizaciones y privacidad. Regla general: **lo del equipo se decide solo, con reglas claras, y se explica**; nunca se pide micro-gestionarlo (`01` §7).
 
@@ -30,13 +30,14 @@ Lo que Aunori hace con el equipo: root, energía, gráficos, reposo, cifrado, in
 | `perfil-escribir` | Escribir el perfil activo | Existe |
 | `wifi-revisar` | Recargar el driver del Wi-Fi si no vuelve tras despertar | Existe |
 | `instantanea-crear`, `instantanea-listar` | snapper | Existe |
-| `logind-tapa` | Qué hace la tapa sin pantalla externa: `suspender-hibernar` (de fábrica), `suspender`, `hibernar` o `nada`. Con pantalla externa, siempre se sigue trabajando | **Nuevo** |
-| `logind-boton` | Qué hace una pulsación corta del botón de encendido: `hibernar` (de fábrica), `suspender`, `apagar` o `nada`. La pulsación larga siempre apaga | **Nuevo** |
-| `reposo-config` | Modo de hibernación (`platform` de fábrica, o `shutdown`) y minutos de suspender → hibernar: 5, 10 (de fábrica), 15, 30 o 60 | **Nuevo** |
-| `tema-sistema` | Escribir el tema de SDDM, de Plymouth y el color de carpetas | **Nuevo** |
+| `logind-tapa` | Qué hace la tapa sin pantalla externa: `suspender-hibernar` (de fábrica), `suspender`, `hibernar` o `nada`. Con pantalla externa, siempre se sigue trabajando | Existe |
+| `logind-boton` | Qué hace una pulsación corta del botón de encendido: `hibernar` (de fábrica), `suspender`, `apagar` o `nada`. La pulsación larga siempre apaga | Existe |
+| `reposo-config` | Modo de hibernación (`platform` de fábrica, o `shutdown`) y minutos de suspender → hibernar: 5, 10 (de fábrica), 15, 30 o 60 | Existe |
 | `entrada-fondo` | El fondo de ahora y 8 colores del día para la pantalla de entrada (SDDM) | Existe |
-| `arranque-colores` | 11 colores del día (en dos argumentos, 6 y 5: cada uno cabe en 64 caracteres) para Plymouth (arranque, contraseña del disco, reinicio y apagado): las imágenes las dibuja la copia de root del generador (`/usr/lib/aunori/plymouth-generar.py`, nunca código de quien llama) y, si algo cambió, el initramfs se rehace en segundo plano. La sesión lo pide solo si la paleta cambió y con el cargador puesto | Existe |
-| `apps-instalar`, `apps-quitar` | pacman, con instantánea previa | **Nuevo** |
+| `entrada-idioma`, `teclado-arranque` | El idioma de la entrada y del arranque; la distribución con la que se escribe la contraseña del disco | Existe |
+| `arranque-tema` | El tema de Plymouth al día con la sesión: idioma, teclado, paletas y tabla del ritmo, en JSON por la entrada estándar (máximo 32 KB). Lo valida y lo dibuja la copia de root del generador (`/usr/lib/aunori/plymouth/`, nunca código de quien llama). Si algo cambió, o la vez anterior no se pudo, el initramfs se rehace en un servicio aparte, de uno en uno, y al apagar se le espera | Existe |
+| `cortafuegos-activar` | Activa ufw; nunca lo apaga | Existe |
+| `arranque` | Qué arranca primero, el núcleo de los juegos o el de siempre (`06`) | Existe |
 
 ---
 

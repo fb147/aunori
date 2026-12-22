@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Solo dentro del initramfs: lo mete el gancho «aunori» de mkinitcpio.
+[Unit]
+Description=Aunori: la paleta de esta hora para la pantalla de arranque
+DefaultDependencies=no
+Before=plymouth-start.service
+ConditionPathExists=/etc/initrd-release
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/lib/aunori/arranque/momento
+TimeoutStartSec=2

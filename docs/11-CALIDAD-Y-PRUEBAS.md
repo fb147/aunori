@@ -1,4 +1,4 @@
-# 12 — Calidad y pruebas
+# 11 — Calidad y pruebas
 
 Cómo se sabe que algo está terminado, cómo se prueba sin molestar, qué límites de rendimiento se cumplen y qué errores se evitan.
 

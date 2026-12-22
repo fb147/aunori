@@ -1,247 +1,379 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Arranque de Aunori (04 §6.1, §6.6): emblema y barra con fundido smoothstep, progreso interpolado
-# por cuadro con punta luminosa, campo de vidrio, temblor amortiguado y colores exportados por generar.py.
-# Los colores los exporta generar.py (colores.txt / colores.sed) al copiar el tema.
+# La pantalla de arranque de Aunori (04 §6.1, §6.6): contraseña del disco, avance, reinicio y apagado.
+#
+# Cada pantalla tiene su propio juego de piezas, centrado y a su escala: el portátil y un monitor externo
+# se ven bien a la vez aunque midan distinto. Si se conecta o se quita una pantalla, o el controlador de
+# vídeo cambia a media carga, todo se vuelve a montar.
+#
+# Estados: «avance» (la barra) → «clave» (el campo) → «comprobando» (los puntos laten) → «avance».
+# Plymouth nunca dice que la contraseña estuvo mal: la vuelve a pedir con el mismo texto. Esa es la señal.
 
-FONDO_R = 0.071; FONDO_G = 0.075; FONDO_B = 0.161;   # lo reescribe el instalador
-CIELO_R = 0.165; CIELO_G = 0.125; CIELO_B = 0.275;   # degradado superior aterciopelado
-TEXTO_R = 0.980; TEXTO_G = 0.945; TEXTO_B = 0.969;   # texto_fuerte (generar.py)
-SEC_R = 0.722; SEC_G = 0.678; SEC_B = 0.816;         # texto_secundario (generar.py)
-ERROR_R = 0.949; ERROR_G = 0.420; ERROR_B = 0.478;   # error (generar.py)
-TECLADO = "Español (Latinoamérica)";                     # lo reescriben el instalador y aunori-raiz
-MSG_ERROR = "Contraseña incorrecta";                       # lo reescriben el instalador y aunori-raiz
-MSG_TECLADO = "⌨  Teclado: ";                              # lo reescriben el instalador y aunori-raiz
-MSG_AYUDA = "Se cambia en Ajustes › Teclado › Al desbloquear el disco";
-MSG_REINICIANDO = "Reiniciando";
-MSG_APAGANDO = "Apagando";
+# ── Datos: los rellena generar.py (idioma, teclado y paletas) ──
+PALETA = "mar";
+BASE = "mar";
+T.clave = "Contraseña del disco";
+C["mar"].fondo.r = 0.035; C["mar"].fondo.g = 0.094; C["mar"].fondo.b = 0.141;
+# ── Fin de los datos ──
 
-Window.SetBackgroundTopColor(CIELO_R, CIELO_G, CIELO_B);
-Window.SetBackgroundBottomColor(FONDO_R, FONDO_G, FONDO_B);
+c = C[PALETA];
+if (!c.fondo) { PALETA = BASE; c = C[BASE]; }
+DIR = "p/" + PALETA + "/";
+Window.SetBackgroundTopColor(c.cielo.r, c.cielo.g, c.cielo.b);
+Window.SetBackgroundBottomColor(c.fondo.r, c.fondo.g, c.fondo.b);
 
-cx = Window.GetX() + Window.GetWidth() / 2;
-cy = Window.GetY() + Window.GetHeight() / 2;
-sw = Window.GetWidth();
-sh = Window.GetHeight();
+MODO = Plymouth.GetMode();
+SALIDA = (MODO == "shutdown" || MODO == "reboot");
+MAX_PUNTOS = 15;
+TEMBLOR = 26;
 
-# Motas suaves de luz flotando alrededor
-mota_imgs[0] = Image("mota_a.png");
-mota_imgs[1] = Image("mota_b.png");
-mota_imgs[2] = Image("mota_c.png");
-mota_x[0] = 0.16; mota_y[0] = 0.24; mota_p[0] = 0.4;
-mota_x[1] = 0.28; mota_y[1] = 0.68; mota_p[1] = 1.7;
-mota_x[2] = 0.38; mota_y[2] = 0.20; mota_p[2] = 2.9;
-mota_x[3] = 0.66; mota_y[3] = 0.22; mota_p[3] = 4.1;
-mota_x[4] = 0.80; mota_y[4] = 0.36; mota_p[4] = 5.3;
-mota_x[5] = 0.74; mota_y[5] = 0.74; mota_p[5] = 0.9;
-mota_x[6] = 0.20; mota_y[6] = 0.48; mota_p[6] = 2.2;
-mota_x[7] = 0.84; mota_y[7] = 0.60; mota_p[7] = 3.6;
-for (i = 0; i < 8; i++) {
-    motas[i] = Sprite(mota_imgs[i % 3]);
-    motas[i].SetOpacity(0);
-}
-
-emblema.image = Image("emblema.png");
-emblema.sprite = Sprite(emblema.image);
-emblema.sprite.SetPosition(cx - emblema.image.GetWidth() / 2, cy - emblema.image.GetHeight() / 2 - 40, 10);
-emblema.sprite.SetOpacity(0);
-
-# Detrás del emblema, luz del acento que respira
-halo.image = Image("halo.png");
-halo.sprite = Sprite(halo.image);
-halo.sprite.SetPosition(cx - halo.image.GetWidth() / 2, cy - halo.image.GetHeight() / 2 - 40, 5);
-halo.sprite.SetOpacity(0);
-
-pista.image = Image("pista.png");
-pista.sprite = Sprite(pista.image);
-pista_x = cx - pista.image.GetWidth() / 2;
-pista_y = cy + 50;
-pista.sprite.SetPosition(pista_x, pista_y, 10);
-pista.sprite.SetOpacity(0);
-
-barra.original = Image("barra.png");
-barra.sprite = Sprite();
-barra.sprite.SetPosition(pista_x, pista_y, 11);
-barra.sprite.SetOpacity(0);
-
-punta.image = Image("punta.png");
-punta.sprite = Sprite(punta.image);
-punta.sprite.SetPosition(pista_x - punta.image.GetWidth() / 2, pista_y + pista.image.GetHeight() / 2 - punta.image.GetHeight() / 2, 12);
-punta.sprite.SetOpacity(0);
-
-t = 0;
-s = 0;
-en_clave = 0;
-avance_meta = 0;
-avance_actual = 0;
-ultimo_ancho = -1;
-
-fun progreso(duracion, avance) {
-    if (avance < 0) avance = 0;
-    if (avance > 1) avance = 1;
-    avance_meta = avance;
-}
-Plymouth.SetBootProgressFunction(progreso);
-
-# ── Contraseña del disco ──
-campo.image = Image("campo.png");
-campo.sprite = Sprite(campo.image);
-campo.sprite.SetOpacity(0);
-punto.image = Image("punto.png");
-puntos = [];
-mensaje.image = Image.Text(MSG_ERROR, ERROR_R, ERROR_G, ERROR_B, 1, "Nunito 13");
-mensaje.sprite = Sprite(mensaje.image);
-mensaje.sprite.SetOpacity(0);
-mensaje_activo = 0;
-temblor = 0;
+# estado de todo el tema (las piezas de cada pantalla solo lo dibujan)
+t = 0;                 # cuadros (50 por segundo)
+entrada = 0;           # 0 → 1 al aparecer
+estado = "avance";
+pregunta = "";         # el texto con el que systemd pidió la contraseña
 fallos = 0;
+temblor = 0;
+n_puntos = 0;
+centro = 0;            # cuántos puntos hay, suavizado: la fila se recentra sin saltos
 campo_op = 0;
-campo_x = cx - campo.image.GetWidth() / 2;
-campo_y = cy + 80;
+barra_op = 0;
+hueco_op = 1;          # el texto «Contraseña del disco» dentro del campo
+aviso = "";            # la línea bajo el campo: "", error, mayus, comprobando
+aviso_op = 0;
+ayuda_op = 0;
+avance_meta = 0;
+avance = 0;
+mensaje = "";          # lo que manda «plymouth display-message» (batería vacía al encender…)
+mensaje_op = 0;
+urgente = 0;           # el mensaje ocupa el lugar del campo (batería vacía)
+palabra = "";
+if (MODO == "reboot") palabra = T.reiniciando;
+else if (MODO == "shutdown") palabra = T.apagando;
+else if (MODO != "boot" && MODO != "unknown") palabra = T.actualizando;
 
-teclado.image = Image.Text(MSG_TECLADO + TECLADO, TEXTO_R, TEXTO_G, TEXTO_B, 1, "Nunito 11");
-teclado.sprite = Sprite(teclado.image);
-teclado.sprite.SetOpacity(0);
-ayuda.image = Image.Text(MSG_AYUDA, SEC_R, SEC_G, SEC_B, 1, "Nunito 10");
-ayuda.sprite = Sprite(ayuda.image);
-ayuda.sprite.SetOpacity(0);
+IMAGENES = [];
+LETRAS = [];
+P = [];                # las piezas, por pantalla
+N = 0;                 # cuántas pantallas
+rehacer = 1;
+for (i_op = 0; i_op < MAX_PUNTOS; i_op++) punto_op[i_op] = 0;
 
-fun dibujar_campo(n) {
-    d = 0;
-    if (temblor > 0) { d = 6 * (temblor / 12.0) * Math.Sin(temblor * 3.1416 / 2.0); }
-    campo.sprite.SetPosition(campo_x + d, campo_y, 20);
-    campo.sprite.SetOpacity(campo_op);
-    vis = n;
-    if (vis > 16) vis = 16;
-    for (i = 0; i < 16; i++) {
-        if (!puntos[i]) puntos[i] = Sprite(punto.image);
-        if (i < vis) {
-            puntos[i].SetPosition(campo_x + d + 22 + i * 17, campo_y + 17, 21);
-            puntos[i].SetOpacity(campo_op);
+# ── Imágenes y letras: cada una se carga una sola vez ──
+
+fun imagen(nombre) {
+    if (!IMAGENES[nombre]) IMAGENES[nombre] = Image(DIR + nombre + ".png");
+    return IMAGENES[nombre];
+}
+
+fun imagen_a(nombre, ancho, alto) {
+    ancho = Math.Int(ancho); alto = Math.Int(alto);
+    local.llave = nombre + "@" + ancho + "x" + alto;
+    if (!IMAGENES[llave]) {
+        local.origen = imagen(nombre);
+        if (origen) IMAGENES[llave] = origen.Scale(ancho, alto);
+    }
+    return IMAGENES[llave];
+}
+
+fun letra(texto, tam, color) {
+    tam = Math.Int(tam + 0.5);
+    local.llave = texto + "@" + tam + "@" + color.r + color.g + color.b;
+    if (!LETRAS[llave]) LETRAS[llave] = Image.Text(texto, color.r, color.g, color.b, 1, "Nunito " + tam + "px", "center");
+    return LETRAS[llave];
+}
+
+fun ancho_de(im) { if (im) return im.GetWidth(); return 0; }
+fun alto_de(im) { if (im) return im.GetHeight(); return 0; }
+
+fun contiene(texto, parte) {
+    local.a = String(texto);
+    local.largo = String(parte).Length();
+    local.hasta = a.Length() - largo;
+    for (local.k = 0; k <= hasta; k++) if (a.SubString(k, k + largo) == parte) return 1;
+    return 0;
+}
+
+# ── Las piezas de una pantalla ──
+
+fun poner(d, nombre, im, x, y, z) {
+    d[nombre].im = im;
+    d[nombre].s = Sprite(im);
+    d[nombre].x = x - ancho_de(im) / 2;
+    d[nombre].y = y - alto_de(im) / 2;
+    d[nombre].s.SetPosition(d[nombre].x, d[nombre].y, z);
+    d[nombre].s.SetOpacity(0);
+}
+
+fun escala_de(ancho, alto) {
+    local.k = Math.Min(alto / 1080, ancho / 1600);
+    if (k < 0.87) return 75;
+    if (k < 1.12) return 100;
+    if (k < 1.37) return 125;
+    if (k < 1.75) return 150;
+    if (k < 2.5) return 200;
+    return 300;
+}
+
+fun montar_una(d, x0, ancho, alto) {
+    local.e = escala_de(ancho, alto);
+    local.k = e / 100;
+    d.x0 = x0; d.ancho = ancho; d.alto = alto; d.k = k; d.e = e;
+    d.cx = x0 + ancho / 2;
+    d.cy = alto / 2;
+    d.eje = d.cy + 62 * k;                 # el centro del campo y de la barra: uno se vuelve la otra
+
+    local.im = imagen_a("onda", ancho, alto * 0.46);
+    poner(d, "onda", im, d.cx, alto - alto_de(im) / 2, 1);
+    for (local.m = 0; m < 8; m++) {
+        local.lado = MOTA.tam[m % 3] * k;
+        poner(d, "mota" + m, imagen_a(MOTA.im[m % 3], lado, lado), 0, 0, 3);
+    }
+    poner(d, "halo", imagen_a("halo", 330 * k, 330 * k), d.cx, d.cy - 64 * k, 5);
+    poner(d, "emblema", imagen("emblema-" + e), d.cx, d.cy - 64 * k, 10);
+
+    poner(d, "pista", imagen("pista-" + e), d.cx, d.eje, 10);
+    poner(d, "barra", imagen("barra-" + e), d.cx, d.eje, 11);
+    poner(d, "punta", imagen_a("punta", 30 * k, 30 * k), d.cx, d.eje, 12);
+    d.barra_ancho = 0 - 1;
+
+    poner(d, "campo", imagen("campo-" + e), d.cx, d.eje, 20);
+    poner(d, "hueco", letra(T.clave, 17 * k, c.sec), d.cx, d.eje, 21);
+    d.hueco_de = T.clave;
+    for (local.p = 0; p < MAX_PUNTOS; p++) poner(d, "punto" + p, imagen_a("punto", 22 * k, 22 * k), d.cx, d.eje, 22);
+    poner(d, "aviso", letra(T.error, 16 * k, c.error), d.cx, d.eje + 52 * k, 20);
+    d.aviso_de = "error";
+    poner(d, "teclado", letra(T.teclado, 14 * k, c.sec), d.cx, d.eje + 84 * k, 20);
+    poner(d, "ayuda", letra(T.ayuda, 13 * k, c.sec), d.cx, d.eje + 108 * k, 20);
+
+    if (palabra != "") poner(d, "palabra", letra(palabra, 21 * k, c.texto), d.cx, d.eje + PALABRA_Y * k, 20);
+    d.mensaje_de = "";
+}
+
+fun montar() {
+    P = [];            # las piezas de antes se sueltan solas
+    N = 0;
+    local.x = 0;
+    local.ancho = Window.GetWidth(0);
+    while (ancho) {
+        P[N].hay = 1;
+        montar_una(P[N], x, ancho, Window.GetHeight(N));
+        x = x + ancho;
+        N++;
+        ancho = Window.GetWidth(N);
+    }
+}
+
+MOTA.im[0] = "mota_a"; MOTA.im[1] = "mota_b"; MOTA.im[2] = "mota_c";
+MOTA.tam[0] = 22; MOTA.tam[1] = 18; MOTA.tam[2] = 16;
+MOTA.x[0] = 0.16; MOTA.y[0] = 0.24; MOTA.f[0] = 0.4;
+MOTA.x[1] = 0.28; MOTA.y[1] = 0.68; MOTA.f[1] = 1.7;
+MOTA.x[2] = 0.38; MOTA.y[2] = 0.20; MOTA.f[2] = 2.9;
+MOTA.x[3] = 0.66; MOTA.y[3] = 0.22; MOTA.f[3] = 4.1;
+MOTA.x[4] = 0.80; MOTA.y[4] = 0.36; MOTA.f[4] = 5.3;
+MOTA.x[5] = 0.74; MOTA.y[5] = 0.74; MOTA.f[5] = 0.9;
+MOTA.x[6] = 0.20; MOTA.y[6] = 0.48; MOTA.f[6] = 2.2;
+MOTA.x[7] = 0.84; MOTA.y[7] = 0.60; MOTA.f[7] = 3.6;
+PALABRA_Y = 0;
+if (!SALIDA) PALABRA_Y = 40;               # al actualizar, la palabra va bajo la barra
+
+# ── Lo que avisa Plymouth ──
+
+fun pedir(texto, n) {
+    if (estado != "clave") {
+        if (estado == "comprobando" && texto == pregunta) {
+            fallos++;
+            temblor = TEMBLOR;
+            aviso = "error"; aviso_op = 0;
         } else {
-            puntos[i].SetOpacity(0);
+            fallos = 0;
+            aviso = "";
         }
+        estado = "clave";
     }
-    pista.sprite.SetOpacity(0);
-    barra.sprite.SetOpacity(0);
-    punta.sprite.SetOpacity(0);
-    teclado.sprite.SetPosition(cx - teclado.image.GetWidth() / 2, campo_y + 86, 20);
-    teclado.sprite.SetOpacity(campo_op * 0.90);
-    ayuda.sprite.SetPosition(cx - ayuda.image.GetWidth() / 2, campo_y + 108, 20);
-    ayuda.sprite.SetOpacity(campo_op);
-    if (mensaje_activo) {
-        mensaje.sprite.SetPosition(cx - mensaje.image.GetWidth() / 2 + d, campo_y + 58, 20);
-        mensaje.sprite.SetOpacity(campo_op);
-    }
+    pregunta = texto;
+    if (n > 0 && aviso == "error") aviso = "";
+    n_puntos = Math.Min(n, MAX_PUNTOS);
 }
+Plymouth.SetDisplayPasswordFunction(pedir);
 
-ultimo_n = 0;
-fun pedir_clave(texto, n) {
-    en_clave = 1;
-    if (campo_op < 0.15) campo_op = 0.15;
-    if (n > 0 && mensaje_activo) {
-        mensaje_activo = 0;
-        mensaje.sprite.SetOpacity(0);
-    }
-    ultimo_n = n;
-    dibujar_campo(n);
-}
-Plymouth.SetDisplayPasswordFunction(pedir_clave);
+fun preguntar(texto, escrito) { pedir(texto, String(escrito).Length()); }
+Plymouth.SetDisplayQuestionFunction(preguntar);
 
 fun normal() {
-    en_clave = 0;
-    campo_op = 0;
-    mensaje_activo = 0;
-    campo.sprite.SetOpacity(0);
-    mensaje.sprite.SetOpacity(0);
-    teclado.sprite.SetOpacity(0);
-    ayuda.sprite.SetOpacity(0);
-    for (i = 0; i < 16; i++) { if (puntos[i]) puntos[i].SetOpacity(0); }
-    pista.sprite.SetOpacity(s);
-    if (avance_actual > 0.005) {
-        barra.sprite.SetOpacity(s);
-        punta.sprite.SetOpacity(s);
+    if (estado == "clave") {
+        estado = "comprobando";
+        aviso = "comprobando"; aviso_op = 0;
+        temblor = 0;
     }
 }
 Plymouth.SetDisplayNormalFunction(normal);
 
+# El estado de Bloq Mayús solo se consulta aquí: esta función la llama el propio teclado, así que existe.
+fun tecla(texto) {
+    if (Plymouth.GetCapslockState()) { if (aviso == "") { aviso = "mayus"; aviso_op = 0; } }
+    else if (aviso == "mayus") aviso = "";
+}
+Plymouth.SetKeyboardInputFunction(tecla);
+
+fun disco_listo() { if (estado != "avance") { estado = "avance"; aviso = ""; } }
+Plymouth.SetRootMountedFunction(disco_listo);
+
+fun progreso(duracion, parte) { if (palabra == "") avance_meta = Math.Clamp(parte, 0, 1); }
+Plymouth.SetBootProgressFunction(progreso);
+
+fun actualizacion(parte) { avance_meta = Math.Clamp(parte / 100, 0, 1); }
+Plymouth.SetSystemUpdateFunction(actualizacion);
+
 fun decir(texto) {
-    # los mensajes de systemd no se muestran; solo el rechazo de la contraseña
-    if (texto.SubString(0, 5) == "Error" || texto.SubString(0, 4) == "Fail" || texto.SubString(0, 2) == "No") {
-        fallos++;
-        temblor = 12;
-        mensaje_activo = 1;
-        mensaje.sprite.SetPosition(cx - mensaje.image.GetWidth() / 2, campo_y + 58, 20);
-        mensaje.sprite.SetOpacity(1);
+    urgente = 0;
+    if (contiene(texto, "Battery level")) { mensaje = T.bateria; urgente = 1; }      # systemd-battery-check
+    else if (contiene(texto, "A.C. power")) mensaje = T.cargador;
+    else if (contiene(texto, "aunori:guardando")) mensaje = T.guardando;               # al-apagar.conf
+    else mensaje = texto;
+    mensaje_op = 0;
+}
+Plymouth.SetDisplayMessageFunction(decir);
+fun callar(texto) { mensaje = ""; urgente = 0; }
+Plymouth.SetHideMessageFunction(callar);
+
+fun pantallas() { rehacer = 1; }
+Plymouth.SetDisplayHotplugFunction(pantallas);
+
+# ── Cada cuadro ──
+
+fun hacia(valor, meta, paso) {
+    if (valor < meta) return Math.Min(meta, valor + paso);
+    return Math.Max(meta, valor - paso);
+}
+
+fun avanzar() {
+    local.clave = (estado != "avance" && !urgente);
+    campo_op = hacia(campo_op, clave, 0.10);
+    # al encender, la barra espera medio segundo: con el disco cifrado se pide la contraseña antes
+    barra_op = hacia(barra_op, !clave && !urgente && !SALIDA && t > 25 && campo_op < 0.4, 0.08);
+    hueco_op = hacia(hueco_op, n_puntos == 0 && estado == "clave", 0.16);
+    aviso_op = hacia(aviso_op, aviso != "", 0.12);
+    ayuda_op = hacia(ayuda_op, fallos > 0 && estado == "clave", 0.06);
+    mensaje_op = hacia(mensaje_op, mensaje != "", 0.10);
+    centro += (n_puntos - centro) * 0.38;
+    for (local.i = 0; i < MAX_PUNTOS; i++) punto_op[i] = hacia(punto_op[i], i < n_puntos, 0.22);
+    if (temblor > 0) temblor--;
+    if (Math.Abs(avance_meta - avance) > 0.0005) avance += (avance_meta - avance) * 0.14;
+}
+
+fun pintar_clave(d, luz) {
+    local.k = d.k;
+    local.dx = 0;
+    if (temblor > 0) dx = 9 * k * (temblor / TEMBLOR) * Math.Sin(temblor * 0.95);
+    d.campo.s.SetX(d.campo.x + dx);
+    d.campo.s.SetOpacity(campo_op * luz);
+
+    local.texto = T.clave;
+    if (contiene(pregunta, "PIN")) texto = T.pin;
+    if (d.hueco_de != texto) {
+        d.hueco_de = texto;
+        poner(d, "hueco", letra(texto, 17 * k, c.sec), d.cx, d.eje, 21);
+    }
+    d.hueco.s.SetX(d.hueco.x + dx);
+    d.hueco.s.SetOpacity(campo_op * hueco_op * luz);
+
+    local.paso = 19 * k;
+    for (local.i = 0; i < MAX_PUNTOS; i++) {
+        local.o = punto_op[i];
+        if (o > 0) {
+            local.pieza = d["punto" + i];
+            pieza.s.SetX(pieza.x + dx + (i - (centro - 1) / 2) * paso);
+            pieza.s.SetY(pieza.y - (1 - o) * 5 * k);
+            if (estado == "comprobando") o = o * (0.40 + 0.60 * (0.5 + 0.5 * Math.Sin(t * 0.17 - i * 0.55)));
+            pieza.s.SetOpacity(campo_op * o * luz);
+        } else d["punto" + i].s.SetOpacity(0);
+    }
+
+    if (aviso != "" && d.aviso_de != aviso) {
+        d.aviso_de = aviso;
+        local.color = c.sec;
+        if (aviso == "error") color = c.error;
+        if (aviso == "mayus") color = c.luz;
+        poner(d, "aviso", letra(T[aviso], 16 * k, color), d.cx, d.eje + 52 * k, 20);
+    }
+    d.aviso.s.SetX(d.aviso.x + dx);
+    d.aviso.s.SetOpacity(campo_op * aviso_op * luz);
+    d.teclado.s.SetOpacity(campo_op * luz * 0.72);
+    d.ayuda.s.SetOpacity(campo_op * luz * ayuda_op * 0.85);
+}
+
+fun pintar_barra(d, luz) {
+    local.total = ancho_de(d.barra.im);
+    local.ancho = Math.Int(total * avance);
+    if (ancho != d.barra_ancho && ancho >= 2) {
+        d.barra_ancho = ancho;
+        d.barra.s.SetImage(d.barra.im.Crop(0, 0, ancho, alto_de(d.barra.im)));
+    }
+    d.pista.s.SetOpacity(luz);
+    if (ancho >= 2) {
+        d.barra.s.SetOpacity(luz);
+        d.punta.s.SetX(d.barra.x + ancho - ancho_de(d.punta.im) / 2);
+        d.punta.s.SetOpacity(luz * Math.Min(1, Math.Min(avance / 0.05, (1 - avance) / 0.04)));
+    } else {
+        d.barra.s.SetOpacity(0);
+        d.punta.s.SetOpacity(0);
     }
 }
-Plymouth.SetMessageFunction(decir);
 
-# ── Apagar y reiniciar: el mismo emblema y una palabra (opacidad 0 inicial: sin destello) ──
-modo = Plymouth.GetMode();
-es_salida = (modo == "shutdown" || modo == "reboot");
-if (es_salida) {
-    if (modo == "reboot") palabra = MSG_REINICIANDO; else palabra = MSG_APAGANDO;
-    p.image = Image.Text(palabra, TEXTO_R, TEXTO_G, TEXTO_B, 1, "Nunito 16");
-    p.sprite = Sprite(p.image);
-    p.sprite.SetPosition(cx - p.image.GetWidth() / 2, cy + 50, 10);
-    p.sprite.SetOpacity(0);
+fun pintar_mensaje(d, luz) {
+    if (mensaje != "" && d.mensaje_de != mensaje) {
+        d.mensaje_de = mensaje;
+        local.im = letra(mensaje, 17 * d.k, c.texto);
+        if (ancho_de(im) > d.ancho * 0.92) im = letra(mensaje, 12 * d.k, c.texto);
+        local.y = d.eje + 170 * d.k;            # bajo todo lo demás; lo urgente, en el lugar del campo
+        if (urgente) y = d.eje + 6 * d.k;
+        else if (SALIDA) y = d.eje + 48 * d.k;
+        poner(d, "mensaje", im, d.cx, y, 30);
+    }
+    if (d.mensaje.s) d.mensaje.s.SetOpacity(mensaje_op * luz);
+}
+
+fun pintar(d, luz) {
+    local.k = d.k;
+    local.ritmo = 0.034;
+    if (estado == "comprobando") ritmo = 0.11;      # mientras se abre el disco, la luz late más aprisa
+    d.onda.s.SetOpacity(luz);
+    d.emblema.s.SetY(d.emblema.y + (1 - luz) * 10 * k);
+    d.emblema.s.SetOpacity(luz);
+    d.halo.s.SetOpacity(luz * (0.50 + 0.28 * Math.Sin(t * ritmo)));
+    for (local.m = 0; m < 8; m++) {
+        local.f = MOTA.f[m];
+        local.pieza = d["mota" + m];
+        pieza.s.SetX(d.x0 + d.ancho * MOTA.x[m] + Math.Cos(t * 0.010 + f) * 10 * k);
+        pieza.s.SetY(d.alto * MOTA.y[m] - Math.Sin(t * 0.014 + f) * 14 * k);
+        pieza.s.SetOpacity(luz * (0.28 + 0.38 * (0.5 + 0.5 * Math.Sin(t * 0.028 + f))));
+    }
+    if (campo_op > 0 || d.campo.s.GetOpacity() > 0) pintar_clave(d, luz);
+    if (barra_op > 0 || d.pista.s.GetOpacity() > 0) pintar_barra(d, luz * barra_op);
+    if (d.palabra.s) d.palabra.s.SetOpacity(luz * (0.80 + 0.20 * Math.Sin(t * 0.034)) * (1 - mensaje_op * urgente));
+    pintar_mensaje(d, luz);
 }
 
 fun cuadro() {
     t++;
-    e = t / 40.0;
-    if (e > 1) e = 1;
-    s = e * e * (3.0 - 2.0 * e);
-
-    emblema.sprite.SetOpacity(s);
-    halo.sprite.SetOpacity(s * (0.35 + 0.35 * Math.Sin(t * 0.032)));
-    for (i = 0; i < 8; i++) {
-        my = Window.GetY() + sh * mota_y[i] - Math.Sin(t * 0.014 + mota_p[i]) * 14;
-        mx = Window.GetX() + sw * mota_x[i] + Math.Cos(t * 0.010 + mota_p[i]) * 10;
-        motas[i].SetPosition(mx, my, 3);
-        motas[i].SetOpacity(s * (0.28 + 0.38 * (0.5 + 0.5 * Math.Sin(t * 0.028 + mota_p[i]))));
-    }
-    if (p.sprite) p.sprite.SetOpacity(s * (0.75 + 0.25 * Math.Sin(t * 0.032)));
-
-    if (en_clave) {
-        if (campo_op < 1.0) {
-            campo_op += 0.07;
-            if (campo_op > 1.0) campo_op = 1.0;
-            dibujar_campo(ultimo_n);
-        }
-        if (temblor > 0) {
-            temblor--;
-            dibujar_campo(ultimo_n);
-        }
-    } else {
-        if (!es_salida) {
-            diff = avance_meta - avance_actual;
-            if (Math.Abs(diff) > 0.0005) {
-                avance_actual += diff * 0.14;
-                if (Math.Abs(avance_meta - avance_actual) < 0.001) avance_actual = avance_meta;
-            }
-            ancho = Math.Int(barra.original.GetWidth() * avance_actual);
-            if (ancho != ultimo_ancho) {
-                ultimo_ancho = ancho;
-                if (ancho >= 2) {
-                    barra.sprite.SetImage(barra.original.Crop(0, 0, ancho, barra.original.GetHeight()));
-                }
-            }
-            pista.sprite.SetOpacity(s);
-            if (ancho >= 2) {
-                barra.sprite.SetOpacity(s);
-                punta_vis = 1.0;
-                if (avance_actual < 0.05) punta_vis = avance_actual / 0.05;
-                if (avance_actual > 0.96) punta_vis = (1.0 - avance_actual) / 0.04;
-                if (punta_vis < 0) punta_vis = 0;
-                punta.sprite.SetPosition(pista_x + ancho - punta.image.GetWidth() / 2,
-                                         pista_y + pista.image.GetHeight() / 2 - punta.image.GetHeight() / 2, 12);
-                punta.sprite.SetOpacity(s * punta_vis);
-            } else {
-                barra.sprite.SetOpacity(0);
-                punta.sprite.SetOpacity(0);
-            }
-        }
+    if (rehacer) { rehacer = 0; montar(); }
+    if (entrada < 1) entrada = Math.Min(1, entrada + 0.032);
+    avanzar();
+    local.luz = entrada * entrada * (3 - 2 * entrada);
+    for (local.j = 0; j < N; j++) {
+        # Plymouth recentra las pantallas en cada tecla: se vuelven a poner una junto a otra
+        Window.SetX(j, P[j].x0);
+        Window.SetY(j, 0);
+        pintar(P[j], luz);
     }
 }
 Plymouth.SetRefreshFunction(cuadro);
+
+# Al entregar la pantalla a la sesión se queda el último cuadro: la barra llega completa
+fun adios() {
+    if (!SALIDA && barra_op > 0) {
+        avance = 1;
+        for (local.j = 0; j < N; j++) pintar_barra(P[j], barra_op);
+    }
+}
+Plymouth.SetQuitFunction(adios);

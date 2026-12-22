@@ -7,7 +7,7 @@ fallos=0
 ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
 mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
 cmp -s "$AUNORI_DIR/sistema/sddm/aunori/Main.qml" /usr/share/sddm/themes/aunori/Main.qml && ok "$(t "tema de SDDM al día")" || mal "$(t "tema de SDDM ausente o viejo")"
-grep -qs '^Current=aunori' /etc/sddm.conf.d/10-aunori.conf && ok "$(t "SDDM usa el tema Aunori")" || mal "$(t "SDDM no usa el tema Aunori")"
+grep -qs '^Current=aunori' /etc/sddm.conf.d/zz-aunori.conf && ok "$(t "SDDM usa el tema Aunori")" || mal "$(t "SDDM no usa el tema Aunori")"
 [ "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" = /usr/lib/systemd/system/sddm.service ] &&
     ok "$(t "SDDM es la pantalla de entrada")" || mal "$(t "SDDM no es la pantalla de entrada: corre «instalar --modulos arranque»")"
 if [ -f /var/lib/aunori/entrada/fondo.png ]; then
@@ -17,5 +17,11 @@ elif systemctl --user -q is-active aunori-sesion 2>/dev/null; then
 else
     printf '  —     %s\n' "$(t "el fondo de la entrada se crea al entrar por primera vez a Aunori")"
 fi
+al_dia=1
+for f in momento video aunori-momento.service aunori-video.service; do igual "$AUNORI_DIR/sistema/arranque/$f" "/usr/lib/aunori/arranque/$f" || al_dia=0; done
+igual "$AUNORI_DIR/sistema/arranque/gancho" /etc/initcpio/install/aunori && igual "$AUNORI_DIR/sistema/arranque/90-aunori.conf" /etc/mkinitcpio.conf.d/90-aunori.conf || al_dia=0
+[ $al_dia = 1 ] && ok "$(t "gancho del initramfs al día")" || mal "$(t "gancho del initramfs ausente o viejo: corre «instalar --modulos arranque»")"
+[ -f /usr/share/plymouth/themes/aunori/config.json ] && ok "$(t "el tema del arranque tiene su configuración")" || mal "$(t "el tema del arranque es de una versión anterior: corre «instalar --modulos arranque»")"
+[ -e /var/lib/aunori/arranque-pendiente ] && mal "$(t "hay cambios del arranque que no se pudieron aplicar: mira /var/log/aunori/initramfs.log")"
 [ "$(plymouth-set-default-theme 2>/dev/null)" = aunori ] && ok "$(t "Plymouth usa el tema Aunori")" || mal "$(t "Plymouth no usa el tema Aunori")"
 [ $fallos -eq 0 ] && decir "$(t "arranque: todo bien.")" || { decir "$(tn "$fallos" "arranque: {n} falla." "arranque: {n} fallas.")"; exit 1; }

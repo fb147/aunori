@@ -1,0 +1,87 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Gancho de mkinitcpio de Aunori (módulo «arranque», 04 §6.1): lo que necesita la pantalla de la contraseña
+# del disco dentro del initramfs. Se instala como /etc/initcpio/install/aunori.
+#
+# Nada de aquí puede impedir que la imagen se construya: lo que falte se salta con un aviso.
+
+aunori_unidad() {   # una unidad solo del initramfs, activa
+    add_file "$1/$2" "/usr/lib/systemd/system/$2" 644
+    add_symlink "/usr/lib/systemd/system/sysinit.target.wants/$2" "../$2"
+}
+
+aunori_letras() {   # plymouthd solo entiende acentos si encuentra una traducción suya y una localización UTF-8
+    local mo=/usr/share/locale/nl/LC_MESSAGES/plymouth.mo
+    [[ -d /usr/lib/locale/C.utf8 && -f $mo ]] || { warning 'Aunori: sin C.UTF-8 los acentos no se verán en el arranque'; return 0; }
+    add_full_dir /usr/lib/locale/C.utf8
+    add_file "$mo"
+}
+
+aunori_momento() {   # la paleta de esta hora
+    [[ -f $1/momento && -f ${AUNORI_TEMA:-/usr/share/plymouth/themes/aunori}/momento ]] || return 0
+    add_binary /usr/bin/date
+    [[ -e /etc/localtime ]] && add_file "$(readlink -f /etc/localtime)" /etc/localtime 644
+    [[ -f /etc/adjtime ]] && add_file /etc/adjtime
+    add_file "$1/momento" /usr/lib/aunori/arranque/momento 755
+    aunori_unidad "$1" aunori-momento.service
+}
+
+aunori_reintentos() {   # tres contraseñas malas no dejan el equipo atascado: se vuelve a pedir
+    printf '%s\n' '[Unit]' 'StartLimitIntervalSec=60' 'StartLimitBurst=12' \
+        '[Service]' 'Restart=on-failure' 'RestartSec=200ms' 'RestartMode=direct' |
+        add_file - '/etc/systemd/system/systemd-cryptsetup@.service.d/aunori.conf' 644
+}
+
+aunori_nvidia() {   # imprime la GPU NVIDIA que mueve alguna pantalla, o la que eligió el firmware
+    local d
+    for d in /sys/bus/pci/devices/*; do
+        [[ $(<"$d/class") == 0x03* && $(<"$d/vendor") == 0x10de ]] || continue
+        if [[ $(cat "$d/boot_vga" 2>/dev/null) == 1 ]] || cat "$d"/drm/card*/card*-*/status 2>/dev/null | grep -qx connected; then
+            printf '%s\n' "$d"
+            return 0
+        fi
+    done
+    return 1
+}
+
+aunori_video() {   # el controlador de NVIDIA, para que la contraseña salga en todas las pantallas
+    local gpu otro
+    [[ -e /etc/aunori/sin-video-temprano ]] && return 0
+    gpu="$(aunori_nvidia)" || return 0
+    # el núcleo LTS se queda sin esto a propósito: es la entrada de respaldo si algo saliera mal
+    if [[ $KERNELVERSION == *-lts || $KERNELVERSION == *-eac ]]; then
+        for otro in /usr/lib/modules/*/modules.builtin; do
+            [[ $otro == *-lts/* || $otro == *-eac/* ]] || return 0
+        done
+    fi
+    modinfo -k "$KERNELVERSION" nvidia_drm &>/dev/null || return 0
+    add_module 'nvidia_drm?'
+    # del firmware, solo el de esta generación (cada juego pesa decenas de MB): de GA102 en adelante, ga10x
+    if (( $(<"$gpu/device") >= 0x2200 )); then
+        rm -f "$BUILDROOT"/usr/lib/firmware/nvidia/*/*_tu10x.bin*
+    else
+        rm -f "$BUILDROOT"/usr/lib/firmware/nvidia/*/*_ga10x.bin*
+    fi
+    # que no lo cargue udev por su cuenta: lo carga aunori-video.service, y no si hay que recuperar una hibernación
+    printf 'blacklist %s\n' nvidia nvidia_modeset nvidia_drm nvidia_uvm | add_file - /etc/modprobe.d/aunori-video.conf 644
+    printf 'nvidia_drm\n' | add_file - /usr/lib/aunori/arranque/modulo 644
+    add_file "$1/video" /usr/lib/aunori/arranque/video 755
+    aunori_unidad "$1" aunori-video.service
+}
+
+build() {
+    local base="${AUNORI_ARRANQUE:-/usr/lib/aunori/arranque}"
+    [[ -d $base ]] || { warning 'Aunori: falta %s; corre «./instalar --modulos arranque»' "$base"; return 0; }
+    aunori_letras
+    aunori_momento "$base"
+    aunori_reintentos
+    aunori_video "$base"
+}
+
+help() {
+    cat <<HELPEOF
+Aunori: la contraseña del disco en todas las pantallas, con la paleta de la hora y letras con acentos.
+Con una GPU NVIDIA mete su controlador, menos en el núcleo LTS, que queda de respaldo.
+Para quitar solo el controlador: crea /etc/aunori/sin-video-temprano y rehaz el initramfs.
+HELPEOF
+}

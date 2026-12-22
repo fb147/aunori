@@ -394,13 +394,6 @@ def entrada_fondo(args: list[str]) -> str:
 
 
 IDIOMAS_VALIDOS = ("es", "en", "pt", "it", "ru")
-PLYMOUTH_TEXTOS = {
-    "es": ("Contraseña incorrecta", "⌨  Teclado: ", "Se cambia en Ajustes › Teclado › Al desbloquear el disco", "Reiniciando", "Apagando"),
-    "en": ("Incorrect password", "⌨  Keyboard: ", "Change in Settings › Keyboard › Disk unlock keyboard", "Restarting", "Shutting down"),
-    "pt": ("Senha incorreta", "⌨  Teclado: ", "Altere em Configurações › Teclado › Ao desbloquear o disco", "Reiniciando", "Desligando"),
-    "it": ("Password errata", "⌨  Tastiera: ", "Modifica in Impostazioni › Tastiera › Allo sblocco del disco", "Riavvio in corso", "Spegnimento"),
-    "ru": ("Неверный пароль", "⌨  Раскладка: ", "Изменить: Настройки › Клавиатура › При разблокировке диска", "Перезагрузка", "Выключение"),
-}
 
 
 def entrada_idioma(args: list[str]) -> str:
@@ -412,49 +405,124 @@ def entrada_idioma(args: list[str]) -> str:
     actual["idioma"] = cod
     lineas = ["# Aunori: lo escribe aunori-raiz (entrada-idioma).", "[General]"] + [f"{k}={v}" for k, v in actual.items()]
     _escribir_root(ENTRADA / "theme.conf.user", "\n".join(lineas) + "\n")
-    if TEMA_ARRANQUE.exists():
-        err, tec, ayu, rei, apa = PLYMOUTH_TEXTOS[cod]
-        antes = guion = TEMA_ARRANQUE.read_text(encoding="utf-8")
-        for clave, val in (("MSG_ERROR", err), ("MSG_TECLADO", tec), ("MSG_AYUDA", ayu),
-                           ("MSG_REINICIANDO", rei), ("MSG_APAGANDO", apa)):
-            guion = re.sub(rf'^{clave} = .*$', lambda _m, c=clave, v=val: f'{c} = {json.dumps(v, ensure_ascii=False)};   # aunori-raiz',
-                           guion, flags=re.M)
-        if guion != antes:   # la pantalla de la contraseña del disco viaja en el initramfs
-            _escribir_root(TEMA_ARRANQUE, guion)
-            _rehacer_initramfs()
+    if _tema_cambiar(idioma=cod):   # la pantalla de la contraseña del disco viaja en el initramfs
+        _rehacer_initramfs()
     return f"Idioma de entrada y arranque: {cod}."
 
 
 VCONSOLE = Path("/etc/vconsole.conf")
-TEMA_ARRANQUE = Path("/usr/share/plymouth/themes/aunori/aunori.script")
 RE_XKB = re.compile(r"[a-z]{2,10}(,[a-z]{2,10}){0,3}")
 RE_VARIANTE = re.compile(r"[a-z0-9_-]{0,20}")
 CONSOLA = {"latam": "la-latin1", "es": "es", "us": "us", "gb": "uk", "br": "br-abnt2", "pt": "pt-latin1",
            "fr": "fr-latin1", "de": "de-latin1", "it": "it", "ru": "ru"}
-NOMBRES_XKB = {"latam": "Español (Latinoamérica)", "es": "Español (España)", "us": "Inglés (EE. UU.)", "gb": "Inglés (Reino Unido)",
-               "br": "Portugués (Brasil)", "pt": "Portugués", "fr": "Francés", "de": "Alemán", "it": "Italiano", "ru": "Ruso"}
+# ── El arranque (Plymouth) y el initramfs que lo lleva dentro ──
+TEMA = Path("/usr/share/plymouth/themes/aunori")
+PLANTILLAS = Path("/usr/lib/aunori/plymouth")               # generador y guion, copias de root (módulo «raiz»)
+PENDIENTE = Path("/var/lib/aunori/arranque-pendiente")      # hay cambios que aún no están en el initramfs
+HACIENDO = Path("/var/lib/aunori/arranque-pendiente-haciendo")   # se están metiendo ahora mismo
+CANDADO = Path("/run/aunori-initramfs.lock")
+INITRAMFS_LOG = REGISTRO.parent / "initramfs.log"
+MAX_CONFIG = 32 * 1024
+RE_PALETA = re.compile(rb"^PALETA = .*$", re.M)             # la cambia «momento» con la hora: no cuenta como cambio
+
+
+def _tema_poner(config: dict) -> bool:
+    """El tema de arranque con esta configuración; dice si algo cambió. La configuración la valida y los
+    archivos los hace la copia de root del generador: de quien llama solo se aceptan datos."""
+    if not (TEMA / "aunori.script").exists():
+        return False
+    if not (PLANTILLAS / "generar.py").exists():
+        raise Rechazo("falta el generador del arranque; corre ./actualizar para reinstalar el módulo «raiz».")
+    with tempfile.TemporaryDirectory(prefix="aunori-arranque-") as tmp:
+        pedido, nuevo = Path(tmp) / "pedido.json", Path(tmp) / "tema"
+        pedido.write_text(json.dumps(config), encoding="utf-8")
+        r = subprocess.run(["python3", "-I", "-B", str(PLANTILLAS / "generar.py"), str(nuevo), "--config", str(pedido)],
+                           capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+        if r.returncode != 0:
+            raise Rechazo("el arranque no acepta esa configuración: " + (r.stderr or r.stdout).strip()[:200])
+        hechos = sorted(f.relative_to(nuevo) for f in nuevo.rglob("*") if f.is_file())
+        cambio = False
+        # config.json al final: si algo se corta a la mitad, sigue diciendo lo de antes y se vuelve a mandar
+        for f in sorted(hechos, key=lambda f: f.name == "config.json"):
+            datos, destino = (nuevo / f).read_bytes(), TEMA / f
+            if destino.is_file() and not destino.is_symlink() and RE_PALETA.sub(b"", destino.read_bytes()) == RE_PALETA.sub(b"", datos):
+                continue
+            destino.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+            _escribir_bytes_atomico(destino, datos, 0o644)
+            cambio = True
+        for f in sorted(TEMA.rglob("*"), reverse=True):      # lo de versiones o paletas anteriores
+            if f.is_symlink() or f.is_file():
+                if f.relative_to(TEMA) not in hechos:
+                    f.unlink()
+                    cambio = True
+            elif not any(f.iterdir()):
+                f.rmdir()
+    return cambio
+
+
+def _tema_cambiar(**partes: str) -> bool:
+    """Cambia solo una parte (el idioma, el teclado) de la configuración instalada."""
+    try:
+        config = json.loads((TEMA / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False      # un tema de antes o ninguno: la sesión manda la configuración entera en su próxima hora
+    return _tema_poner({**config, **partes})
 
 
 def _rehacer_initramfs() -> None:
-    """Rehace el initramfs en segundo plano (tarda; su salida queda en /var/log/aunori/initramfs.log):
-    el tema de arranque y vconsole.conf viajan dentro, para la contraseña del disco."""
+    """Rehace el initramfs en segundo plano: ahí viajan el tema y vconsole.conf, para la contraseña del disco.
+    Lo hace un servicio aparte, y al apagar o reiniciar se le espera: cortarlo a la mitad dejaría el arranque a medias."""
+    PENDIENTE.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    PENDIENTE.touch(mode=0o644)
     REGISTRO.parent.mkdir(parents=True, exist_ok=True)
-    initramfs_log = REGISTRO.parent / "initramfs.log"
-    _rotar_log(initramfs_log)
-    # una sola reconstrucción a la vez: flock la sostiene mientras corre mkinitcpio (si ya hay una, se
-    # salta: la que corre toma los archivos ya escritos)
-    with open(initramfs_log, "ab") as log:
+    _rotar_log(INITRAMFS_LOG)
+    correr(["systemd-run", "--quiet", "--collect", f"--unit=aunori-initramfs-{os.getpid()}", "--description=Aunori: el arranque al día",
+            "-p", "KillSignal=SIGCONT", "-p", "SendSIGKILL=no", "-p", "TimeoutStopSec=300", "-p", "Nice=10",
+            "-p", f"StandardOutput=append:{INITRAMFS_LOG}", "-p", f"StandardError=append:{INITRAMFS_LOG}",
+            sys.executable, "-I", os.path.realpath(__file__), REHACER])
+
+
+REHACER = "--rehacer-arranque"      # solo para el servicio de arriba: main() no la acepta con pkexec
+
+
+def _quedo_a_medias() -> bool:
+    """¿El initramfs de la vez anterior no se pudo rehacer, o se cortó (un apagón)?"""
+    if PENDIENTE.exists():
+        return True
+    if not HACIENDO.exists():
+        return False
+    with open(CANDADO, "w", encoding="utf-8") as candado:      # la marca sin nadie trabajando: se cortó
+        try:
+            fcntl.flock(candado, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError:
+            return False
+
+
+def rehacer_arranque() -> int:
+    """De uno en uno. Quien cambia algo mientras se rehace deja otra vez la marca y espera su turno; si no
+    quedó nada por hacer, sale. Si falla, la marca se queda y la sesión lo vuelve a pedir."""
+    with open(CANDADO, "w", encoding="utf-8") as candado:
+        fcntl.flock(candado, fcntl.LOCK_EX)
+        if not PENDIENTE.exists() and not HACIENDO.exists():
+            return 0
+        HACIENDO.touch(mode=0o644)
+        PENDIENTE.unlink(missing_ok=True)
         # con Limine (CachyOS), limine-mkinitcpio rehace las imágenes y actualiza sus entradas y hashes:
         # con Secure Boot, un initramfs nuevo sin su hash no arrancaría; sin él, mkinitcpio -P
-        rehacer = ["limine-mkinitcpio"] if shutil.which("limine-mkinitcpio") else ["mkinitcpio", "-P"]
-        subprocess.Popen(["flock", "-n", "/run/aunori-initramfs.lock", *rehacer], stdout=log, stderr=log,
-                         stdin=subprocess.DEVNULL, start_new_session=True)
+        orden = ["limine-mkinitcpio"] if shutil.which("limine-mkinitcpio") else ["mkinitcpio", "-P"]
+        inicio = time.monotonic()
+        codigo = subprocess.run(orden, stdin=subprocess.DEVNULL).returncode
+        if codigo != 0:
+            PENDIENTE.touch(mode=0o644)
+        HACIENDO.unlink(missing_ok=True)
+    registrar("rehacer-arranque", [], codigo == 0, f"{orden[0]} terminó con {codigo} en {time.monotonic() - inicio:.0f} s")
+    return codigo
 
 
 def teclado_arranque(args: list[str]) -> str:
-    """La distribución con la que se escribe la contraseña del disco: /etc/vconsole.conf
-    (KEYMAP de consola y XKBLAYOUT), el nombre en el tema de arranque y el initramfs, que se rehace
-    en segundo plano (tarda; su salida queda en /var/log/aunori/initramfs.log)."""
+    """La distribución con la que se escribe la contraseña del disco: /etc/vconsole.conf (KEYMAP de
+    consola y XKBLAYOUT), su nombre en el tema de arranque y el initramfs, que se rehace en segundo plano."""
     if not (1 <= len(args) <= 2) or not RE_XKB.fullmatch(args[0]) or (len(args) == 2 and not RE_VARIANTE.fullmatch(args[1])):
         raise Rechazo("teclado-arranque requiere una distribución XKB (p. ej. latam o us,latam) y, si acaso, su variante.")
     primero = args[0].split(",")[0]
@@ -467,59 +535,32 @@ def teclado_arranque(args: list[str]) -> str:
     lineas = [f"KEYMAP={mapa}", f"XKBLAYOUT={args[0]}", f"XKBMODEL={modelo}"] + ([f"XKBVARIANT={args[1]}"] if len(args) == 2 and args[1] else [])
     lineas += [f"{k}={v}" for k, v in antes.items()]
     _escribir_root(VCONSOLE, "\n".join(lineas) + "\n")
-    if TEMA_ARRANQUE.exists():
-        guion = TEMA_ARRANQUE.read_text()
-        guion = re.sub(r'^TECLADO = .*$', f'TECLADO = "{NOMBRES_XKB.get(primero, primero)}";   # aunori-raiz', guion, flags=re.M)
-        _escribir_root(TEMA_ARRANQUE, guion)
+    _tema_cambiar(teclado=primero)
     _rehacer_initramfs()
-    return f"El disco pedirá la contraseña con «{NOMBRES_XKB.get(primero, primero)}» desde el próximo arranque (el arranque se rehace en segundo plano)."
+    return f"El disco pedirá la contraseña con «{primero}» desde el próximo arranque (el arranque se rehace en segundo plano)."
 
 
-GENERAR_ARRANQUE = Path("/usr/lib/aunori/plymouth-generar.py")   # copia del módulo «raiz», de root
-# 11 colores en dos argumentos (6 y 5): cada argumento tiene como máximo MAX_LARGO_ARG caracteres
-RE_COLORES_ARRANQUE = (re.compile(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){5}"), re.compile(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){4}"))
-IMAGENES_ARRANQUE = ("emblema.png", "halo.png", "pista.png", "barra.png", "punta.png", "campo.png",
-                     "punto.png", "mota_a.png", "mota_b.png", "mota_c.png")
-
-
-def arranque_colores(args: list[str]) -> str:
-    """El arranque y el apagado con la paleta de la sesión (04 §6.1): las imágenes y los colores del tema
-    de Plymouth, con los 11 colores del paisaje del día. Las imágenes las dibuja la copia de root del
-    generador (nunca código de quien llama). Si algo cambió, rehace el initramfs en segundo plano: el
-    tema de arranque viaja dentro, para la contraseña del disco."""
-    if len(args) != 2 or not all(r.fullmatch(a) for r, a in zip(RE_COLORES_ARRANQUE, args)):
-        raise Rechazo("arranque-colores requiere 11 colores #rrggbb separados por comas, en dos partes (6 y 5).")
-    if not TEMA_ARRANQUE.exists():
+def arranque_tema(args: list[str]) -> str:
+    """El arranque y el apagado al día con la apariencia de la sesión (04 §6.1): idioma, teclado, paletas y
+    la tabla de qué paleta toca a cada hora, en JSON por la entrada estándar. Solo si algo cambió, o si la
+    vez anterior no se pudo, rehace el initramfs."""
+    if args:
+        raise Rechazo("arranque-tema no acepta argumentos: la configuración va por la entrada estándar.")
+    crudo = sys.stdin.buffer.read(MAX_CONFIG + 1)
+    if len(crudo) > MAX_CONFIG:
+        raise Rechazo("la configuración del arranque es demasiado grande.")
+    try:
+        config = json.loads(crudo)
+    except ValueError:
+        raise Rechazo("la configuración del arranque no es JSON.") from None
+    if not isinstance(config, dict):
+        raise Rechazo("la configuración del arranque no es un objeto JSON.")
+    if not (TEMA / "aunori.script").exists():
         return "No hay tema de arranque de Aunori instalado: nada que cambiar."
-    if not GENERAR_ARRANQUE.exists():
-        raise Rechazo("falta el generador del arranque; corre ./actualizar para reinstalar el módulo «raiz».")
-    carpeta = TEMA_ARRANQUE.parent
-    with tempfile.TemporaryDirectory(prefix="aunori-arranque-") as tmp:
-        r = subprocess.run(["python3", "-I", "-B", str(GENERAR_ARRANQUE), tmp, "--colores", ",".join(args)],
-                           capture_output=True, text=True, timeout=120, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
-        if r.returncode != 0:
-            raise Rechazo("no se pudieron dibujar las imágenes del arranque: " + (r.stderr or r.stdout).strip()[:200])
-        cambio = False
-        for nombre in IMAGENES_ARRANQUE:
-            nuevo = (Path(tmp) / nombre).read_bytes()
-            destino = carpeta / nombre
-            if not destino.exists() or destino.read_bytes() != nuevo:
-                _escribir_bytes_atomico(destino, nuevo, 0o644)
-                cambio = True
-        lineas = (Path(tmp) / "variables.txt").read_text(encoding="utf-8").splitlines()
-    guion = antes = TEMA_ARRANQUE.read_text(encoding="utf-8")
-    for linea in lineas:
-        clave = linea.split(" = ")[0]
-        if not re.fullmatch(r"(FONDO|CIELO|TEXTO|SEC|ERROR)_R", clave):
-            raise Rechazo("el generador devolvió algo inesperado.")
-        guion = re.sub(rf"^{clave} = .*$", lambda _, l=linea: l, guion, flags=re.M)
-    if guion != antes:
-        _escribir_root(TEMA_ARRANQUE, guion)
-        cambio = True
-    if not cambio:
-        return "El arranque ya tenía los colores del día."
+    if not _tema_poner(config) and not _quedo_a_medias():
+        return "El arranque ya estaba al día."
     _rehacer_initramfs()
-    return "Arranque y apagado con los colores del día (el arranque se rehace en segundo plano)."
+    return "Arranque y apagado al día con la sesión (el arranque se rehace en segundo plano)."
 
 
 def cortafuegos_activar(args: list[str]) -> str:
@@ -582,7 +623,7 @@ ACCIONES = {
     "entrada-fondo": entrada_fondo,
     "entrada-idioma": entrada_idioma,
     "teclado-arranque": teclado_arranque,
-    "arranque-colores": arranque_colores,
+    "arranque-tema": arranque_tema,
     "cortafuegos-activar": cortafuegos_activar,
 }
 
@@ -594,6 +635,8 @@ def main(argv: list[str]) -> int:
     if not argv:
         print("Uso: aunori-raiz <" + "|".join(ACCIONES) + "> [argumentos]", file=sys.stderr)
         return 2
+    if argv == [REHACER] and "PKEXEC_UID" not in os.environ:
+        return rehacer_arranque()
     accion, args = argv[0], argv[1:]
     if accion not in ACCIONES:
         registrar(accion, args, False, "rechazada: no está en la lista cerrada")

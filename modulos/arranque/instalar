@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Módulo «arranque» (10 §6, 04 §6.1–§6.2): tema de SDDM, tema de Plymouth y entrada directa a
-# Hyprland tras la contraseña del disco (el disco cifrado ya pide una contraseña; SDDM solo
-# aparece al cerrar sesión). Con «--sin-entrada-directa» SDDM pide la contraseña siempre.
+# Módulo «arranque» (10 §6, 04 §6.1–§6.2): tema de Plymouth con su gancho del initramfs, tema de SDDM
+# sobre un Hyprland mínimo y entrada directa a Hyprland tras la contraseña del disco (el disco cifrado ya
+# pide una contraseña; SDDM solo aparece al cerrar sesión). Con «--sin-entrada-directa» SDDM pide la
+# contraseña siempre. El initramfs solo se rehace si algo de lo que lleva dentro cambió.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 
@@ -19,73 +20,28 @@ else
     decir "$(t "El disco raíz no está cifrado con LUKS: SDDM pedirá la contraseña siempre.")"
 fi
 
-paisaje="$(python3 -I -c 'import json,os,pathlib;p=pathlib.Path(os.environ.get("XDG_CONFIG_HOME",pathlib.Path.home()/".config"))/"aunori/ajustes.json";print(json.loads(p.read_text())["apariencia"]["paisaje"])' 2>/dev/null || echo tierra)"
 idioma_cod="${AUNORI_IDIOMA:-$(PYTHONPATH="$AUNORI_DIR/motor" python3 -B -m aunori.idioma activo 2>/dev/null || echo es)}"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+TEMA=/usr/share/plymouth/themes/aunori
+ARR=/usr/lib/aunori/arranque
+UNI=/etc/systemd/system
 
-# Plymouth: imágenes del paisaje, idioma y el color de fondo en el guion
-python3 -I "$AUNORI_DIR/sistema/plymouth/aunori/generar.py" "$tmp/plymouth" "$paisaje" >/dev/null
-fondo="$(head -1 "$tmp/plymouth/colores.txt")"
-read -r r g b < <(python3 -I -c "h='$fondo'.lstrip('#');print(*[round(int(h[i:i+2],16)/255,3) for i in (0,2,4)])")
-# la distribución con la que se escribe la contraseña del disco (la de /etc/vconsole.conf)
-teclado="$(AUNORI_IDIOMA="$idioma_cod" python3 -I -c 'import sys; sys.path.insert(0,sys.argv[1]); from aunori.bloqueo import nombre_xkb; from aunori.preferencias import teclado_disco
-print(nombre_xkb(teclado_disco() or "us"))' "$AUNORI_DIR/motor")"
-python3 -I - "$AUNORI_DIR/sistema/plymouth/aunori/aunori.script" "$tmp/plymouth/aunori.script" "$r" "$g" "$b" "$paisaje" "$teclado" "$idioma_cod" <<'PY'
-import json, pathlib, re, sys
-src, dst, r, g, b, paisaje, teclado, cod = sys.argv[1:]
-textos = {
-    "es": ("Contraseña incorrecta", "⌨  Teclado: ", "Se cambia en Ajustes › Teclado › Al desbloquear el disco", "Reiniciando", "Apagando"),
-    "en": ("Incorrect password", "⌨  Keyboard: ", "Change in Settings › Keyboard › Disk unlock keyboard", "Restarting", "Shutting down"),
-    "pt": ("Senha incorreta", "⌨  Teclado: ", "Altere em Configurações › Teclado › Ao desbloquear o disco", "Reiniciando", "Desligando"),
-    "it": ("Password errata", "⌨  Tastiera: ", "Modifica in Impostazioni › Tastiera › Allo sblocco del disco", "Riavvio in corso", "Spegnimento"),
-    "ru": ("Неверный пароль", "⌨  Раскладка: ", "Изменить: Настройки › Клавиатура › При разблокировке диска", "Перезагрузка", "Выключение"),
-}
-err, tec, ayu, rei, apa = textos.get(cod, textos["en"])
-txt = pathlib.Path(src).read_text(encoding="utf-8")
-# las cinco líneas de color del paisaje (antes solo el fondo: el cielo quedaba con el de fábrica)
-for linea in (pathlib.Path(dst).parent / "variables.txt").read_text(encoding="utf-8").splitlines():
-    clave = linea.split(" = ")[0]
-    txt = re.sub(rf"^{clave} = .*$", lambda _, l=linea: l, txt, flags=re.M)
-txt = re.sub(r"^TECLADO = .*$", lambda _: f"TECLADO = {json.dumps(teclado, ensure_ascii=False)};   # /etc/vconsole.conf", txt, flags=re.M)
-for k, v in (("MSG_ERROR", err), ("MSG_TECLADO", tec), ("MSG_AYUDA", ayu), ("MSG_REINICIANDO", rei), ("MSG_APAGANDO", apa)):
-    txt = re.sub(rf"^{k} = .*$", lambda _, k=k, v=v: f"{k} = {json.dumps(v, ensure_ascii=False)};   # {cod}", txt, flags=re.M)
-pathlib.Path(dst).write_text(txt, encoding="utf-8")
-PY
-cp "$AUNORI_DIR/sistema/plymouth/aunori/aunori.plymouth" "$tmp/plymouth/"
+# ── Plymouth: el tema con el idioma, el teclado del disco y las paletas de la sesión. La configuración la
+# arma el motor (motor/aunori/arranque.py), igual que cuando la manda la sesión: aquí no se repite nada.
+AUNORI_IDIOMA="$idioma_cod" python3 -I -B -c 'import json, sys; sys.path.insert(0, sys.argv[1]); from aunori import arranque
+json.dump(arranque.config(), open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False)' "$AUNORI_DIR/motor" "$tmp/config.json"
+python3 -I -B "$AUNORI_DIR/sistema/plymouth/aunori/generar.py" "$tmp/plymouth" --config "$tmp/config.json" >/dev/null
+
+# ── SDDM: el tema, en el idioma de la persona, sobre un Hyprland sin nada más (sin él levantaba un Xorg)
 sed -E "s/^idioma=.*/idioma=$idioma_cod/" "$AUNORI_DIR/sistema/sddm/aunori/theme.conf" > "$tmp/theme.conf"
-
-# El tema está pensado para 1920×1080: en pantallas más grandes (2560×1600, 4K) SDDM lo dibujaría
-# diminuto. Qt lo escala entero (texto, vidrio y sombras nítidos) con la proporción de la pantalla
-# principal: la interna si hay, si no la más grande.
-escala="$(python3 -I - <<'PY'
-import glob, pathlib, re
-mejor = None
-for st in sorted(glob.glob("/sys/class/drm/card*-*/status")):
-    d = pathlib.Path(st).parent
-    try:
-        if d.joinpath("status").read_text().strip() != "connected":
-            continue
-        m = re.match(r"(\d+)x(\d+)", d.joinpath("modes").read_text())
-    except OSError:
-        continue
-    if not m:
-        continue
-    w, h = int(m[1]), int(m[2])
-    clave = (any(k in d.name for k in ("eDP", "LVDS", "DSI")), w * h)
-    if mejor is None or clave > mejor[0]:
-        mejor = (clave, w, h)
-if mejor:
-    k = min(mejor[1] / 1920, mejor[2] / 1080, 3.0)
-    if k >= 1.1:
-        print(f"{k:.2f}")
-PY
-)" || escala=""
-
 {
     echo "# Aunori, módulo «arranque» (10 §6). Lo escribe modulos/arranque/instalar."
-    if [ -n "$escala" ]; then
+    if [ -x /usr/bin/Hyprland ]; then
         echo "[General]"
-        echo "GreeterEnvironment=QT_SCALE_FACTOR=$escala"
+        echo "DisplayServer=wayland"
+        echo "GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=xdg-shell"
+        echo "[Wayland]"
+        echo "CompositorCommand=/usr/bin/Hyprland --config /usr/share/sddm/themes/aunori/hyprland.lua"
     fi
     echo "[Theme]"
     echo "Current=aunori"
@@ -95,12 +51,25 @@ PY
         echo "Session=hyprland"
         echo "Relogin=false"
     fi
-} > "$tmp/10-aunori.conf"
+} > "$tmp/zz-aunori.conf"
+
+# ¿Cambió algo de lo que viaja en el initramfs? La paleta de la hora no cuenta: la elige «momento».
+sin_paleta() { sed 's/^PALETA = .*/PALETA/' "$1" 2>/dev/null; }
+rehacer=0
+for f in "$AUNORI_DIR"/sistema/arranque/{momento,video,aunori-momento.service,aunori-video.service}; do igual "$f" "$ARR/$(basename "$f")" || rehacer=1; done
+igual "$AUNORI_DIR/sistema/arranque/gancho" /etc/initcpio/install/aunori || rehacer=1
+igual "$AUNORI_DIR/sistema/arranque/90-aunori.conf" /etc/mkinitcpio.conf.d/90-aunori.conf || rehacer=1
+[ "$(cd "$tmp/plymouth" && find . -type f | sort)" = "$(cd "$TEMA" 2>/dev/null && find . -type f | sort)" ] || rehacer=1
+if [ $rehacer = 0 ]; then
+    while read -r f; do cmp -s <(sin_paleta "$tmp/plymouth/$f") <(sin_paleta "$TEMA/$f") || rehacer=1; done < <(cd "$tmp/plymouth" && find . -type f)
+fi
+[ "$(plymouth-set-default-theme 2>/dev/null)" = aunori ] || rehacer=1
+[ -e /var/lib/aunori/arranque-pendiente ] && rehacer=1
 
 decir "$(t "Se piden permisos de administrador para crear:")"
 sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
-root install -d -m 0755 /usr/share/sddm/themes/aunori /var/lib/aunori/entrada /usr/share/plymouth/themes/aunori
-root install -m 0644 "$AUNORI_DIR"/sistema/sddm/aunori/{Main.qml,metadata.desktop,grano.png} "$tmp/theme.conf" /usr/share/sddm/themes/aunori/
+root install -d -m 0755 /usr/share/sddm/themes/aunori /var/lib/aunori/entrada
+root install -m 0644 "$AUNORI_DIR"/sistema/sddm/aunori/{Main.qml,metadata.desktop,grano.png,hyprland.lua} "$tmp/theme.conf" /usr/share/sddm/themes/aunori/
 root ln -sfn /var/lib/aunori/entrada/theme.conf.user /usr/share/sddm/themes/aunori/theme.conf.user
 if [ -f /var/lib/aunori/entrada/theme.conf.user ]; then
     python3 -I - /var/lib/aunori/entrada/theme.conf.user "$tmp/theme.conf.user" "$idioma_cod" <<'PY'
@@ -119,8 +88,9 @@ PY
         root install -m 0644 "$tmp/theme.conf.user" /var/lib/aunori/entrada/theme.conf.user
     fi
 fi
-root install -D -m 0644 "$tmp/10-aunori.conf" /etc/sddm.conf.d/10-aunori.conf
-root install -m 0644 "$tmp"/plymouth/* /usr/share/plymouth/themes/aunori/
+# «zz-»: SDDM lee estos archivos por orden y alguna distribución trae los suyos (con KWin o Weston)
+root install -D -m 0644 "$tmp/zz-aunori.conf" /etc/sddm.conf.d/zz-aunori.conf
+root rm -f /etc/sddm.conf.d/10-aunori.conf
 # SDDM tiene que ser la pantalla de entrada: en un sistema sin escritorio no hay ninguna activa, y
 # con otra (GDM, Plasma Login…) el tema de Aunori nunca se vería. La anterior se anota para «quitar».
 dm=""
@@ -144,20 +114,39 @@ if [ $directa = 1 ] && [ -f /etc/pam.d/sddm-autologin ] && ! grep -q pam_systemd
     decir "$(t "Llavero: se abrirá con la contraseña del disco (si es la misma que la del llavero).")"
 fi
 # Y SDDM debe heredar el llavero del kernel (KeyringMode=inherit, como GDM): con «private» no ve la clave
-if [ $directa = 1 ] && [ ! -f /etc/systemd/system/sddm.service.d/aunori-llavero.conf ]; then
+if [ $directa = 1 ] && [ ! -f $UNI/sddm.service.d/aunori-llavero.conf ]; then
     printf '[Service]\nKeyringMode=inherit\n' > "$tmp/aunori-llavero.conf"
-    root install -D -m 0644 "$tmp/aunori-llavero.conf" /etc/systemd/system/sddm.service.d/aunori-llavero.conf
-    root systemctl daemon-reload
+    root install -D -m 0644 "$tmp/aunori-llavero.conf" $UNI/sddm.service.d/aunori-llavero.conf
 fi
-decir "$(t "Regenerando el arranque con el tema de Aunori (tarda un poco)…")"
-if command -v limine-mkinitcpio >/dev/null; then
-    root plymouth-set-default-theme aunori
-    root limine-mkinitcpio
+
+# ── El gancho del initramfs y lo que lleva dentro, y la paleta de la hora también al apagar y reiniciar
+root install -d -m 0755 "$ARR" /etc/initcpio/install /etc/mkinitcpio.conf.d
+root install -m 0755 "$AUNORI_DIR"/sistema/arranque/{momento,video} "$ARR/"
+root install -m 0644 "$AUNORI_DIR"/sistema/arranque/{aunori-momento.service,aunori-video.service} "$ARR/"
+root install -m 0644 "$AUNORI_DIR/sistema/arranque/gancho" /etc/initcpio/install/aunori
+root install -m 0644 "$AUNORI_DIR/sistema/arranque/90-aunori.conf" /etc/mkinitcpio.conf.d/90-aunori.conf
+for u in poweroff reboot halt kexec; do
+    root install -D -m 0644 "$AUNORI_DIR/sistema/arranque/al-apagar.conf" "$UNI/plymouth-$u.service.d/aunori.conf"
+done
+# De la pantalla de arranque al escritorio sin un parpadeo negro en medio
+root install -D -m 0644 "$AUNORI_DIR/sistema/arranque/sin-parpadeo.conf" "$UNI/plymouth-quit.service.d/aunori.conf"
+root systemctl daemon-reload
+if [ $rehacer = 1 ]; then
+    root rm -rf "$TEMA.nuevo"
+    root cp -r --no-preserve=ownership,mode "$tmp/plymouth" "$TEMA.nuevo"
+    root rm -rf "$TEMA"
+    root mv "$TEMA.nuevo" "$TEMA"
+    decir "$(t "Regenerando el arranque con el tema de Aunori (tarda un poco)…")"
+    if command -v limine-mkinitcpio >/dev/null; then
+        root plymouth-set-default-theme aunori
+        root limine-mkinitcpio
+    else
+        root plymouth-set-default-theme -R aunori
+    fi
+    root rm -f /var/lib/aunori/arranque-pendiente
 else
-    root plymouth-set-default-theme -R aunori
+    decir "$(t "El arranque ya estaba al día: no hizo falta rehacerlo.")"
 fi
-# la sesión vuelve a mandar los colores del día en su próxima hora (los de aquí son los del paisaje de día)
-[ "$SIMULAR" = 1 ] || rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/aunori/arranque-colores"
 if [ "$SIMULAR" = 1 ]; then
     decir "$(t "[simular] arranque quedaría instalado.")"
 elif [ "$directa" = 1 ]; then

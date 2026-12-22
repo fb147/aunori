@@ -16,7 +16,9 @@ trap 'rm -f "$regla"' EXIT
 sed "s/@USUARIO@/$usuario/g" "$AUNORI_DIR/sistema/polkit/90-aunori.rules.plantilla" > "$regla"
 
 if igual "$AUNORI_DIR/sistema/aunori-raiz" /usr/lib/aunori/aunori-raiz \
-    && igual "$AUNORI_DIR/sistema/plymouth/aunori/generar.py" /usr/lib/aunori/plymouth-generar.py \
+    && igual "$AUNORI_DIR/sistema/plymouth/aunori/generar.py" /usr/lib/aunori/plymouth/generar.py \
+    && igual "$AUNORI_DIR/sistema/plymouth/aunori/aunori.script" /usr/lib/aunori/plymouth/aunori.script \
+    && igual "$AUNORI_DIR/sistema/plymouth/aunori/aunori.plymouth" /usr/lib/aunori/plymouth/aunori.plymouth \
     && igual "$regla" /usr/share/polkit-1/rules.d/90-aunori.rules \
     && igual "$AUNORI_DIR/sistema/tmpfiles/aunori.conf" /usr/lib/tmpfiles.d/aunori.conf; then
     decir "$(t "aunori-raiz y su regla ya están instalados y al día.")"
@@ -26,8 +28,10 @@ fi
 decir "$(t "Se piden permisos de administrador para crear:")"
 sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
 root install -D -m 0755 -o root -g root "$AUNORI_DIR/sistema/aunori-raiz" /usr/lib/aunori/aunori-raiz
-# el generador del arranque, de root: aunori-raiz (arranque-colores) lo usa con los colores del día
-root install -D -m 0644 -o root -g root "$AUNORI_DIR/sistema/plymouth/aunori/generar.py" /usr/lib/aunori/plymouth-generar.py
+# el generador del arranque y su guion, de root: aunori-raiz (arranque-tema) hace el tema con ellos
+root install -d -m 0755 -o root -g root /usr/lib/aunori/plymouth
+root install -m 0644 -o root -g root "$AUNORI_DIR"/sistema/plymouth/aunori/{generar.py,aunori.script,aunori.plymouth} /usr/lib/aunori/plymouth/
+root rm -f /usr/lib/aunori/plymouth-generar.py
 root install -D -m 0644 -o root -g root "$regla" /usr/share/polkit-1/rules.d/90-aunori.rules
 root install -D -m 0644 -o root -g root "$AUNORI_DIR/sistema/tmpfiles/aunori.conf" /usr/lib/tmpfiles.d/aunori.conf
 root systemd-tmpfiles --create /usr/lib/tmpfiles.d/aunori.conf

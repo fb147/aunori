@@ -50,18 +50,89 @@ for e in ("clasico", "espacial", "minimo"):
     t = ga.hyprlock(p, e)
     es(f"bloqueo {e}", "input-field" in t and "capslock_color" in t and "fondo-actual.png" in t and "Contraseña incorrecta" in t)
 
-# Plymouth: imágenes del emblema
-subprocess.run([sys.executable, "-I", str(REPO / "sistema/plymouth/aunori/generar.py"), str(T / "ply")], capture_output=True)
-es("Plymouth: emblema y barra", all((T / "ply" / n).exists() for n in ("emblema.png", "barra.png", "campo.png", "punto.png")))
-# con los colores de la sesión (lo que usa aunori-raiz arranque-colores): las 5 líneas del guion
-r = subprocess.run([sys.executable, "-I", str(REPO / "sistema/plymouth/aunori/generar.py"), str(T / "ply2"), "--colores",
-                    ",".join(["#091824", "#0e415f", "#42cde5", "#8df0da", "#fb9685", "#edf6fb", "#9ab9c9", "#0c1f2d", "#f26b7a", "#e9f6fc", "#d6f8f8"])],
-                   capture_output=True, text=True)
-lineas = (T / "ply2" / "variables.txt").read_text().splitlines() if r.returncode == 0 else []
-es("Plymouth: colores de la sesión", [l.split(" = ")[0] for l in lineas] == ["FONDO_R", "CIELO_R", "TEXTO_R", "SEC_R", "ERROR_R"]
-   and lineas[0].startswith("FONDO_R = 0.035;") and (T / "ply2" / "halo.png").exists())
-r = subprocess.run([sys.executable, "-I", str(REPO / "sistema/plymouth/aunori/generar.py"), str(T / "ply3"), "--colores", "#zz"], capture_output=True)
-es("Plymouth: colores malos rechazados", r.returncode == 2 and not (T / "ply3" / "emblema.png").exists())
+# El arranque (Plymouth): el generador, la tabla del ritmo y quién elige la paleta (04 §6.1)
+import json  # noqa: E402
+import os  # noqa: E402
+import re  # noqa: E402
+from aunori import apariencia as _ap, arranque as _arr, sesion as _ses  # noqa: E402
+GEN = REPO / "sistema/plymouth/aunori/generar.py"
+
+
+def generar(nombre, config):
+    (T / f"{nombre}.json").write_text(json.dumps(config), encoding="utf-8")
+    return subprocess.run([sys.executable, "-I", str(GEN), str(T / nombre), "--config", str(T / f"{nombre}.json")], capture_output=True, text=True)
+
+
+ap0 = {"paisaje": "mar", "variante": 0, "ritmo": "dia", "diario": True, "vuelta": ["tierra", "pradera", "bosque", "mar"], "estilo_fondo": "velo"}
+hoy = dt.datetime(2026, 12, 22, 10, 0)
+c1 = _arr.config(ap0, hoy)
+r = generar("ply", c1)
+es("Plymouth: la configuración del motor le sirve al generador", r.returncode == 0 and json.loads((T / "ply/config.json").read_text()) == c1)
+es("Plymouth: emblema, barra y campo a cada escala, y las paletas que tocan", all((T / "ply" / f"p/{pl}/{n}-{e}.png").exists() for pl in ("mar", "bosque", "tierra", "pradera")
+   for n in ("emblema", "barra", "campo", "pista") for e in (100, 125, 200, 300)))
+malas = [{**c1, "idioma": "xx"}, {**c1, "teclado": '"; rm'}, {**c1, "paletas": {}}, {**c1, "paletas": {"../x": c1["paletas"]["mar"]}},
+         {**c1, "paletas": {"mar": {**c1["paletas"]["mar"], "fondo": "#zz"}}}, {**c1, "filas": [["mar"] * 23]}, {**c1, "filas": [["nada"] * 24]}, {**c1, "base": -1}, []]
+es("Plymouth: lo que no es válido se rechaza sin escribir nada", all(generar(f"mala{n}", m).returncode == 2 and not (T / f"mala{n}").exists() for n, m in enumerate(malas)))
+espec_g = importlib.util.spec_from_file_location("generar_plymouth", GEN)
+gen = importlib.util.module_from_spec(espec_g)
+espec_g.loader.exec_module(gen)
+es("Plymouth: el motor y el generador hablan de los mismos colores e idiomas", tuple(gen.CLAVES) == _arr.CLAVES and set(gen.IDIOMAS) == {"es", "en", "pt", "it", "ru"})
+
+# La tabla dice lo mismo que hará la sesión, día tras día, con cada ritmo
+def de_la_tabla(h, m):
+    return h["filas"][(_ap.dias(m, h["inicio"]) - h["base"]) % len(h["filas"])][m.hour]
+
+
+vale = True
+for ritmo in ("dia", "hora"):
+    h = _arr.horario({**ap0, "ritmo": ritmo}, hoy)
+    vale = vale and all(de_la_tabla(h, m) == _ap.objetivo_ritmo({"ritmo": ritmo}, m)[0] for m in (hoy + dt.timedelta(hours=k) for k in range(24 * 9)))
+es("arranque: la tabla coincide con «Ciclo del día» y «Cada hora»", vale)
+_ajustes, _marca, _ejecutar = {"apariencia": {**ap0, "ritmo": "manual", "paisaje": "pradera"}}, [_ap.dias(hoy, 4)], _ses.acciones.ejecutar
+_viejos = (_ap.ajustes, _ap.dia_del_paisaje, _ap.anotar_dia_del_paisaje)
+_ap.ajustes, _ap.dia_del_paisaje, _ap.anotar_dia_del_paisaje = lambda: _ajustes, lambda: _marca[0], lambda d: _marca.__setitem__(0, d)
+def _poner(_a, args, origen=""):
+    _ajustes["apariencia"]["paisaje"] = args[0]
+    return type("R", (), {"ok": True})
+_ses.acciones.ejecutar = _poner
+h0 = _arr.horario(_ajustes["apariencia"], hoy)
+vale, iguales = True, True
+for salto in (1, 1, 5, 24, 3, 49, 100, 1, 200):      # horas entre un paso y otro: también días enteros apagado
+    hoy += dt.timedelta(hours=salto)
+    _ses.cambio_diario(hoy)
+    vale = vale and de_la_tabla(h0, hoy) == _ajustes["apariencia"]["paisaje"]
+    iguales = iguales and _arr.horario(_ajustes["apariencia"], hoy) == h0
+_ap.ajustes, _ap.dia_del_paisaje, _ap.anotar_dia_del_paisaje = _viejos
+_ses.acciones.ejecutar = _ejecutar
+es("arranque: la tabla acierta el paisaje de cada día, aunque el equipo pase días apagado", vale)
+es("arranque: cambiar de día no cambia la configuración (no hay nada que rehacer)", iguales)
+es("arranque: un paisaje fijo es una sola fila", _arr.horario({**ap0, "ritmo": "manual", "diario": False}, hoy)["filas"] == [["mar"] * 24])
+
+# «momento», dentro del initramfs: elige la misma paleta que la tabla, sin depender de nada del escritorio
+(T / "bin").mkdir()
+(T / "bin/date").write_text('#!/bin/sh\nexec /usr/bin/date -d "@$FALSA" "$1"\n')
+(T / "bin/date").chmod(0o755)
+from zoneinfo import ZoneInfo  # noqa: E402
+vale = True
+for zona, horas in (("America/Mexico_City", (3, 9, 12, 16, 19, 23)), ("Asia/Kolkata", (0, 5, 14)), ("America/St_Johns", (2, 11, 20))):
+    for k in horas:
+        m = dt.datetime(2026, 12, 24, k, 20, tzinfo=ZoneInfo(zona))
+        subprocess.run(["sh", str(REPO / "sistema/arranque/momento"), str(T / "ply")],
+                       env={"PATH": f"{T}/bin:/usr/bin", "FALSA": str(int(m.timestamp())), "TZ": zona})
+        vale = vale and re.search(r'^PALETA = "(\w+)"', (T / "ply/aunori.script").read_text(), re.M)[1] == de_la_tabla(c1, m.replace(tzinfo=None))
+es("arranque: «momento» pone la paleta de la hora en cualquier huso", vale)
+from aunori.base import con_corriente  # noqa: E402
+def _equipo(nombre, **aparatos):
+    for a, vals in aparatos.items():
+        (T / nombre / a).mkdir(parents=True)
+        for k, v in vals.items():
+            (T / nombre / a / k).write_text(v + "\n")
+    (T / nombre).mkdir(exist_ok=True)
+    return con_corriente(T / nombre)
+raton = {"type": "Battery", "scope": "Device", "online": "1"}
+es("con corriente: enchufada, por USB-C o de escritorio; no con la pila de un ratón",
+   _equipo("e1", ac={"type": "Mains", "online": "1"}, bat={"type": "Battery"}) and _equipo("e2", c={"type": "USB", "online": "1"}, bat={"type": "Battery"})
+   and _equipo("e3", raton=raton) and not _equipo("e4", ac={"type": "Mains", "online": "0"}, bat={"type": "Battery"}, raton=raton))
 
 # aunori-raiz entrada-fondo rechaza lo que no es válido (sin ser root: falla antes de escribir)
 cargador = importlib.machinery.SourceFileLoader("aunori_raiz", str(REPO / "sistema/aunori-raiz"))
@@ -76,16 +147,51 @@ except rr.Rechazo:
 from aunori.base import validar_accion_raiz  # noqa: E402
 es("motor y raiz coinciden", validar_accion_raiz("entrada-fondo", [",".join(["#18130f"] * 8)])[0]
    and not validar_accion_raiz("entrada-fondo", ["../etc"])[0])
-try:
-    rr.arranque_colores([",".join(["#18130f"] * 8)])
-    es("arranque: 8 colores rechazados (pide 11)", False)
-except rr.Rechazo:
-    es("arranque: 8 colores rechazados (pide 11)", True)
-partes = [",".join(["#18130f"] * 6), ",".join(["#18130f"] * 5)]
-es("arranque: motor y raiz coinciden", validar_accion_raiz("arranque-colores", partes)[0]
-   and not validar_accion_raiz("arranque-colores", [",".join(["#18130f"] * 11)])[0]
-   and all(r.fullmatch(a) for r, a in zip(rr.RE_COLORES_ARRANQUE, partes)))
-es("arranque: cada parte cabe en un argumento", all(len(a) <= rr.MAX_LARGO_ARG for a in partes) and len(partes) <= rr.MAX_ARGS)
+# aunori-raiz arranque-tema: solo datos válidos; escribe lo que cambió, quita lo viejo y no rehace de más
+from aunori.base import ACCIONES_RAIZ_PERMITIDAS  # noqa: E402
+import io  # noqa: E402
+es("motor y raiz tienen las mismas acciones", set(ACCIONES_RAIZ_PERMITIDAS) == set(rr.ACCIONES))
+es("arranque-tema: motor y raiz coinciden", validar_accion_raiz("arranque-tema", [])[0] and not validar_accion_raiz("arranque-tema", ["x"])[0])
+rr.TEMA, rr.PENDIENTE, rr.HACIENDO, rr.CANDADO = T / "instalado", T / "pendiente", T / "haciendo", T / "candado"
+(T / "plantillas").mkdir()
+for f in ("generar.py", "aunori.script", "aunori.plymouth"):
+    (T / "plantillas" / f).write_bytes((REPO / "sistema/plymouth/aunori" / f).read_bytes())
+rr.PLANTILLAS = T / "plantillas"
+rehechos = []
+rr._rehacer_initramfs = lambda: rehechos.append(1)
+rr._escribir_bytes_atomico = lambda ruta, datos, modo=0o644: ruta.write_bytes(datos)      # sin chown: la prueba no es root
+def mandar(texto):
+    viejo, sys.stdin = sys.stdin, type("E", (), {"buffer": io.BytesIO(texto)})
+    try:
+        return rr.arranque_tema([])
+    except rr.Rechazo as e:
+        return f"rechazo: {e}"
+    finally:
+        sys.stdin = viejo
+bueno = json.dumps(c1).encode()
+es("arranque-tema: sin tema instalado no hace nada", "nada que cambiar" in mandar(bueno) and not rehechos)
+(T / "instalado").mkdir()
+for f in ("aunori.script", "halo.png", "colores.txt"):      # un tema de la versión anterior
+    (T / "instalado" / f).write_text("viejo")
+mandar(bueno)
+es("arranque-tema: reemplaza el tema de antes y quita lo que sobra", rehechos == [1] and not (T / "instalado/colores.txt").exists()
+   and (T / "instalado/p/mar/halo.png").exists() and json.loads((T / "instalado/config.json").read_text()) == c1)
+guion = T / "instalado/aunori.script"
+guion.write_text(re.sub(r"^PALETA = .*$", 'PALETA = "tierra";   # momento: las 16 h', guion.read_text(), flags=re.M))
+es("arranque-tema: la paleta de la hora no cuenta como cambio", "ya estaba" in mandar(bueno) and rehechos == [1])
+rr.PENDIENTE.touch()
+es("arranque-tema: si la vez anterior no se pudo, lo rehace", "al día con la sesión" in mandar(bueno) and rehechos == [1, 1])
+rr.PENDIENTE.unlink()
+rr.HACIENDO.touch()
+import fcntl  # noqa: E402
+with open(rr.CANDADO, "w") as c:
+    fcntl.flock(c, fcntl.LOCK_EX)
+    ocupado = "ya estaba" in mandar(bueno)
+es("arranque-tema: si se cortó a la mitad lo rehace, y si se está haciendo no lo pide otra vez", ocupado and "al día con la sesión" in mandar(bueno) and rehechos == [1] * 3)
+rr.HACIENDO.unlink()
+es("arranque-tema: rechaza lo que no sirve", all(mandar(m).startswith("rechazo") for m in (b"", b"{", b"[]", b"x" * 40000, json.dumps({**c1, "teclado": "a b"}).encode()))
+   and json.loads((T / "instalado/config.json").read_text()) == c1)
+es("arranque: cambiar solo el idioma o el teclado", rr._tema_cambiar(idioma="ru", teclado="us") and 'Пароль' in guion.read_text() and not rr._tema_cambiar(idioma="ru"))
 
 # Jugando, la sesión solo hace lo ligero: lo pesado espera y se pone al día al cerrar el juego (08 §3.2)
 import json as _json  # noqa: E402

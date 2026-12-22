@@ -3705,5 +3705,11 @@
   "Falta con qué reconocer la voz: baja Parakeet, o usa «./instalar --modulos asistente».": "Falta com o que reconhecer a voz: baixe o Parakeet ou use “./instalar --modulos asistente”.",
   "Precisión de Whisper": "Precisão do Whisper",
   "«Preciso» entiende mejor; «Ligero» gasta menos": "“Preciso” entende melhor; “Leve” gasta menos",
-  "Responde un par de segundos antes, a cambio de cerca de 1,5 GB de memoria": "Responde uns dois segundos antes, em troca de cerca de 1,5 GB de memória"
+  "Responde un par de segundos antes, a cambio de cerca de 1,5 GB de memoria": "Responde uns dois segundos antes, em troca de cerca de 1,5 GB de memória",
+  "gancho del initramfs al día": "gancho do initramfs em dia",
+  "gancho del initramfs ausente o viejo: corre «instalar --modulos arranque»": "gancho do initramfs ausente ou antigo: execute «instalar --modulos arranque»",
+  "el tema del arranque tiene su configuración": "o tema de inicialização tem sua configuração",
+  "el tema del arranque es de una versión anterior: corre «instalar --modulos arranque»": "o tema de inicialização é de uma versão anterior: execute «instalar --modulos arranque»",
+  "hay cambios del arranque que no se pudieron aplicar: mira /var/log/aunori/initramfs.log": "há mudanças da inicialização que não puderam ser aplicadas: veja /var/log/aunori/initramfs.log",
+  "El arranque ya estaba al día: no hizo falta rehacerlo.": "A inicialização já estava em dia: não foi preciso refazê-la."
 }

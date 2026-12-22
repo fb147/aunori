@@ -1,4 +1,4 @@
 /usr/lib/aunori/aunori-raiz
-/usr/lib/aunori/plymouth-generar.py
+/usr/lib/aunori/plymouth/ (generador y guion del tema de arranque)
 /usr/share/polkit-1/rules.d/90-aunori.rules
 /usr/lib/tmpfiles.d/aunori.conf

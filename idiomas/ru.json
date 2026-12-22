@@ -3779,5 +3779,11 @@
   "Falta con qué reconocer la voz: baja Parakeet, o usa «./instalar --modulos asistente».": "Нечем распознавать речь: скачайте Parakeet или выполните «./instalar --modulos asistente».",
   "Precisión de Whisper": "Точность Whisper",
   "«Preciso» entiende mejor; «Ligero» gasta menos": "«Точный» понимает лучше; «Лёгкий» расходует меньше",
-  "Responde un par de segundos antes, a cambio de cerca de 1,5 GB de memoria": "Отвечает на пару секунд раньше ценой примерно 1,5 ГБ памяти"
+  "Responde un par de segundos antes, a cambio de cerca de 1,5 GB de memoria": "Отвечает на пару секунд раньше ценой примерно 1,5 ГБ памяти",
+  "gancho del initramfs al día": "хук initramfs актуален",
+  "gancho del initramfs ausente o viejo: corre «instalar --modulos arranque»": "хук initramfs отсутствует или устарел: запустите «instalar --modulos arranque»",
+  "el tema del arranque tiene su configuración": "у темы загрузки есть свои настройки",
+  "el tema del arranque es de una versión anterior: corre «instalar --modulos arranque»": "тема загрузки от прежней версии: запустите «instalar --modulos arranque»",
+  "hay cambios del arranque que no se pudieron aplicar: mira /var/log/aunori/initramfs.log": "некоторые изменения загрузки не удалось применить: см. /var/log/aunori/initramfs.log",
+  "El arranque ya estaba al día: no hizo falta rehacerlo.": "Загрузка уже была актуальна: пересобирать не пришлось."
 }

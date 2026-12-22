@@ -55,6 +55,32 @@ def _leer(clave: str):
     return lambda: ajustes()["apariencia"].get(clave, fabrica.get(clave))
 
 
+def dias(momento: dt.datetime, inicio: int = 0) -> int:
+    """El día de «momento», contado desde 1970; empieza a la hora «inicio» (los paisajes, a las 4:00)."""
+    return (momento - dt.timedelta(hours=inicio)).date().toordinal() - dt.date(1970, 1, 1).toordinal()
+
+
+def vuelta(ap: dict[str, Any]) -> list[str]:
+    """Los paisajes que se turnan cada día (03 §3.2.1)."""
+    return [p for p in ap.get("vuelta") or PAISAJES if p in PAISAJES] or ["tierra"]
+
+
+def dia_del_paisaje() -> int | None:
+    """El día en que se puso el paisaje de la vuelta, como dias(), o None si aún no se sabe."""
+    from .base import state_dir
+    try:
+        texto = (state_dir() / "paisaje-dia").read_text().strip()
+        return dt.date.fromisoformat(texto).toordinal() - dt.date(1970, 1, 1).toordinal()
+    except (OSError, ValueError):
+        return None
+
+
+def anotar_dia_del_paisaje(dia: int) -> None:
+    from .base import escribir_atomico, state_dir
+    state_dir().mkdir(parents=True, exist_ok=True)
+    escribir_atomico(state_dir() / "paisaje-dia", (dt.date(1970, 1, 1) + dt.timedelta(days=dia)).isoformat() + "\n")
+
+
 def objetivo_ritmo(ap: dict[str, Any], momento: dt.datetime) -> tuple[str, str, str, str] | None:
     """Devuelve (paisaje, estilo, marca, etiqueta) según el modo automático («dia» o «hora»).
 
@@ -80,7 +106,7 @@ def objetivo_ritmo(ap: dict[str, Any], momento: dt.datetime) -> tuple[str, str, 
         return ("mar", "bruma", f"{dia_noche}-noche", "Noche oscura")
     if ritmo == "hora":
         est = ESTILOS_VIVOS[h % len(ESTILOS_VIVOS)]
-        pais = ("mar", "bosque", "tierra", "pradera")[(h + momento.timetuple().tm_yday) % 4]
+        pais = ("mar", "bosque", "tierra", "pradera")[(h + dias(momento)) % 4]
         return (pais, est, momento.strftime("%Y-%m-%d-%H"), "Cada hora")
     return None
 
@@ -167,8 +193,8 @@ def _paisaje(args: list[str]) -> str:
     """Un paisaje, o «siguiente»: el que sigue en la vuelta (atajo «Siguiente paisaje», 09 §5.4)."""
     if args == ["siguiente"]:
         ap = ajustes()["apariencia"]
-        vuelta = [p for p in ap.get("vuelta") or PAISAJES if p in PAISAJES] or list(PAISAJES)
-        return vuelta[(vuelta.index(ap["paisaje"]) + 1) % len(vuelta)] if ap["paisaje"] in vuelta else vuelta[0]
+        v = vuelta(ap)
+        return v[(v.index(ap["paisaje"]) + 1) % len(v)] if ap["paisaje"] in v else v[0]
     return _uno_de(PAISAJES, "un paisaje")(args)
 
 

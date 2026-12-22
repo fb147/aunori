@@ -21,7 +21,12 @@ Rectangle {
     readonly property color cError: config.error
     readonly property color cAviso: config.aviso
     function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
-    readonly property real s: height / 1100
+    // Diseñado para 1920×1080: cada pantalla lo escala a la suya (2560×1600, 4K), sea cual sea el
+    // compositor. En las más chicas no se encoge.
+    readonly property real k: Math.max(1, Math.min(width / 1920, height / 1080))
+    readonly property real s: lienzo.height / 1100
+    // Con varias pantallas la tarjeta sale en la principal y en la que tenga el teclado, no en todas
+    readonly property bool conTarjeta: primaryScreen || Window.active
 
     // Idioma de la pantalla de entrada: lo escribe el instalador o aunori-raiz en theme.conf.user
     readonly property var _textos: ({
@@ -108,6 +113,9 @@ Rectangle {
 
     property string usuario: userModel.lastUser || (userModel.count > 0 ? userModel.data(userModel.index(0, 0), Qt.UserRole + 1) : "")
     property bool fallo: false
+    // Bloq Mayús: en Wayland SDDM no lo sabe, así que también se deduce de lo que se escribe
+    property bool mayusVista: false
+    readonly property bool mayus: keyboard.capsLock || mayusVista
     function enviarClave() {
         if (saliendo) return
         sddm.login(raiz.usuario, clave.text, raiz.sesion)
@@ -129,24 +137,33 @@ Rectangle {
     }
 
     // ── Fondo: de «fondo» a la imagen en 680 ms, desenfocado ──
-    Image {
-        id: imagen
-        anchors.fill: parent
-        source: config.fondoImagen ? "file://" + config.fondoImagen : ""
-        fillMode: Image.PreserveAspectCrop
-        visible: false
-    }
-    MultiEffect {
-        id: fondo
-        anchors.fill: parent
-        source: imagen
-        blurEnabled: true; blur: 0.7; blurMax: 48
-        brightness: -0.12
-        opacity: 0
-        NumberAnimation on opacity {
-            running: raiz.iniciado
-            to: 1; duration: raiz.tEntrada
-            easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra
+    // El desenfoque trabaja siempre al mismo tamaño y se escala hasta cubrir la pantalla: si cambiaba de
+    // tamaño (al reconectar un monitor) la imagen salía estirada.
+    Item {
+        id: cielo
+        anchors.centerIn: parent
+        width: 1920; height: 1200
+        scale: Math.max(raiz.width / width, raiz.height / height)
+        Image {
+            id: imagen
+            anchors.fill: parent
+            source: config.fondoImagen ? "file://" + config.fondoImagen : ""
+            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(1920, 1200)
+            visible: false
+        }
+        MultiEffect {
+            id: fondo
+            anchors.fill: parent
+            source: imagen
+            blurEnabled: true; blur: 0.7; blurMax: 48
+            brightness: -0.12
+            opacity: 0
+            NumberAnimation on opacity {
+                running: raiz.iniciado
+                to: 1; duration: raiz.tEntrada
+                easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra
+            }
         }
     }
 
@@ -219,7 +236,7 @@ Rectangle {
             required property var modelData
             x: raiz.width * modelData.x - width / 2
             y: raiz.height * modelData.y - height / 2
-            width: modelData.r * 2; height: modelData.r * 2; radius: modelData.r
+            width: modelData.r * 2 * raiz.k; height: width; radius: width / 2
             color: modelData.c === 0 ? raiz.cAcento : (modelData.c === 1 ? raiz.cAcento2 : raiz.cTexto)
             opacity: 0.20
             SequentialAnimation on opacity {
@@ -245,11 +262,17 @@ Rectangle {
         onClicked: { raiz.listaAbierta = false; clave.forceActiveFocus() }
     }
 
-    // ── Reloj y fecha (cascada 60 ms / 120 ms) ──
     function formatearFecha(d) {
         const dia = raiz.txt.dias[d.getDay()], mes = raiz.txt.meses[d.getMonth()]
         return raiz.txt.fmt.replace("{dia}", dia).replace("{d}", d.getDate()).replace("{mes}", mes)
     }
+
+    Item {
+    id: lienzo
+    width: raiz.width / raiz.k; height: raiz.height / raiz.k
+    transformOrigin: Item.TopLeft; scale: raiz.k
+
+    // ── Reloj y fecha (cascada 60 ms / 120 ms) ──
     Text {
         id: reloj
         anchors.horizontalCenter: parent.horizontalCenter
@@ -311,6 +334,12 @@ Rectangle {
                 NumberAnimation { target: tarjetaEntra; property: "y"; to: 0; duration: raiz.tCascada; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra }
             }
         }
+
+        Item {   // en una pantalla sin el teclado la tarjeta se retira; el reloj y el fondo se quedan
+        id: hoja
+        anchors.fill: parent
+        opacity: raiz.conTarjeta ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
 
         // 8 · sombra suave
         MultiEffect {
@@ -455,6 +484,13 @@ Rectangle {
                             if (raiz.listaAbierta) raiz.listaAbierta = false
                             else if (clave.text.length > 0) clave.text = ""
                         }
+                        Keys.onPressed: ev => {
+                            ev.accepted = false
+                            if (ev.key === Qt.Key_CapsLock) { if (!ev.isAutoRepeat) raiz.mayusVista = !raiz.mayusVista; return }
+                            const may = ev.text.toUpperCase(), min = ev.text.toLowerCase()
+                            if (ev.text.length === 1 && may !== min)   // una letra: ¿salió al revés de lo que dice Mayús?
+                                raiz.mayusVista = (ev.text === may) !== Boolean(ev.modifiers & Qt.ShiftModifier)
+                        }
                         Text {
                             visible: !clave.text
                             anchors.verticalCenter: parent.verticalCenter
@@ -512,8 +548,8 @@ Rectangle {
                 Behavior on opacity { NumberAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
                 font.family: "Nunito"; font.pixelSize: 14
                 color: raiz.fallo ? raiz.cError : raiz.cAviso
-                text: raiz.fallo ? raiz.txt.mal + (keyboard.capsLock ? " · " + raiz.txt.mayus : "")
-                    : keyboard.capsLock ? raiz.txt.mayus : ""
+                text: raiz.fallo ? raiz.txt.mal + (raiz.mayus ? " · " + raiz.txt.mayus : "")
+                    : raiz.mayus ? raiz.txt.mayus : ""
             }
 
             // Píldora de sesión con ▾ giratorio
@@ -551,10 +587,11 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { raiz.pildoraY = pildoraSesion.mapToItem(raiz, 0, 0).y; raiz.listaAbierta = !raiz.listaAbierta }
+                    onClicked: { raiz.pildoraY = pildoraSesion.mapToItem(lienzo, 0, 0).y; raiz.listaAbierta = !raiz.listaAbierta }
                 }
             }
         }
+        }   // hoja
     }
 
     // ── Lista desplegable de sesiones con fundido/escala y hover en fila ──
@@ -564,7 +601,7 @@ Rectangle {
         opacity: raiz.listaAbierta ? 1 : 0
         scale: raiz.listaAbierta ? 1 : 0.94
         // debajo de la tarjeta; en una pantalla baja, donde no cabe, se abre hacia arriba sobre la píldora
-        readonly property bool abajoCabe: tarjeta.y + tarjeta.height + 10 + height <= raiz.height - 8
+        readonly property bool abajoCabe: tarjeta.y + tarjeta.height + 10 + height <= lienzo.height - 8
         transformOrigin: abajoCabe ? Item.Top : Item.Bottom
         anchors.horizontalCenter: parent.horizontalCenter
         y: abajoCabe ? tarjeta.y + tarjeta.height + 10 : Math.max(8, raiz.pildoraY - height - 10)
@@ -682,6 +719,8 @@ Rectangle {
             }
         }
     }
+
+    }   // lienzo
 
     // Contraseña rechazada: ±6 px tres veces en 300 ms, sin rebote
     SequentialAnimation {

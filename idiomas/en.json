@@ -3704,5 +3704,11 @@
   "Falta con qué reconocer la voz: baja Parakeet, o usa «./instalar --modulos asistente».": "Nothing to recognize speech with: download Parakeet, or use “./instalar --modulos asistente”.",
   "Precisión de Whisper": "Whisper accuracy",
   "«Preciso» entiende mejor; «Ligero» gasta menos": "“Accurate” understands better; “Light” uses less",
-  "Responde un par de segundos antes, a cambio de cerca de 1,5 GB de memoria": "Answers a couple of seconds sooner, in exchange for about 1.5 GB of memory"
+  "Responde un par de segundos antes, a cambio de cerca de 1,5 GB de memoria": "Answers a couple of seconds sooner, in exchange for about 1.5 GB of memory",
+  "gancho del initramfs al día": "initramfs hook up to date",
+  "gancho del initramfs ausente o viejo: corre «instalar --modulos arranque»": "initramfs hook missing or old: run “instalar --modulos arranque”",
+  "el tema del arranque tiene su configuración": "the boot theme has its settings",
+  "el tema del arranque es de una versión anterior: corre «instalar --modulos arranque»": "the boot theme is from an earlier version: run “instalar --modulos arranque”",
+  "hay cambios del arranque que no se pudieron aplicar: mira /var/log/aunori/initramfs.log": "some boot changes couldn't be applied: see /var/log/aunori/initramfs.log",
+  "El arranque ya estaba al día: no hizo falta rehacerlo.": "The boot was already up to date: no need to rebuild it."
 }

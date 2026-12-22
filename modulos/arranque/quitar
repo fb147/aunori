@@ -5,7 +5,10 @@ set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 decir "$(t "Se piden permisos de administrador para quitar:")"
 sed 's/^/    /' "$(dirname "$(readlink -f "$0")")/archivos"
-root rm -f /etc/sddm.conf.d/10-aunori.conf /etc/systemd/system/sddm.service.d/aunori-llavero.conf
+root rm -f /etc/sddm.conf.d/{10,zz}-aunori.conf /etc/systemd/system/sddm.service.d/aunori-llavero.conf \
+    /etc/systemd/system/plymouth-{poweroff,reboot,halt,kexec,quit}.service.d/aunori.conf \
+    /etc/initcpio/install/aunori /etc/mkinitcpio.conf.d/90-aunori.conf /var/lib/aunori/arranque-pendiente
+root rm -rf /usr/lib/aunori/arranque
 root rm -rf /usr/share/sddm/themes/aunori /var/lib/aunori/entrada
 if [ -f /etc/pam.d/sddm-autologin ] && grep -q pam_systemd_loadkey /etc/pam.d/sddm-autologin; then
     root sed -i '/pam_systemd_loadkey\.so/d' /etc/pam.d/sddm-autologin

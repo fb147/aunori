@@ -96,7 +96,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | `reposo` | Es portátil | `logind`, `hypridle`, batería al 5 %, USB sin despertar (`08` §5.6) | Existe |
 | `hibernacion` | Portátil con swap suficiente | Modo `platform`, suspender → hibernar; comprueba que el equipo puede hibernar (`08` §5.6) | Existe |
 | `guardian` | Es portátil | Guardián de la funda, diario del reposo y comprobación al volver (`08` §5.6) | Existe |
-| `arranque` | Se pregunta (recomendado) | Temas de SDDM y Plymouth generados desde la paleta; **entrada directa a Hyprland** tras la contraseña del disco (inicio automático de SDDM); Plasma queda en el selector al cerrar sesión | Existe |
+| `arranque` | Se pregunta (recomendado) | Temas de SDDM (sobre Wayland) y Plymouth generados desde la paleta, con su gancho del initramfs (`04` §6.1); **entrada directa a Hyprland** tras la contraseña del disco (inicio automático de SDDM); Plasma queda en el selector al cerrar sesión | Existe |
 | `juegos` | Se pregunta | Steam y Epic Games Launcher para el entorno Juegos: cada tienda aparece en su barra lateral y sus juegos en el muelle (`06`) | Existe |
 | `cuentas` | Se pregunta | Lo necesario para sincronizar con Google (`12`) y el servicio `aunori-sincronizar` | Por hacer |
 | `respaldo` | Se pregunta | `restic` y su temporizador, apagado hasta que se configure (`08` §9) | Por hacer |

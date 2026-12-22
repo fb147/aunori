@@ -243,16 +243,21 @@ Toda la cadena comparte **el mismo color de fondo** (`fondo` del paisaje y la ho
 
 ### 6.1 Arranque (Plymouth)
 
-- **La paleta es la de la sesión:** el paisaje del día (y la variante) cambian cada día; cada hora, si la paleta cambió y el cargador está puesto, la sesión manda sus 11 colores a `aunori-raiz arranque-colores`, que redibuja el emblema, la barra, el campo y las motas y pone el cielo, el fondo y el texto del guion; el initramfs se rehace en segundo plano. Así el arranque, la contraseña del disco, el reinicio y el apagado tienen los mismos colores que la sesión que se cerró y que la pantalla de entrada.
+- **La paleta es la de la hora:** el tema lleva dentro las paletas que pueden tocar y la tabla del ritmo (qué paisaje a cada hora de cada día); al encender, al reiniciar y al apagar, `sistema/arranque/momento` elige la suya con el reloj. El initramfs solo se rehace cuando la persona cambia algo (paisaje, variante, imagen, ritmo, idioma o teclado), con corriente y cuando el cambio se quedó dos horas (`08` §2, `arranque-tema`); antes se rehacía hasta cinco veces al día. Si se apaga mientras se rehace, el equipo espera y lo dice.
+- **En todas las pantallas:** cada una a su resolución y con su propia escala (75 a 300 %); si se conecta o se quita una mientras se escribe la contraseña, se acomoda sin perder lo escrito. Con una GPU NVIDIA al mando de las pantallas, su controlador se carga dentro del initramfs antes de pedir la contraseña; sin él solo se veía en la que encendió el firmware, y muy pequeña.
+- **Lo que no se toca:** al volver de hibernar ese controlador **no** se carga antes (impediría recuperar la sesión), y el núcleo LTS se queda sin él a propósito: es la entrada de respaldo. Se apaga una vez con `aunori.video=0` en la línea del núcleo, o para siempre creando `/etc/aunori/sin-video-temprano`.
 - Pantalla `fondo` con el emblema de Aunori al centro (un sol sobre dos olas, en degradado `acento → acento2`, 96 px).
 - El campo de la contraseña es el vidrio de la sesión (`03` §5.1): velo lechoso y contorno de luz todo alrededor.
 - Bajo el emblema, una línea fina de progreso que se llena en degradado; nunca texto de systemd.
-- **Contraseña del disco:** el campo aparece bajo el emblema con un fundido de 300 ms. Cada carácter es un punto que aparece en 120 ms. Contraseña rechazada: el campo se desplaza ±6 px tres veces en 300 ms con `aunori-calma` (desplazamiento sin sobrepaso, nunca un rebote) y la línea dice «Contraseña incorrecta».
-- Al aceptar: el emblema se desvanece en 400 ms hacia el color `fondo`.
+- **Contraseña del disco:** el campo aparece bajo el emblema con un fundido de 300 ms y dice con qué teclado se escribe. Cada carácter es un punto que aparece en 120 ms. Bloq Mayús se avisa. Al aceptar dice «Desbloqueando…» mientras comprueba. Contraseña rechazada: el campo se desplaza ±6 px tres veces en 300 ms con `aunori-calma` (sin sobrepaso, nunca un rebote), la línea dice «Contraseña incorrecta» y debajo dónde se cambia el teclado. Tras tres fallos se vuelve a pedir (antes el equipo se quedaba ahí).
+- **Lo que diga el sistema** (batería vacía, cargador conectado) sale traducido, en el lugar del campo.
+- **Al terminar**, el último cuadro se queda hasta que la sesión pinta el suyo: nunca hay un destello negro en medio.
 
 ### 6.2 Pantalla de entrada (SDDM)
 
-Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`). Es un tema QML propio, generado desde la paleta activa.
+Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`). Es un tema QML propio, generado desde la paleta activa, y corre sobre un Hyprland sin atajos ni aplicaciones (`sistema/sddm/aunori/hyprland.lua`); si ese Hyprland no pudiera arrancar, SDDM cae solo a Xorg.
+
+- **En varias pantallas:** cada una a su tamaño. La tarjeta está en la principal y en la que tenga el teclado; las demás muestran el fondo y el reloj. Si se desconecta una, el teclado pasa a la que queda.
 
 - **Composición:** el fondo actual (`fondo-actual.png`) desenfocado; reloj grande arriba (Nunito 700, 92 px); al centro, una tarjeta de vidrio con la foto o inicial de la cuenta, el nombre, el campo de contraseña y el **selector de sesión**: una píldora «Hyprland ▾» bajo el campo. Abajo, a la derecha, apagar y reiniciar.
 - **Selector de sesión:** Hyprland viene elegido. Al abrir la píldora baja una lista corta: **Hyprland** (Aunori) y **Plasma** (respaldo). SDDM recuerda la última, pero si la última fue Plasma, la píldora se marca en `aviso` con la leyenda «Respaldo» para que no se quede ahí sin querer.

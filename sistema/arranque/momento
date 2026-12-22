@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aunori: la paleta de la pantalla de arranque y de apagado, según la hora (04 §6.1).
+#
+# Todas las paletas ya están en el tema; aquí solo se elige cuál. Corre dentro del initramfs justo antes de
+# Plymouth (aunori-momento.service) y al apagar o reiniciar (plymouth-*.service.d/aunori.conf). Así el color
+# es el de la hora real y no hace falta rehacer el initramfs cada vez que cambia el día.
+#
+# Si algo no cuadra no toca nada: el tema se queda con la última paleta.
+tema="${1:-/usr/share/plymouth/themes/aunori}"
+[ -r "$tema/momento" ] && [ -f "$tema/aunori.script" ] || exit 0
+inicio=0 base=0 filas=1 f0=
+. "$tema/momento"
+
+ahora=$(date +%s) && zona=$(date +%z) || exit 0
+hhmm=${zona#[+-]}; hh=${hhmm%??}; mm=${hhmm#??}
+corre=$(( (${hh#0} * 60 + ${mm#0}) * 60 ))
+case $zona in -*) corre=$(( -corre )) ;; esac
+# con el reloj del equipo en hora local (arranque doble con Windows), en el initramfs ya viene corrido
+[ -e /etc/initrd-release ] && grep -qs '^LOCAL' /etc/adjtime && corre=0
+local=$(( ahora + corre ))
+hora=$(( local % 86400 / 3600 ))
+dia=$(( (local - inicio * 3600) / 86400 ))
+fila=$(( ((dia - base) % filas + filas) % filas ))
+
+eval "set -- \$f$fila"
+[ $# -eq 24 ] || exit 0
+shift "$hora"
+[ -d "$tema/p/$1" ] || exit 0
+grep -q "^PALETA = \"$1\";" "$tema/aunori.script" && exit 0
+poner() { sed -i "s/^PALETA = .*/PALETA = \"$1\";   # momento: las $hora h/" "$tema/aunori.script" 2>/dev/null; }
+# dentro del initramfs systemd deja /usr de solo lectura: se abre solo para este cambio
+poner "$1" || { mount -o remount,rw,bind /usr && poner "$1"; mount -o remount,ro,bind /usr; }

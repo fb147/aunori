@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import entornos, idioma, parakeet
-from .base import carpetas_xdg, xdg_dir
+from .base import carpetas_xdg, con_corriente, xdg_dir
 
 FRECUENCIA = 16000
 MUESTRAS_CUADRO = 480            # 30 ms
@@ -593,17 +593,6 @@ def modelo_cpp(modelo: str) -> Path:
 
 
 MEMORIA_GRAFICA = 2500           # MB libres que hacen falta: el modelo «small» usa 1,6 GB
-
-
-def con_corriente() -> bool:
-    """¿Está conectada? Un equipo sin batería siempre lo está."""
-    base = Path("/sys/class/power_supply")
-    try:
-        lineas = [(p / "online").read_text().strip() for p in base.iterdir()
-                  if (p / "type").read_text().strip() == "Mains" and (p / "online").is_file()]
-    except OSError:
-        return True
-    return not lineas or "1" in lineas
 
 
 def grafica_libre(ya: bool = False) -> bool:

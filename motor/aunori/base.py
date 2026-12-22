@@ -132,6 +132,23 @@ def hay_nvidia() -> bool:
     return False
 
 
+def con_corriente(base: Path = Path("/sys/class/power_supply")) -> bool:
+    """¿Hay corriente? Un cargador enchufado (también por USB-C) o un equipo sin batería propia. La pila de
+    un ratón o un mando también dice «online», y no cuenta."""
+    def leer(f: Path) -> str:
+        try:
+            return f.read_text().strip()
+        except OSError:
+            return ""
+    propia = False
+    for d in base.glob("*"):
+        tipo = leer(d / "type")
+        if tipo in ("Mains", "USB", "Wireless") and leer(d / "online") == "1":
+            return True
+        propia = propia or (tipo == "Battery" and leer(d / "scope") != "Device")
+    return not propia
+
+
 # ── aunori-raiz (08 §2): lista cerrada, validada aquí y otra vez allá ──────────────────
 
 AUNORI_RAIZ = Path("/usr/lib/aunori/aunori-raiz")
@@ -156,8 +173,7 @@ ACCIONES_RAIZ_PERMITIDAS: dict[str, Any] = {
     "teclado-arranque": lambda a: 1 <= len(a) <= 2 and bool(re.fullmatch(r"[a-z]{2,10}(,[a-z]{2,10}){0,3}", a[0]))
                                   and (len(a) == 1 or bool(re.fullmatch(r"[a-z0-9_-]{0,20}", a[1]))),
     "cortafuegos-activar": lambda a: a == [],
-    "arranque-colores": lambda a: len(a) == 2 and bool(re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){5}", a[0]))
-                                  and bool(re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){4}", a[1])),
+    "arranque-tema": lambda a: a == [],                    # la configuración va por la entrada estándar
 }
 
 

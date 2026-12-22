@@ -49,13 +49,6 @@ def estado_sesion(momento: dt.datetime) -> dict[str, Any]:
             "temporada": clima.temporada(momento, u.get("lat"))}
 
 
-def _dia_del_paisaje() -> str:
-    try:
-        return (state_dir() / "paisaje-dia").read_text().strip()
-    except OSError:
-        return ""
-
-
 def _marca_ritmo() -> str:
     try:
         return (state_dir() / "ritmo-marca").read_text().strip()
@@ -90,24 +83,24 @@ def cambio_ritmo(momento: dt.datetime) -> str:
 
 
 def cambio_diario(momento: dt.datetime) -> str:
-    """Devuelve el paisaje nuevo si tocaba cambiar, o "" si no."""
+    """Devuelve el paisaje nuevo si tocaba cambiar, o "" si no. Avanza un paso por cada día que pasó, también
+    con el equipo apagado: así el arranque, que lo saca de una tabla con el reloj, acierta el del día."""
     ap = apariencia.ajustes()["apariencia"]
-    hoy = (momento - dt.timedelta(hours=HORA_CAMBIO)).date().isoformat()   # el «día» empieza a las 4:00
-    if _dia_del_paisaje() == hoy:
+    hoy, antes = apariencia.dias(momento, HORA_CAMBIO), apariencia.dia_del_paisaje()
+    if antes == hoy:
         return ""
-    (state_dir()).mkdir(parents=True, exist_ok=True)
-    primera_vez = _dia_del_paisaje() == ""
-    (state_dir() / "paisaje-dia").write_text(hoy + "\n")
+    apariencia.anotar_dia_del_paisaje(hoy)
     try:   # una vez al día: lo borrado hace más de 30 días se va de la papelera (06 §6.3)
         from . import entornos
         entornos.purgar_papelera()
     except Exception:  # noqa: BLE001
         pass
-    if primera_vez or not ap.get("diario", True):
+    if antes is None or not ap.get("diario", True):
         return ""
-    vuelta = [p for p in ap.get("vuelta") or apariencia.PAISAJES if p in apariencia.PAISAJES] or ["tierra"]
+    vuelta = apariencia.vuelta(ap)
     actual = ap["paisaje"]
-    siguiente = vuelta[(vuelta.index(actual) + 1) % len(vuelta)] if actual in vuelta else vuelta[0]
+    pasos = max(1, hoy - antes)      # el reloj hacia atrás (un viaje) cuenta como un día
+    siguiente = vuelta[(vuelta.index(actual) + pasos) % len(vuelta)] if actual in vuelta else vuelta[(pasos - 1) % len(vuelta)]
     if siguiente == actual:
         return ""
     r = acciones.ejecutar(acciones.CATALOGO["apa.paisaje"], [siguiente], origen="sesion")
@@ -136,42 +129,10 @@ def entrada(momento: dt.datetime) -> str:
     return r.mensaje
 
 
-def _con_cargador() -> bool:
-    for f in Path("/sys/class/power_supply").glob("*/online"):
-        try:
-            if f.read_text().strip() == "1":
-                return True
-        except OSError:
-            pass
-    return False
-
-
 def arranque() -> str:
-    """El arranque y el apagado (Plymouth) con los colores del día (04 §6.1), por aunori-raiz. Solo si
-    cambiaron y con el cargador puesto: rehacer el initramfs tarda; sin cargador, se intenta la hora
-    siguiente. Sin aunori-raiz instalado no hace nada."""
-    from .base import AUNORI_RAIZ, llamar_raiz, state_dir
-    if not AUNORI_RAIZ.exists() or not Path("/usr/share/plymouth/themes/aunori/aunori.script").exists():
-        return ""
-    ap = apariencia.ajustes()["apariencia"]
-    g = apariencia._tema("generar_paletas")
-    p = g.paleta_dia(ap["paisaje"], ap["variante"], g.fuente())
-    claves = ("fondo", "encabezado", "acento", "acento2", "enlace", "texto_fuerte", "texto_secundario",
-              "vidrio", "error", "borde_vidrio", "brillo_fin")
-    lista = [str(p.get(k) or p["fondo"]).lower() for k in claves]
-    colores = ",".join(lista)
-    marca = state_dir() / "arranque-colores"
-    try:
-        if marca.read_text().strip() == colores:
-            return ""
-    except OSError:
-        pass
-    if not _con_cargador():
-        return ""
-    r = llamar_raiz("arranque-colores", ",".join(lista[:6]), ",".join(lista[6:]))   # cada argumento ≤ 64
-    if r.ok:
-        marca.write_text(colores + "\n")
-    return r.mensaje
+    """El arranque y el apagado (Plymouth) al día con la apariencia (04 §6.1)."""
+    from . import arranque as _arranque
+    return _arranque.paso()
 
 
 def juego_abierto() -> bool:

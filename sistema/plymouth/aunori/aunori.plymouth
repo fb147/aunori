@@ -1,7 +1,9 @@
 [Plymouth Theme]
 Name=Aunori
-Description=Arranque de Aunori: el emblema sobre el color del fondo (04 §6.1)
+Description=Arranque de Aunori: el emblema, la contraseña del disco y el avance (04 §6.1)
 ModuleName=script
+# Font la lee el gancho de mkinitcpio: es la letra que viaja en el initramfs
+Font=Nunito
 
 [script]
 ImageDir=/usr/share/plymouth/themes/aunori

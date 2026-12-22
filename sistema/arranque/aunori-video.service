@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Solo dentro del initramfs: lo mete el gancho «aunori» de mkinitcpio cuando la GPU de las pantallas es NVIDIA.
+# Para arrancar una vez sin esto: «aunori.video=0» en la línea del núcleo, o la entrada LTS.
+[Unit]
+Description=Aunori: todas las pantallas encendidas antes de pedir la contraseña del disco
+DefaultDependencies=no
+Before=plymouth-start.service
+ConditionPathExists=/etc/initrd-release
+# Con una sesión hibernada por recuperar, no: el controlador cargado aquí impide que vuelva
+ConditionPathExists=!/sys/firmware/efi/efivars/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67
+ConditionKernelCommandLine=!resume
+ConditionKernelCommandLine=!aunori.video=0
+ConditionKernelCommandLine=!nomodeset
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/lib/aunori/arranque/video
+TimeoutStartSec=12

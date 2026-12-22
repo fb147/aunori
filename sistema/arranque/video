@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aunori: carga el controlador de la GPU dentro del initramfs, antes de pedir la contraseña del disco (04 §6.1).
+#
+# Sin él la contraseña solo sale en la pantalla que encendió el firmware; con él sale en todas las
+# conectadas, a su resolución, y la sesión no espera después a que cargue. aunori-video.service no lo corre
+# si hay una sesión hibernada por recuperar: NVIDIA cargado aquí impide que vuelva.
+modulo=$(cat "${0%/*}/modulo" 2>/dev/null) || exit 0
+[ -n "$modulo" ] && exec modprobe "$modulo"
