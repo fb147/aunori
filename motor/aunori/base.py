@@ -122,6 +122,21 @@ def ejecutar(cmd: list[str], timeout: float = 10.0, check: bool = False) -> subp
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=check)
 
 
+def avisar(titulo: str, cuerpo: str = "", *, urgencia: str = "normal", icono: str = "dialog-information",
+           tipo: str = "") -> None:
+    """Un aviso del propio escritorio, sin esperar respuesta. En las pruebas (AUNORI_SIN_SISTEMA) no sale."""
+    import shutil
+    if os.environ.get("AUNORI_SIN_SISTEMA") == "1" or not shutil.which("notify-send"):
+        return
+    cmd = ["notify-send", "-a", "Aunori", "-u", urgencia, "-i", icono]
+    if tipo:
+        cmd += ["-h", f"string:x-aunori-tipo:{tipo}"]
+    try:
+        subprocess.Popen([*cmd, titulo, cuerpo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
+
+
 def hay_nvidia() -> bool:
     try:
         for d in Path("/sys/bus/pci/devices").iterdir():

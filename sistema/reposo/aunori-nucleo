@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# aunori-nucleo: después de actualizar el núcleo y hasta reiniciar, no se hiberna (08 §5.2, regla 10).
+#
+# La sesión hibernada la guarda el núcleo que está corriendo y la abre el del siguiente encendido. Si
+# se actualizó, son distintos: el nuevo descarta la imagen y se pierde todo lo abierto. Mientras tanto
+# la tapa suspende, la batería al 5 % apaga en orden (UPower) y el menú de energía dice por qué.
+# La marca vive en /run: al reiniciar se va sola. Lo llama el gancho de pacman 95-aunori-nucleo.hook.
+[ -d /run/systemd/system ] || exit 0   # instalando desde otro sistema: no hay nada corriendo
+marca=/run/systemd/sleep.conf.d/95-aunori-nucleo.conf
+if /usr/bin/pacman -Qqo "/usr/lib/modules/$(uname -r)/vmlinuz" >/dev/null 2>&1; then
+    rm -f "$marca"
+    exit 0
+fi
+mkdir -p "${marca%/*}"
+printf '%s\n' '# aunori-nucleo: se actualizó el núcleo; hasta reiniciar no se puede hibernar.' \
+    '[Sleep]' 'AllowHibernation=no' 'AllowSuspendThenHibernate=no' 'AllowHybridSleep=no' >"$marca.nueva"
+mv -f "$marca.nueva" "$marca"

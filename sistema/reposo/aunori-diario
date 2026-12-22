@@ -5,8 +5,9 @@
 Como gancho de systemd-sleep (/usr/lib/systemd/system-sleep/aunori-diario):
     aunori-diario pre|post <suspend|hibernate|hybrid-sleep|suspend-then-hibernate>
 anota en /var/log/aunori/reposo.jsonl cada ida y cada regreso, con el motivo, la temperatura
-y la batería. Al volver, deja corriendo aparte la comprobación para no retrasar el regreso:
-    aunori-diario al-volver
+y la batería. Aquí la GPU está dormida: no se le pregunta nada, porque el equipo se quedaría
+esperando. Al volver, deja corriendo aparte la comprobación para no retrasar el regreso:
+    aunori-diario al-volver <segundos desde 1970 en que volvió>
 que espera 10 s y revisa Wi-Fi (si no responde, `aunori-raiz wifi-revisar`), GPU, Bluetooth y
 pantallas. El audio se revisa en la sesión (llega con el motor).
 """
@@ -27,6 +28,7 @@ import comun_reposo as cr  # noqa: E402
 os.environ["PATH"] = "/usr/bin:/usr/sbin:/bin:/sbin"
 RAIZ = Path("/usr/lib/aunori/aunori-raiz")
 INICIO = cr.RUN / "reposo-inicio"
+ASENTAR = 20   # segundos que se le dan a las pantallas para asentarse
 
 
 def motivo() -> str:
@@ -48,7 +50,7 @@ def motivo() -> str:
 
 
 def lecturas() -> dict:
-    t = cr.temperatura()
+    t = cr.temperatura_cpu()
     return {"temp": round(t) if t is not None else None, **cr.bateria()}
 
 
@@ -58,21 +60,22 @@ def antes(tipo: str) -> None:
         INICIO.write_text(str(time.time()), encoding="utf-8")
     except OSError:
         pass
-    cr.anotar(cr.DIARIO, {"evento": "se duerme", "tipo": tipo,
-                          "fase": os.environ.get("SYSTEMD_SLEEP_ACTION", ""), "motivo": motivo(), **lecturas()})
+    cr.anotar(cr.DIARIO, {"evento": "se duerme", "tipo": tipo, "fase": os.environ.get("SYSTEMD_SLEEP_ACTION", ""),
+                          "motivo": motivo(), "nucleo": os.uname().release, **lecturas()})
 
 
 def despues(tipo: str) -> None:
+    volvio = time.time()
     datos = {"evento": "vuelve", "tipo": tipo, "fase": os.environ.get("SYSTEMD_SLEEP_ACTION", ""), **lecturas()}
     try:
-        datos["duracion_s"] = round(time.time() - float(INICIO.read_text(encoding="utf-8")))
+        datos["duracion_s"] = round(volvio - float(INICIO.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         pass
     cr.anotar(cr.DIARIO, datos)
     subprocess.run(["systemd-run", "--no-block", "--collect", "--quiet",
                     f"--unit=aunori-al-volver-{int(time.time())}",
                     "--description=Aunori: comprobación al volver del reposo",
-                    os.path.realpath(__file__), "al-volver"], capture_output=True)
+                    os.path.realpath(__file__), "al-volver", f"{volvio:.0f}"], capture_output=True)
 
 
 def _wifi() -> str:
@@ -85,16 +88,25 @@ def _wifi() -> str:
     return (r.stdout or r.stderr).strip()[:200] if r.returncode == 0 else "falla: " + (r.stderr or r.stdout).strip()[:200]
 
 
-def _gpu() -> tuple[str, bool]:
+def _nucleo_dice(desde: float) -> str:
+    return subprocess.run(["journalctl", "-k", "--since", f"@{desde:.0f}", "--no-pager", "-q", "-o", "cat"],
+                          capture_output=True, text=True).stdout
+
+
+def _gpu(volvio: float) -> tuple[str, bool]:
+    """La GPU, solo por lo que pasó después de volver (antes de dormir también deja mensajes)."""
     if not Path("/usr/bin/nvidia-smi").exists():
         return "sin GPU NVIDIA", True
     r = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=15)
     if r.returncode != 0:
         return "nvidia-smi no ve la GPU", False
-    k = subprocess.run(["journalctl", "-k", "--since", "-2min", "--no-pager", "-q"], capture_output=True, text=True)
-    if "Flip event timeout" in k.stdout:
-        return "imagen trabada (Flip event timeout)", False
-    if "nv_drm_semsurf_fence_wait_ioctl" in k.stdout or "Xid" in k.stdout:
+    dice = _nucleo_dice(volvio)
+    if "Flip event timeout" in dice:
+        # una pantalla que tarda en encender pierde algún cuadro y sigue: solo está trabada si no para
+        time.sleep(ASENTAR)
+        if "Flip event timeout" in _nucleo_dice(time.time() - ASENTAR / 2):
+            return "imagen trabada (Flip event timeout)", False
+    if "nv_drm_semsurf_fence_wait_ioctl" in dice or "Xid" in dice:
         return "la GPU volvió con errores de sincronización (las apps pueden congelarse)", False
     return "bien", True
 
@@ -106,10 +118,10 @@ def _bluetooth() -> str:
     return "bien" if any(Path("/sys/class/bluetooth").glob("hci*")) else "no volvió"
 
 
-def al_volver() -> None:
+def al_volver(volvio: float) -> None:
     time.sleep(10)
     wifi = _wifi()
-    gpu, gpu_ok = _gpu()
+    gpu, gpu_ok = _gpu(volvio)
     bt = _bluetooth()
     ok = gpu_ok and not wifi.startswith("falla") and bt != "no volvió"
     cr.anotar(cr.DIARIO, {"evento": "comprobación", "ok": ok, "wifi": wifi, "gpu": gpu, "bluetooth": bt,
@@ -127,10 +139,10 @@ def main(argv: list[str]) -> int:
         antes(argv[1])
     elif argv[:1] == ["post"] and len(argv) == 2:
         despues(argv[1])
-    elif argv == ["al-volver"]:
-        al_volver()
+    elif argv[:1] == ["al-volver"] and len(argv) <= 2:
+        al_volver(float(argv[1]) if argv[1:] and argv[1].isdigit() else time.time())
     else:
-        print("Uso: aunori-diario pre|post <tipo> · aunori-diario al-volver", file=sys.stderr)
+        print("Uso: aunori-diario pre|post <tipo> · aunori-diario al-volver [cuándo]", file=sys.stderr)
         return 2
     return 0
 

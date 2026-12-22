@@ -14,6 +14,10 @@ Environment=QT_QPA_PLATFORMTHEME=
 Environment=QS_ICON_THEME=breeze
 ExecStart=/usr/bin/qs -c aunori
 Restart=on-failure
+# Al salir, Hyprland se va primero y el shell, sin conexión, termina con 255: es su final de siempre, no
+# una falla. También sale así si no pudo cargar: por eso se vuelve a levantar igual (3 veces por minuto).
+SuccessExitStatus=255
+RestartForceExitStatus=255
 RestartSec=2
 TimeoutStopSec=5s
 

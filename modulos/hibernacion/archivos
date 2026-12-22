@@ -1,1 +1,3 @@
 /etc/systemd/sleep.conf.d/90-aunori.conf
+/usr/lib/aunori/aunori-nucleo
+/etc/pacman.d/hooks/95-aunori-nucleo.hook

@@ -433,24 +433,9 @@ def _reposo_config() -> dict[str, Any]:
     }
 
 
-def _reposo_diario(n: int = 10) -> list[dict[str, Any]]:
-    p = Path("/var/log/aunori/reposo.jsonl")
-    try:
-        lineas = p.read_text(encoding="utf-8", errors="replace").splitlines()[-max(n * 2, 20):]
-    except OSError:
-        return []
-    out: list[dict[str, Any]] = []
-    for l in reversed(lineas):
-        l = l.strip()
-        if not l.startswith("{"):
-            continue
-        try:
-            out.append(json.loads(l))
-        except ValueError:
-            continue
-        if len(out) >= n:
-            break
-    return out
+def _reposo_diario() -> list[dict[str, Any]]:
+    from . import reposo
+    return reposo.diario()
 
 
 def _val_tapa(args: list[str]) -> str:

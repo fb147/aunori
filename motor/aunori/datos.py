@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import idioma
-from .base import config_dir, escribir_json, ruta_repo, state_dir
+from .base import avisar, config_dir, escribir_json, ruta_repo, state_dir
 
 # nombre → {versión de origen: función que la lleva a la siguiente}
 MIGRACIONES: dict[str, dict[int, Callable[[dict[str, Any]], dict[str, Any]]]] = {}
@@ -233,12 +233,8 @@ def _apartar_danado(nombre: str, por: str) -> None:
         hecho.write_text(marca)
     except OSError:
         return
-    import shutil as _sh
-    import subprocess
-    if _sh.which("notify-send") and not os.environ.get("AUNORI_SIN_SISTEMA"):
-        subprocess.Popen(["notify-send", "-a", "Aunori", idioma.t("{nombre}.json estaba dañado", nombre=nombre),
-                          idioma.t("Usé la última copia buena. El dañado quedó en {dir} ({detalle}).", dir=d, detalle=por[:120])],
-                         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    avisar(idioma.t("{nombre}.json estaba dañado", nombre=nombre),
+           idioma.t("Usé la última copia buena. El dañado quedó en {dir} ({detalle}).", dir=d, detalle=por[:120]), icono="dialog-warning")
 
 
 def guardar(nombre: str, v: dict[str, Any]) -> None:

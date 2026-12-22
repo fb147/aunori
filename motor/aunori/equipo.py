@@ -1044,8 +1044,9 @@ SESION = {
     "suspender": (["systemctl", "suspend"], "Suspendiendo"),
     "hibernar": (["systemctl", "hibernate"], "Hibernando"),
     "salir": (["hyprctl", "dispatch", "hl.dsp.exit()"], "Cerrando la sesión"),
-    "reiniciar": (["systemctl", "reboot"], "Reiniciando"),
-    "apagar": (["systemctl", "poweroff"], "Apagando"),
+    # sin --no-wall, el aviso de texto de systemd parpadea entre el escritorio y la pantalla de apagado
+    "reiniciar": (["systemctl", "--no-wall", "reboot"], "Reiniciando"),
+    "apagar": (["systemctl", "--no-wall", "poweroff"], "Apagando"),
 }
 def _ventanas() -> list[dict]:
     import json
@@ -1093,6 +1094,10 @@ def _sesion(orden: str, cmd: list[str], reabrir_ventanas: bool | None = None) ->
             reabrir.guardar_foto(snap)
         else:
             reabrir.descartar()
+    if orden == "hibernar":
+        from . import reposo
+        if reposo.nucleo_pendiente():
+            raise RuntimeError(idioma.t("el sistema se actualizó: reinicia antes de hibernar, o se perdería lo que tienes abierto"))
     if orden in ("suspender", "hibernar") and not _bloqueado():
         # al volver, siempre bloqueado (con o sin el módulo «reposo», que también lo hace por hypridle)
         ejecutar(SESION["bloquear"][0], timeout=5)

@@ -40,6 +40,8 @@ sed -E "s/^idioma=.*/idioma=$idioma_cod/" "$AUNORI_DIR/sistema/sddm/aunori/theme
         echo "[General]"
         echo "DisplayServer=wayland"
         echo "GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=xdg-shell"
+        echo "HaltCommand=/usr/bin/systemctl --no-wall poweroff"
+        echo "RebootCommand=/usr/bin/systemctl --no-wall reboot"
         echo "[Wayland]"
         echo "CompositorCommand=/usr/bin/Hyprland --config /usr/share/sddm/themes/aunori/hyprland.lua"
     fi

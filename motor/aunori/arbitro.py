@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from . import idioma
-from .base import AUNORI_RAIZ, ejecutar, escribir_json, hay_nvidia, llamar_raiz, runtime_dir, state_dir
+from .base import AUNORI_RAIZ, avisar, ejecutar, escribir_json, hay_nvidia, llamar_raiz, runtime_dir, state_dir
 
 LIMITE_CPU = 95.0
 LIMITE_CPU_JUEGO = 97.0
@@ -387,12 +387,8 @@ def _aplicar_hypr_modo_juego(activo: bool) -> None:
         pass
 
 
-def _aviso(titulo: str, cuerpo: str, urgencia: str = "normal", accion: str = "") -> None:
-    cmd = ["notify-send", "-a", "Aunori", "-u", urgencia, "-i", "battery-low", titulo, cuerpo]
-    try:
-        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    except OSError:
-        pass
+def _aviso(titulo: str, cuerpo: str, urgencia: str = "normal") -> None:
+    avisar(titulo, cuerpo, urgencia=urgencia, icono="battery-low")
 
 
 _PERFIL: dict[str, Any] = {"puesto": "", "t": 0.0, "plan": None, "hypr_juego": None}

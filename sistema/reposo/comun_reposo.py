@@ -20,6 +20,7 @@ LOG_DIR = Path("/var/log/aunori")
 DIARIO = LOG_DIR / "reposo.jsonl"
 RUN = Path("/run/aunori")
 MOTIVO = RUN / "motivo-reposo"
+SIN_HIBERNAR = Path("/run/systemd/sleep.conf.d/95-aunori-nucleo.conf")   # la escribe aunori-nucleo
 RE_INTERNA = re.compile(r"^(eDP|LVDS|DSI)(-|$)")
 SENSORES_CPU = ("k10temp", "coretemp", "zenpower", "cpu_thermal")
 
@@ -110,6 +111,8 @@ def temperatura_gpu() -> float | None:
 
 
 def temperatura() -> float | None:
+    """La más alta de CPU y GPU. Nunca desde el gancho de dormir: ahí la GPU ya está guardada y
+    preguntarle deja al equipo esperando (5 s al dormir y 2 a 3 s al volver)."""
     vals = [t for t in (temperatura_cpu(), temperatura_gpu()) if t is not None]
     return max(vals) if vals else None
 
@@ -145,9 +148,10 @@ def no_dormir_activo() -> bool:
 
 
 def puede_hibernar() -> bool:
-    """El núcleo acepta hibernar. Con el núcleo de Easy Anti-Cheat (lockdown=integrity) no:
-    /sys/power/state no ofrece «disk»."""
-    return "disk" in leer(Path("/sys/power/state")).split()
+    """El núcleo acepta hibernar y se va a poder volver. Con el núcleo de Easy Anti-Cheat
+    (lockdown=integrity) /sys/power/state no ofrece «disk»; y si se actualizó el núcleo y falta
+    reiniciar, el nuevo no puede abrir una sesión guardada por el viejo."""
+    return "disk" in leer(Path("/sys/power/state")).split() and not SIN_HIBERNAR.exists()
 
 
 def dormido_total() -> float:

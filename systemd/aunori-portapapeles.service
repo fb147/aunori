@@ -10,6 +10,9 @@ After=hyprland-session.target
 Type=simple
 ExecStart=/usr/bin/wl-paste --watch /usr/bin/cliphist -max-items 500 store
 Restart=on-failure
+# Al salir, Hyprland se va primero y wl-paste termina con 1: es su final de siempre
+SuccessExitStatus=1
+RestartForceExitStatus=1
 RestartSec=2
 
 [Install]

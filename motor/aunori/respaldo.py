@@ -25,7 +25,7 @@ from typing import Any
 
 from . import idioma, preferencias
 from .acciones import lectura
-from .base import Resultado, config_dir, escribir_json, state_dir
+from .base import Resultado, avisar, config_dir, escribir_json, state_dir
 
 preferencias.FABRICA["respaldo"] = {"activo": False, "carpetas": [], "destino": "", "cuando": "manual"}
 UNIDADES = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "systemd/user"
@@ -216,8 +216,7 @@ preferencias._cambio_seccion("respaldo.activar", "respaldo", "activar", "Respald
 # ── Hacer, ver y recuperar ───────────────────────────────────────────────────────────────
 
 def _avisar(titulo: str, cuerpo: str, urgente: bool = False) -> None:
-    subprocess.Popen(["notify-send", "-a", "Aunori", "-u", "critical" if urgente else "normal", "-i", "drive-harddisk", titulo, cuerpo],
-                     start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    avisar(titulo, cuerpo, urgencia="critical" if urgente else "normal", icono="drive-harddisk")
 
 
 def ahora(args: list[str]) -> Resultado:

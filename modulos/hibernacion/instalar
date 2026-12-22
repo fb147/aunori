@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Módulo «hibernacion» (10 §6, 08 §5.6): hibernar como apagado real (modo shutdown) y
-# suspender → hibernar a los 10 min. Antes comprueba que el equipo puede hibernar.
+# Módulo «hibernacion» (10 §6, 08 §5.6): hibernar como apagado real (modo platform) y
+# suspender → hibernar a los 10 min. Antes comprueba que el equipo puede hibernar. Y tras actualizar
+# el núcleo, no hiberna hasta reiniciar: el nuevo no abre una sesión guardada por el viejo.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 SLEEP=/etc/systemd/sleep.conf.d/90-aunori.conf
+NUCLEO=/usr/lib/aunori/aunori-nucleo
+GANCHO=/etc/pacman.d/hooks/95-aunori-nucleo.hook
+SIN_HIBERNAR=/run/systemd/sleep.conf.d/95-aunori-nucleo.conf
 
 # Swap en disco (no zram) al menos del tamaño de la RAM.
 ram_kb="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"
@@ -20,6 +24,8 @@ if [ "$puede" = "na" ] && ! grep -qw disk /sys/power/state 2>/dev/null \
    && grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null; then
     # el núcleo de Easy Anti-Cheat (lockdown) no deja hibernar; con el núcleo de siempre sí
     decir "$(t "Este núcleo ({nucleo}) no deja hibernar; con el de siempre sí. Se deja la configuración igual." nucleo="$(uname -r)")"
+elif [ -f "$SIN_HIBERNAR" ]; then
+    decir "$(t "El núcleo se actualizó: después de reiniciar se podrá hibernar.")"
 elif [ "$puede" != "yes" ] && [ "$puede" != "challenge" ] && [ "$puede" != "inhibited" ]; then
     aviso "$(t "logind dice que este equipo no puede hibernar («{estado}»): revisa el swap y el arranque (resume)." estado="$puede")"
     exit 1
@@ -33,5 +39,11 @@ if [ -f "$SLEEP" ]; then
 else
     decir "$(t "Se piden permisos de administrador para crear {ruta}" ruta="$SLEEP")"
     root install -D -m 0644 -o root -g root "$AUNORI_DIR/sistema/reposo/sleep.conf" "$SLEEP"
+fi
+if ! igual "$AUNORI_DIR/sistema/reposo/aunori-nucleo" "$NUCLEO" || ! igual "$AUNORI_DIR/sistema/reposo/95-aunori-nucleo.hook" "$GANCHO"; then
+    decir "$(t "Se piden permisos de administrador para crear {ruta}" ruta="$NUCLEO, $GANCHO")"
+    root install -D -m 0755 -o root -g root "$AUNORI_DIR/sistema/reposo/aunori-nucleo" "$NUCLEO"
+    root install -D -m 0644 -o root -g root "$AUNORI_DIR/sistema/reposo/95-aunori-nucleo.hook" "$GANCHO"
+    root "$NUCLEO"   # por si ya hay una actualización esperando el reinicio
 fi
 [ "$SIMULAR" = 1 ] && decir "$(t "[simular] módulo hibernacion quedaría instalado.")" || decir "$(t "Módulo hibernacion instalado.")"

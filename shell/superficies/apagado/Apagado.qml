@@ -33,12 +33,13 @@ PanelWindow {
         { o: "suspender", t: Idioma.t("Suspender"), i: "luna", d: Idioma.t("Duerme gastando muy poco; vuelve al instante.") },
         { o: "hibernar", t: Idioma.t("Hibernar"), i: "hibernar", d: Idioma.t("Guarda todo y apaga del todo; vuelve como estaba.") },
         { o: "salir", t: Idioma.t("Cerrar sesión"), i: "salir", d: Idioma.t("Cierra tus apps con cuidado y vuelve a la pantalla de entrada, donde también puedes elegir Plasma."), w: Idioma.t("Cerrando sesión") },
-        { o: "reiniciar", t: Idioma.t("Reiniciar"), i: "reiniciar", d: Idioma.t("Cierra tus apps con cuidado y vuelve a encender."), w: Idioma.t("Reiniciando") },
+        { o: "reiniciar", t: Idioma.t("Reiniciar"), i: "reiniciar", d: m.actualizado ? Idioma.t("Cierra tus apps con cuidado y vuelve a encender. Termina la actualización del sistema.") : Idioma.t("Cierra tus apps con cuidado y vuelve a encender."), w: Idioma.t("Reiniciando") },
         { o: "apagar", t: Idioma.t("Apagar"), i: "apagado", d: Idioma.t("Cierra tus apps con cuidado y apaga el equipo."), w: Idioma.t("Apagando") }]
     property int elegido: -1                     // nada marcado hasta que el puntero o el teclado eligen
     readonly property int inicial: m.puedeHibernar === "na" || m.puedeHibernar === "no" ? 1 : 2
     function mover(d) { elegido = elegido < 0 ? inicial : (elegido + d + 6) % 6 }
     property string puedeHibernar: "yes"
+    property bool actualizado: false            // se actualizó el núcleo que está corriendo: falta reiniciar (08 §5.2, regla 10)
     property string saliendo: ""                // la palabra del velo mientras se apaga
     property int elegidoFinal: -1
     property bool reabrir: true
@@ -47,11 +48,14 @@ PanelWindow {
     onAbiertoChanged: if (abierto) { elegido = -1; elegidoFinal = -1; saliendo = ""; reabrir = (Estado.ajustes.primer_uso || {}).reabrir !== false; consulta.running = true; teclas.forceActiveFocus() }
     Process {   // ¿hibernar está listo? (necesita swap; «inhibited» = algo lo impide ahora)
         id: consulta
-        command: ["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "CanHibernate"]
-        stdout: StdioCollector { onStreamFinished: { m.puedeHibernar = (text.match(/"(\w+)"/) || [, "yes"])[1] } }
+        command: ["sh", "-c", "[ -e \"/usr/lib/modules/$(uname -r)/vmlinuz\" ] && [ ! -e /run/systemd/sleep.conf.d/95-aunori-nucleo.conf ] || echo actualizado;"
+                  + " busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate"]
+        stdout: StdioCollector { onStreamFinished: { m.actualizado = text.startsWith("actualizado")
+                                                     m.puedeHibernar = m.actualizado ? "na" : (text.match(/"(\w+)"/) || [, "yes"])[1] } }
     }
     function disponible(i) { return opciones[i].o !== "hibernar" || (puedeHibernar !== "na" && puedeHibernar !== "no") }
     function explicar(i) {
+        if (opciones[i].o === "hibernar" && actualizado) return Idioma.t("El sistema se actualizó: reinicia antes de hibernar, o se perdería lo que tienes abierto.")
         if (opciones[i].o === "hibernar" && !disponible(i)) return Idioma.t("Ahora no se puede hibernar: falta un espacio de intercambio o el núcleo no lo permite (como el de Easy Anti-Cheat).")
         if (opciones[i].o === "hibernar" && puedeHibernar === "inhibited") return Idioma.t("Guarda todo y apaga del todo; vuelve como estaba. Ahora algo lo está deteniendo.")
         return opciones[i].d

@@ -246,6 +246,12 @@ def main() -> int:
             print(f"contexto: {n} renombrado(s)", flush=True)
     except Exception as ex:  # noqa: BLE001
         print(f"contexto: {ex}", file=sys.stderr, flush=True)
+    from . import reposo
+    try:
+        reposo.al_entrar()
+    except Exception as ex:  # noqa: BLE001
+        print(f"reposo: {ex}", file=sys.stderr, flush=True)
+    dormido, volvio = reposo.dormido_total(), 0.0
     ultimo = None
     sol = None
     rec_minuto = None
@@ -278,6 +284,15 @@ def main() -> int:
             equipo.nm_paso()       # No molestar: su horario
         except Exception as ex:  # noqa: BLE001
             print(f"árbitro: {ex}", file=sys.stderr, flush=True)
+        # si acaba de despertar, avisa de lo que no volvió en cuanto root termina de comprobarlo (08 §5.5)
+        if reposo.dormido_total() - dormido > 3:
+            dormido, volvio = reposo.dormido_total(), time.time() - 15
+        if volvio:
+            try:
+                volvio = 0.0 if reposo.al_volver(volvio) else volvio
+            except Exception as ex:  # noqa: BLE001
+                volvio = 0.0
+                print(f"reposo: {ex}", file=sys.stderr, flush=True)
         # los recordatorios, una vez por minuto
         minuto = dt.datetime.now().replace(second=0, microsecond=0)
         if minuto != rec_minuto:

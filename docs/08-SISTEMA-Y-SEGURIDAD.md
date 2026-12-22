@@ -123,10 +123,13 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 7. **Si algo impide hibernar,** avisa con sonido y mensaje, y dice qué. Nunca se queda encendido en silencio.
 8. **El USB no despierta el equipo;** solo la tapa y el botón.
 9. **Núcleo sin hibernación** (el de Easy Anti-Cheat arranca con `lockdown=integrity`, que la apaga): la tapa usa `HandleLidSwitch=sleep` con `SleepOperation=suspend-then-hibernate suspend`, así que suspende; el guardián y la suspensión por inactividad también suspenden en vez de hibernar; la batería al 5 % apaga (UPower) y el menú Energía muestra «Hibernar» desactivado con el motivo. Con el núcleo de siempre todo sigue igual.
+10. **Núcleo actualizado y sin reiniciar:** no se hiberna. La sesión la guarda el núcleo que está corriendo y la abriría el nuevo, que la descarta: se perdería todo lo abierto (pasó el 7 de diciembre). Al actualizar, `aunori-nucleo` lo apaga en `/run/systemd/sleep.conf.d/` y se quita solo al reiniciar. Mientras tanto es como la regla 9, y el menú Energía dice que hay que reiniciar.
 
 ### 5.3 Diario del reposo
 
-Cada suspensión, hibernación y regreso se anota con hora, motivo, temperatura y si todo volvió bien. Se ve en Ajustes › Energía › «Diario del reposo».
+Cada suspensión, hibernación y regreso se anota con hora, motivo, temperatura y si todo volvió bien. En Ajustes › Energía › «Diario del reposo» sale un renglón por descanso (`motor/aunori/reposo.py`): cuánto, por qué, la batería y lo que no volvió. Una sesión hibernada que no se pudo recuperar se avisa al entrar, una vez.
+
+Al anotar nunca se le pregunta nada a la GPU: en ese momento está dormida, y preguntarle retrasaba 5 s cada ida y de 2 a 3 s cada regreso.
 
 ### 5.4 Al volver
 
@@ -135,13 +138,14 @@ Cada suspensión, hibernación y regreso se anota con hora, motivo, temperatura 
 
 ### 5.5 Comprobación al volver
 
-Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, audio, pantalla externa y GPU. Lo que falle se avisa y se anota.
+Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, pantalla externa y GPU. De la GPU solo cuenta lo que el núcleo diga después de volver, y una pantalla que pierde un cuadro al encender no es un fallo: solo si no para. Lo que falle se anota y lo avisa `aunori-sesion`.
 
 ### 5.6 Cómo está hecho
 
 | Pieza | Módulo | Dónde |
 |---|---|---|
 | Hibernar en modo `platform`; suspender → hibernar a los 10 min | `hibernacion` | `/etc/systemd/sleep.conf.d/90-aunori.conf` |
+| No hibernar tras actualizar el núcleo (§5.2, regla 10) | `hibernacion` | `/usr/lib/aunori/aunori-nucleo`, desde el gancho de pacman `/etc/pacman.d/hooks/95-aunori-nucleo.hook` |
 | Tapa y botón (§5.2, reglas 1 y 2) | `reposo` | `/etc/systemd/logind.conf.d/90-aunori.conf`; se recarga sin cerrar la sesión |
 | Batería: aviso al 20 %, crítico al 10 %, hibernar al 5 % | `reposo` | `/etc/UPower/UPower.conf.d/90-aunori.conf` |
 | El USB no despierta | `reposo` | Regla de udev `/etc/udev/rules.d/90-aunori-usb.rules`, sin nombres del equipo |
@@ -151,7 +155,6 @@ Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, audio, pantalla exter
 
 - **Antes de dormir y al volver** (`modulos/reposo/antes-de-dormir` y `al-despertar`, desde `hypridle`): antes, el fondo vivo se pausa para no disputar la GPU mientras NVIDIA guarda la memoria de video, los avisos de USB, cargador y micrófono se callan, y la sesión se bloquea. Al volver, espera a `nvidia-resume`, despierta las pantallas externas con un ciclo de DPMS, reinicia el shell si dejó de responder y devuelve los avisos 8 s después (o a los 60 s, si el gancho no llegó).
 - **«No dormir»** es un bloqueo de logind (`idle` y tapa, nunca `sleep`) a nombre de `aunori`, que se quita solo. Desde F2 lo respetan el guardián y logind; la orden `aunori reposo no-dormir` llega en F4 y su botón en F8.
-- **Los avisos con sonido y mensaje** (§5.2, regla 7; §5.5) llegan con el shell. Hasta entonces, lo que falle queda en el diario y en el registro del sistema.
 - **NVIDIA:** la memoria de video la guardan los servicios del controlador (`nvidia-suspend`, `nvidia-hibernate`, `nvidia-resume`, `nvidia-suspend-then-hibernate`) en `/var/tmp`, con `/etc/modprobe.d/90-aunori-nvidia.conf` (`PreserveVideoMemoryAllocations=1`, `UseKernelSuspendNotifiers=0`). Lo pone el módulo `nvidia` y pide reiniciar una vez. *Con los notificadores del kernel, en las dos primeras hibernaciones (6 de diciembre) la GPU volvió con errores de sincronización (`nv_drm_semsurf_fence_wait_ioctl`) y kitty se congeló.*
 
 ---

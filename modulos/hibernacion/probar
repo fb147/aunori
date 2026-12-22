@@ -12,6 +12,17 @@ modo="$(sed -n 's/^HibernateMode=//p' "$S" 2>/dev/null)"
 espera="$(sed -n 's/^HibernateDelaySec=//p' "$S" 2>/dev/null)"
 case "$modo" in shutdown | platform) ok "$(t "hibernar en modo {modo}" modo="$modo")" ;; *) mal "$(t "falta {ruta} o su HibernateMode" ruta="$S")" ;; esac
 [ -n "$espera" ] && ok "$(t "suspender → hibernar a los {espera}" espera="$espera")" || mal "$(t "falta HibernateDelaySec")"
+for f in "aunori-nucleo /usr/lib/aunori/aunori-nucleo" "95-aunori-nucleo.hook /etc/pacman.d/hooks/95-aunori-nucleo.hook"; do
+    set -- $f
+    cmp -s "$AUNORI_DIR/sistema/reposo/$1" "$2" && ok "$(t "{archivo} igual al del repositorio" archivo="$1")" \
+        || mal "$(t "{archivo} falta o es distinto: corre «instalar --modulos hibernacion»" archivo="$1")"
+done
+# el núcleo se actualizó y falta reiniciar: no hibernar es lo correcto
+if [ -f /run/systemd/sleep.conf.d/95-aunori-nucleo.conf ]; then
+    [ "$(puede CanHibernate)" = yes ] && mal "$(t "el núcleo se actualizó y aun así deja hibernar")" \
+        || ok "$(t "el núcleo se actualizó: no hiberna hasta reiniciar")"
+    [ $fallos -eq 0 ] && decir "$(t "módulo hibernacion: todo bien")"; exit $((fallos > 0))
+fi
 # con el núcleo de Easy Anti-Cheat (lockdown) no hay hibernación: es lo esperado
 if ! grep -qw disk /sys/power/state 2>/dev/null && grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null; then
     ok "$(t "núcleo con lockdown ({nucleo}): sin hibernación, la tapa y el guardián suspenden" nucleo="$(uname -r)")"

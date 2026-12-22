@@ -105,24 +105,16 @@ Pagina {
         titulo: Idioma.t("Diario del reposo")
         Fila { aj: p.aj; clave: "reposo-diario"; titulo: Idioma.t("Diario del reposo")
                disponible: p.diario.length > 0; motivo: Idioma.t("aún no hay registros de suspensión o hibernación")
-               detalle: Idioma.t("Últimas suspensiones e hibernaciones del equipo") }
+               detalle: Idioma.t("Las últimas veces que el equipo durmió, y cómo volvió") }
         Repeater {
-            model: p.diario.slice(0, 8)
+            model: p.diario
             Fila {
                 required property var modelData
-                readonly property string _tipoTxt: modelData.tipo ? ({ hibernate: Idioma.t("hibernar"), suspend: Idioma.t("suspender"), "suspend-then-hibernate": Idioma.t("suspender + hib.") }[modelData.tipo] || modelData.tipo) : ""
-                readonly property string _evTxt: modelData.evento || Idioma.t("Reposo")
                 aj: p.aj; clave: ""
-                titulo: modelData.ok === false
-                    ? (_tipoTxt ? Idioma.t("· {evento} ({tipo}) · falló", { evento: _evTxt, tipo: _tipoTxt }) : Idioma.t("· {evento} · falló", { evento: _evTxt }))
-                    : (_tipoTxt ? Idioma.t("· {evento} ({tipo})", { evento: _evTxt, tipo: _tipoTxt }) : "· " + _evTxt)
-                detalle: [
-                    (modelData.hora || "").slice(0, 16).replace("T", " "),
-                    modelData.duracion_s ? Idioma.t("{n} min", { n: Math.max(1, Math.round(modelData.duracion_s / 60)) }) : "",
-                    modelData.motivo || "",
-                    modelData.ok === false && modelData.gpu && modelData.gpu !== "bien" ? Idioma.t("GPU: {gpu}", { gpu: modelData.gpu }) : ""
-                ].filter(x => x).join(" · ")
-            }
+                titulo: modelData.titulo
+                detalle: Idioma.fechaCorta(modelData.hora) + " · " + modelData.hora.slice(11, 16) + " · " + modelData.detalle
+                         + (modelData.fallas.length ? "\n" + modelData.fallas.join("; ") : "")
+                Icono { nombre: modelData.hibernado ? "hibernar" : "luna"; lado: 18; color: modelData.bien ? Tema.textoSecundario : Tema.aviso } }
         }
     }
     // el núcleo de Easy Anti-Cheat; el cambio (con su reinicio) se hace en su panel

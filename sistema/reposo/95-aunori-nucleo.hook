@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aunori, módulo «hibernacion»: si se cambió el núcleo que está corriendo, no hibernar hasta reiniciar.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Aunori: comprobando si se puede hibernar antes de reiniciar...
+When = PostTransaction
+Exec = /usr/lib/aunori/aunori-nucleo

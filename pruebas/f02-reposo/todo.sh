@@ -11,6 +11,7 @@ correr() {
     if "$@"; then bien=$((bien + 1)); fi
 }
 correr "aunori-raiz: acciones de reposo" python3 -I -B "$R/pruebas/f02-reposo/raiz_reposo.py"
+correr "diario del reposo" python3 -I -B "$R/pruebas/f02-reposo/diario.py"
 # Solo los módulos que este equipo instaló (instalacion.json): en uno sin NVIDIA o sin batería,
 # el instalador ni los ofrece
 instalados=" $(python3 -I -c 'import json, os, pathlib
