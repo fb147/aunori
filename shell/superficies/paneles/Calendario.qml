@@ -190,6 +190,7 @@ Column {
     function normHora(s) { return s.trim().replace(/^(\d):/, "0$1:") }
     function cancelarAgregar() { c.agregando = false; titulo.error = "" }
     Column {
+        id: nuevoEvento
         visible: c.agregando
         width: c.width; spacing: 8
         readonly property string hNorm: c.normHora(hora.texto)
@@ -204,11 +205,11 @@ Column {
         Row {
             width: parent.width; spacing: 8
             Campo { id: hora; width: (parent.width - 8) / 2; pista: Idioma.t("Hora (HH:MM)")
-                    error: !parent.parent.hOk ? Idioma.t("Así: 18:30") : ""
+                    error: !nuevoEvento.hOk ? Idioma.t("Así: 18:30") : ""
                     onAceptado: if (guardar.enabled) guardar.pulsado()
                     alTeclear: ev => { if (ev.key === Qt.Key_Escape) { c.cancelarAgregar(); ev.accepted = true } } }
             Campo { id: fin; width: (parent.width - 8) / 2; pista: Idioma.t("Fin (opcional)")
-                    error: !parent.parent.fFmtOk ? Idioma.t("Así: 19:30") : (fin.texto.trim() && !hora.texto.trim()) ? Idioma.t("Pon la hora inicial") : !parent.parent.fOrdenOk ? Idioma.t("Debe ser después") : ""
+                    error: !nuevoEvento.fFmtOk ? Idioma.t("Así: 19:30") : (fin.texto.trim() && !hora.texto.trim()) ? Idioma.t("Pon la hora inicial") : !nuevoEvento.fOrdenOk ? Idioma.t("Debe ser después") : ""
                     onAceptado: if (guardar.enabled) guardar.pulsado()
                     alTeclear: ev => { if (ev.key === Qt.Key_Escape) { c.cancelarAgregar(); ev.accepted = true } } }
         }

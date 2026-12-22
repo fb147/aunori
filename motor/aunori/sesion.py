@@ -217,6 +217,9 @@ def _asegurar_cache() -> None:
             continue
         hacer(c / nombre)
         marca.write_text(firma, encoding="utf-8")
+    if not (c / "hyprlock.conf").exists():       # el respaldo del bloqueo (08 §5.6)
+        from . import preferencias
+        preferencias._actualizar_hyprlock()
 
 
 def main() -> int:

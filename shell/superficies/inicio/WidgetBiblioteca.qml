@@ -72,6 +72,7 @@ Column {
     // ── Modo juegos: el núcleo de Easy Anti-Cheat, para Fortnite y compañía ──
     Rectangle { width: b.width; height: 1; color: Tema.alfa(Tema.textoFuerte, 0.12) }
     Item {
+        id: modoJuegos
         width: b.width; height: Math.max(modo.implicitHeight, 32)
         readonly property var mj: Estado.modoJuegos || ({})
         Column {
@@ -79,14 +80,14 @@ Column {
             anchors { left: parent.left; right: cambiar.visible ? cambiar.left : parent.right; rightMargin: cambiar.visible ? 10 : 0; verticalCenter: parent.verticalCenter }
             Texto { width: parent.width; text: Idioma.t("Modo juegos"); estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
             Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
-                    text: !parent.parent.mj.disponible ? Idioma.t("Para Fortnite y los juegos con Easy Anti-Cheat hace falta su núcleo: instálalo con eac-setup.")
-                        : parent.parent.mj.activo ? Idioma.t("Activo: los juegos con Easy Anti-Cheat funcionan.") : Idioma.t("Apagado: estás en modo trabajo.") }
+                    text: !modoJuegos.mj.disponible ? Idioma.t("Para Fortnite y los juegos con Easy Anti-Cheat hace falta su núcleo: instálalo con eac-setup.")
+                        : modoJuegos.mj.activo ? Idioma.t("Activo: los juegos con Easy Anti-Cheat funcionan.") : Idioma.t("Apagado: estás en modo trabajo.") }
         }
         Boton {
             id: cambiar
-            visible: !!parent.mj.disponible
+            visible: !!modoJuegos.mj.disponible
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            mini: true; tipo: "secundario"; texto: parent.mj.activo ? Idioma.t("Volver…") : Idioma.t("Activar…")
+            mini: true; tipo: "secundario"; texto: modoJuegos.mj.activo ? Idioma.t("Volver…") : Idioma.t("Activar…")
             onPulsado: { Estado.juegosApp = ""; Estado._cerrarOtros("panel"); Estado.panel = { nombre: "juegos", pantalla: b.pantalla || Estado.pantallaFoco } }
         }
     }

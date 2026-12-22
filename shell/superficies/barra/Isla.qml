@@ -158,12 +158,13 @@ Item {
         }
         Rectangle { visible: Medios.hay && i.detalle.medios; width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: Tema.alfa(Tema.textoFuerte, 0.2) }
         Item {   // cuenta atrás («qs ipc call shell temporizador 600 Pomodoro»); clic la cancela
+            id: cuentaAtras
             visible: !!Estado.temporizador
             width: visible ? cuenta.implicitWidth : 0; height: 22
             anchors.verticalCenter: parent.verticalCenter
             property int resta: 0
             Timer { interval: 500; repeat: true; running: !!Estado.temporizador; triggeredOnStart: true
-                    onTriggered: parent.resta = Estado.temporizador ? Math.max(0, Math.round((Estado.temporizador.fin - Date.now()) / 1000)) : 0 }
+                    onTriggered: cuentaAtras.resta = Estado.temporizador ? Math.max(0, Math.round((Estado.temporizador.fin - Date.now()) / 1000)) : 0 }
             Row {
                 id: cuenta; spacing: 6; anchors.verticalCenter: parent.verticalCenter
                 Item {
@@ -172,10 +173,10 @@ Item {
                     Rectangle {   // lo que falta, como una barrita que se vacía
                         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                         width: 6; radius: 3; color: Tema.acento2
-                        height: Estado.temporizador ? 14 * parent.parent.parent.resta / Math.max(1, Estado.temporizador.total) : 0
+                        height: Estado.temporizador ? 14 * cuentaAtras.resta / Math.max(1, Estado.temporizador.total) : 0
                     }
                 }
-                Texto { text: Math.floor(parent.parent.resta / 60) + ":" + String(parent.parent.resta % 60).padStart(2, "0")
+                Texto { text: Math.floor(cuentaAtras.resta / 60) + ":" + String(cuentaAtras.resta % 60).padStart(2, "0")
                         estilo: "meta"; tabular: true; font.weight: 700; color: Tema.textoFuerte }
             }
             MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Estado.pildora(Idioma.t("Cuenta atrás cancelada")); Estado.temporizador = null } }

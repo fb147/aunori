@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Editor del modo editar (09 §2.2–§2.3): nace del muelle hasta 1360 × 252, a 12 px del borde, radio 26;
+// Editor del modo editar (09 §2.2–§2.3): nace del muelle hasta 1360 × 252 (más alto si su contenido lo pide), a 12 px
+// del borde, radio 26;
 // su contenido aparece 150 ms después. Pestañas a la izquierda; «Deshacer (n)» y «Listo» a la derecha.
 // El cuerpo se desplaza en horizontal (también con la rueda vertical). Esc sale.
 // Teclado: al abrir recibe el teclado, con el foco en las pestañas (←/→ las cambian).
@@ -19,16 +20,18 @@ PanelWindow {
     screen: modelData
     readonly property bool abierto: Estado.editando === modelData.name
     visible: abierto || caja.opacity > 0.01
-    // al cerrarse sigue visible mientras se desvanece: ya no toma el puntero
-    mask: abierto ? null : sinPuntero
+    // solo la hoja toma el puntero; al cerrarse sigue visible mientras se desvanece, y ya no lo toma
+    mask: abierto ? soloHoja : sinPuntero
     Region { id: sinPuntero }
+    Region { id: soloHoja; y: v.height - caja.height - 12; width: v.width; height: caja.height + 12 }
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "aunori-editor"
     // Exclusivo: abierto con Super + E, el teclado debe llegar aquí (en Inicio no hay ventanas que lo pidan)
     WlrLayershell.keyboardFocus: abierto ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     anchors { bottom: true; left: true; right: true }
-    implicitHeight: 252 + 12
+    implicitHeight: 400
+    Binding { target: Estado; property: "altoEditor"; value: caja.height; when: v.abierto }
     color: "transparent"
 
     readonly property var mapa: Estado.pantalla(modelData.name)
@@ -77,8 +80,10 @@ PanelWindow {
         Vidrio {
             id: caja
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 0
-            width: Math.min(1360, v.width - 24); height: 252
+            y: v.height - height - 12
+            width: Math.min(1360, v.width - 24)
+            height: Math.min(v.height - 12, Math.max(252, 32 + cabeza.height + 14 + (carga.item ? carga.item.implicitHeight : 0)))
+            Behavior on height { enabled: v.abierto; Mov { clave: "crecer"; curvaNombre: "entra" } }
             radio: 26; elevado: true; flotante: true
             // nace del muelle: de 520 × 72 abajo al tamaño completo
             opacity: v.abierto ? 1 : 0
@@ -127,6 +132,8 @@ PanelWindow {
                     flickableDirection: Flickable.HorizontalFlick
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
+                    layer.enabled: mascara.activa
+                    layer.effect: Desvanece { maskSource: mascara }
                     Behavior on contentX { enabled: !cuerpo.dragging; Mov { clave: "hover"; curvaNombre: "entra" } }
                     Loader {
                         id: carga; height: cuerpo.height; active: v.visible
@@ -142,15 +149,7 @@ PanelWindow {
                     onWheel: e => { const d = e.angleDelta.y || e.angleDelta.x
                                     cuerpo.contentX = Math.max(0, Math.min(cuerpo.contentWidth - cuerpo.width, cuerpo.contentX - d)) }
                 }
-                // se desvanece en el borde por donde sigue
-                Rectangle {
-                    visible: cuerpo.contentX + cuerpo.width < cuerpo.contentWidth - 2
-                    anchors { right: parent.right; top: cuerpo.top; bottom: cuerpo.bottom }
-                    width: 72
-                    gradient: Gradient { orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: Tema.alfa(Tema.vidrioElevado, 0) }
-                        GradientStop { position: 1; color: Tema.alfa(Tema.vidrioElevado, 0.55) } }
-                }
+                MascaraBordes { id: mascara; hoja: cuerpo; anchors.fill: cuerpo; horizontal: true; arribaPx: 40; abajoPx: 72 }   // se desvanece por donde sigue
             }
         }
     }
@@ -184,6 +183,7 @@ PanelWindow {
     Component {
         id: cMuelle
         Row {
+            id: filaMuelle
             spacing: 12
             readonly property var muelle: v.ent.muelle || []
             readonly property var visibles: Estado.muelleDe(v.numero)
@@ -196,14 +196,14 @@ PanelWindow {
                 spacing: 8
                 Row {
                     spacing: 8
-                    Texto { text: Idioma.t("Muelle de {entorno} · {n} de 12. (−) la quita del muelle; la app sigue instalada.", { entorno: v.ent.nombre, n: parent.parent.parent.visibles.length })
+                    Texto { text: Idioma.t("Muelle de {entorno} · {n} de 12. (−) la quita del muelle; la app sigue instalada.", { entorno: v.ent.nombre, n: filaMuelle.visibles.length })
                             estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
                     Boton {
-                        visible: parent.parent.parent.muelle.length > parent.parent.parent.visibles.length
+                        visible: filaMuelle.muelle.length > filaMuelle.visibles.length
                         mini: true; tipo: "secundario"; texto: Idioma.t("Limpiar no instaladas")
                         onPulsado: {
-                            const vivas = new Set(parent.parent.parent.visibles.map(x => x.clave))
-                            const fuera = parent.parent.parent.muelle.filter(k => !vivas.has(k))
+                            const vivas = new Set(filaMuelle.visibles.map(x => x.clave))
+                            const fuera = filaMuelle.muelle.filter(k => !vivas.has(k))
                             if (fuera.length) Estado.cambiar(["entorno", "editar", v.ent.id, "muelle", fuera.map(k => "-" + k).join(",")])
                         }
                     }
@@ -212,7 +212,7 @@ PanelWindow {
                     spacing: 10
                     Repeater {
                         id: rm
-                        model: parent.parent.visibles
+                        model: filaMuelle.visibles
                         Ficha {
                             required property var modelData
                             required property int index
@@ -251,24 +251,25 @@ PanelWindow {
     Component {
         id: cLateral
         Column {
+            id: colLateral
             spacing: 8
             readonly property var suyos: Estado.elementosDe(v.numero)
             Texto { text: Idioma.t("(−) lo quita del entorno; su carpeta y sus archivos se quedan."); estilo: "meta"; color: Tema.textoSecundario }
             Row {
                 spacing: 10
                 Repeater {
-                    model: parent.parent.suyos
+                    model: colLateral.suyos
                     Ficha {
                         required property var modelData
                         required property int index
                         texto: modelData.nombre; sigla: modelData.sigla; colorFicha: Tema.elemento(modelData.color)
-                        primero: index === 0; ultimo: index === parent.parent.suyos.length - 1
+                        primero: index === 0; ultimo: index === colLateral.suyos.length - 1
                         quiereFoco: v.recordar === "l:" + modelData.id
                         onTomoFoco: Qt.callLater(() => v.recordar = "")
                         onQuitar: Estado.formulario = { tipo: "quitar-elemento", id: modelData.id, pantalla: v.modelData.name }
                         onMover: d => {
                             v.recordar = "l:" + modelData.id
-                            const l = parent.parent.suyos.map(x => x.id); const j = index + d
+                            const l = colLateral.suyos.map(x => x.id); const j = index + d
                             l.splice(j, 0, l.splice(index, 1)[0])
                             Estado.cambiar(["elemento", "ordenar", v.ent.id, l.join(",")])
                         }
@@ -279,7 +280,7 @@ PanelWindow {
             }
             // Propuestas de la plantilla: un clic y ya está, con su carpeta y subcarpetas
             Row {
-                readonly property var libres: (v.modelo.propuestas || []).map(n => Idioma.t(n)).filter(n => !parent.suyos.some(x => x.nombre.toLowerCase() === n.toLowerCase()))
+                readonly property var libres: (v.modelo.propuestas || []).map(n => Idioma.t(n)).filter(n => !colLateral.suyos.some(x => x.nombre.toLowerCase() === n.toLowerCase()))
                 visible: libres.length > 0
                 spacing: 8
                 Texto { text: Idioma.t("Propuestas:"); estilo: "meta"; color: Tema.textoSecundario; anchors.verticalCenter: parent.verticalCenter }
@@ -298,19 +299,20 @@ PanelWindow {
         Row {
             spacing: 24
             Column {
-                width: 420; spacing: 6
+                width: Tema.ancho(420); spacing: 6
                 Texto { text: Idioma.t("Siempre a la vista"); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
                 Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
                         text: Idioma.t("A la izquierda, el entorno y tus grupos; al centro, la isla con la hora; a la derecha, el estado del equipo. Son la base y no se quitan.") }
             }
             Column {
-                width: 380; spacing: 10
+                width: Tema.ancho(380); spacing: 10
                 Texto { text: Idioma.t("Botones opcionales"); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
-                Repeater {
-                    model: [["atajos", Idioma.t("Atajos"), "teclado"], ["apagado", Idioma.t("Menú de apagado"), "apagado"]]
+                Repeater {   // los mismos de Ajustes › Apariencia
+                    model: [["rendimiento", Idioma.t("Rendimiento"), "pulso"], ["atajos", Idioma.t("Atajos"), "teclado"],
+                            ["portapapeles", Idioma.t("Portapapeles"), "copiar"], ["apagado", Idioma.t("Menú de apagado"), "apagado"]]
                     Row { required property var modelData; spacing: 10
                           Icono { nombre: modelData[2]; lado: 18; anchors.verticalCenter: parent.verticalCenter }
-                          Texto { text: modelData[1]; estilo: "base"; color: Tema.texto; width: 240; anchors.verticalCenter: parent.verticalCenter }
+                          Texto { text: modelData[1]; estilo: "base"; color: Tema.texto; width: Tema.ancho(240); anchors.verticalCenter: parent.verticalCenter }
                           Interruptor { encendido: ((Estado.ajustes.apariencia || {}).botones || {})[modelData[0]] !== false
                                         onCambiado: x => Estado.cambiar(["apariencia", "boton", modelData[0], x ? "sí" : "no"]) } }
                 }
@@ -325,7 +327,7 @@ PanelWindow {
             id: filaPaisaje
             spacing: 14
             // en una pantalla angosta (escala 2.0: 1280 px) los paisajes se achican antes que los efectos se salgan
-            readonly property real anchoPaisaje: Math.max(102, Math.min(136, (caja.width - 32 - 250 - 2 * 14 - 3 * 14
+            readonly property real anchoPaisaje: Math.max(102, Math.min(136, (caja.width - 32 - Tema.ancho(250) - 2 * 14 - 3 * 14
                                                   - Math.max(segEfectos.natural, segAcento.natural) - 6 - 14) / 4))
             Repeater {
                 model: ["tierra", "pradera", "bosque", "mar"]
@@ -333,11 +335,11 @@ PanelWindow {
                               onPulsado: Estado.cambiar(["apariencia", "paisaje", modelData]) }
             }
             Column {
-                spacing: 8; width: 250
+                spacing: 8; width: Tema.ancho(250)
                 Repeater {
                     model: [[Idioma.t("Cambia cada día"), "diario", "diario"], [Idioma.t("Los colores siguen la hora"), "sigue_hora", "hora"], [Idioma.t("Fondo vivo"), "profundidad", "profundidad"]]
                     Row { required property var modelData
-                          Texto { text: modelData[0]; estilo: "base"; color: Tema.texto; width: 196; anchors.verticalCenter: parent.verticalCenter }
+                          Texto { text: modelData[0]; estilo: "base"; color: Tema.texto; width: Tema.ancho(250) - 54; anchors.verticalCenter: parent.verticalCenter }
                           Interruptor { encendido: (Estado.ajustes.apariencia || {})[modelData[1]] !== false
                                         onCambiado: x => Estado.cambiar(["apariencia", modelData[2], x ? "sí" : "no"]) } }
                 }
@@ -361,39 +363,5 @@ PanelWindow {
         }
     }
 
-    // ── Atajos: resumen y botones ──
-    Component {
-        id: cAtajos
-        Row {
-            spacing: 20
-            Column {
-                width: 460; spacing: 8
-                Texto { text: Idioma.n(Estado.atajos.length, "1 atajo", "{n} atajos") + " · " + Idioma.n(Estado.atajos.filter(a => a.origen === "propio").length, "1 propio", "{n} propios")
-                        estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
-                Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-                        text: Idioma.t("Asigna una tecla a una app, una carpeta, una página o una acción de Aunori. Funciona al instante.") }
-                Row {
-                    spacing: 8
-                    Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir Atajos"); onPulsado: { Estado.salirEditor(); Estado.abrirPanel("atajos") } }
-                    Boton { mini: true; texto: Idioma.t("+ Agregar uno"); onPulsado: { Estado.salirEditor(); Estado.atajosAgregar = true; Estado.abrirPanel("atajos") } }
-                }
-            }
-            Column {   // los que más sirven en este entorno, con sus teclas
-                spacing: 7
-                Texto { text: Idioma.t("Los que más sirven en {entorno}", { entorno: v.ent.nombre }); estilo: "control"; font.weight: 700; color: Tema.textoFuerte }
-                Grid { columns: 2; columnSpacing: 20; rowSpacing: 8
-                Repeater {
-                    // de la lista real (con las teclas que la persona eligió), sin aclaraciones
-                    model: ["apps", "inicio", "anterior", v.ent.plantilla === "juegos" ? "misiones" : "a-libre", "editar-inicio"]
-                        .map(id => Estado.atajos.find(a => a.id === id)).filter(a => a && a.activo && a.teclas)
-                        .map(a => [a.teclas.split(" · ")[0].replace(/ \(.*\)/, ""), Idioma.t(a.nombre.split(/[;(]/)[0].trim())])
-                    Row { required property var modelData; spacing: 10
-                        Row { spacing: 4
-                              Repeater { model: parent.parent.modelData[0].split(" + "); Tecla { required property string modelData; texto: modelData } } }
-                        Texto { text: modelData[1]; estilo: "base"; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
-                    }
-                } }
-            }
-        }
-    }
+    Component { id: cAtajos; PestanaAtajos { ed: v } }
 }

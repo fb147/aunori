@@ -17,7 +17,7 @@ Item {
     implicitWidth: lado; implicitHeight: lado
 
     readonly property string _dir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache")
-                                   + "/aunori/iconos/" + Tema.paisaje + "-" + Tema.variante
+                                   + "/aunori/" + (Tema.vez % 2 ? "./" : "") + "iconos/" + Tema.paisaje + "-" + Tema.variante    // otra ruta al mismo sitio: Qt recuerda la que falló
     // un solo color: el SVG original con su trazo y relleno cambiados (sin máscaras ni efectos en
     // vivo); cada archivo se lee una vez y se guarda en Tema.svgs
     readonly property string _guardado: i.plano && i.nombre ? (Tema.svgs[i.nombre] || "") : ""

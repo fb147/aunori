@@ -47,21 +47,22 @@ Pagina {
         Repeater {
             model: p.tipos
             Column {
+                id: colPred
                 required property var modelData
                 width: parent.width
                 readonly property var candidatas: (p.est.candidatas || {})[modelData[0]] || []   // del motor
                 Fila { aj: p.aj; clave: "pred-" + modelData[0]; titulo: "· " + modelData[1]
                        detalle: p.predObj(modelData[0]).nombre || Idioma.t("Ninguna")
-                       disponible: parent.candidatas.length > 0; motivo: Idioma.t("no hay apps instaladas para esto")
+                       disponible: colPred.candidatas.length > 0; motivo: Idioma.t("no hay apps instaladas para esto")
                     Boton { mini: true; tipo: "secundario"; texto: p.abierta === modelData[0] ? Idioma.t("Cerrar") : Idioma.t("Cambiar")
                             onPulsado: p.abierta = p.abierta === modelData[0] ? "" : modelData[0] } }
                 Flow {
                     visible: p.abierta === modelData[0]
                     x: 14; width: parent.width - 28; spacing: 6; bottomPadding: 10
-                    Repeater { model: parent.parent.candidatas
+                    Repeater { model: colPred.candidatas
                         Chip { required property var modelData; texto: modelData.nombre
-                               elegido: p.esElegida(parent.parent.modelData[0], modelData)
-                               onPulsado: { p.hacer(["apps", "predeterminada", parent.parent.modelData[0], modelData.id], "pred-" + parent.parent.modelData[0]); p.abierta = "" } } }
+                               elegido: p.esElegida(colPred.modelData[0], modelData)
+                               onPulsado: { p.hacer(["apps", "predeterminada", colPred.modelData[0], modelData.id], "pred-" + colPred.modelData[0]); p.abierta = "" } } }
                 }
             }
         }

@@ -62,7 +62,7 @@ PanelWindow {
     readonly property string saludo: Persona.saludo(hora)
     readonly property string fecha: Idioma.fechaLarga(reloj.date)
 
-    Item { id: marcoInicio; anchors.fill: parent; anchors.topMargin: 48; anchors.bottomMargin: v.editando ? 290 : 78 }
+    Item { id: marcoInicio; anchors.fill: parent; anchors.topMargin: 48; anchors.bottomMargin: v.editando ? Estado.altoEditor + 38 : 78 }
 
     // Modo editar (09 §2.2): el fondo se apaga un poco e Inicio se aleja (escala 0.92, sube 30 px)
     Rectangle {
@@ -100,7 +100,7 @@ PanelWindow {
             // un poco (hasta 85 %) para verse enteros; solo con muchos widgets se desplaza
             readonly property bool apretado: !v.editando && col.height + height * 0.07 + 52 > height
             readonly property real ajuste: v.editando ? 1 : Math.max(0.85, Math.min(1, (height - 16 - 52) / Math.max(1, col.height)))
-            contentHeight: col.y + col.height * col.scale + (v.editando ? 300 : 52)
+            contentHeight: col.y + col.height * col.scale + (v.editando ? Estado.altoEditor + 48 : 52)
             interactive: contentHeight > height + 1
             boundsBehavior: Flickable.StopAtBounds
             // si no cabe (escala 2.0, muchos widgets), el borde se desvanece en vez de cortar un widget contra el muelle

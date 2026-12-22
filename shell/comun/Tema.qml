@@ -122,6 +122,9 @@ Singleton {
     readonly property var indice: _json(archivoIndice) || ({ orden: [], paisajes: {}, elementos: {} })
     readonly property var _tabla: _json(archivoPaleta)
     readonly property bool listo: _tabla !== null && datos.tiempos_ms !== undefined
+    // Si alguien vació ~/.cache, Estado rehace las paletas y los íconos y aquí se vuelven a leer
+    property int vez: 0
+    function recargar() { vez++; archivoIndice.reload(); archivoPaleta.reload() }
 
     readonly property int _paso: {
         const s = indice.sol || { min: -7, max: 7, paso: 0.5 }

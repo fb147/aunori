@@ -159,9 +159,9 @@ Singleton {
     property var panel: null; property string bienvenida: ""; property int recorrido: 0; property bool ofrecerRecorrido: false
     property int bienvenidaIr: -1; property var marcas: []
     property bool _regenTema: false
-    Timer { interval: 400; running: !Tema.listo && !e._regenTema; onTriggered: { e._regenTema = true; regenTema.running = true } }
+    Timer { interval: Tema.espera("asentar"); running: !Tema.listo && !e._regenTema; onTriggered: { e._regenTema = true; regenTema.running = true } }
     Process { id: regenTema; command: ["sh", "-c", 'python3 -IB "$1/generar_paletas.py" --tablas && python3 -IB "$1/generar_iconos.py"', "_", Quickshell.shellDir + "/../tema"]
-              onExited: { if (typeof Tema.recargar === "function") Tema.recargar() } }
+              onExited: { Tema.recargar(); e._regenTema = false } }
     FileView { id: fVista; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/bienvenida-vista"; printErrors: false }
     Timer {
         interval: 2500; running: true
@@ -284,6 +284,7 @@ Singleton {
     // Modo editar de Inicio (09 §2): la pantalla que se edita, la pestaña del editor y cuántos cambios lleva
     property string editando: ""
     property string pestanaEditor: "widgets"
+    property real altoEditor: 252           // lo que tapa su hoja: Inicio deja ese sitio
     property int cambiosEditor: 0
     function editar(nombrePantalla, pestana) {
         const p = nombrePantalla || pantallaFoco

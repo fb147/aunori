@@ -61,7 +61,7 @@ Super + E abre el editor con el foco en las pestañas (←/→). Tab recorre; Ct
 |---|---|
 | Inicio | Se aleja: escala 0.92 y sube 30 px |
 | Fondo | Brillo 0.72, saturación 0.9, escala 1.02 |
-| Muelle → editor | El editor nace del muelle hasta 1360 × 252 px, a 12 px del borde inferior, radio 26; su contenido aparece 150 ms después |
+| Muelle → editor | El editor nace del muelle hasta 1360 px de ancho, a 12 px del borde inferior, radio 26; su contenido aparece 150 ms después. Mide 252 px de alto y crece con lo que lleve dentro (más filas, letra grande): nada se corta, e Inicio se hace a un lado lo mismo |
 | Banner | Baja desde arriba: «● Editando Inicio de **<entorno>** · arrastra para ordenar · (−) quita · (+) agrega», con **Listo** |
 | Cada widget | Contorno de 1 px, (−) arriba a la izquierda, ⚙ arriba a la derecha; deja de inclinarse; sus botones no responden |
 | Al final de la fila | Tarjeta (+) «Agregar widget» |
@@ -76,7 +76,7 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 | **Widgets** | Galería de tarjetas de 176 px: ícono, nombre, descripción, «Para <plantilla>» si se recomienda, y «✓ En Inicio» o **+ Agregar** |
 | **Muelle** | Fichas de las apps del muelle con (−), ordenables; al final, (+) «Fijar app». Nota: «Muelle de <entorno> · n de 12. (−) la quita del muelle; la app sigue instalada.» |
 | **Barra lateral** | Fichas de los elementos con (−), ordenables; al final, (+) «Agregar <uno>». Nota: «(−) lo quita del entorno; su carpeta y sus archivos se quedan.» |
-| **Barra superior** | «Siempre a la vista» (izquierda, isla, derecha: no se quitan) y «Botones opcionales»: Atajos y Apagado |
+| **Barra superior** | «Siempre a la vista» (izquierda, isla, derecha: no se quitan) y «Botones opcionales»: Rendimiento, Atajos, Portapapeles y Menú de apagado (los mismos de Ajustes › Apariencia) |
 | **Paisaje y fondo** | Cinco tarjetas de paisaje con vista previa viva **a la hora actual**; «Cambia cada día» (interruptor) y qué paisajes entran en la vuelta; variantes de acento; nivel de efectos (Fuerte · Equilibrado · Suave · Ninguno); interruptores «Los colores siguen la hora», «Profundidad del fondo» |
 | **Atajos** | Resumen y botones **Abrir Atajos** y **+ Agregar uno** |
 

@@ -28,6 +28,24 @@ for f in qml:
         # escala de letra fija (03 §4): ningún pixelSize ni pointSize suelto
         if rel.name not in ("Texto.qml", "Campo.qml") and re.search(r"font\.(pixelSize|pointSize)\s*:(?!\s*(Math\.round\()?Tema\.)", l):
             fallos.append(f"{rel}:{n}: tamaño de letra fuera de la escala")
+        # subir dos o más padres sin id: al mover una pieza deja de encontrar el dato y no avisa (el muelle del
+        # editor salía vacío). Se permite solo si comprueba que está
+        if "parent.parent" in l and "undefined" not in l:
+            fallos.append(f"{rel}:{n}: «parent.parent»: ponle un id")
+
+# «Estado.x», «Tema.x»…: si x no existe, QML da undefined y no avisa. Todo lo que se pide a un dato compartido
+# tiene que estar declarado en él
+textos = {f: re.sub(r"/\*.*?\*/|//[^\n]*", "", f.read_text(encoding="utf-8"), flags=re.S) for f in qml}
+comunes = {}
+for f, t in textos.items():
+    if "pragma Singleton" in f.read_text(encoding="utf-8"):
+        d = {x for p in (r"\bproperty\s+(?:list<)?[\w.]+>?\s+(\w+)", r"\bproperty alias (\w+)", r"\bfunction (\w+)", r"\bsignal (\w+)")
+             for x in re.findall(p, t)}
+        comunes[f.stem] = d | {x + "Changed" for x in d}
+for f, t in textos.items():
+    for m in re.finditer(r"(?<![\w.\"'])(" + "|".join(comunes) + r")\.([a-zA-Z_]\w*)", t):
+        if m.group(2) not in comunes[m.group(1)] and m.group(2) != "qml":
+            fallos.append(f"{f.relative_to(RAIZ)}: {m.group(0)} no existe")
 
 fuente = json.loads((RAIZ / "tema/paletas/fuente.json").read_text(encoding="utf-8"))
 tokens = fuente["paisajes"]["tierra"]["dia"]

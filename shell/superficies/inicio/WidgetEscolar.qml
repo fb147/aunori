@@ -135,6 +135,7 @@ Column {
     Repeater {
         model: w.tipo === "promedios" ? w.suyos : []
         Item {
+            id: filaProm
             required property var modelData
             readonly property real p: w.promedio(modelData)
             width: w.width; height: 26
@@ -143,11 +144,11 @@ Column {
             Rectangle {
                 x: 118; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 118 - 44; height: 8; radius: 4; color: Tema.alfa(Tema.textoFuerte, 0.1)
-                Rectangle { width: parent.width * Math.max(0, Math.min(1, parent.parent.p / w.escalaMax)); height: parent.height; radius: 4
-                            color: Tema.elemento(parent.parent.modelData.color) }
+                Rectangle { width: parent.width * Math.max(0, Math.min(1, filaProm.p / w.escalaMax)); height: parent.height; radius: 4
+                            color: Tema.elemento(filaProm.modelData.color) }
             }
             Texto { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                    text: w.texto(parent.p); estilo: "control"; font.weight: 700; tabular: true; color: Tema.textoFuerte }
+                    text: w.texto(filaProm.p); estilo: "control"; font.weight: 700; tabular: true; color: Tema.textoFuerte }
         }
     }
 

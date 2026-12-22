@@ -58,10 +58,10 @@ Pagina {
         Fila { aj: p.aj; clave: "apps"; titulo: Idioma.t("Volumen de cada app"); detalle: Sonido.apps.length ? Idioma.t("Solo cambia el de esa app") : Idioma.t("Ninguna app está sonando ahora") }
         Repeater {
             model: ScriptModel { values: Sonido.apps; objectProp: "nombre" }
-            Fila { required property var modelData; aj: p.aj; titulo: "· " + modelData.nombre
+            Fila { id: filaApp; required property var modelData; aj: p.aj; titulo: "· " + modelData.nombre
                 readonly property var uno: modelData.nodos[0]
                 Deslizador { width: 260; tipo: "volumen"; imagen: Sonido.imagenDe(modelData.orden); conRueda: false
-                             valor: parent.parent.uno && parent.parent.uno.audio ? Math.min(100, Math.round(parent.parent.uno.audio.volume * 100)) : 0
+                             valor: filaApp.uno && filaApp.uno.audio ? Math.min(100, Math.round(filaApp.uno.audio.volume * 100)) : 0
                              onCambiado: v => { Estado.deslizando(); Sonido.ponerApp(modelData, v / 100) } } }
         }
     }
