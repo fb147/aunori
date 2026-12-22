@@ -144,7 +144,13 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
 **Criterios:**
 - Cada mosaico cambia su estado en el sistema y el ícono lo refleja al confirmarse, no antes.
 - Un mosaico que el equipo no soporta dice «No disponible» con el motivo.
-- **Vincular por Bluetooth** (aquí y en Ajustes › Bluetooth): BlueZ no deja emparejar sin un «agente» que acepte, así que Aunori registra uno (`bluetoothctl --agent NoInputNoOutput`) solo mientras la lista está a la vista o algo se está vinculando; al cerrarla, el equipo deja de ser emparejable. Si falla, la fila lo dice y recuerda poner el aparato en modo de emparejar.
+- **Bluetooth** (el detalle del mosaico, el panel `bluetooth` y Ajustes › Bluetooth: la misma lista):
+  - Arriba **tus aparatos** (los conectados primero) y abajo lo que hay **cerca**, el más próximo primero, cada uno con el ícono de lo que es. Busca sola mientras está a la vista, menos al vincular. Los que no dicen su nombre van aparte. Con el puntero encima nada se mueve: lo nuevo entra al final.
+  - BlueZ no vincula sin un «agente» que conteste, así que Aunori tiene el suyo (`aunori bt agente`), que vive mientras el shell y el Bluetooth están encendidos. Vincula, marca de confianza **solo si salió bien** y conecta.
+  - **Lo que un aparato pregunta** sale en una tarjeta sobre la lista: comparar un número (teléfonos), escribir en él un código, con las teclas que ya llegaron (teclados), escribir aquí el suyo (los viejos) o dar permiso. Si la lista no está a la vista, sale como aviso con botones.
+  - **Si falla, su fila dice por qué y qué hacer:** no responde, no aceptó, el código no coincidió, ya no reconoce este equipo…
+  - **Nada entra sin que se pida:** el equipo solo es vinculable mientras se vincula algo o con «Dejar que otros lo vean» (Ajustes; se quita solo en 3 minutos), y lo que empieza otro siempre se pregunta.
+  - `aunori bt emparejar` (terminal y asistente) pasa por el mismo agente. Sin shell se hace directo, y solo sirve con lo que no pide código.
 - Apagar el Wi-Fi o el Bluetooth desde aquí en las pruebas siempre lleva temporizador de vuelta (`11`).
 
 ---

@@ -1,29 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Ajustes › Bluetooth: encendido, buscar, y cada dispositivo con conectar, emparejar y olvidar.
+// Ajustes › Bluetooth: encenderlo, dejar que otros vean este equipo un rato, y tus aparatos con los que hay cerca
+// (vincular, conectar y olvidar). La lista es la misma del Centro de control (05 §4).
 import QtQuick
-import Quickshell.Bluetooth
 import qs.comun
 import qs.controles
 
 Pagina {
     id: p
     titulo: "Bluetooth"
-    explica: Idioma.t("Empareja audífonos, bocinas, ratones y mandos.")
-    readonly property var ad: Bluetooth.defaultAdapter
-    onVisibleChanged: if (!visible && p.ad && p.ad.discovering) p.ad.discovering = false
-    Component.onDestruction: if (p.ad && p.ad.discovering) p.ad.discovering = false
+    explica: Idioma.t("Audífonos, bocinas, teclados, ratones, controles y teléfonos.")
     Grupo {
-        Fila { aj: p.aj; clave: "bt"; titulo: "Bluetooth"; disponible: !!p.ad; motivo: Idioma.t("este equipo no tiene Bluetooth")
-               detalle: p.ad && p.ad.enabled ? Idioma.t("Encendido") : Idioma.t("Apagado")
-            Interruptor { encendido: !!p.ad && p.ad.enabled; onCambiado: x => p.hacer(["bt", "encendido", x ? "sí" : "no"], "bt") } }
+        Fila { aj: p.aj; clave: "bt"; titulo: "Bluetooth"; disponible: !!Vinculos.adaptador; motivo: Idioma.t("este equipo no tiene Bluetooth")
+               detalle: Vinculos.encendido ? Idioma.t("Encendido") : Idioma.t("Apagado")
+            Interruptor { encendido: Vinculos.encendido; onCambiado: x => p.hacer(["bt", "encendido", x ? "sí" : "no"], "bt") } }
+        Fila { aj: p.aj; clave: "bt_visible"; visible: Vinculos.encendido; titulo: Idioma.t("Dejar que otros lo vean")
+               detalle: Vinculos.visible ? Idioma.t("Ahora se ve como «{nombre}». Se oculta solo en 3 minutos.", { nombre: Vinculos.adaptador.name })
+                                         : Idioma.t("Para vincular desde un teléfono u otra computadora. Lo verán como «{nombre}».", { nombre: Vinculos.encendido ? Vinculos.adaptador.name : "" })
+            Interruptor { encendido: Vinculos.visible; onCambiado: x => Vinculos.dejarVer(x) } }
     }
     Grupo {
-        visible: !!p.ad && p.ad.enabled
-        titulo: Idioma.t("Dispositivos")
-        Fila { aj: p.aj; clave: "dispositivos"; titulo: Idioma.t("Dispositivos")
-               detalle: p.ad && p.ad.discovering ? Idioma.t("Buscando dispositivos cerca…") : Idioma.t("Pon el dispositivo en modo de emparejar y busca")
-            Boton { mini: true; tipo: "secundario"; texto: p.ad && p.ad.discovering ? Idioma.t("Detener") : Idioma.t("Buscar")
-                    onPulsado: p.ad.discovering = !p.ad.discovering } }
-        DispositivosBt { x: 14; width: parent.width - 28; adaptador: p.ad; activo: p.visible; buscar: false; conOlvidar: true; bottomPadding: 12 }
+        titulo: Idioma.t("Aparatos")
+        DispositivosBt { x: 14; width: parent.width - 28; activo: p.visible; conOlvidar: true; topPadding: 12; bottomPadding: 14 }
     }
 }

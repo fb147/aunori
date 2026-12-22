@@ -2,7 +2,7 @@
 // Banco de fotos de los paneles y las páginas de Ajustes: dibuja uno, sin ventana a la vista, y lo guarda.
 //   AUNORI_PIEZA   ruta de la pieza dentro de shell/ (superficies/paneles/DetalleSonido.qml)
 //   AUNORI_PROPS   sus propiedades, en JSON · AUNORI_ANCHO  de fábrica 340 · AUNORI_ESPERA  ms antes de la foto
-//   AUNORI_FOTO    dónde se guarda
+//   AUNORI_FOTO    dónde se guarda · AUNORI_BT  aparatos Bluetooth a vincular o conectar al empezar, por su nombre
 import QtQuick
 import Quickshell
 import qs.comun
@@ -31,6 +31,12 @@ ShellRoot {
         Timer {
             interval: Number(Quickshell.env("AUNORI_ESPERA") || 1500); running: true
             onTriggered: lienzo.grabToImage(r => { console.log("PANEL " + lienzo.width + "×" + Math.round(lienzo.height)); r.saveToFile(Quickshell.env("AUNORI_FOTO")); Qt.quit() }, Qt.size(lienzo.width * 2, lienzo.height * 2))
+        }
+        Timer {
+            property bool agente: running && Vinculos.encendido     // que su agente despierte ya
+            interval: 1500; running: !!Quickshell.env("AUNORI_BT")
+            onTriggered: Quickshell.env("AUNORI_BT").split(",").forEach(n => { const x = Vinculos.aparatos.find(a => a.name === n)
+                                                                              if (x) { if (x.paired) Vinculos.conectar(x); else Vinculos.vincular(x) } else console.log("PANEL no está: " + n) })
         }
         Timer { interval: 20000; running: true; onTriggered: Qt.quit() }
     }

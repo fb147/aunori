@@ -128,8 +128,9 @@ Item {
                     GradientStop { position: 1; color: Tema.alfa(Tema.brilloFin, 0.90) }
                 }
                 NumberAnimation on frac {
+                    id: queda
                     running: !b.enCentro && !b.saliendo && b.aviso.urgencia < 2
-                    paused: Avisos.pausa
+                    paused: queda.running && Avisos.pausa       // sin correr no hay nada que pausar (y Qt se queja)
                     from: 1; to: 0
                     duration: Tema.espera("aviso") || 5000
                 }
@@ -166,7 +167,7 @@ Item {
                         source: b.aviso.icono.indexOf("/") === 0 ? "file://" + b.aviso.icono
                                 : Quickshell.iconPath(b.aviso.icono || (Estado.entrada(b.aviso.app.toLowerCase()) || { icon: "" }).icon, "dialog-information")
                     }
-                    Icono { visible: b.aviso.app === "Aunori" && !b.recordatorio; anchors.centerIn: parent; nombre: "casa"; lado: 22 }
+                    Icono { visible: b.aviso.app === "Aunori" && !b.recordatorio; anchors.centerIn: parent; nombre: b.aviso.dibujo || "casa"; lado: 22 }
                 }
                 Column {
                     width: parent.width - b.ladoIcono - 10 - 34

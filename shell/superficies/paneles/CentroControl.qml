@@ -7,7 +7,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
-import Quickshell.Bluetooth
 import qs.comun
 import qs.controles
 
@@ -20,8 +19,8 @@ Item {
     // ── Estado del sistema ──────────────────────────────────────────────────────────────
     readonly property var wifi: (Networking.devices ? Networking.devices.values : []).find(d => d.type === DeviceType.Wifi) || null
     readonly property var red: wifi && wifi.networks ? wifi.networks.values.find(n => n.connected) || null : null
-    readonly property var adaptador: Bluetooth.defaultAdapter
-    readonly property var conectados: adaptador ? adaptador.devices.values.filter(d => d.connected) : []
+    readonly property var adaptador: Vinculos.adaptador
+    readonly property var conectados: Vinculos.conectados
 
     property bool editando: false
     readonly property var visibles: ((Estado.ajustes.apariencia || {}).mosaicos || ["wifi", "bt", "nm", "luz"]).filter(x => catalogo.indexOf(x) >= 0)
@@ -47,7 +46,7 @@ Item {
         disponible: !!c.adaptador; motivo: Idioma.t("Sin adaptador")
         encendido: !!c.adaptador && c.adaptador.enabled
         espera: !!c.esperando.bt
-        estado: !encendido ? Idioma.t("Apagado") : (c.conectados.length ? (c.conectados.length === 1 ? c.conectados[0].name : Idioma.n(c.conectados.length, "1 conectado", "{n} conectados")) : Idioma.t("Ninguno"))
+        estado: !encendido ? Idioma.t("Apagado") : Vinculos.pedido ? Idioma.t("Te pregunta algo") : (c.conectados.length ? (c.conectados.length === 1 ? c.conectados[0].name : Idioma.n(c.conectados.length, "1 conectado", "{n} conectados")) : Idioma.t("Ninguno"))
         onAlternar: c.pedir("bt", ["bt", "encendido", encendido ? "no" : "sí"])
         onDetalle: c.detalle = "bt" } }
     Component { id: mNm; Mosaico {
@@ -260,7 +259,6 @@ Item {
         visible: c.detalle !== ""
         tipo: c.detalle
         wifi: c.wifi
-        adaptador: c.adaptador
         luzEncendida: c.leido.luz === "1"
         onVolver: c.detalle = ""
         onPedir: (k, a) => c.pedir(k, a)

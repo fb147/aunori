@@ -1,107 +1,92 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Lista de dispositivos Bluetooth, la misma en el Centro de control y en Ajustes ›
-// Bluetooth: el orden no salta mientras se mira, las filas se conservan y cada intento dice qué
-// pasa («Vinculando…», «Conectando…»), con Cancelar.
+// Los aparatos Bluetooth, los mismos en el Centro de control, en su panel y en Ajustes (05 §4):
+// - los tuyos arriba (primero los conectados) y lo que hay cerca abajo, el más próximo primero;
+// - el orden no salta: se rehace cada pocos segundos y nunca con el puntero encima ni a medio vincular;
+// - cada intento se ve en su fila («Vinculando…», «Conectando…», con Cancelar) y, si falla, dice por qué y qué hacer;
+// - lo que el aparato pregunte sale arriba, en su tarjeta.
 import QtQuick
 import Quickshell
-import Quickshell.Io
-import Quickshell.Bluetooth
 import qs.comun
 
 Column {
     id: d
-    property var adaptador
     property bool activo: true
     property bool conOlvidar: false
-    property bool buscar: true               // busca sola mientras está a la vista (Ajustes tiene su botón)
-    spacing: 6
-    readonly property bool enBt: d.activo
-    Binding { target: d.adaptador; property: "discovering"; value: d.enBt; when: d.buscar && !!d.adaptador && d.adaptador.enabled }
-    // Sin un agente registrado, BlueZ rechaza todo emparejamiento. Vive solo mientras hace falta: al cerrar
-    // la lista, el equipo deja de ser emparejable. Con la entrada abierta espera; sin ella, se cierra solo.
-    Process {
-        command: ["sh", "-c", "exec bluetoothctl --agent NoInputNoOutput >/dev/null 2>&1"]
-        stdinEnabled: true
-        running: !!d.adaptador && d.adaptador.enabled && (d.enBt || d.orden.some(x => x.pairing))
+    property bool buscar: true               // busca sola mientras está a la vista
+    spacing: 10
+    readonly property bool buscando: Vinculos.encendido && Vinculos.adaptador.discovering
+    readonly property bool ocupado: Object.keys(Vinculos.fases).length > 0
+    // vinculando no se busca: la radio es una sola, y buscar a la vez es la causa más común de que no salga
+    Binding { target: Vinculos.adaptador; property: "discovering"; value: d.activo; when: d.buscar && Vinculos.encendido && !d.ocupado }
+    onActivoChanged: { Vinculos.mira(d, activo); if (!activo) { todos = false; vistos = ({}) } }
+    Component.onCompleted: if (activo) Vinculos.mira(d, true)
+    Component.onDestruction: { Vinculos.mira(d, false); if (activo && buscar && buscando) Vinculos.adaptador.discovering = false }
+
+    // ── el orden ──
+    property var mios: []
+    property var cerca: []
+    property int callados: 0                 // cerca, pero sin decir su nombre
+    property bool todos: false
+    property var vistos: ({})                // dirección → su señal, suavizada, desde que se abrió la lista
+    readonly property bool quieto: mirar.hovered || ocupado || !!Vinculos.pedido
+    function mirarSenal() {
+        const n = Object.assign({}, vistos)
+        for (const id in Vinculos.senal) n[id] = n[id] === undefined ? Vinculos.senal[id] : 0.7 * n[id] + 0.3 * Vinculos.senal[id]
+        vistos = n
     }
-    property var orden: []
+    function deCerca() {
+        const otros = Vinculos.aparatos.filter(x => !x.paired && vistos[x.address] !== undefined)
+        callados = otros.filter(x => Vinculos.sinNombre(x)).length
+        return otros.filter(x => todos || !Vinculos.sinNombre(x))
+    }
+    function lejos(x) { return Math.round(-vistos[x.address] / 12) }     // por tramos: la señal tiembla y la lista no
     function reordenar() {
-        const v = d.adaptador ? d.adaptador.devices.values.slice() : []
-        orden = v.sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name)).slice(0, 14)
+        mirarSenal()
+        const nombre = (a, b) => Vinculos.nombreDe(a).localeCompare(Vinculos.nombreDe(b))
+        mios = Vinculos.aparatos.filter(x => x.paired).sort((a, b) => (b.connected - a.connected) || nombre(a, b))
+        cerca = deCerca().sort((a, b) => (Vinculos.sinNombre(a) - Vinculos.sinNombre(b)) || (lejos(a) - lejos(b)) || nombre(a, b))
     }
-    readonly property bool quieto: mirarBt.hovered || d.orden.some(x => x.pairing || x.state === BluetoothDeviceState.Connecting
-                                                                  || x.state === BluetoothDeviceState.Disconnecting)
-    Timer { interval: 4000; repeat: true; running: d.enBt && !d.quieto; triggeredOnStart: true; onTriggered: d.reordenar() }
-    ScriptModel { id: aparatos; values: d.orden }
+    // con el puntero encima: lo nuevo entra al final y lo que se fue sale; lo demás no se mueve. Lo recién vinculado sube después
+    function sumar() {
+        mirarSenal()
+        const hay = Vinculos.aparatos, quedan = cerca.filter(x => hay.indexOf(x) >= 0)
+        cerca = quedan.concat(deCerca().filter(x => quedan.indexOf(x) < 0))
+        mios = mios.filter(x => hay.indexOf(x) >= 0).concat(hay.filter(x => x.paired && mios.indexOf(x) < 0 && quedan.indexOf(x) < 0))
+    }
+    onTodosChanged: reordenar()
+    Timer { interval: 3000; repeat: true; running: d.activo && !d.quieto; triggeredOnStart: true; onTriggered: d.reordenar() }
+    readonly property string _hay: Vinculos.aparatos.map(x => x.address + (x.paired ? "+" : "")).join() + Object.keys(Vinculos.senal).join()
+    on_HayChanged: if (activo) { if (quieto) sumar(); else reordenar() }
+
+    PedidoBt { width: d.width }
+    Texto { visible: Vinculos.falta !== ""; width: d.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.aviso; text: Vinculos.falta }
+    Texto { visible: !Vinculos.encendido; width: d.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
+            text: Vinculos.adaptador ? Idioma.t("El Bluetooth está apagado.") : Idioma.t("Este equipo no tiene Bluetooth, o está apagado con su tecla.") }
 
     Column {
+        visible: Vinculos.encendido
         width: d.width; spacing: 6
-        HoverHandler { id: mirarBt }
-        Repeater {
-            model: aparatos
-            Rectangle {
-                id: f
-                required property var modelData
-                readonly property bool conectando: modelData.state === BluetoothDeviceState.Connecting || modelData.pairing
-                readonly property bool soltando: modelData.state === BluetoothDeviceState.Disconnecting
-                property bool vinculaba: false     // para decir cuándo un intento no salió
-                property bool fallo: false
-                Connections {
-                    target: f.modelData
-                    function onPairingChanged() {
-                        if (f.modelData.pairing) { f.vinculaba = true; f.fallo = false }
-                        else if (f.vinculaba) { f.vinculaba = false; f.fallo = true }
-                    }
-                }
-                width: parent.width; height: 52; radius: 14
-                color: Tema.alfa(f.conectando ? Tema.acento : Tema.tinte, modelData.connected ? 0.14 : (f.conectando ? 0.12 : (z.hovered ? 0.09 : 0.04)))
-                Behavior on color { MovColor { clave: "hover" } }
-                Icono {
-                    id: ic; x: 12; anchors.verticalCenter: parent.verticalCenter; nombre: "bluetooth"; lado: 18
-                    SequentialAnimation on scale {
-                        running: f.conectando && Tema.nivel !== "ninguno"; loops: Animation.Infinite
-                        NumberAnimation { to: 1.10; duration: Tema.tiempo("anillo") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                        NumberAnimation { to: 1.0; duration: Tema.tiempo("anillo") / 2; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
-                        onRunningChanged: if (!running) ic.scale = 1
-                    }
-                }
-                Column {
-                    x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 40 - boton.width - 24 - (btnOlvidar.visible ? btnOlvidar.width + 6 : 0)
-                    Texto { width: parent.width; elide: Text.ElideRight; text: f.modelData.name || f.modelData.deviceName || Idioma.t("Sin nombre")
-                            estilo: "control"; font.weight: f.modelData.connected ? 700 : 500; color: Tema.textoFuerte }
-                    Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"
-                            color: f.conectando ? Tema.acento2 : Tema.textoSecundario
-                            text: f.modelData.pairing ? Idioma.t("Vinculando… acepta en el otro aparato si lo pide")
-                                : f.conectando ? Idioma.t("Conectando…") : f.soltando ? Idioma.t("Desconectando…")
-                                : f.modelData.connected ? (f.modelData.batteryAvailable ? Idioma.t("Conectado · {n} %", { n: Math.round(f.modelData.battery * 100) }) : Idioma.t("Conectado"))
-                                : f.modelData.paired ? Idioma.t("Vinculado")
-                                : f.fallo ? Idioma.t("No se pudo: ponlo en modo de emparejar y reintenta") : Idioma.t("Cerca") }
-                }
-                Boton {
-                    id: btnOlvidar
-                    anchors.right: boton.left; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                    mini: true; tipo: "secundario"; texto: Idioma.t("Olvidar"); visible: d.conOlvidar && f.modelData.paired && !f.conectando
-                    onPulsado: f.modelData.forget()
-                }
-                Boton {
-                    id: boton
-                    anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                    mini: true; tipo: f.modelData.connected || f.conectando ? "secundario" : "principal"; enabled: !f.soltando
-                    texto: f.conectando ? Idioma.t("Cancelar") : f.modelData.connected ? Idioma.t("Desconectar") : (f.modelData.paired ? Idioma.t("Conectar") : Idioma.t("Vincular"))
-                    onPulsado: {
-                        const x = f.modelData
-                        if (x.pairing) { f.vinculaba = false; x.cancelPair() }
-                        else if (f.conectando || x.connected) x.disconnect()
-                        else if (!x.paired) { x.trusted = true; x.pair() }
-                        else x.connect()
-                    }
-                }
-                HoverHandler { id: z }   // la fila sigue encendida sobre su botón
+        HoverHandler { id: mirar }
+        Texto { visible: d.mios.length > 0; text: Idioma.t("Tus aparatos"); estilo: "meta"; font.weight: 600; color: Tema.textoSecundario; leftPadding: 4 }
+        Repeater { model: ScriptModel { values: d.mios }
+            FilaBt { required property var modelData; aparato: modelData; width: d.width; conOlvidar: d.conOlvidar } }
+        Row {
+            topPadding: d.mios.length ? 8 : 0; leftPadding: 4; spacing: 8
+            Texto { text: Idioma.t("Cerca"); estilo: "meta"; font.weight: 600; color: Tema.textoSecundario }
+            Rectangle {   // buscando: un punto que late, sin moverlo todo
+                visible: d.buscando; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: parent.topPadding / 2
+                width: 6; height: 6; radius: 3; color: Tema.acento2
+                SequentialAnimation on opacity { running: d.buscando && d.activo && !Tema.reducido; loops: Animation.Infinite
+                    NumberAnimation { to: 0.25; duration: Tema.tiempo("anillo") / 2 } NumberAnimation { to: 1; duration: Tema.tiempo("anillo") / 2 } }
             }
         }
-        Texto { visible: d.orden.length === 0; estilo: "base"; color: Tema.textoSecundario
-                // «Buscando» solo si de verdad busca; en Ajustes la búsqueda es con su botón
-                text: !(d.adaptador && d.adaptador.enabled) ? Idioma.t("El Bluetooth está apagado.")
-                    : d.adaptador.discovering ? Idioma.t("Buscando dispositivos…") : Idioma.t("Ninguno emparejado todavía.") }
+        Repeater { model: ScriptModel { values: d.cerca }
+            FilaBt { required property var modelData; aparato: modelData; width: d.width } }
+        Texto { visible: d.cerca.length === 0; width: d.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario; leftPadding: 4
+                text: d.buscando ? Idioma.t("Buscando… Pon el aparato en modo de vincular: suele ser dejar pulsado su botón de Bluetooth hasta que parpadee.")
+                    : Idioma.t("Nada a la vista.") }
+        Boton { visible: d.callados > 0; mini: true; tipo: "secundario"
+                 texto: d.todos ? Idioma.t("Ocultar los que no dicen su nombre") : Idioma.n(d.callados, "Ver 1 más que no dice su nombre", "Ver {n} más que no dicen su nombre")
+                 onPulsado: d.todos = !d.todos }
     }
 }

@@ -29,7 +29,6 @@ playerctl
 networkmanager
 bluez
 bluez-utils
-blueman
 upower
 power-profiles-daemon
 brightnessctl
@@ -50,7 +49,7 @@ snapper
 pacman-contrib
 git
 python
-python-gobject
+python-gobject         # el agente Bluetooth (05 §4)
 python-pillow
 python-numpy
 jq

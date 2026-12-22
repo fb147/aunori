@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
@@ -1059,22 +1060,39 @@ def _poner_conexion(v: dict[str, Any]) -> None:
         equipo._poner_bt(True)
         equipo._esperar(equipo._bt, 4)
     if hay() != v["conectado"]:
-        ejecutar(["bluetoothctl", "--timeout", "15", "connect" if v["conectado"] else "disconnect", v["id"]], timeout=25)
+        r = ejecutar(["bluetoothctl", "--timeout", "15", "connect" if v["conectado"] else "disconnect", v["id"]], timeout=25)
         if not equipo._esperar(lambda: hay() == v["conectado"], 4):
-            raise RuntimeError(idioma.t("No pude conectar «{nombre}»: revisa que esté encendido y cerca.", nombre=v["nombre"]) if v["conectado"]
-                               else idioma.t("No pude desconectar «{nombre}».", nombre=v["nombre"]))
+            raise RuntimeError(f"«{v['nombre']}»: {_porque('conectar', r)}" if v["conectado"] else idioma.t("No pude desconectar «{nombre}».", nombre=v["nombre"]))
     if v.get("encendido") is False and equipo._bt():      # deshacer cuando estaba apagado
         equipo._poner_bt(False)
 
 
+def _porque(orden: str, r: Any) -> str:
+    """Lo que dijo BlueZ, en palabras. Sin respuesta en el tiempo dado, es que no contesta."""
+    from . import bluetooth
+    m = re.search(r"org\.bluez\.Error\.\S+.*", (r.stdout or "") + (r.stderr or ""))
+    return bluetooth.explica(orden, bluetooth.motivo(m[0]) if m else "no-responde")
+
+
 def _emparejar(v: dict[str, Any]) -> None:
-    """Busca aquí, y no al revisar la orden: buscar enciende el Bluetooth y tarda."""
-    from . import dispositivos, equipo
+    """Busca aquí, y no al revisar la orden: buscar enciende el Bluetooth y tarda. Lo vincula el agente del shell, que
+    pregunta en pantalla lo que haga falta; sin shell (una consola), se hace directo y solo sirve si no piden un código."""
+    from . import dispositivos, equipo, paneles
     x = dispositivos.aparato_bt(v["id"], "emparejar")
     v.update(id=x["id"], nombre=x["nombre"])
-    ejecutar(["bluetoothctl", "--agent", "NoInputNoOutput", "--timeout", "20", "pair", x["id"]], timeout=30)
+    if paneles.pregunta("bluetooth", "vincular", x["id"]) == "bien":
+        fin = time.monotonic() + 90
+        while time.monotonic() < fin:
+            time.sleep(0.5)
+            e = json.loads(paneles.pregunta("bluetooth", "estado", x["id"]) or "{}")
+            if e.get("fallo"):
+                raise RuntimeError(f"«{x['nombre']}»: {e['fallo']}")
+            if not e.get("fase"):
+                break
+        return
+    r = ejecutar(["bluetoothctl", "--agent", "NoInputNoOutput", "--timeout", "20", "pair", x["id"]], timeout=30)
     if not equipo._esperar(lambda: "Paired: yes" in _bt_info(x["id"]), 3):
-        raise RuntimeError(idioma.t("No pude emparejar «{nombre}»: ponlo en modo de emparejar, o hazlo en Ajustes › Bluetooth si pide un código.", nombre=x["nombre"]))
+        raise RuntimeError(f"«{x['nombre']}»: {_porque('vincular', r)}")
     ejecutar(["bluetoothctl", "trust", x["id"]], timeout=5)
     ejecutar(["bluetoothctl", "--timeout", "12", "connect", x["id"]], timeout=20)
 

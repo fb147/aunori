@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.comun
+import qs.controles
 
 PanelWindow {
     id: v
@@ -109,7 +110,7 @@ PanelWindow {
                                        : v.mostrado === "portapapeles" ? cPortapapeles
                                        : v.mostrado === "juegos" ? cJuegos
                                        : v.mostrado === "misiones" ? cMisiones
-                                       : v.mostrado === "microfono" ? cMicrofono
+                                       : v.mostrado === "microfono" ? cMicrofono : v.mostrado === "bluetooth" ? cBluetooth
                                        : v.mostrado === "grupo" ? cGrupo : v.mostrado === "estado" ? cEstado
                                        : v.mostrado === "rendimiento" ? cRendimiento : null
                     }
@@ -128,5 +129,8 @@ PanelWindow {
     Component { id: cRendimiento; Rendimiento { } }
     Component { id: cGrupo; BannerGrupo { ventana: v.modelData; posicion: v.grupo.posicion; vivo: v.abierto } }
     Component { id: cEstado; BannerEstado { } }
+    Component { id: cBluetooth; Column { width: parent.width; spacing: 10
+                                         Texto { text: "Bluetooth"; estilo: "titulo_panel"; color: Tema.textoFuerte }
+                                         DispositivosBt { width: parent.width; activo: v.abierto } } }
     Component { id: cMicrofono; DetalleMicrofono { conTitulo: true; activo: v.abierto } }
 }

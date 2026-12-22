@@ -37,6 +37,8 @@ PANELES: dict[str, tuple[str, ...]] = {
     "elemento": ("tarjeta", "tarjeta del elemento", "ficha", "element card"),
     "juegos": ("biblioteca de juegos", "biblioteca", "games", "game library", "jogos", "giochi", "игры"),
     "misiones": ("missions", "missoes", "missioni", "миссии"),
+    "microfono": ("panel del microfono", "microphone", "mic", "microfone", "микрофон"),
+    "bluetooth": ("aparatos bluetooth", "dispositivos bluetooth", "bluetooth devices", "dispositivos", "dispositivi bluetooth", "блютуз"),
     "rendimiento": ("monitor de rendimiento", "monitor del sistema", "administrador de tareas", "recursos", "performance", "system monitor", "task manager",
                     "desempenho", "prestazioni", "производительность"),
 }
@@ -46,7 +48,7 @@ def nombre_panel(p: str) -> str:
     return {"centro": idioma.t("Centro de control"), "avisos": idioma.t("Avisos"), "calendario": idioma.t("Calendario"), "medios": idioma.t("Reproductor"),
             "apagado": idioma.t("Menú de apagado"), "apps": idioma.t("Apps"), "portapapeles": idioma.t("Portapapeles"), "pantallas": idioma.t("Pantallas"),
             "captura": idioma.t("Captura"), "atajos": idioma.t("Atajos"), "ajustes": idioma.t("Ajustes"), "elemento": idioma.t("Tarjeta del elemento"),
-            "juegos": idioma.t("Juegos"), "misiones": idioma.t("Misiones"), "rendimiento": idioma.t("Rendimiento")}.get(p, p)
+            "juegos": idioma.t("Juegos"), "misiones": idioma.t("Misiones"), "microfono": idioma.t("Micrófono"), "bluetooth": "Bluetooth", "rendimiento": idioma.t("Rendimiento")}.get(p, p)
 
 
 def shell(*args: str) -> None:
@@ -61,6 +63,17 @@ def shell(*args: str) -> None:
         raise ValueError(idioma.t("El escritorio no respondió.")) from None
     if r.returncode != 0:
         raise ValueError(idioma.t("El escritorio no respondió."))
+
+
+def pregunta(*args: str) -> str | None:
+    """Lo mismo, con lo que conteste. None: no hay shell (o es uno de antes, sin esa llamada)."""
+    if os.environ.get("AUNORI_SIN_SISTEMA") == "1" or not shutil.which("qs"):
+        return None
+    try:
+        r = subprocess.run(["qs", "-c", "aunori", "ipc", "call", *args], capture_output=True, text=True, timeout=4)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
 
 
 def _sin_articulo(t: str) -> str:
@@ -100,7 +113,7 @@ def _val_cerrar(args: list[str]) -> str:
 
 
 accion(id="panel.abrir", area="panel", orden="abrir", resumen="Abrir", uso="<centro|avisos|calendario|medios|apagado|apps|portapapeles|"
-       "pantallas|captura|atajos|ajustes|elemento|juegos|misiones|rendimiento>",
+       "pantallas|captura|atajos|ajustes|elemento|juegos|misiones|microfono|bluetooth|rendimiento>",
        validar=lambda a: cual(" ".join(a)), leer=lambda: None, aplicar=lambda p: shell("shell", "abrir", p), verificar=lambda p: True,
        deshacible=False, inocua=True, describir=nombre_panel)
 accion(id="panel.cerrar", area="panel", orden="cerrar", resumen="Cerrar", uso="[panel]", validar=_val_cerrar, leer=lambda: None,

@@ -13,7 +13,6 @@ Column {
     property bool luzEncendida: false
     signal pedir(string clave, var args)
     property var wifi
-    property var adaptador
     signal volver()
     spacing: 10
     opacity: visible ? 1 : 0
@@ -30,7 +29,7 @@ Column {
 
     RedesWifi { width: d.width; visible: d.tipo === "red"; wifi: d.wifi; activo: d.visible && d.tipo === "red" }
 
-    DispositivosBt { width: d.width; visible: d.tipo === "bt"; adaptador: d.adaptador; activo: d.visible && d.tipo === "bt" }
+    DispositivosBt { width: d.width; visible: d.tipo === "bt"; activo: d.visible && d.tipo === "bt" }
 
     DetalleMicrofono { width: d.width; visible: d.tipo === "microfono"; activo: d.visible && d.tipo === "microfono" }
 

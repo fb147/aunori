@@ -9,7 +9,6 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Networking
-import Quickshell.Bluetooth
 import qs.comun
 
 Item {
@@ -57,8 +56,8 @@ Item {
         for (let i = 0; i < ds.length; i++) if (ds[i].type === DeviceType.Wired && ds[i].connected) return true
         return false
     }
-    readonly property bool bt: !!(Bluetooth.defaultAdapter && Bluetooth.defaultAdapter.enabled)
-    readonly property bool btConectado: bt && Bluetooth.defaultAdapter.devices.values.some(x => x.connected)
+    readonly property bool bt: Vinculos.encendido
+    readonly property bool btConectado: Vinculos.conectados.length > 0
     readonly property string textoRed: red ? Math.round(red.signalStrength * (red.signalStrength <= 1 ? 100 : 1)) + "%" : ""
     readonly property string textoVolumen: mudo ? "—" : volumen + "%"
     // conectado al Wi-Fi o al cable, pero sin salida a internet (o la red pide iniciar sesión en su página)

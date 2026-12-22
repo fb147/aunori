@@ -42,7 +42,7 @@ Singleton {
     readonly property bool _sonidos: ((Estado.ajustes || {}).apariencia || {}).sonidos !== false
     readonly property string _dirSonidos: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/sounds/aunori/stereo/"
     function sonar(nombre) {
-        if (!_sonidos || noMolestar) return
+        if (!_sonidos || noMolestar || Quickshell.env("AUNORI_SIN_SISTEMA") === "1") return
         const wav = _dirSonidos + nombre + ".wav"
         const oga = "/usr/share/sounds/freedesktop/stereo/" + nombre + ".oga"
         const def = _dirSonidos + "message-new-instant.wav"
@@ -74,9 +74,16 @@ Singleton {
     }
 
     // Un aviso propio de Aunori, siempre con una acción si la hay (Deshacer, Abrir…)
-    function propio(texto, boton, hacer, titulo) {
-        _llega({ id: _sig++, n: null, app: "Aunori", icono: "", titulo: titulo || "Aunori", texto: texto, urgencia: 1,
+    function propio(texto, boton, hacer, titulo, dibujo) {
+        _llega({ id: _sig++, n: null, app: "Aunori", icono: "", dibujo: dibujo || "", titulo: titulo || "Aunori", texto: texto, urgencia: 1,
                  acciones: boton ? [{ texto: boton, hacer: hacer }] : [], efimero: !boton, hora: new Date() })
+    }
+
+    // Una pregunta de Aunori: se queda hasta que se contesta (también con No molestar) o hasta retirarla con borrar()
+    function pregunta(titulo, texto, acciones, dibujo) {
+        const x = { id: _sig++, n: null, app: "Aunori", icono: "", dibujo: dibujo || "", titulo: titulo, texto: texto, urgencia: 2, acciones: acciones, efimero: false, hora: new Date() }
+        _llega(x)
+        return x
     }
 
     readonly property var silenciadas: ((Estado.ajustes.apps || {}).silenciadas) || []

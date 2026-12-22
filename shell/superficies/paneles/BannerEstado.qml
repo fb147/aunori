@@ -3,7 +3,6 @@
 // Bluetooth y con cuánta pila, por dónde suena, y cuánto le queda a la batería con el perfil de energía. Sale
 // al dejar el puntero sobre la cápsula; con un clic en ella se abre el Centro de control.
 import QtQuick
-import Quickshell.Bluetooth
 import Quickshell.Networking
 import Quickshell.Services.UPower
 import qs.comun
@@ -18,8 +17,6 @@ Column {
     readonly property int senal: red ? Math.round(red.signalStrength * (red.signalStrength <= 1 ? 100 : 1)) : 0
     readonly property string internet: Networking.connectivity === NetworkConnectivity.Portal ? Idioma.t("la red pide iniciar sesión en su página")
         : Networking.connectivity === NetworkConnectivity.None || Networking.connectivity === NetworkConnectivity.Limited ? Idioma.t("sin internet") : ""
-    readonly property var adaptador: Bluetooth.defaultAdapter
-    readonly property var conectados: adaptador && adaptador.enabled ? adaptador.devices.values.filter(d => d.connected) : []
     readonly property var bateria: UPower.displayDevice
     readonly property bool hayBateria: !!(bateria && bateria.isLaptopBattery)
     readonly property int carga: hayBateria ? Math.round(bateria.percentage * (bateria.percentage <= 1 ? 100 : 1)) : 0
@@ -57,8 +54,8 @@ Column {
         detalle: [b.red ? Idioma.t("Señal: {n} %", { n: b.senal }) : "", b.red || b.cable ? b.internet : ""].filter(x => x).join(" · ")
     }
     Repeater {
-        model: b.conectados
-        Linea { required property var modelData; icono: "bluetooth"; titulo: modelData.name || modelData.deviceName
+        model: Vinculos.conectados
+        Linea { required property var modelData; icono: Vinculos.iconoDe(modelData); titulo: Vinculos.nombreDe(modelData)
                 detalle: modelData.batteryAvailable ? Idioma.t("Batería: {n} %", { n: Math.round(modelData.battery * 100) }) : Idioma.t("Conectado") }
     }
     Linea { visible: Sonido.hay; icono: Sonido.mudo ? "silencio" : "volumen"; titulo: Sonido.nombreDe(Sonido.salida)

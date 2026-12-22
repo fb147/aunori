@@ -37,6 +37,10 @@ def _paso_rapido(argv: list[str]) -> bool:
     return True
 
 
+if sys.argv[1:] == ["bt", "agente"]:        # el agente Bluetooth del shell (05 §4): solo su módulo, sin el motor entero
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+    from aunori.bluetooth import servicio
+    sys.exit(servicio())
 if _paso_rapido(sys.argv[1:]):
     sys.exit(0)
 

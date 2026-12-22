@@ -40,6 +40,9 @@ TIPOS = {
     "monitor": ("monitor", "tele", "television", "tv", "hdmi", "pantalla", "screen", "монитор", "телевизор"),
     "microfono": ("microfono", "microphone", "mic", "microfone", "микрофон"),
     "camara": ("camara", "webcam", "camera", "камера"),
+    "reloj": ("reloj", "watch", "smartwatch", "relogio", "orologio", "часы"),
+    "computadora": ("computadora", "compu", "laptop", "computer", "computador", "портативный компьютер", "компьютер"),
+    "impresora": ("impresora", "printer", "stampante", "принтер"),
 }
 MEMORIA = ("usb", "memoria", "memoria usb", "disco", "disco externo", "pendrive", "flash drive", "drive", "stick", "pen drive",
            "chiavetta", "флешка")
@@ -154,18 +157,9 @@ def pantalla(dicho: str = "") -> dict[str, Any]:
 # ── Bluetooth ────────────────────────────────────────────────────────────────────────────
 
 def _tipo_bt(info: str) -> str:
-    """Por su clase (las bocinas también dicen «audio-headset»); si no la dice, por su ícono."""
-    c = re.search(r"Class: 0x([0-9a-fA-F]+)", info)
-    if c and (int(c[1], 16) >> 8) & 0x1f == 4:                     # audio y video
-        menor = (int(c[1], 16) >> 2) & 0x3f
-        if menor in (5, 7, 8, 10):
-            return "bocina"
-        if menor in (1, 2, 6):
-            return "audifonos"
-    i = re.search(r"Icon: ([\w-]+)", info)
-    icono = i[1] if i else ""
-    return next((t for pista, t in (("headset", "audifonos"), ("headphone", "audifonos"), ("audio", "bocina"), ("keyboard", "teclado"),
-                                    ("mouse", "raton"), ("gaming", "control"), ("phone", "telefono"), ("camera", "camara")) if pista in icono), "")
+    from .bluetooth import tipo
+    c, i, a = re.search(r"Class: 0x([0-9a-fA-F]+)", info), re.search(r"Icon: ([\w-]+)", info), re.search(r"Appearance: 0x([0-9a-fA-F]+)", info)
+    return tipo(int(c[1], 16) if c else 0, i[1] if i else "", int(a[1], 16) if a else 0)
 
 
 def bluetooth() -> list[dict[str, Any]]:

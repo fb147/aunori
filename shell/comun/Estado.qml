@@ -124,7 +124,7 @@ Singleton {
     property string selector: ""; property int selectorElegido: 0; property bool selectorTeclado: false
     readonly property string pantallaFoco: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
     property var formulario: null
-    readonly property var paneles: ["centro", "avisos", "calendario", "medios", "apagado", "apps", "portapapeles", "pantallas", "captura", "atajos", "ajustes", "elemento", "juegos", "misiones", "rendimiento", "microfono"]
+    readonly property var paneles: ["centro", "avisos", "calendario", "medios", "apagado", "apps", "portapapeles", "pantallas", "captura", "atajos", "ajustes", "elemento", "juegos", "misiones", "rendimiento", "microfono", "bluetooth"]
     property var modoJuegos: ({}); property string juegosApp: ""
     function releerJuegos() { contarJuegos() }
     // Juegos y tiendas: cada minuto, al abrir el selector o el Inicio de Juegos y con «Actualizar»; los nuevos llegan solos al muelle y se avisan
@@ -337,7 +337,7 @@ Singleton {
     readonly property var _nombres: ({ centro: Idioma.t("Centro de control"), avisos: Idioma.t("Centro de avisos"),
         pantallas: Idioma.t("Modos de pantalla"), portapapeles: Idioma.t("Portapapeles"), ajustes: Idioma.t("Ajustes"), atajos: Idioma.t("Panel de Atajos"),
         apagado: Idioma.t("Menú de apagado"), captura: Idioma.t("Barra de captura"), calendario: Idioma.t("Calendario"), elemento: Idioma.t("Tarjeta del elemento"),
-        microfono: Idioma.t("Micrófono"), "editar-inicio": Idioma.t("Editar Inicio") })
+        microfono: Idioma.t("Micrófono"), bluetooth: "Bluetooth", "editar-inicio": Idioma.t("Editar Inicio") })
     function falta(panel) { aviso(Idioma.t("Aún no existe en Aunori: {nombre}", { nombre: _nombres[panel] || panel })) }
     // ¿hay tarjeta de Wi-Fi? Con el radio apagado la tarjeta deja de verse en NetworkManager; el interruptor no debe quedar sin poder encenderse
     property bool hayWifi: false
