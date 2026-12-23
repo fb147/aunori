@@ -13,8 +13,9 @@ Type=simple
 Environment=QT_QPA_PLATFORMTHEME=
 Environment=QS_ICON_THEME=breeze
 # Quickshell pide su memoria con jemalloc, que con muchos núcleos aparta una zona por hilo y tarda en devolverla:
-# con cuatro zonas y devolviéndola al segundo, el shell ocupa cerca de 100 MB menos con el mismo procesador.
-Environment=MALLOC_CONF=narenas:4,dirty_decay_ms:1000,muzzy_decay_ms:0,background_thread:true
+# con cuatro zonas y devolviéndola en el acto, el shell ocupa menos con el mismo procesador (con espera de un segundo,
+# parte no volvía nunca: hasta 80 MB sin tarjeta gráfica, donde cada ventana compila lo suyo).
+Environment=MALLOC_CONF=narenas:4,dirty_decay_ms:0,muzzy_decay_ms:0,background_thread:true
 ExecStart=/usr/bin/qs -c aunori
 Restart=on-failure
 # Al salir, Hyprland se va primero y el shell, sin conexión, termina con 255: es su final de siempre, no
