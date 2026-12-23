@@ -43,6 +43,7 @@ PanelWindow {
         Repeater {
             model: Avisos.banners
             Banner { required property var modelData; aviso: modelData; width: Tema.ancho(360)
+                     pantalla: v.screen; ventana: Qt.point(v.screen.width - v.width, v.margins.top)
                      onEstalla: (x, y) => chispas.rafaga(x + pila.x, y + pila.y + mapToItem(pila, 0, 0).y, 16, "gesto", 1, -0.2) }
         }
     }

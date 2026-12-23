@@ -92,6 +92,7 @@ PanelWindow {
                 height: Math.min(v.height - 54 - 90, carga.implicitHeight + 40)
                 Behavior on height { enabled: v.abierto && alcance._listoAlt; Mov { clave: "paneles"; curvaNombre: "entra" } }
                 elevado: true; flotante: true; radio: 26
+                pantalla: v.modelData; abierto: v.abierto
                 MouseArea { anchors.fill: parent; hoverEnabled: false }   // un clic dentro no cierra sin robar Halo
                 Hoja {                                      // aire alrededor: 20 (03 §7)
                     opacity: caja.contenido                 // lo de dentro llega un instante después del vidrio (04 §5.1)

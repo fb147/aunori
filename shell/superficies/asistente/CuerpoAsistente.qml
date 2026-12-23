@@ -13,6 +13,8 @@ Item {
     property var d: Asistente
     property bool pildora: false
     property bool ver: true
+    property var pantalla: null
+    property point ventana
     readonly property bool encima: hh.hovered
     readonly property bool sigue: d.estado === "escuchando" && !!d.sigue     // espera otra frase, con la respuesta a la vista
     readonly property bool escuchando: d.estado === "escuchando" && !sigue
@@ -38,6 +40,7 @@ Item {
         anchors.fill: parent
         radio: c.pildora ? height / 2 : Tema.radios.panel
         elevado: true; flotante: true
+        pantalla: c.pantalla; abierto: c.ver; ventana: c.ventana
         activo: c.confirmando
     }
 

@@ -21,6 +21,21 @@ Item {
     // esmerilado (03 §5.1), lo de todo lo que flota: poco relleno y Hyprland desenfoca lo de atrás; un velo
     // con los colores del tema lo tiñe y el contorno atrapa la luz
     property bool traslucido: elevado && flotante && alfa < 0
+    // flota sobre ventanas: con «pantalla» puesta, al abrirse mira lo que tiene detrás (Detras.qml): todo
+    // lo que ocupa, o solo «detrasDe» (la lateral, que crece). «soloAbierto»: al recogerse vuelve a su vidrio
+    property var pantalla: null
+    property bool abierto: visible
+    property point ventana: Qt.point(0, 0)
+    property rect detrasDe: Qt.rect(0, 0, width, height)
+    property bool soloAbierto: false
+    property real cuerpo: detras.item && (abierto || !soloAbierto) ? Tema.cuerpoSobre(detras.item.claro) : 0
+    Behavior on cuerpo { Mov { clave: "contenido" } }
+    Loader {
+        id: detras
+        x: vidrio.detrasDe.x; y: vidrio.detrasDe.y; width: vidrio.detrasDe.width; height: vidrio.detrasDe.height
+        active: vidrio.pantalla !== null && Tema.desenfoque && !Tema.contraste && Tema.alfaTraslucido < 0.88
+        sourceComponent: Detras { mirar: vidrio.abierto; pantalla: vidrio.pantalla; ventana: vidrio.ventana }
+    }
     readonly property bool _contorno: traslucido && Tema.conEfectos && !Tema.contraste
     readonly property bool encima: sobre.hovered
     readonly property bool pulsado: toque.active
@@ -68,9 +83,9 @@ Item {
         anchors.fill: parent
         radius: vidrio.radio
         color: vidrio.alfa >= 0 ? Tema.alfa(vidrio.elevado ? Tema.vidrioElevado : Tema.vidrio, Tema.contraste ? 0.97 : vidrio.alfa)
-             : vidrio.traslucido ? Tema.alfa(Tema.vidrioElevado, Tema.contraste ? 0.97 : Tema.alfaTraslucido)
+             : vidrio.traslucido ? Tema.alfa(Tema.vidrioElevado, Tema.contraste ? 0.97 : Math.max(Tema.alfaTraslucido, vidrio.cuerpo))
              : vidrio.elevado ? Tema.alfa(Tema.vidrioElevado, Tema.contraste ? 0.97 : Tema.alfaElevado)
-                              : Tema.alfa(Tema.vidrio, Tema.contraste ? 0.95 : Tema.alfaVidrio)
+                              : Tema.alfa(Tema.vidrio, Tema.contraste ? 0.95 : Math.max(Tema.alfaVidrio, vidrio.cuerpo))
     }
     // esmerilado: un velo lechoso parejo (lo que lo hace esmerilado y no vidrio claro) y los colores del
     // tema de un lado a otro, como si dejara pasar la luz del fondo

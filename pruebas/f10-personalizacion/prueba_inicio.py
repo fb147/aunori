@@ -55,6 +55,35 @@ class Horas(unittest.TestCase):
         self.assertEqual([motor(t) for t in ("8 pm", "12 am", "1830", "13 pm")], ["20:00", "00:00", "18:30", ""])
 
 
+class Claridad(unittest.TestCase):
+    """El vidrio que flota toma cuerpo solo si detrás hay algo claro (03 §5.1)."""
+    def test_la_muestra_manda_lo_claro(self):
+        def ppm(*tonos):
+            return list(b"P6\n%d 1\n255\n" % len(tonos)) + [t for x in tonos for t in (x, x, x)]
+        casos = [ppm(*[20] * 10), ppm(*[20] * 5, *[250] * 5), ppm(10, 10, 10, 10), ppm(*[255] * 6), []]
+        self.assertEqual([round(x, 2) for x in js("%s.map(C.leer)" % json.dumps(casos), "claridad.js")], [0.08, 0.98, 0.04, 1, 0])
+
+    def test_sobre_blanco_se_lee_en_todas_las_paletas_y_sobre_lo_oscuro_nada_cambia(self):
+        sys.path.insert(0, str(REPO / "tema"))
+        from color import contraste
+        pal = [p[k] for p in json.loads((REPO / "tema/paletas/fuente.json").read_text(encoding="utf-8"))["paisajes"].values()
+               for k in p if isinstance(p[k], dict) and "vidrio_elevado" in p[k]]
+        self.assertGreaterEqual(len(pal), 5)
+
+        def rgb(h):
+            return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+        propios = [sum(a * b for a, b in zip((.2126, .7152, .0722), rgb(p["vidrio_elevado"]))) / 255 for p in pal]
+        cuerpos = js("%s.map(p => [C.cuerpo(0.96, p), C.cuerpo(0.6, p), C.cuerpo(0.3, p)])" % json.dumps(propios), "claridad.js")
+        for p, (blanco, gris, oscuro) in zip(pal, cuerpos):
+            self.assertEqual(oscuro, 0)
+            self.assertLess(gris, blanco)
+            self.assertLessEqual(blanco, 0.92)                    # sigue siendo vidrio
+            for claro, a in ((0.96, blanco), (0.6, gris)):
+                # el relleno sobre lo de detrás, y encima el velo lechoso (0.05)
+                mezcla = [((c * a + 255 * claro * 0.96 * (1 - a)) * 0.95 + 255 * 0.05) for c in rgb(p["vidrio_elevado"])]
+                self.assertGreaterEqual(contraste(p["texto_secundario"], "#%02x%02x%02x" % tuple(round(c) for c in mezcla)), 3.0, p)
+
+
 class Encaje(unittest.TestCase):
     def test_sin_huecos_ni_encimados(self):
         cajas = [(342, 88), (342, 192), (342, 300), (342, 180), (522, 340), (342, 90), (253, 120), (253, 60), (342, 500)]

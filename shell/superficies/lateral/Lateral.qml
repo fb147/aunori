@@ -87,6 +87,8 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         radio: 22
         flotante: true; sombraCorta: true
+        // desplegada queda encima de las ventanas (su orilla, no): sobre una página en blanco no se leía
+        pantalla: v.modelData; abierto: v.desplegada; soloAbierto: true; ventana: Qt.point(0, 48); detrasDe: Qt.rect(64, 0, 168, height)
         Behavior on x { NumberAnimation { duration: Tema.tiempo("escritorio"); easing.type: Easing.BezierSpline
                                           easing.bezierCurve: Tema.curva(v.aLaVista ? "entra" : "sale") } }
 

@@ -187,6 +187,7 @@ Un paisaje nuevo se agrega al generador (tono, croma y acentos) y solo se acepta
 | `exito`, `aviso` y `error` sobre `ventana` | 3.0 |
 | `borde_sutil` sobre `fondo` | 1.4 |
 | **Peor caso del vidrio:** `texto` sobre la barra (`vidrio` a 0.54) encima del cielo más claro del fondo (13 h, `#80b2d8`) | 4.5 |
+| `texto_secundario` sobre un vidrio que flota encima de una ventana en blanco (§5.1, «toma cuerpo») | 3.0 |
 
 Las seis paletas y sus variantes pasan con 0 fallos (medido en la referencia). Se comprueba con `tema/generar_paletas.py --revisar`.
 
@@ -243,6 +244,7 @@ Un elemento nuevo toma el siguiente color libre; se cambia en su formulario.
 ### 5.1 Capas de una superficie de vidrio (`Vidrio.qml`), de abajo arriba
 
 1. **Relleno:** `vidrio` con `alfaVidrio`, o `vidrio_elevado` con `alfaElevado` (§5.2), sobre el desenfoque de Hyprland. **Lo que flota es esmerilado** (elevado y flotante: paneles, menús, avisos, indicadores, buscador, tarjetas): `vidrio_elevado` con `alfaTraslucido`, algo más de la mitad de relleno, para que el fondo desenfocado se vea a través; encima, un **velo lechoso** parejo (`especular` 0.05: esmerilado, no vidrio claro) y un **tinte** horizontal con los colores del tema (`acento` 0.10 → `acento2` 0.05 → `brillo_fin` 0.07, por `luz`).
+   **Toma cuerpo solo sobre lo claro** (`Detras.qml`, `claridad.js`): el esmerilado se midió sobre los fondos de Aunori, y encima de una página en blanco la letra secundaria quedaba en 1.9. Al abrirse un panel, un menú, un aviso, la tarjeta del asistente o la lateral desplegada, si hay ventanas en ese escritorio se toma una muestra mínima de la zona (unos puntos, 23 ms, nunca se guarda) y el relleno sube lo justo —hasta 0.92— para conservar 3:1. Sobre algo oscuro, o sin ventanas, el vidrio es el de siempre. No es un ajuste ni cambia la transparencia elegida.
 2. **Borde de 1 px:** `borde_vidrio` a 0.16, o `acento` a 0.55 si está activa. En el esmerilado lo reemplaza el **contorno de luz**: 1 px de `especular` todo alrededor, en diagonal suave, 0.46 arriba → 0.14 → 0.08 → 0.26 abajo (el borde atrapa la luz arriba y la devuelve abajo), y por dentro una **banda de refracción** de 4 px (`especular` 0.10 → 0.025 → 0.06). Con el puntero encima, ×1.25. Con alto contraste, el borde de siempre.
 3. **Filo especular superior (1 px):** degradado horizontal transparente → `especular` con alfa `brillo` → transparente, recortado `radio × 0.55` a cada lado. Con el puntero encima o activa sube a `min(0.48, brillo × 1.65)`.
 4. **Reflejo inferior (solo elevado, 1 px):** transparente → `acento2` con alfa `brillo × 0.45` → transparente.

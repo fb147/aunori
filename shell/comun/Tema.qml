@@ -8,6 +8,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "claridad.js" as Claridad
 
 Singleton {
     id: raiz
@@ -224,6 +225,9 @@ Singleton {
     // el nivel de efectos pone el piso (con «ninguno», opaco)
     // sin desenfoque detrás se vería como vidrio claro: toma el cuerpo del vidrio flotante
     readonly property real alfaTraslucido: desenfoque ? Math.min(0.97, Math.max(efectos.alfaElevado, alfaElevado - 0.25)) : alfaElevado
+
+    // con algo claro detrás (una página en blanco), el esmerilado toma el cuerpo justo para que se lea (Detras.qml)
+    function cuerpoSobre(claro) { return Claridad.cuerpo(claro, 0.2126 * vidrioElevado.r + 0.7152 * vidrioElevado.g + 0.0722 * vidrioElevado.b) }
 
     // ¿Hyprland desenfoca detrás? (03 §5.1) Lo dice él al presentarse la interfaz y cada vez que cambia
     // (hypr/lua/00-base.lua, di_desenfoque); si alguien lo apaga, el vidrio toma cuerpo

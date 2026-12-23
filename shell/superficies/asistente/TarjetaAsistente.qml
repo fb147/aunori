@@ -36,6 +36,7 @@ PanelWindow {
         x: 24; y: 18
         pildora: w.pildora
         ver: w.ver
+        pantalla: w.screen; ventana: Qt.point((w.screen.width - w.width) / 2, w.margins.top)
         onEncimaChanged: Asistente.encima = encima
     }
 }

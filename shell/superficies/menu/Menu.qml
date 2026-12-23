@@ -66,6 +66,7 @@ PanelWindow {
         x: Math.max(8, Math.min(v.width - width - 8, lado === "derecha" ? ix + iw + 8 : ix + (iw - width) / 2))
         y: Math.max(8, Math.min(v.height - height - 8, lado === "derecha" ? iy : lado === "abajo" ? iy + ih + 8 : iy - height - 8))
         radio: 16; elevado: true; flotante: true
+        pantalla: v.modelData; abierto: v.abierto
         // nace de lo que se pulsó (04 §5.1, «desde el puntero»): crece de 0.92 y se asienta con un rebote
         // medido; la luz llega antes. Al cerrarse, todo junto
         opacity: v.abierto ? 1 : 0

@@ -14,6 +14,7 @@ Item {
     property string estado                    // línea de abajo: «Casa», «Apagado», «2 conectados»…
     property bool encendido: false
     property bool espera: false
+    readonly property bool luce: encendido && disponible   // sin tarjeta o adaptador no se ve encendido
     property bool disponible: true
     property string motivo: Idioma.t("No disponible")
     property bool conDetalle: false
@@ -54,7 +55,7 @@ Item {
     }
     Rectangle {   // encendido: el color del tema entra por el lado del disco y se desvanece, como un reflejo
         anchors.fill: parent; radius: 26
-        opacity: m.encendido ? 1 : 0
+        opacity: m.luce ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { enabled: m._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
         gradient: Gradient { orientation: Gradient.Horizontal
@@ -80,7 +81,7 @@ Item {
             Shape {   // encendido: el disco irradia una luz quieta (no un pulso)
                 visible: Tema.conEfectos && opacity > 0.01
                 x: -14; y: -14; width: 70; height: 70
-                opacity: m.encendido ? 0.55 * Tema.luz : 0
+                opacity: m.luce ? 0.55 * Tema.luz : 0
                 Behavior on opacity { enabled: m._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
@@ -95,7 +96,7 @@ Item {
             }
             Rectangle {
                 anchors.fill: parent; radius: 21
-                opacity: m.encendido ? 1 : 0
+                opacity: m.luce ? 1 : 0
                 Behavior on opacity { enabled: m._asentado; Mov { clave: "interruptor"; curvaNombre: "entra" } }
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
@@ -105,7 +106,7 @@ Item {
             }
             Rectangle {
                 anchors.fill: parent; radius: 21
-                visible: !m.encendido
+                visible: !m.luce
                 color: Tema.alfa(Tema.tinte, circulo.containsMouse && m.disponible ? 0.18 : 0.09)
                 Behavior on color { MovColor { clave: "hover" } }
             }
@@ -117,7 +118,7 @@ Item {
                     NumberAnimation { to: 0.2; duration: Tema.tiempo("parpadeo") } NumberAnimation { to: 1; duration: Tema.tiempo("parpadeo") } }
             }
             Icono { anchors.centerIn: parent; nombre: m.icono; lado: 20; opacity: m.disponible ? 1 : 0.4
-                    color: m.encendido ? Tema.sobreAcento : "transparent" }
+                    color: m.luce ? Tema.sobreAcento : "transparent" }
             MouseArea { id: circulo; anchors.fill: parent; hoverEnabled: true; enabled: m.disponible
                         cursorShape: Qt.PointingHandCursor; onClicked: m.tocar(31, m.height / 2) }
         }

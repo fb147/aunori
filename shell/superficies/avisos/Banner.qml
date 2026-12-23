@@ -17,6 +17,8 @@ Item {
     id: b
     property var aviso
     property bool enCentro: false
+    property var pantalla: null                 // el que flota: su pantalla y dónde empieza su ventana (Vidrio)
+    property point ventana
     readonly property bool recordatorio: aviso.tipo === "recordatorio"
     readonly property var el: aviso.elemento ? (Estado.elementos.find(x => x.id === b.aviso.elemento) || null) : null
     readonly property var ent: el ? (Estado.entornos.find(x => x.id === b.el.entorno) || null) : null
@@ -70,6 +72,7 @@ Item {
         opacity: b.luzB * (1 - Math.min(1, Math.max(0, x) / 260))
         transform: Scale { origin.x: caja.width / 2; origin.y: 0; xScale: 0.88 + 0.12 * b.entra; yScale: xScale }
         elevado: true; flotante: true
+        pantalla: b.pantalla; ventana: b.ventana
         radio: 20
         activo: b.aviso.urgencia === 2
         Rectangle {
