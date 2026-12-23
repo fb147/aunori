@@ -25,9 +25,9 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from . import idioma
+from . import compartido, idioma
 from .acciones import accion, lectura
-from .base import Resultado, abrir, config_dir, ejecutar, escribir_atomico, state_dir
+from .base import Resultado, abrir, config_dir, ejecutar, state_dir
 
 AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
@@ -120,19 +120,25 @@ FABRICA = {"version": 1, "google": {"conectada": False, "servicios": {s: False f
            "ical": []}
 
 
-def estado_cuentas() -> dict[str, Any]:
-    try:
-        d = json.loads((config_dir() / "cuentas.json").read_text())
-    except (OSError, ValueError):
-        d = {}
-    g = {**FABRICA["google"], **(d.get("google") or {})}
-    g["servicios"] = {**FABRICA["google"]["servicios"], **(g.get("servicios") or {})}
+def _completas(d: dict[str, Any]) -> dict[str, Any]:
+    f = json.loads(json.dumps(FABRICA["google"]))        # una copia: quien la recibe la cambia
+    g = {**f, **(d.get("google") or {})}
+    g["servicios"] = {**f["servicios"], **(g.get("servicios") or {})}
     return {"version": 1, "google": g, "ical": d.get("ical") or []}
 
 
+def estado_cuentas() -> dict[str, Any]:
+    try:
+        texto = (config_dir() / "cuentas.json").read_text(encoding="utf-8")
+        return compartido.con_texto(_completas(json.loads(texto)), texto)
+    except (OSError, ValueError, AttributeError):
+        return _completas({})
+
+
 def guardar_cuentas(d: dict[str, Any]) -> None:
-    # 0o600 porque lleva URLs secretas iCal
-    escribir_atomico(config_dir() / "cuentas.json", json.dumps(d, ensure_ascii=False, indent=1) + "\n", modo=0o600)
+    """Sin pisar lo que la persona cambió mientras se hablaba con Google (una vuelta con Drive tarda minutos).
+    0o600 porque lleva URLs secretas iCal."""
+    compartido.guardar(config_dir() / "cuentas.json", d, completar=_completas, modo=0o600)
 
 
 def cliente() -> tuple[str, str]:

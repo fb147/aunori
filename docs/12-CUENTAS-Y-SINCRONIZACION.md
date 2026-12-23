@@ -132,6 +132,7 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 - **Lo local se queda:** eventos, pendientes y archivos siguen en el equipo.
 - Opción, apagada de fábrica: «Quitar también lo que solo vino de Google» (va a la papelera).
 - **Nunca** se borra nada en Google al desconectar.
+- Lo que la persona cambia durante una vuelta (una tarea, un servicio, desconectar) se respeta: se junta con lo que llegó y sube en la vuelta siguiente, 10 s después; si se desconectó, de esa vuelta no se guarda nada.
 
 ---
 

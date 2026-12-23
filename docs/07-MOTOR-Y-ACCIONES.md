@@ -123,6 +123,7 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
 
 - **Solo el motor escribe** en `~/.config/aunori/` (`02` §4.3), siempre de forma atómica y con `version`.
 - **Migraciones:** al leer una versión anterior, el motor la migra, deja copia en `~/.local/state/aunori/copias/` y lo anota.
+- **Varios a la vez** (`compartido.py`): la interfaz, un atajo, el asistente, la sesión y Google cambian los mismos archivos, cada quien en su proceso. Una orden que toca datos espera a que termine la anterior (2.5 s como mucho); las que pueden tardar (red, Bluetooth, cuentas, respaldo…) no esperan ni hacen esperar. Y al guardar, si el archivo cambió desde que se leyó, se juntan las tres versiones por campo y por `id`: nadie borra lo que otro acaba de guardar. Si los dos cambiaron lo mismo, queda lo del último.
 - **Limpieza:** al entrar a la sesión se quitan los archivos a medio escribir de Aunori con más de una hora y, en `copias/`, lo que pase de las 5 más nuevas de cada tipo (`datos.limpiar`).
 - **Archivos de estado** para el shell (en `$XDG_RUNTIME_DIR/aunori/`): `energia.json` (perfil y motivo), `sesion.json` (entorno por pantalla, grupos), `cuentas.json` (sincronización). El shell los vigila; nunca pregunta en bucle.
 - **Validación:** cada archivo tiene su esquema (`plantillas/esquemas/`). Un archivo dañado no rompe el escritorio: se usa la última copia buena y se avisa con «Restaurar» o «Ver detalle».

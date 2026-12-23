@@ -61,13 +61,7 @@ def _poner_hoja(personal: dict[str, Any], ruta: tuple[str, ...], valor: Any) -> 
 
 
 def _poner(ruta: tuple[str, ...], valor: Any) -> None:
-    import json
-    from .base import escribir_atomico
-    archivo = asistente._personal() / "ajustes.json"
-    personal = asistente._leer_json(archivo)
-    _poner_hoja(personal, ruta, valor)
-    archivo.parent.mkdir(parents=True, exist_ok=True)
-    escribir_atomico(archivo, json.dumps(personal, ensure_ascii=False, indent=2) + "\n")
+    asistente.cambiar_personal(lambda personal: _poner_hoja(personal, ruta, valor))
     asistente._recargar_servicio()
 
 

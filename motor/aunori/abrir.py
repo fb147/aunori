@@ -486,14 +486,12 @@ def _val_recordar(args: list[str]) -> dict[str, str]:
 
 def _guardar_sitios(v: dict[str, str]) -> None:
     from . import asistente
-    from .base import escribir_atomico
-    archivo = asistente._personal() / "ajustes.json"
-    personal = asistente._leer_json(archivo)
-    personal.pop("sitios", None)
-    if v:
-        personal["sitios"] = v
-    archivo.parent.mkdir(parents=True, exist_ok=True)
-    escribir_atomico(archivo, json.dumps(personal, ensure_ascii=False, indent=2) + "\n")
+
+    def cambia(personal: dict[str, Any]) -> None:
+        personal.pop("sitios", None)
+        if v:
+            personal["sitios"] = v
+    asistente.cambiar_personal(cambia)
     asistente._recargar_servicio()
 
 

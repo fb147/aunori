@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import datos, entornos, idioma, juegos
+from . import compartido, datos, entornos, idioma, juegos
 from .acciones import accion
 from .agenda import cual
 from .base import escribir_atomico
@@ -82,6 +82,7 @@ def _ruta_misiones() -> Path:
 
 
 def leer_misiones() -> dict[str, Any]:
+    compartido.mi_turno()
     try:
         d = json.loads(_ruta_misiones().read_text(encoding="utf-8"))
         return d if isinstance(d, dict) else {}

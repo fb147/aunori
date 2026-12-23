@@ -25,7 +25,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Callable
 
-from . import acciones, asistente_cosas, asistente_equipo, biografia, cerebros, encargos, entornos, idioma, sonando
+from . import acciones, asistente_cosas, asistente_equipo, biografia, cerebros, compartido, encargos, entornos, idioma, sonando
 from .base import abrir, carpetas_xdg, config_dir, escribir_atomico, ruta_repo, runtime_dir
 
 MAX_ACCIONES = 5
@@ -2088,12 +2088,19 @@ def _encargos_cli(resto: list[str], o: dict[str, Any]) -> int:
 
 # ── Voz: servicio, oído y voces (13 §10) ────────────────────────────────────────────────
 
+def cambiar_personal(cambia: Callable[[dict[str, Any]], dict[str, Any] | None]) -> Path:
+    """Lee la capa personal, la cambia y la guarda, sin que otro la cambie a la mitad."""
+    ruta = _personal() / "ajustes.json"
+    with compartido.cerrado("asistente-ajustes.lock", compartido.ESPERA):
+        personal = _leer_json(ruta)
+        nueva = cambia(personal)
+        escribir_atomico(ruta, json.dumps(personal if nueva is None else nueva, ensure_ascii=False, indent=2) + "\n")
+    return ruta
+
+
 def guardar_ajuste(cambios: dict[str, Any]) -> Path:
     """Escribe ajustes propios en la capa personal (mandan sobre los de fábrica)."""
-    ruta = _personal() / "ajustes.json"
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    escribir_atomico(ruta, json.dumps(_mezclar(_leer_json(ruta), cambios), ensure_ascii=False, indent=2) + "\n")
-    return ruta
+    return cambiar_personal(lambda personal: _mezclar(personal, cambios))
 
 
 def _voz(resto: list[str], o: dict[str, Any]) -> int:

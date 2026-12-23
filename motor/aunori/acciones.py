@@ -20,7 +20,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from . import idioma, registro
+from . import compartido, idioma, registro
 from .base import ORIGENES, Resultado
 
 # Módulos de área con acciones (07 §1.1).
@@ -147,15 +147,27 @@ def buscar(area: str, orden: str) -> Accion | None:
 
 # ── El contrato ────────────────────────────────────────────────────────────────────────
 
+# Las que no esperan turno (compartido.py): solo mueven de lugar, o pueden tardar (la red, un aparato, la persona que
+# contesta) y harían esperar a las demás. Lo que guarden se junta con lo que haya.
+SIN_TURNO = {"grupo", "ventana", "escritorio", "panel", "temporizador", "bt", "red", "cuentas", "clima", "respaldo", "sesion", "captura",
+             "encargo", "asistente", "web", "musica", "correo"}
+
+
 def ejecutar(a: Accion, args: list[str], origen: str = "cli", simular: bool = False,
              arrastre: bool = False,
              deshace: str = "", valor: Any = None) -> Resultado:
     """Corre la acción con su contrato. «valor» ya validado se usa al deshacer."""
+    if simular or a.area in SIN_TURNO or a.id in NAVEGAR:
+        return _ejecutar(a, args, origen, simular, arrastre, deshace, valor)
+    with compartido.turno():
+        return _ejecutar(a, args, origen, simular, arrastre, deshace, valor)
+
+
+def _ejecutar(a: Accion, args: list[str], origen: str, simular: bool, arrastre: bool, deshace: str, valor: Any) -> Resultado:
     t0 = time.monotonic()
     if origen not in ORIGENES:
         return Resultado(False, idioma.t("Origen «{origen}» desconocido. Usa uno de: {lista}.",
                                          origen=origen, lista=", ".join(ORIGENES)))
-
 
     # 1 · validar
     if valor is None:

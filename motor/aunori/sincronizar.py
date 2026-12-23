@@ -24,7 +24,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Protocol
 
-from . import datos, idioma
+from . import compartido, datos, idioma
 from .base import Resultado, config_dir, escribir_json, lanzar, state_dir
 
 API_T = "https://tasks.googleapis.com/tasks/v1"
@@ -580,20 +580,21 @@ def _nombres() -> dict[str, str]:
 def _fusionar(antes: dict[str, Any], nuevo: dict[str, Any], clave: str) -> dict[str, Any]:
     """Lo que la persona cambió en el archivo mientras se hablaba con Google gana sobre la vuelta:
     se toma de lo que hay ahora y la próxima vuelta lo sube."""
-    ahora, _ = datos.cargar(clave if clave == "tareas" else "agenda")
-    lista = "tareas" if clave == "tareas" else "eventos"
+    global _cambio_en_vuelta
+    ahora, _ = datos.cargar(clave)
     if ahora == antes:
         return nuevo
-    viejos = {x["id"]: x for x in antes[lista]}
-    actuales = {x["id"]: x for x in ahora[lista]}
-    out = {x["id"]: x for x in nuevo[lista]}
-    for i, x in actuales.items():
-        if viejos.get(i) != x:          # nuevo o cambiado aquí, durante la vuelta
-            out[i] = x
-    for i in viejos:
-        if i not in actuales:           # borrado aquí durante la vuelta
-            out.pop(i, None)
-    return {**nuevo, lista: list(out.values())}
+    _cambio_en_vuelta = True
+    return compartido.juntar(antes, ahora, nuevo)
+
+
+_cambio_en_vuelta = False        # la persona cambió algo durante la vuelta: falta subirlo
+
+
+def _conectada() -> bool:
+    """¿Sigue conectada? Se puede desconectar a media vuelta: entonces no se guarda nada de ella."""
+    from . import cuentas
+    return cuentas.estado_cuentas()["google"]["conectada"]
 
 
 def vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultado:
@@ -639,6 +640,8 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
     def f_tasks():
         local, _ = datos.cargar("tareas")
         nuevo, base, inf = conciliar_tareas(local, st.get("tasks", {}), GoogleTareas(), _nombres(), subir_nuevas=not primera)
+        if not _conectada():
+            return
         nuevo = _fusionar(local, nuevo, "tareas")
         if nuevo != local:
             datos.guardar("tareas", nuevo)
@@ -658,6 +661,8 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
             if otro != cal:
                 evs, _ = ga.eventos(otro, "")
                 nuevo = calendarios_ajenos(nuevo, otro, evs, "ro:")
+        if not _conectada():
+            return
         st["recordar_v"] = 1
         if ga.por_defecto:   # los recordatorios de siempre de cada calendario
             st["avisos_cal"] = {**(st.get("avisos_cal") or {}), **ga.por_defecto, "_destino": cal}
@@ -720,8 +725,9 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
         g["primera"] = False
     g["ultima"] = dt.datetime.now().astimezone().isoformat(timespec="seconds")
     st["resumen"] = resumen
-    escribir_json(_ruta_estado(), st)
-    cuentas.guardar_cuentas(c)
+    if not g["conectada"] or _conectada():       # desconectada a media vuelta: su estado ya se borró y no vuelve
+        escribir_json(_ruta_estado(), st)
+        cuentas.guardar_cuentas(c)
     errores = g["errores"]
     partes = [idioma.t("Sincronizado: {lista}", lista=", ".join(hechos)) if hechos else idioma.t("Nada que sincronizar")]
     if errores:
@@ -787,6 +793,8 @@ def main() -> int:
         con_correo = cuentas.estado_cuentas()["google"]["servicios"].get("gmail")
         if hay_red and (pedido or volvio or ahora - ultima >= 900 or (cambio and ahora - cambio >= 10)
                         or (con_correo and ahora - leer_estado().get("gmail_hora", 0) >= 300)):
+            global _cambio_en_vuelta
+            _cambio_en_vuelta = False
             try:
                 (state_dir() / "sincronizar.ahora").unlink(missing_ok=True)
                 r = vuelta()
@@ -795,6 +803,6 @@ def main() -> int:
                 print(f"vuelta fallida: {e}", file=sys.stderr, flush=True)
             if ahora - ultima >= 900 or pedido or volvio:
                 ultima = ahora
-            cambio = 0.0
+            cambio = time.time() if _cambio_en_vuelta else 0.0
             marcas = (_mtime("tareas"), _mtime("agenda"))
         time.sleep(10)

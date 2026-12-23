@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Datos de la persona (02 §4.3, 07 §6): ~/.config/aunori/<nombre>.json.
 
-- Un archivo por tipo, con «version». Solo el motor escribe, siempre de forma atómica.
+- Un archivo por tipo, con «version». Solo el motor escribe, siempre de forma atómica, y sin pisar lo que otro proceso
+  guardó entre leer y guardar (compartido.py).
 - Cada archivo tiene su esquema en plantillas/esquemas/<nombre>.json (un subconjunto de JSON
   Schema: type, const, properties, required, additionalProperties, items, enum, minimum, maximum,
   minLength, maxLength, pattern, default).
@@ -22,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import idioma
+from . import compartido, idioma
 from .base import avisar, cache_dir, config_dir, escribir_json, ruta_repo, state_dir
 
 # nombre → {versión de origen: función que la lleva a la siguiente}
@@ -55,6 +56,7 @@ def _entornos_2(v: dict[str, Any]) -> dict[str, Any]:
 MIGRACIONES["entornos"] = {1: _entornos_1, 2: _entornos_2}
 
 
+_leido: dict[str, str] = {}                               # lo último que este proceso leyó o guardó de cada tipo
 GUARDA_COPIAS = 5                                        # de cada tipo, en copias/
 A_MEDIAS = re.compile(r"\.[\w-]+(\.[\w-]+)*\.(json|conf|lua|ini|css|txt)\.[a-z0-9_]{8}")   # los de base.escribir_atomico
 COPIA = re.compile(r"([\w-]+\.)(\d{8}-\d{6})(\.(?:danado|antes-de-migrar)\.json)")          # las de _copia
@@ -208,6 +210,7 @@ def _migrar(nombre: str, v: dict[str, Any]) -> tuple[dict[str, Any], bool]:
 
 def cargar(nombre: str) -> tuple[dict[str, Any], str]:
     """(datos, aviso). aviso: "" · "nuevo" · "migrado" · "restaurado" (se usó la última copia buena)."""
+    compartido.mi_turno()
     p = ruta(nombre)
     base = fabrica(nombre)
     if not p.exists():
@@ -216,9 +219,11 @@ def cargar(nombre: str) -> tuple[dict[str, Any], str]:
             for e in nuevo.get("entornos", []):
                 if isinstance(e, dict) and isinstance(e.get("nombre"), str):
                     e["nombre"] = idioma.t(e["nombre"])
-        return nuevo, "nuevo"
+        _leido[nombre] = json.dumps(nuevo, ensure_ascii=False)       # si otro lo crea entre tanto, se juntan
+        return compartido.con_texto(nuevo, _leido[nombre]), "nuevo"
     try:
-        v = json.loads(p.read_text(encoding="utf-8"))
+        texto = p.read_text(encoding="utf-8")
+        v = json.loads(texto)
         if not isinstance(v, dict):
             raise DatosInvalidos(idioma.t("no es un objeto"))
         v, migrado = _migrar(nombre, v)
@@ -228,13 +233,16 @@ def cargar(nombre: str) -> tuple[dict[str, Any], str]:
             raise DatosInvalidos("; ".join(errores[:5]))
         if migrado:
             _copia(nombre, "antes-de-migrar")
+            _leido.pop(nombre, None)
             guardar(nombre, v)
-            return v, "migrado"
-        return v, ""
+            return compartido.con_texto(v, _leido[nombre]), "migrado"
+        _leido[nombre] = texto
+        return compartido.con_texto(v, texto), ""
     except VersionNueva:
         raise   # mejor no arrancar esa parte que pisar datos de una versión más nueva
     except (OSError, json.JSONDecodeError, DatosInvalidos) as e:
         _apartar_danado(nombre, str(e))
+        _leido.pop(nombre, None)
         bueno = dir_copias() / f"{nombre}.bueno.json"
         if bueno.exists():
             try:
@@ -271,8 +279,11 @@ def guardar(nombre: str, v: dict[str, Any]) -> None:
     errores = validar(v, esquema(nombre))
     if errores:
         raise DatosInvalidos("; ".join(errores[:5]))
-    escribir_json(ruta(nombre), v)
-    escribir_json(dir_copias() / f"{nombre}.bueno.json", v)
+    base, e = fabrica(nombre), esquema(nombre)
+    final = compartido.guardar(ruta(nombre), v, _leido.get(nombre), completar=lambda x: _completar(_migrar(nombre, x)[0], base),
+                               sirve=lambda x: not validar(x, e))
+    _leido[nombre] = json.dumps(v, ensure_ascii=False, indent=1) + "\n"
+    escribir_json(dir_copias() / f"{nombre}.bueno.json", final)
 
 
 def reparar(nombre: str) -> str:
