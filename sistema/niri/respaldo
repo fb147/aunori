@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# respaldo — lo que hacen la barra y los atajos de la sesión de respaldo (02 §5.1). No usa nada de Aunori: solo niri,
+# waybar, fuzzel, swaylock y lo que ya trae el sistema.
+set -u
+AQUI="${AUNORI_RESPALDO:-/usr/lib/aunori}"      # las pruebas lo cambian
+. "$AQUI/comun.sh"
+YO="$AQUI/respaldo"
+
+elegir() { fuzzel --config "$D/fuzzel.ini" --dmenu --only-match --placeholder "$1" --lines "$2" --width 38; }
+decir() { printf '%s\n' "$(t "Entendido")" | fuzzel --config "$D/fuzzel.ini" --dmenu --mesg "$1" --mesg-mode wrap --hide-prompt --lines 1 --width 52 >/dev/null; }
+
+ventanas() { niri msg windows 2>/dev/null | sed -n 's/^Window ID \([0-9]*\):.*/\1/p'; }
+cerrar_ventanas() {      # como con su ×: la que quiera guardar se queda, y aquí no se fuerza nada
+    local w i
+    for w in $(ventanas); do niri msg action close-window --id "$w" >/dev/null 2>&1; done
+    for ((i = 0; i < 24; i++)); do [ -n "$(ventanas)" ] || return 0; sleep 0.25; done
+    decir "$(t "Hay algo abierto que quiere guardar. Ciérralo y vuelve a intentarlo.")"
+    return 1
+}
+terminar() { niri msg action quit --skip-confirmation >/dev/null 2>&1; }
+
+# La barra: su configuración se escribe aquí, con las palabras en el idioma de la persona
+json() { local s="${1//\\/\\\\}"; printf '"%s"' "${s//\"/\\\"}"; }
+boton() {     # <nombre> <texto> <al pulsar> [pista]
+    printf '  "custom/%s": {"format": %s, "tooltip": %s, "tooltip-format": %s, "on-click": %s},\n' "$1" "$(json "$2")" \
+        "$([ -n "${4:-}" ] && echo true || echo false)" "$(json "${4:-}")" "$(json "$YO $3")"
+}
+barra() {
+    local cfg="$RUN/barra.json" n=0 antes
+    mkdir -p "$RUN"
+    {
+        printf '{\n  "layer": "top", "position": "top", "height": 40, "spacing": 0, "reload_style_on_change": false,\n'
+        printf '  "modules-left": ["custom/apps", "custom/terminal", "custom/archivos", "custom/navegador"],\n  "modules-center": ["clock"],\n'
+        printf '  "modules-right": ["network", "pulseaudio", "battery", "custom/reparar"%s, "custom/salir"],\n' "$(se_puede_volver && printf ', "custom/volver"')"
+        boton apps "$(t "Apps")" apps "$(t "Super + Espacio")"
+        boton terminal "$(t "Terminal")" terminal "Super + K"
+        boton archivos "$(t "Archivos")" archivos "Super + D"
+        boton navegador "$(t "Navegador")" navegador "Super + Z"
+        boton reparar "$(t "Reparar Aunori")" reparar "$(t "Revisa qué falla y ofrece arreglarlo")"
+        boton volver "$(t "Volver a Aunori")" aunori "$(t "Cierra esta sesión y abre Aunori, sin volver a pedir la contraseña")"
+        boton salir "$(t "Salir")" salir "Super + Esc"
+        printf '  "clock": {"format": "{:L%%A %%d · %%H:%%M}", "tooltip": false, "locale": %s},\n' "$([ $ES = 1 ] && json es_MX.UTF-8 || json en_US.UTF-8)"
+        printf '  "network": {"format-wifi": "{essid}", "format-ethernet": %s, "format-disconnected": %s, "tooltip-format": %s, "on-click": %s},\n' \
+            "$(json "$(t "Por cable")")" "$(json "$(t "Sin red")")" "$(json "$(t "Elegir una red")")" "$(json "$YO red")"
+        printf '  "pulseaudio": {"format": %s, "format-muted": %s, "tooltip-format": %s, "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "scroll-step": 5},\n' \
+            "$(json "$(t "Sonido {volume} %")")" "$(json "$(t "Sin sonido")")" "$(json "$(t "Clic: con o sin sonido. Rueda: más o menos")")"
+        printf '  "battery": {"states": {"warning": 20, "critical": 8}, "format": %s, "format-charging": %s, "tooltip": false}\n}\n' \
+            "$(json "$(t "Batería {capacity} %")")" "$(json "$(t "Cargando {capacity} %")")"
+    } >"$cfg"
+    # Si se cae, vuelve; si no hace más que caerse, se deja: con Super + Espacio y Super + Esc se hace todo
+    while niri msg version >/dev/null 2>&1 && [ "$n" -lt 5 ]; do
+        antes=$SECONDS
+        waybar --config "$cfg" --style "$D/barra.css" >/dev/null 2>&1
+        [ $((SECONDS - antes)) -lt 20 ] && n=$((n + 1)) || n=0
+        sleep 1
+    done
+}
+se_puede_volver() { kill -0 "$(cat "$RUN/pid" 2>/dev/null || echo x)" 2>/dev/null; }      # ¿la abrió «entrar»?
+
+case "${1:-}" in
+    al-abrir)
+        # bloqueo a los 10 min y antes de suspender; la pantalla se apaga un minuto después
+        hay swayidle && swayidle -w timeout 600 "$YO bloquear" timeout 660 "niri msg action power-off-monitors" \
+            before-sleep "$YO bloquear" lock "$YO bloquear" >/dev/null 2>&1 &
+        [ "${AUNORI_ENTRADA:-}" != falla ] || { sleep 1; "$YO" reparar al-entrar; } &
+        barra
+        ;;
+    apps) pkill -x fuzzel || exec fuzzel --config "$D/fuzzel.ini" --placeholder "$(t "Buscar una app")" --terminal "$YO terminal" ;;
+    terminal) shift; terminal "$(t "Terminal")" "$@" ;;
+    archivos)
+        for x in dolphin nautilus thunar pcmanfm nemo; do hay "$x" && exec "$x" "$HOME"; done
+        exec xdg-open "$HOME"
+        ;;
+    navegador)
+        x="$(xdg-settings get default-web-browser 2>/dev/null)"
+        [ -z "$x" ] || exec gtk-launch "${x%.desktop}"
+        for x in zen-browser firefox chromium brave; do hay "$x" && exec "$x"; done
+        ;;
+    red) terminal "$(t "Red")" "$YO" red-aqui ;;
+    red-aqui)
+        if ! nmcli -t general status >/dev/null 2>&1; then
+            printf '\n  %s\n\n  %s' "$(t "No se pudo abrir la lista de redes: NetworkManager no está en marcha.")" "$(t "Intro para cerrar.")"
+            read -r _
+            exit 1
+        fi
+        nmcli radio wifi on 2>/dev/null
+        nmcli device wifi rescan >/dev/null 2>&1 &
+        export NEWT_COLORS='root=white,black window=white,black border=yellow,black title=yellow,black button=black,yellow actbutton=black,brightyellow
+            compactbutton=white,black listbox=white,black actlistbox=yellow,black sellistbox=black,yellow actsellistbox=black,brightyellow
+            entry=white,black label=white,black textbox=white,black helpline=white,black roottext=white,black'
+        exec nmtui connect
+        ;;
+    bloquear)
+        pgrep -u "$(id -u)" -x swaylock >/dev/null || exec swaylock -f --color 18130f --font Nunito --indicator-radius 92 --indicator-thickness 9 \
+            --inside-color 1c1611 --inside-clear-color 1c1611 --inside-ver-color 1c1611 --inside-wrong-color 1c1611 \
+            --ring-color 523c28 --ring-clear-color daaa40 --ring-ver-color daaa40 --ring-wrong-color e0684e \
+            --key-hl-color c96a35 --bs-hl-color f2af48 --line-color 00000000 --line-clear-color 00000000 --line-ver-color 00000000 \
+            --line-wrong-color 00000000 --separator-color 00000000 --text-color f7efe3 --text-clear-color f7efe3 --text-ver-color f7efe3 \
+            --text-wrong-color f7efe3 --indicator-idle-visible
+        ;;
+    salir)
+        pkill -x fuzzel && exit 0
+        a="$(t "Bloquear")" b="$(t "Suspender")" c="$(t "Volver a Aunori")" d="$(t "Cerrar sesión")" e="$(t "Reiniciar")" f="$(t "Apagar")"
+        x="$({ printf '%s\n' "$a" "$b"; se_puede_volver && printf '%s\n' "$c"; printf '%s\n' "$d" "$e" "$f"; } | elegir "$(t "¿Qué quieres hacer?")" 6)"
+        case "$x" in
+            "$a") exec "$YO" bloquear ;;
+            "$b") exec systemctl suspend ;;
+            "$c") exec "$YO" aunori ;;
+            "$d") exec "$YO" cerrar-sesion ;;
+            "$e") exec "$YO" reiniciar ;;
+            "$f") cerrar_ventanas && exec systemctl poweroff ;;
+        esac
+        ;;
+    reiniciar) cerrar_ventanas && exec systemctl reboot ;;
+    cerrar-sesion) cerrar_ventanas && terminar ;;
+    aunori) cerrar_ventanas && { echo aunori >"$RUN/siguiente"; terminar; } ;;
+    reparar) terminal "$(t "Reparar Aunori")" "$AQUI/reparar" "${@:2}" ;;
+    *) echo "respaldo al-abrir | apps | terminal | archivos | navegador | red | bloquear | salir | reiniciar | cerrar-sesion | aunori | reparar" >&2; exit 2 ;;
+esac

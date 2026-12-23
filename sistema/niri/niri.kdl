@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// La sesión de respaldo de Aunori (02 §5.1). La abre «entrar» con esta configuración; no lee ni toca ~/.config/niri.
+// Los atajos son los de Aunori donde existe lo mismo, y todo lo demás está en la barra, con palabras.
+// «entrar» le agrega lo de la persona: el teclado que eligió en Aunori (si no, el del sistema) y dónde van sus capturas.
+
+input {
+    keyboard {
+        xkb {}
+        numlock
+    }
+    touchpad {
+        tap
+        dwt
+    }
+    focus-follows-mouse max-scroll-amount="0%"
+}
+
+layout {
+    gaps 10
+    background-color "#18130f"
+    center-focused-column "never"
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+    focus-ring {
+        width 2
+        active-color "#daaa40"
+        inactive-color "#00000000"
+    }
+    border {
+        off
+    }
+}
+
+cursor {
+    xcursor-theme "Bibata-Modern-Amber"
+    xcursor-size 24
+}
+prefer-no-csd
+screenshot-path "~/%Y-%m-%d %H-%M-%S.png"
+hotkey-overlay {
+    skip-at-startup
+}
+animations {
+    slowdown 0.6
+}
+environment {
+    QT_QPA_PLATFORM "wayland;xcb"
+    QT_QPA_PLATFORMTHEME "kde"
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+}
+
+window-rule {
+    geometry-corner-radius 14
+    clip-to-geometry true
+}
+window-rule {
+    match app-id="^aunori-respaldo$"
+    default-column-width { proportion 0.66667; }
+}
+
+spawn-at-startup "/usr/lib/aunori/respaldo" "al-abrir"
+
+binds {
+    Super+Space hotkey-overlay-title=null { spawn "/usr/lib/aunori/respaldo" "apps"; }
+    Super+K hotkey-overlay-title=null { spawn "/usr/lib/aunori/respaldo" "terminal"; }
+    Super+D hotkey-overlay-title=null { spawn "/usr/lib/aunori/respaldo" "archivos"; }
+    Super+Z hotkey-overlay-title=null { spawn "/usr/lib/aunori/respaldo" "navegador"; }
+    Super+L hotkey-overlay-title=null { spawn "/usr/lib/aunori/respaldo" "bloquear"; }
+    Super+Escape hotkey-overlay-title=null { spawn "/usr/lib/aunori/respaldo" "salir"; }
+    Super+Shift+Q hotkey-overlay-title=null { spawn "/usr/lib/aunori/respaldo" "cerrar-sesion"; }
+
+    Super+Q { close-window; }
+    Super+F { fullscreen-window; }
+    Super+T { toggle-window-floating; }
+    Super+R { switch-preset-column-width; }
+    Super+M { maximize-column; }
+    Super+Tab { toggle-overview; }
+
+    Super+Left { focus-column-left; }
+    Super+Right { focus-column-right; }
+    Super+Up { focus-window-or-workspace-up; }
+    Super+Down { focus-window-or-workspace-down; }
+    Super+Shift+Left { move-column-left; }
+    Super+Shift+Right { move-column-right; }
+    Super+Shift+Up { move-window-up-or-to-workspace-up; }
+    Super+Shift+Down { move-window-down-or-to-workspace-down; }
+    Super+Ctrl+Left { focus-workspace-up; }
+    Super+Ctrl+Right { focus-workspace-down; }
+    Super+Ctrl+Shift+Left { move-column-to-monitor-left; }
+    Super+Ctrl+Shift+Right { move-column-to-monitor-right; }
+    Super+WheelScrollDown cooldown-ms=120 { focus-workspace-down; }
+    Super+WheelScrollUp cooldown-ms=120 { focus-workspace-up; }
+
+    Super+1 { focus-workspace 1; }
+    Super+2 { focus-workspace 2; }
+    Super+3 { focus-workspace 3; }
+    Super+4 { focus-workspace 4; }
+    Super+5 { focus-workspace 5; }
+    Super+6 { focus-workspace 6; }
+    Super+7 { focus-workspace 7; }
+    Super+8 { focus-workspace 8; }
+    Super+9 { focus-workspace 9; }
+    Super+Shift+1 { move-column-to-workspace 1; }
+    Super+Shift+2 { move-column-to-workspace 2; }
+    Super+Shift+3 { move-column-to-workspace 3; }
+    Super+Shift+4 { move-column-to-workspace 4; }
+    Super+Shift+5 { move-column-to-workspace 5; }
+    Super+Shift+6 { move-column-to-workspace 6; }
+    Super+Shift+7 { move-column-to-workspace 7; }
+    Super+Shift+8 { move-column-to-workspace 8; }
+    Super+Shift+9 { move-column-to-workspace 9; }
+
+    Print { screenshot; }
+    Super+Shift+S { screenshot; }
+
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+    XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86AudioPlay allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
+    XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "-e4" "-n2" "set" "5%+"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "-e4" "-n2" "set" "5%-"; }
+}

@@ -274,6 +274,7 @@ ACCIONES_RAIZ_PERMITIDAS: dict[str, Any] = {
     "reposo-config": lambda a: len(a) == 2 and a[0] in ("shutdown", "platform") and a[1] in ("5", "10", "15", "30", "60"),
     "entrada-fondo": lambda a: len(a) == 1 and bool(re.fullmatch(r"#[0-9a-f]{6}(,#[0-9a-f]{6}){7}", a[0])),
     "entrada-idioma": lambda a: len(a) == 1 and a[0] in ("es", "en", "pt", "it", "ru"),
+    "al-encender": lambda a: a in (["aunori"], ["respaldo"]),
     "teclado-arranque": lambda a: 1 <= len(a) <= 2 and bool(re.fullmatch(r"[a-z]{2,10}(,[a-z]{2,10}){0,3}", a[0]))
                                   and (len(a) == 1 or bool(re.fullmatch(r"[a-z0-9_-]{0,20}", a[1]))),
     "cortafuegos-activar": lambda a: a == [],

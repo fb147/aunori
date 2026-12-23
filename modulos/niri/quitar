@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Quita lo que puso el módulo «niri»: la entrada vuelve a abrir Hyprland directamente. Los programas se quedan.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+decir "$(t "Se piden permisos de administrador para quitar:")"
+mostrar_archivos niri
+# Primero la entrada: que nunca apunte a una sesión que ya no está
+if grep -qsE '^Session=aunori(-respaldo)?$' /etc/sddm.conf.d/zz-aunori.conf; then
+    root sed -i -E 's/^Session=aunori(-respaldo)?$/Session=hyprland/' /etc/sddm.conf.d/zz-aunori.conf
+fi
+if grep -qs '^sesion=' /var/lib/aunori/entrada/theme.conf.user; then
+    root sed -i '/^sesion=/d' /var/lib/aunori/entrada/theme.conf.user
+fi
+root rm -f /usr/share/wayland-sessions/aunori.desktop /usr/share/wayland-sessions/aunori-respaldo.desktop /usr/local/bin/aunori-reparar \
+    /usr/lib/aunori/entrar /usr/lib/aunori/respaldo /usr/lib/aunori/reparar /usr/lib/aunori/comun.sh
+root rm -rf /usr/share/aunori/respaldo
+root rmdir --ignore-fail-on-non-empty /usr/share/aunori /usr/lib/aunori 2>/dev/null || true
+hacer rm -rf -- "${XDG_STATE_HOME:-$HOME/.local/state}/aunori/entrada"
+sobran=()
+for p in niri xwayland-satellite waybar fuzzel swaylock swayidle; do pacman -Qqtt "$p" >/dev/null 2>&1 && sobran+=("$p"); done
+[ ${#sobran[@]} -eq 0 ] || decir "$(t "Los programas se quedan: «{orden}» si ya no los quieres." orden="sudo pacman -Rs ${sobran[*]}")"
+if [ "$SIMULAR" = 1 ]; then
+    decir "$(t "[simular] la sesión de respaldo quedaría quitada.")"
+else
+    decir "$(t "Sesión de respaldo quitada: la entrada abre Hyprland directamente.")"
+fi

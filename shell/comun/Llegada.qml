@@ -55,6 +55,9 @@ Singleton {
             return d && (d.ventanas || []).length > 0 ? d : null
         } catch (x) { return null }
     }
+    // Abajo a la derecha: la sesión de respaldo, si a esta la abrió «entrar» (02 §5.1); si no, Plasma, si está
+    readonly property bool hayRespaldo: fEntrar.loaded
+    FileView { id: fEntrar; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori-entrada/pid"; blockLoading: true; printErrors: false }
     readonly property bool hayPlasma: fPlasma.loaded
     FileView { id: fPlasma; path: "/usr/share/wayland-sessions/plasma.desktop"; blockLoading: true; printErrors: false }
 
@@ -115,11 +118,12 @@ Singleton {
         if (Estado.pantalla(pantalla).entorno === x.entorno.numero) Estado.hypr("AUNORI.escritorios.inicio()")
         else Estado.orden(["entorno", "entrar", x.entorno.id])
     }
-    // Plasma: cerrar la sesión y volver a la pantalla de entrada, donde se elige
-    function aPlasma() {
-        if (prueba) { Avisos.propio(Idioma.t("En la sesión de verdad, esto cerraría la sesión para elegir Plasma en la pantalla de entrada.")); return }
+    // La de respaldo se abre en el acto; Plasma se elige en la pantalla de entrada
+    function aOtra() {
+        if (prueba) { Avisos.propio(hayRespaldo ? Idioma.t("En la sesión de verdad, esto abriría la sesión de respaldo.")
+                                                : Idioma.t("En la sesión de verdad, esto cerraría la sesión para elegir Plasma en la pantalla de entrada.")); return }
         fase = "entrando"
-        Estado.orden(["sesion", "salir", "--confirmado"])
+        Estado.orden(["sesion", hayRespaldo ? "respaldo" : "salir", "--confirmado"])
     }
     ParallelAnimation {
         id: salida

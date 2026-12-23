@@ -1453,6 +1453,11 @@ def _modulos() -> list[dict[str, Any]]:
     return modulos.estado()
 
 
+def _relevo() -> dict[str, Any]:
+    from . import relevo
+    return relevo.estado()
+
+
 def estado(args: list[str]) -> Resultado:
     """Todo lo que muestra Ajustes, de una vez. Las consultas al sistema van en paralelo."""
     from concurrent.futures import ThreadPoolExecutor
@@ -1480,7 +1485,7 @@ def estado(args: list[str]) -> Resultado:
               "cortafuegos": _cortafuegos_activo, "cups": _cups_activo, "idioma": _idioma_sistema,
               "reposo_config": _reposo_config, "reposo_diario": _reposo_diario,
               "inactividad": lambda: ejecutar(["systemctl", "--user", "is-active", "--quiet", "aunori-inactividad"], timeout=5).returncode == 0,
-              "asistente": _asistente, "modulos": _modulos}
+              "asistente": _asistente, "modulos": _modulos, "sesion_respaldo": _relevo}
     with ThreadPoolExecutor(max_workers=len(tareas)) as ex:
         fut = {k: ex.submit(f) for k, f in tareas.items()}
         pred_raw = dict(zip(CATEGORIAS, ex.map(predeterminada, list(CATEGORIAS))))
@@ -1502,7 +1507,7 @@ def estado(args: list[str]) -> Resultado:
         "raiz_disponible": AUNORI_RAIZ.exists(), "tiene_tapa": _tiene_tapa(),
         "reposo_config": r["reposo_config"], "reposo_diario": r["reposo_diario"],
         "discos": r["discos"], "cups": r["cups"], "cups_instalado": bool(shutil.which("lpstat")),
-        "inactividad_activa": r["inactividad"], "asistente": r["asistente"], "modulos": r["modulos"],
+        "inactividad_activa": r["inactividad"], "asistente": r["asistente"], "modulos": r["modulos"], "sesion_respaldo": r["sesion_respaldo"],
         "sistema": {"nombre": so.get("PRETTY_NAME", "").strip('"'), "nucleo": Path("/proc/sys/kernel/osrelease").read_text().strip(),
                     "cpu": cpu, "memoria": mem, "equipo": Path("/proc/sys/kernel/hostname").read_text().strip(), "aunori": r["aunori_v"]},
         "vpn": activa_vpn["nombre"] if activa_vpn else "", "vpn_activa": bool(activa_vpn and activa_vpn["activa"]), "vpns": lista_vpns,

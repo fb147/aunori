@@ -32,7 +32,7 @@ Rectangle {
     readonly property var _textos: ({
         es: {
             sesion: "Sesión", clave: "Contraseña", mal: "Contraseña incorrecta", espera: "Demasiados intentos: espera {n} min",
-            mayus: "Bloq Mayús está activado", respaldo: "Respaldo", respaldoPar: "(respaldo)",
+            mayus: "Bloq Mayús está activado", respaldo: "Respaldo", respaldoPar: "(respaldo)", sesionRespaldo: "Sesión de respaldo",
             reiniciar: "Reiniciar", apagar: "Apagar",
             dias: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
             meses: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
@@ -40,7 +40,7 @@ Rectangle {
         },
         en: {
             sesion: "Session", clave: "Password", mal: "Incorrect password", espera: "Too many attempts: wait {n} min",
-            mayus: "Caps Lock is on", respaldo: "Fallback", respaldoPar: "(fallback)",
+            mayus: "Caps Lock is on", respaldo: "Fallback", respaldoPar: "(fallback)", sesionRespaldo: "Fallback session",
             reiniciar: "Restart", apagar: "Shut down",
             dias: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
             meses: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -99,17 +99,30 @@ Rectangle {
     property bool saliendo: false
     Component.onCompleted: { iniciado = true; clave.forceActiveFocus() }
 
-    // ── Sesión: Hyprland de fábrica; Plasma es el respaldo ──
-    property int sesion: {
-        let h = -1, ultimo = sessionModel.lastIndex
+    // ── Sesión (04 §6.2): primero las de Aunori, si está el módulo «niri»; las demás, debajo y atenuadas. Sin él, Aunori
+    // es «Hyprland» y el respaldo, Plasma ──
+    readonly property var sesiones: {
+        const l = []
         for (let i = 0; i < sessionModel.rowCount(); i++) {
-            const n = String(sessionModel.data(sessionModel.index(i, 0), Qt.UserRole + 4) || "").toLowerCase()
-            if (n.indexOf("hyprland") >= 0 && h < 0) h = i
+            const f = String(sessionModel.data(sessionModel.index(i, 0), Qt.UserRole + 2) || "").split("/").pop().replace(/\.desktop$/, "")
+            const n = String(sessionModel.data(sessionModel.index(i, 0), Qt.UserRole + 4) || "")
+            l.push({ i: i, archivo: f, nombre: f === "aunori" ? "Aunori" : f === "aunori-respaldo" ? (txt.sesionRespaldo || _textos.en.sesionRespaldo) : n,
+                     lugar: f === "aunori" ? 0 : f === "aunori-respaldo" ? 1 : f === "hyprland" ? 2 : 3 })
         }
-        return ultimo >= 0 ? ultimo : Math.max(0, h)
+        return l.sort((a, b) => a.lugar - b.lugar || a.i - b.i)
     }
-    function nombreSesion(i) { return String(sessionModel.data(sessionModel.index(i, 0), Qt.UserRole + 4) || "") }
-    readonly property bool respaldo: nombreSesion(sesion).toLowerCase().indexOf("plasma") >= 0
+    readonly property bool conRespaldo: sesiones.some(x => x.lugar === 1)
+    // La última que se usó. La de respaldo, solo si así se eligió en Ajustes: que nadie se quede en ella sin querer
+    property int sesion: {
+        const de = f => (sesiones.find(x => x.archivo === f) || { i: -1 }).i
+        if (config.sesion === "aunori-respaldo" && conRespaldo) return de("aunori-respaldo")
+        const ultima = sesiones.find(x => x.i === sessionModel.lastIndex)
+        if (de("aunori") >= 0 && (!ultima || ultima.archivo === "aunori-respaldo" || ultima.archivo === "hyprland")) return de("aunori")
+        return ultima ? ultima.i : Math.max(0, de("hyprland"))
+    }
+    readonly property var elegida: sesiones.find(x => x.i === sesion) || ({ archivo: "", nombre: "", lugar: 3 })
+    function esPlasma(x) { return !conRespaldo && x.nombre.toLowerCase().indexOf("plasma") >= 0 }
+    readonly property bool respaldo: elegida.lugar === 1 || esPlasma(elegida)
 
     property string usuario: userModel.lastUser || (userModel.count > 0 ? userModel.data(userModel.index(0, 0), Qt.UserRole + 1) : "")
     property bool fallo: false
@@ -581,7 +594,7 @@ Rectangle {
                     spacing: 6
                     Text {
                         font.family: "Nunito"; font.pixelSize: 14; color: raiz.cTexto
-                        text: (raiz.nombreSesion(raiz.sesion) || raiz.txt.sesion) + (raiz.respaldo ? " · " + raiz.txt.respaldo : "")
+                        text: (raiz.elegida.nombre || raiz.txt.sesion) + (raiz.esPlasma(raiz.elegida) ? " · " + raiz.txt.respaldo : "")
                     }
                     Text {
                         font.family: "Nunito"; font.pixelSize: 14; color: raiz.cSec
@@ -645,13 +658,13 @@ Rectangle {
             anchors.centerIn: parent; width: parent.width - 16
             spacing: 2
             Repeater {
-                model: sessionModel
+                model: raiz.sesiones
                 Rectangle {
                     id: filaSesion
-                    required property int index
-                    required property string name
-                    width: col.width; height: 36; radius: 12
-                    color: index === raiz.sesion
+                    required property var modelData
+                    readonly property bool ajena: raiz.conRespaldo && modelData.lugar > 1
+                    width: col.width; height: ajena ? 30 : 36; radius: 12
+                    color: modelData.i === raiz.sesion
                          ? raiz.alfa(raiz.cAcento, filaZona.containsMouse ? 0.42 : 0.30)
                          : (filaZona.containsMouse ? raiz.alfa(raiz.cTexto, 0.10) : "transparent")
                     scale: filaZona.pressed ? 0.98 : 1
@@ -660,8 +673,8 @@ Rectangle {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter; x: 14
-                        text: filaSesion.name + (filaSesion.name.toLowerCase().indexOf("plasma") >= 0 ? " " + raiz.txt.respaldoPar : "")
-                        font.family: "Nunito"; font.pixelSize: 15; color: raiz.cTexto
+                        text: filaSesion.modelData.nombre + (raiz.esPlasma(filaSesion.modelData) ? " " + raiz.txt.respaldoPar : "")
+                        font.family: "Nunito"; font.pixelSize: filaSesion.ajena ? 14 : 15; color: filaSesion.ajena ? raiz.cSec : raiz.cTexto
                     }
                     MouseArea {
                         id: filaZona
@@ -669,7 +682,7 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            raiz.sesion = filaSesion.index
+                            raiz.sesion = filaSesion.modelData.i
                             raiz.listaAbierta = false
                             clave.forceActiveFocus()
                         }

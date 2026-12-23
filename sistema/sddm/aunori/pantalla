@@ -9,6 +9,7 @@ set -u
 T="$(dirname "$(readlink -f "$0")")"
 CORRE="${XDG_RUNTIME_DIR:?}"
 CAIDAS="${HOME:-/var/lib/sddm}/.aunori-caidas"      # cuándo se cayó cada uno estando ya abierto
+DRM="${AUNORI_DRM:-/sys/class/drm}"                 # las pruebas ponen el suyo, y acortan la espera
 p="" fin=0 dir="" enchufe=""
 trap 'if [ -z "$p" ] || kill -0 "$p" 2>/dev/null; then fin=1; [ -z "$p" ] || kill -TERM "$p"; fi' TERM INT HUP
 
@@ -28,7 +29,7 @@ contesta() {
         niri)       # sin aceleración gráfica se queda abierto con la pantalla en negro: que diga alguna pantalla
             local s
             s="$(compgen -G "$dir/niri.*.sock" | head -n 1)"
-            [ -n "$s" ] && { NIRI_SOCKET="$s" niri msg outputs 2>/dev/null | grep -q '^Output' || ! grep -qsx connected /sys/class/drm/*/status; } ;;
+            [ -n "$s" ] && { NIRI_SOCKET="$s" niri msg outputs 2>/dev/null | grep -q '^Output' || ! grep -qsx connected "$DRM"/*/status; } ;;
         kwin) [ -n "$(compgen -G "$dir/wayland-?")" ] && sleep 0.5 && kill -0 "$p" 2>/dev/null ;;
     esac
 }
@@ -86,7 +87,7 @@ for c in hyprland:Hyprland niri:niri kwin:kwin_wayland; do
     if grep -qx "${c%:*}" <<<"$hace_poco"; then cojos+=("${c%:*}"); else candidatos+=("${c%:*}"); fi
 done
 candidatos+=("${cojos[@]}")
-paciencia=8; [ ${#candidatos[@]} -gt 1 ] || paciencia=14       # SDDM espera 15 s en total
+paciencia="${AUNORI_PACIENCIA:-8}"; [ ${#candidatos[@]} -gt 1 ] || paciencia=$((paciencia * 7 / 4))       # SDDM espera 15 s en total
 
 for c in "${candidatos[@]}"; do
     [ "$fin" = 0 ] || break
@@ -101,5 +102,5 @@ for c in "${candidatos[@]}"; do
     exit 0
 done
 # Ninguno: se espera a que SDDM lo note y lo vuelva a intentar (al encender, la gráfica puede tardar en estar lista)
-[ "$fin" = 1 ] || { sleep 20 & wait $!; }
+[ "$fin" = 1 ] || { sleep $((paciencia * 5 / 2)) & wait $!; }
 exit 0

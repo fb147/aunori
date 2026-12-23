@@ -6,6 +6,7 @@ set -euo pipefail
 decir "$(t "Se piden permisos de administrador para quitar:")"
 mostrar_archivos arranque
 root rm -f /etc/sddm.conf.d/{10,zz}-aunori.conf /etc/systemd/system/sddm.service.d/aunori-llavero.conf \
+    /usr/share/polkit-1/rules.d/91-aunori-entrada.rules /var/lib/sddm/.aunori-caidas \
     /etc/systemd/system/plymouth-{poweroff,reboot,halt,kexec,quit}.service.d/aunori.conf \
     /etc/initcpio/install/aunori /etc/mkinitcpio.conf.d/90-aunori.conf /var/lib/aunori/arranque-pendiente
 root rm -rf /usr/lib/aunori/arranque

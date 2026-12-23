@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Abajo en «¿Qué haremos hoy?» (05 §19): las teclas, al centro, y «Plasma» en la esquina (cierra la
-// sesión y deja elegir Plasma en la pantalla de entrada; solo si Plasma está instalado).
+// Abajo en «¿Qué haremos hoy?» (05 §19): las teclas, al centro, y en la esquina «Sesión de respaldo», que la
+// abre; sin ella, «Plasma» si está instalado (cierra la sesión y se elige en la pantalla de entrada).
 import QtQuick
 import qs.comun
 import qs.controles
@@ -41,19 +41,19 @@ Item {
     }
 
     Rectangle {
-        visible: Llegada.hayPlasma
+        visible: Llegada.hayRespaldo || Llegada.hayPlasma
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 24; bottomMargin: 22 }
-        width: plasma.implicitWidth + 26; height: plasma.implicitHeight + 14; radius: height / 2
+        width: otra.implicitWidth + 26; height: otra.implicitHeight + 14; radius: height / 2
         color: Tema.alfa(Tema.tinte, zona.containsMouse ? 0.06 : 0)
         border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, zona.containsMouse ? 0.4 : 0)
         Behavior on color { ColorAnimation { duration: Tema.tiempo("hover") } }
         Row {
-            id: plasma
+            id: otra
             anchors.centerIn: parent
             spacing: 8
             Icono { anchors.verticalCenter: parent.verticalCenter; nombre: "salir"; lado: 15; color: zona.containsMouse ? Tema.texto : Tema.textoTenue }
-            Texto { anchors.verticalCenter: parent.verticalCenter; estilo: "meta"; color: zona.containsMouse ? Tema.texto : Tema.textoTenue; text: "Plasma" }
+            Texto { anchors.verticalCenter: parent.verticalCenter; estilo: "meta"; color: zona.containsMouse ? Tema.texto : Tema.textoTenue; text: Llegada.hayRespaldo ? Idioma.t("Sesión de respaldo") : "Plasma" }
         }
-        MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Llegada.aPlasma() }
+        MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Llegada.aOtra() }
     }
 }

@@ -1,0 +1,6 @@
+/usr/lib/aunori/entrar # abre Aunori y, si no abre dos veces seguidas, la sesión de respaldo
+/usr/lib/aunori/respaldo /usr/lib/aunori/reparar /usr/lib/aunori/comun.sh # la barra, los menús y «Reparar Aunori»
+/usr/share/aunori/respaldo/ # la configuración de esa sesión: niri, la barra y el lanzador
+/usr/share/wayland-sessions/aunori.desktop /usr/share/wayland-sessions/aunori-respaldo.desktop # las dos, en la pantalla de entrada
+/usr/local/bin/aunori-reparar # «Reparar Aunori» desde una consola de texto
+/etc/sddm.conf.d/zz-aunori.conf # la entrada directa abre «Aunori», ya con su respaldo

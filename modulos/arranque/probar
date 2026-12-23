@@ -7,6 +7,8 @@ fallos=0
 ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
 mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
 cmp -s "$AUNORI_DIR/sistema/sddm/aunori/Main.qml" /usr/share/sddm/themes/aunori/Main.qml && ok "$(t "tema de SDDM al día")" || mal "$(t "tema de SDDM ausente o viejo")"
+igual "$AUNORI_DIR/sistema/sddm/aunori/pantalla" /usr/share/sddm/themes/aunori/pantalla && [ -x /usr/share/sddm/themes/aunori/pantalla ] &&
+    ok "$(t "la pantalla de entrada tiene su respaldo")" || mal "$(t "falta el respaldo de la pantalla de entrada: corre «instalar --modulos arranque»")"
 grep -qs '^Current=aunori' /etc/sddm.conf.d/zz-aunori.conf && ok "$(t "SDDM usa el tema Aunori")" || mal "$(t "SDDM no usa el tema Aunori")"
 [ "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)" = /usr/lib/systemd/system/sddm.service ] &&
     ok "$(t "SDDM es la pantalla de entrada")" || mal "$(t "SDDM no es la pantalla de entrada: corre «instalar --modulos arranque»")"

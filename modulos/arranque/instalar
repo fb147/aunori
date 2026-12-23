@@ -43,14 +43,14 @@ sed -E "s/^idioma=.*/idioma=$idioma_cod/" "$AUNORI_DIR/sistema/sddm/aunori/theme
         echo "HaltCommand=/usr/bin/systemctl --no-wall poweroff"
         echo "RebootCommand=/usr/bin/systemctl --no-wall reboot"
         echo "[Wayland]"
-        echo "CompositorCommand=/usr/bin/Hyprland --config /usr/share/sddm/themes/aunori/hyprland.lua"
+        echo "CompositorCommand=/usr/share/sddm/themes/aunori/pantalla"      # Hyprland; si no abre, niri o KWin
     fi
     echo "[Theme]"
     echo "Current=aunori"
     if [ $directa = 1 ]; then
         echo "[Autologin]"
         echo "User=$usuario"
-        echo "Session=hyprland"
+        echo "Session=$(sesion_directa)"
         echo "Relogin=false"
     fi
 } > "$tmp/zz-aunori.conf"
@@ -71,7 +71,9 @@ fi
 decir "$(t "Se piden permisos de administrador para crear:")"
 mostrar_archivos arranque
 root install -d -m 0755 /usr/share/sddm/themes/aunori /var/lib/aunori/entrada
-root install -m 0644 "$AUNORI_DIR"/sistema/sddm/aunori/{Main.qml,metadata.desktop,grano.png,hyprland.lua} "$tmp/theme.conf" /usr/share/sddm/themes/aunori/
+root install -m 0644 "$AUNORI_DIR"/sistema/sddm/aunori/{Main.qml,metadata.desktop,grano.png,hyprland.lua,niri.kdl} "$tmp/theme.conf" /usr/share/sddm/themes/aunori/
+root install -m 0755 "$AUNORI_DIR/sistema/sddm/aunori/pantalla" /usr/share/sddm/themes/aunori/
+root install -D -m 0644 "$AUNORI_DIR/sistema/sddm/91-aunori-entrada.rules" /usr/share/polkit-1/rules.d/91-aunori-entrada.rules
 root ln -sfn /var/lib/aunori/entrada/theme.conf.user /usr/share/sddm/themes/aunori/theme.conf.user
 if [ -f /var/lib/aunori/entrada/theme.conf.user ]; then
     python3 -I - /var/lib/aunori/entrada/theme.conf.user "$tmp/theme.conf.user" "$idioma_cod" <<'PY'

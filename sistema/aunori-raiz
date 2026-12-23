@@ -388,9 +388,37 @@ def entrada_fondo(args: list[str]) -> str:
     prev = _valores_ini(ENTRADA / "theme.conf.user")
     idioma_actual = prev.get("idioma", "")
     extra = f"idioma={idioma_actual}\n" if idioma_actual in ("es", "en", "pt", "it", "ru") else ""
+    if prev.get("sesion") in SESION_DE.values():
+        extra += f"sesion={prev['sesion']}\n"
     _escribir_root(ENTRADA / "theme.conf.user", "# Aunori: lo escribe aunori-raiz (entrada-fondo) con el paisaje del día.\n[General]\n"
                    f"fondoImagen={ENTRADA / 'fondo.png'}\n" + "".join(f"{n}={c}\n" for n, c in zip(nombres, args[0].split(","))) + extra)
     return f"Pantalla de entrada: fondo de {ancho}×{alto} y colores del día."
+
+
+# ── A qué sesión se entra al encender: Aunori o su sesión de respaldo (02 §5.1, módulo «niri») ──
+SDDM_AUNORI = Path("/etc/sddm.conf.d/zz-aunori.conf")
+SESION_DE = {"aunori": "aunori", "respaldo": "aunori-respaldo"}
+SESIONES = Path("/usr/share/wayland-sessions")
+
+
+def al_encender(args: list[str]) -> str:
+    """La de la entrada directa, si la hay, y la que viene elegida en la pantalla de entrada."""
+    if len(args) != 1 or args[0] not in SESION_DE:
+        raise Rechazo("al-encender requiere aunori o respaldo.")
+    if not Path("/usr/lib/aunori/entrar").is_file() or not all((SESIONES / f"{s}.desktop").is_file() for s in SESION_DE.values()):
+        raise Rechazo("la sesión de respaldo no está instalada (módulo «niri»).")
+    if not SDDM_AUNORI.is_file():
+        raise Rechazo("la pantalla de entrada no es la de Aunori (módulo «arranque»).")
+    sesion = SESION_DE[args[0]]
+    antes = SDDM_AUNORI.read_text(encoding="utf-8")
+    nuevo = re.sub(r"^Session=(hyprland|aunori|aunori-respaldo)$", f"Session={sesion}", antes, flags=re.M)
+    if nuevo != antes:
+        _escribir_root(SDDM_AUNORI, nuevo)
+    actual = _valores_ini(ENTRADA / "theme.conf.user")
+    actual["sesion"] = sesion
+    _escribir_root(ENTRADA / "theme.conf.user", "\n".join(["# Aunori: lo escribe aunori-raiz (al-encender).", "[General]"]
+                                                           + [f"{k}={v}" for k, v in actual.items()]) + "\n")
+    return f"Al encender se entra a: {sesion}."
 
 
 IDIOMAS_VALIDOS = ("es", "en", "pt", "it", "ru")
@@ -622,6 +650,7 @@ ACCIONES = {
     "reposo-config": reposo_config,
     "entrada-fondo": entrada_fondo,
     "entrada-idioma": entrada_idioma,
+    "al-encender": al_encender,
     "teclado-arranque": teclado_arranque,
     "arranque-tema": arranque_tema,
     "cortafuegos-activar": cortafuegos_activar,

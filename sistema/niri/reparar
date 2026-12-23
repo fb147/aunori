@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# reparar — «Reparar Aunori» (02 §5.1): revisa por qué no abre, lo dice con palabras y recomienda una cosa. Nada se
+# cambia hasta que la persona lo elige. Corre en la terminal de la sesión de respaldo o en una consola de texto
+# (Ctrl + Alt + F3, «aunori-reparar»): por eso las marcas son palabras y no dibujos.
+set -u
+AQUI="${AUNORI_RESPALDO:-/usr/lib/aunori}"      # las pruebas lo cambian
+. "$AQUI/comun.sh"
+AL_ENTRAR=0; [ "${1:-}" = al-entrar ] && AL_ENTRAR=1
+SHELL_AUNORI="$(readlink -f "$CFG/quickshell/aunori" 2>/dev/null)"
+REPO="$(dirname "${SHELL_AUNORI:-/}")"
+[ -x "$REPO/instalar" ] || REPO="$HOME/aunori"
+[ -x "$REPO/instalar" ] || REPO=""
+
+N=$'\e[0m' B=$'\e[1m' G=$'\e[2m' VERDE=$'\e[32m' ROJO=$'\e[31m' AMAR=$'\e[33m'
+bien() { printf '  %s%-5s%s %s%s%s\n' "$VERDE" "$(t "bien")" "$N" "$G" "$1" "$N"; }
+mal() { printf '  %s%-5s%s %s\n' "$ROJO$B" "$(t "falla")" "$N" "$1"; MALES=$((MALES + 1)); }
+ojo() { printf '  %s%-5s%s %s\n' "$AMAR$B" "$(t "ojo")" "$N" "$1"; }
+linea() { tr -s ' \n' '  ' | cut -c1-"${1:-160}"; }
+recomendar() { [ -n "$RECOMIENDA" ] || RECOMIENDA="$1"; }      # la primera que se encuentra es la que manda
+
+# ── Qué se revisa, de lo que tapa a todo lo demás a lo más particular ─────────────────
+revisar() {
+    local x n k r f faltan de
+    MALES=0 RECOMIENDA="" CAMBIADOS=0
+    n="$(df --output=avail -k "$HOME" / 2>/dev/null | awk 'NR > 1 {if (m == "" || $1 < m) m = $1} END {print m + 0}')"
+    if [ "$n" -lt 524288 ]; then mal "$(t "El disco está casi lleno (quedan {n} MB): así nada puede guardar ni abrir" n=$((n / 1024)))"; recomendar espacio
+    else bien "$(t "Hay espacio en el disco ({n} GB libres)" n=$((n / 1048576)))"; fi
+
+    if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then mal "$(t "El sistema se actualizó y falta reiniciar")"; recomendar reiniciar
+    else bien "$(t "El núcleo en uso está completo")"; fi
+    if compgen -G '/dev/dri/renderD*' >/dev/null; then bien "$(t "Hay aceleración gráfica")"
+    else mal "$(t "No se ve ninguna tarjeta gráfica lista: puede ser su controlador. Prueba reiniciar y elegir el núcleo LTS en el menú de arranque")"; fi
+
+    for x in Hyprland:Hyprland qs:Quickshell; do
+        k="${x%%:*}" n="${x#*:}"
+        f="$(command -v "$k")"
+        if [ -z "$f" ]; then mal "$(t "{app} no está instalado" app="$n")"; recomendar programas; continue; fi
+        faltan="$(ldd "$(readlink -f "$f")" 2>/dev/null | awk '/not found/ {print $1}' | sort -u | tr '\n' ' ')"
+        if [ -n "$faltan" ]; then mal "$(t "A {app} le faltan piezas: {lista}" app="$n" lista="${faltan% }")"; recomendar sistema; continue; fi
+        if r="$(timeout 10 "$k" --version 2>&1)"; then bien "$(t "{app} está bien" app="$n")"
+        else mal "$(t "{app} no arranca: {causa}" app="$n" causa="$(tail -n 2 <<<"$r" | linea)")"; recomendar programas; fi
+    done
+
+    if [ -z "$REPO" ]; then mal "$(t "No encuentro la carpeta de Aunori")"
+    else
+        if ! x="$(git -C "$REPO" status --porcelain --untracked-files=no 2>/dev/null)"; then x=""; fi
+        [ -z "$x" ] || CAMBIADOS="$(wc -l <<<"$x")"
+        VERSION="$(git -C "$REPO" describe --tags --always 2>/dev/null)"
+        if grep -q '^.D\|^D' <<<"$x"; then mal "$(t "Archivos de Aunori cambiados o borrados: {n}" n="$CAMBIADOS")"; recomendar aplicar
+        elif [ "$CAMBIADOS" -gt 0 ]; then ojo "$(t "Archivos de Aunori cambiados o borrados: {n}" n="$CAMBIADOS")"
+        else bien "$(t "El código de Aunori está completo ({version})" version="${VERSION:-?}")"; fi
+        r=0
+        for x in "$CFG/hypr/hyprland.lua" "$CFG/quickshell/aunori/shell.qml" "$HOME/.local/bin/aunori" "$CFG/systemd/user/aunori-shell.service"; do
+            [ -e "$x" ] || { mal "$(t "Este enlace de Aunori está roto o no está: {ruta}" ruta="${x/#$HOME/\~}")"; recomendar aplicar; r=1; }
+        done
+        [ $r = 1 ] || bien "$(t "Los enlaces de Aunori están en su sitio")"
+        if [ $r = 0 ] && hay Hyprland; then
+            r="$(AUNORI_HYPR_ESTRICTO=1 timeout 20 Hyprland --verify-config -c "$CFG/hypr/hyprland.lua" 2>&1)"
+            if grep -q 'config ok' <<<"$r"; then bien "$(t "La configuración de Hyprland está bien")"
+            else mal "$(t "La configuración de Hyprland tiene un error: {causa}" causa="$(grep -iE 'error|:[0-9]+:' <<<"$r" | tail -n 2 | linea)")"; recomendar anterior; fi
+        fi
+        if [ -e "$HOME/.local/bin/aunori" ]; then
+            if r="$(AUNORI_SIN_SISTEMA=1 timeout 20 "$HOME/.local/bin/aunori" apariencia estado --json 2>&1 >/dev/null)"; then bien "$(t "El motor de Aunori contesta")"
+            else mal "$(t "El motor de Aunori no contesta: {causa}" causa="$(tail -n 1 <<<"$r" | linea)")"; recomendar anterior; fi
+        fi
+    fi
+    r=0
+    if hay python3; then
+        for x in "$CFG"/aunori/*.json; do
+            [ -e "$x" ] || continue
+            python3 -I -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$x" 2>/dev/null ||
+                { ojo "$(t "Este archivo de tus datos está dañado: {ruta}" ruta="${x/#$HOME/\~}")"; r=1; }
+        done
+    fi
+    [ $r = 1 ] || bien "$(t "Tus datos de Aunori se leen bien")"
+    # A qué versión se podría regresar: la de antes del último «actualizar» (git la guarda como ORIG_HEAD)
+    ANTERIOR=""
+    if [ -n "$REPO" ]; then
+        de="$(git -C "$REPO" rev-parse -q --verify ORIG_HEAD 2>/dev/null)"
+        [ -n "$de" ] && [ "$de" != "$(git -C "$REPO" rev-parse HEAD 2>/dev/null)" ] && git -C "$REPO" merge-base --is-ancestor "$de" HEAD 2>/dev/null && ANTERIOR="$de"
+    fi
+    [ "$RECOMIENDA" != anterior ] || [ -n "$ANTERIOR" ] || RECOMIENDA=sistema
+    recomendar aunori
+}
+
+motivo() {
+    case "$(sed -n 's/^motivo=//p' "$EST/entrada/estado" 2>/dev/null)" in
+        hyprland-no-abre) t "Hyprland no abrió" ;;
+        hyprland-se-cae) t "Hyprland se cerró al abrir" ;;
+        hyprland-mudo) t "Hyprland no contestó" ;;
+        interfaz) t "la interfaz de Aunori no abrió" ;;
+        congelado) t "el equipo se apagó o se congeló antes de terminar de abrir" ;;
+    esac
+}
+fuera() { setsid -f "$AQUI/respaldo" "$1" </dev/null >/dev/null 2>&1; exit 0; }      # suelto: cierra las ventanas, también esta
+en_respaldo() { [ -n "${NIRI_SOCKET:-}" ] && kill -0 "$(cat "$RUN/pid" 2>/dev/null || echo x)" 2>/dev/null; }
+
+# ── Lo que se puede hacer ─────────────────────────────────────────────────────────────
+correr() {      # dice la orden, la corre y cuenta cómo le fue
+    printf '\n  %s%s%s\n' "$G" "$(t "Se corre: {orden}" orden="$*")" "$N"
+    [[ "$*" != *sudo* && "$*" != *instalar* && "$*" != *actualizar* && "$*" != *paru* ]] || printf '  %s%s%s\n' "$G" "$(t "Puede pedir tu contraseña.")" "$N"
+    echo
+    if "$@"; then printf '\n  %s%s%s\n' "$VERDE$B" "$(t "Listo.")" "$N"; return 0; fi
+    printf '\n  %s%s%s\n' "$ROJO$B" "$(t "No terminó: lo de arriba dice por qué.")" "$N"
+    return 1
+}
+seguir() { local r; printf '\n  %s' "$(t "¿Seguimos? [s/N] ")"; read -r r || return 1; case "$r" in [sSyY]*) return 0 ;; esac; return 1; }
+aur() { hay paru && paru --version >/dev/null 2>&1; }
+espacio() {
+    if hay paccache; then correr sudo paccache -rk1 && sudo paccache -ruk0; else correr sudo pacman -Sc; fi
+}
+sistema() {      # todo junto: a medias es como se rompen las bibliotecas
+    if aur; then correr paru -Syu --skipreview; else correr sudo pacman -Syu; fi
+}
+programas() {    # los que faltan, los que tienen archivos dañados, y Hyprland y Quickshell en cualquier caso
+    local lista=() rotos x
+    [ -z "$REPO" ] || mapfile -t lista < <(sed 's/#.*//' "$REPO/paquetes/base.txt" | tr -s ' \t' '\n\n' | sed '/^$/d' | xargs -r pacman -T 2>/dev/null)
+    rotos="$(for x in Hyprland qs; do ldd "$(readlink -f "$(command -v $x)")" 2>/dev/null | awk '$3 ~ /^\// {print $3}'; done | sort -u |
+        xargs -r pacman -Qqo 2>/dev/null | sort -u | LC_ALL=C xargs -r pacman -Qkk 2>&1 | grep -v ': /etc/' |
+        sed -nE 's/^warning: ([^:]*): .*\((Size mismatch|SHA256 checksum mismatch|No such file or directory)\)$/\1/p' | sort -u)"
+    # shellcheck disable=SC2206
+    lista+=(hyprland quickshell $rotos)
+    mapfile -t lista < <(printf '%s\n' "${lista[@]}" | sort -u | while read -r x; do pacman -Si "$x" >/dev/null 2>&1 && echo "$x"; done)
+    correr sudo pacman -Syu "${lista[@]}"
+}
+aplicar() {
+    if [ "$CAMBIADOS" -gt 0 ]; then
+        printf '\n  %s' "$(t "Antes, guardar aparte los archivos cambiados ({n}) y dejar los de Aunori como venían (vuelven con «git stash pop»). ¿Lo hago? [s/N] " n="$CAMBIADOS")"
+        local r; read -r r || r=""
+        case "$r" in [sSyY]*) correr git -C "$REPO" stash push -m "aunori-reparar" || return 1 ;; esac
+    fi
+    correr "$REPO/instalar" --actualizar
+}
+nueva() { correr "$REPO/actualizar"; }
+anterior() {
+    local a
+    a="$(git -C "$REPO" describe --tags --always "$ANTERIOR")"
+    printf '\n  %s\n' "$(t "Aunori pasa de {de} a {a}. Tus datos no se tocan. Si después usas «Actualizar Aunori», vuelve la versión nueva." de="$VERSION" a="$a")"
+    seguir || return 1
+    if ! git -C "$REPO" reset --keep "$ANTERIOR" >/dev/null 2>&1; then
+        printf '\n  %s\n' "$(t "Hay cambios propios en los archivos de Aunori: no se regresó para no perderlos.")"
+        return 1
+    fi
+    correr "$REPO/instalar" --actualizar
+}
+instantanea() {
+    echo
+    if ! hay snapper || [ ! -e /etc/snapper/configs/root ]; then printf '  %s\n' "$(t "Este sistema no toma instantáneas.")"; return 1; fi
+    printf '  %s\n\n  %s\n  %s\n  %s\n' "$(t "Una instantánea devuelve todo el sistema a como estaba un día; tus documentos no cambian.")" \
+        "$(t "1. Reinicia y, en el menú de arranque, abre «Snapshots».")" "$(t "2. Elige una de antes de que fallara y entra.")" \
+        "$(t "3. Si ahí todo funciona, acepta restaurarla cuando lo pregunte (o corre «limine-snapper-restore»).")"
+    return 1
+}
+detalle() {
+    {
+        echo "── $EST/entrada/registro.log"; tail -n 25 "$EST/entrada/registro.log" 2>/dev/null
+        echo; echo "── aunori-shell"; journalctl --user -b -u aunori-shell.service -n 40 --no-pager -o short 2>/dev/null
+        echo; echo "── Hyprland"; journalctl --user -b -t Hyprland -t start-hyprland -n 40 --no-pager -o short 2>/dev/null
+        f="$(ls -t "${XDG_RUNTIME_DIR:-/nada}"/hypr/*/hyprland.log "$HOME"/.cache/hyprland/hyprlandCrashReport*.txt 2>/dev/null | head -n 1)"
+        [ -z "$f" ] || { echo "   $f"; tail -n 30 "$f"; }
+        hay coredumpctl && { echo; echo "── coredumpctl"; coredumpctl --no-pager --since=-2d list 2>/dev/null | tail -n 12; }
+    } | less -R
+    return 1
+}
+aunori() {
+    mkdir -p "$EST/entrada" && printf 'fallas=0\nmotivo=\ncuando=\nhuella=\n' >"$EST/entrada/estado"
+    if en_respaldo; then fuera aunori; fi
+    printf '\n  %s\n' "$(t "La próxima vez que entres se abrirá Aunori. Para salir de esta consola: exit")"
+    return 1
+}
+reiniciar() { if en_respaldo; then fuera reiniciar; else correr systemctl reboot; fi; }
+
+# ── La pantalla ───────────────────────────────────────────────────────────────────────
+opcion() { OPCIONES+=("$1"); TEXTOS+=("$2"); }
+while :; do
+    clear 2>/dev/null
+    printf '\n  %s%s%s\n\n' "$B" "$(t "Reparar Aunori")" "$N"
+    if [ "$AL_ENTRAR" = 1 ]; then
+        printf '  %s\n' "$(t "Aunori no abrió dos veces seguidas. Esta es la sesión de respaldo: aquí puedes repararlo y seguir trabajando.")" | fold -s -w $((${COLUMNS:-$(tput cols 2>/dev/null || echo 90)} - 4))
+        x="$(motivo)"
+        [ -z "$x" ] || printf '  %s\n' "$(t "Lo que pasó: {que} ({cuando})." que="$x" cuando="$(sed -n 's/^cuando=\(.*\)T\(.....\).*/\1 \2/p' "$EST/entrada/estado")")"
+        echo
+    fi
+    revisar
+    [ "$MALES" -gt 0 ] || printf '\n  %s\n' "$(t "Todo se ve bien.")"
+    OPCIONES=() TEXTOS=()
+    opcion aunori "$(t "Volver a intentar con Aunori")"
+    [ "$RECOMIENDA" != espacio ] || opcion espacio "$(t "Liberar espacio (paquetes viejos que quedaron guardados)")"
+    [ "$RECOMIENDA" != reiniciar ] || opcion reiniciar "$(t "Reiniciar")"
+    opcion sistema "$(t "Actualizar el sistema")"
+    opcion programas "$(t "Volver a instalar los programas que usa Aunori")"
+    if [ -n "$REPO" ]; then
+        opcion aplicar "$(t "Volver a aplicar Aunori")"
+        opcion nueva "$(t "Buscar una versión más nueva de Aunori")"
+        [ -z "$ANTERIOR" ] || opcion anterior "$(t "Regresar a la versión anterior de Aunori ({version})" version="$(git -C "$REPO" describe --tags --always "$ANTERIOR")")"
+    fi
+    opcion instantanea "$(t "Volver a una instantánea del sistema (cómo se hace)")"
+    opcion detalle "$(t "Ver el detalle de lo que falló")"
+    [ "$RECOMIENDA" = reiniciar ] || opcion reiniciar "$(t "Reiniciar")"
+    echo
+    for i in "${!OPCIONES[@]}"; do
+        if [ "${OPCIONES[i]}" = "$RECOMIENDA" ]; then printf '  %s%2d  %s%s  %s(%s)%s\n' "$B" $((i + 1)) "${TEXTOS[i]}" "$N" "$AMAR" "$(t "recomendado")" "$N"
+        else printf '  %2d  %s\n' $((i + 1)) "${TEXTOS[i]}"; fi
+    done
+    printf '\n  %s' "$(t "Elige un número y pulsa Intro: ")"
+    read -r x || exit 0
+    [[ "$x" =~ ^[0-9]{1,2}$ ]] && [ "$x" -ge 1 ] && [ "$x" -le ${#OPCIONES[@]} ] || continue
+    que="${OPCIONES[x - 1]}"
+    if "$que"; then AL_ENTRAR=0; fi
+    printf '\n  %s' "$(t "Intro para seguir.")"
+    read -r _ || exit 0
+done

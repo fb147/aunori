@@ -18,7 +18,7 @@ import subprocess
 import time
 from typing import Any, Iterable
 
-from . import brillo, datos, idioma
+from . import brillo, datos, idioma, relevo
 from .acciones import accion, lectura
 from .base import Resultado, ejecutar, escribir_json, interfaz, lanzar, ruta_repo, runtime_dir
 
@@ -1271,10 +1271,14 @@ SESION = {
     "suspender": (["systemctl", "suspend"], "Suspendiendo"),
     "hibernar": (["systemctl", "hibernate"], "Hibernando"),
     "salir": (["hyprctl", "dispatch", "hl.dsp.exit()"], "Cerrando la sesión"),
+    "respaldo": (["hyprctl", "dispatch", "hl.dsp.exit()"], "Pasando a la sesión de respaldo"),        # 02 §5.1
     # sin --no-wall, el aviso de texto de systemd parpadea entre el escritorio y la pantalla de apagado
     "reiniciar": (["systemctl", "--no-wall", "reboot"], "Reiniciando"),
     "apagar": (["systemctl", "--no-wall", "poweroff"], "Apagando"),
 }
+CIERRAN = ("salir", "respaldo", "reiniciar", "apagar")       # antes piden a cada app que se cierre
+
+
 def _ventanas() -> list[dict]:
     import json
     r = ejecutar(["hyprctl", "clients", "-j"], timeout=3)
@@ -1302,8 +1306,10 @@ def _bloqueado() -> bool:
 
 
 def _validar_sesion(orden: str, args: list[str]) -> bool | None:
-    if orden not in ("salir", "reiniciar", "apagar"):
+    if orden not in CIERRAN:
         return True
+    if orden == "respaldo":
+        relevo.comprobar()
     if not args:
         return None
     if len(args) == 1 and args[0] in ("reabrir", "limpio"):
@@ -1312,7 +1318,7 @@ def _validar_sesion(orden: str, args: list[str]) -> bool | None:
 
 
 def _sesion(orden: str, cmd: list[str], reabrir_ventanas: bool | None = None) -> None:
-    if orden in ("salir", "reiniciar", "apagar"):
+    if orden in CIERRAN:
         from . import reabrir
         quiere = reabrir.preferencia() if reabrir_ventanas is None else bool(reabrir_ventanas)
         if reabrir_ventanas is not None:
@@ -1323,6 +1329,8 @@ def _sesion(orden: str, cmd: list[str], reabrir_ventanas: bool | None = None) ->
             reabrir.guardar_foto(snap)
         else:
             reabrir.descartar()
+    if orden == "respaldo":
+        relevo.pedir()
     if orden == "hibernar":
         from . import reposo
         if reposo.nucleo_pendiente():
@@ -1336,14 +1344,19 @@ def _sesion(orden: str, cmd: list[str], reabrir_ventanas: bool | None = None) ->
 
 
 for _o, (_cmd, _txt) in SESION.items():
-    _con_reabrir = _o in ("salir", "reiniciar", "apagar")
+    _con_reabrir = _o in CIERRAN
     accion(id=f"ses.{_o}", area="sesion", orden=_o, resumen=_txt,
            uso="[reabrir|limpio]" if _con_reabrir else "",
            validar=lambda a, o=_o: _validar_sesion(o, a), leer=lambda: None,
-           aplicar=lambda v, o=_o, c=_cmd: _sesion(o, c, v if o in ("salir", "reiniciar", "apagar") else None),
+           aplicar=lambda v, o=_o, c=_cmd: _sesion(o, c, v if o in CIERRAN else None),
            verificar=(lambda v: _esperar(_bloqueado, 3)) if _o == "bloquear" else (lambda v: True),
            # no pierden nada: las apps se cierran como con su × y, si una quiere guardar, no se apaga (13 §10.8)
            deshacible=False, inocua=True, pedir=_o not in ("bloquear", "suspender"), describir=lambda v: "")
+
+
+accion(id="ses.al_encender", area="sesion", orden="al-encender", resumen="Al encender, entrar a", uso="<aunori|respaldo>",
+       validar=relevo.validar, leer=relevo.al_encender, aplicar=relevo.poner, verificar=lambda v: relevo.al_encender() == v,
+       describir=relevo.nombre)
 
 
 def _retomar(args: list[str]) -> Resultado:

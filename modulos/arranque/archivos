@@ -2,7 +2,8 @@
 /etc/initcpio/install/aunori /etc/mkinitcpio.conf.d/90-aunori.conf # lo que necesita la contraseña del disco
 /usr/lib/aunori/arranque/ # la paleta de la hora y las pantallas encendidas antes de la contraseña
 /etc/systemd/system/plymouth-*.service.d/aunori.conf # la paleta al apagar y sin parpadeo al entrar
-/usr/share/sddm/themes/aunori/ # el tema de la pantalla de entrada
+/usr/share/sddm/themes/aunori/ # el tema de la pantalla de entrada, y lo que la abre aunque Hyprland falle
+/usr/share/polkit-1/rules.d/91-aunori-entrada.rules # si se cae estando abierta, que pueda volver sola
 /etc/sddm.conf.d/zz-aunori.conf # el tema Aunori sobre Wayland y la entrada directa a Hyprland
 /var/lib/aunori/entrada/ # el fondo y los colores del día
 /etc/pam.d/sddm-autologin # una línea, para abrir el llavero al entrar

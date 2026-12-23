@@ -264,6 +264,7 @@ elif [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
     }
     ofrecer raiz "$(t "¿Instalar «raiz» (recomendado): energía e instantáneas sin contraseña, solo en la sesión local?")"
     ofrecer arranque "$(t "¿Instalar «arranque»: Plymouth y pantalla de entrada de Aunori; con el disco cifrado, entrada directa a Hyprland?")"
+    ofrecer niri "$(t "¿Instalar «niri» (recomendado): una sesión de respaldo sencilla, por si un día Aunori no abre (unos 56 MB)?")"
     ofrecer juegos "$(t "¿Instalar «juegos»: Steam y Epic Games Launcher para el entorno Juegos (sus juegos aparecen solos en el muelle)?")"
     ofrecer asistente "$(t "¿Instalar «asistente»? Es opcional y usa IA: hablarle al equipo con Super + Espacio, y dictar. La voz se reconoce en el equipo (unos 500 MB).")" no
     hay_nvidia && ofrecer nvidia "$(t "¿Instalar «nvidia»: hay una GPU NVIDIA (aceleración de video y GLX en Hyprland)?")"
@@ -634,10 +635,14 @@ elif [ "$AVISOS" -gt 0 ]; then
 else
     decir "$(t "Instalado. Bitácora: {log}" log="${LOG/#$HOME/\~}")"
 fi
-# Lo que sigue, si aún no se está en Hyprland (la primera vez, desde Plasma u otra sesión)
+# Lo que sigue, si aún no se está en Hyprland (la primera vez, desde una consola u otra sesión)
 if [ "$SIMULAR" = 0 ] && [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     # con los datos de una instalación anterior la bienvenida ya está hecha: se vuelve a lo de antes
-    if jq -e '.primer_uso.hecho == true' "$CFG/aunori/ajustes.json" >/dev/null 2>&1; then
+    if [ -n "${NIRI_SOCKET:-}" ] && [ -e "${XDG_RUNTIME_DIR:-/nada}/aunori-entrada/pid" ]; then      # desde la sesión de respaldo (02 §5.1)
+        decir "$(t "Ya puedes regresar: «Volver a Aunori», en la barra.")"
+    elif [ -x /usr/lib/aunori/entrar ]; then
+        decir "$(t "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Aunori».")"
+    elif jq -e '.primer_uso.hecho == true' "$CFG/aunori/ajustes.json" >/dev/null 2>&1; then
         decir "$(t "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Hyprland». Tus ajustes de antes siguen ahí.")"
     else
         decir "$(t "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Hyprland». Al entrar verás la bienvenida.")"

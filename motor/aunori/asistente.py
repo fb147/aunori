@@ -1034,9 +1034,9 @@ def pregunta(pasos: list[dict[str, Any]]) -> str:
             que.append(correo.hablado(argv))
         elif p.get("destino") or argv[:2] == ["web", "abrir"]:
             que.append(idioma.t("Voy a abrir {cosa}.", cosa=re.sub(r"^https?://(?:www\.)?([^/?#]+).*$", r"\1", p.get("destino") or argv[2])))
-        elif argv[:1] == ["sesion"] and argv[1] in ("apagar", "reiniciar", "salir", "hibernar"):
+        elif argv[:1] == ["sesion"] and argv[1] in ("apagar", "reiniciar", "salir", "respaldo", "hibernar"):
             que.append({"apagar": idioma.t("Voy a apagar la computadora."), "reiniciar": idioma.t("Voy a reiniciar la computadora."),
-                        "salir": idioma.t("Voy a cerrar tu sesión."), "hibernar": idioma.t("Voy a hibernar la computadora.")}[argv[1]])
+                        "salir": idioma.t("Voy a cerrar tu sesión."), "respaldo": idioma.t("Voy a cerrar tu sesión y abrir la de respaldo."), "hibernar": idioma.t("Voy a hibernar la computadora.")}[argv[1]])
         elif ficha:
             valor = str(((p.get("prueba") or {}).get("datos") or {}).get("texto") or "")
             que.append(idioma.t("Voy a hacer esto: {que}.", que=idioma.t(ficha["resumen"]) + (f" ({valor})" if valor else "")))

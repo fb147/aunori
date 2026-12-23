@@ -39,6 +39,14 @@ tiene_bateria() {
 # ¿El archivo de sistema ya es idéntico a la fuente? (para no pedir sudo de más)
 igual() { [ -f "$2" ] && cmp -s "$1" "$2"; }
 
+# La sesión que abre la entrada directa (02 §5.1): la de respaldo si la persona la eligió para el encendido; si no,
+# «Aunori», que cae sola al respaldo; y sin el módulo «niri», Hyprland a secas.
+sesion_directa() {
+    if [ ! -x /usr/lib/aunori/entrar ]; then echo hyprland
+    elif grep -qsx 'Session=aunori-respaldo' /etc/sddm.conf.d/zz-aunori.conf; then echo aunori-respaldo
+    else echo aunori; fi
+}
+
 # Áreas del motor que usa el instalador antes de enlazar la orden «aunori» en ~/.local/bin.
 # Uso: motor_aunori <instalacion|hardware> <args…> [--json]
 # Imprime el mensaje (o el resultado completo en JSON) y sale con 1 si la acción no fue bien.

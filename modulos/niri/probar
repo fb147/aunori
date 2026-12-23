@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Prueba del módulo «niri»: que la sesión de respaldo esté completa y su configuración sirva. Sin sudo; no abre nada.
+set -uo pipefail
+. "$(dirname "$(readlink -f "$0")")/../comun.sh"
+F="$AUNORI_DIR/sistema/niri"
+fallos=0
+ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
+mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
+r=1
+for f in entrar respaldo reparar comun.sh; do igual "$F/$f" "/usr/lib/aunori/$f" || r=0; done
+for f in niri.kdl barra.css fuzzel.ini; do igual "$F/$f" "/usr/share/aunori/respaldo/$f" || r=0; done
+for f in aunori aunori-respaldo; do igual "$F/$f.desktop" "/usr/share/wayland-sessions/$f.desktop" || r=0; done
+[ $r = 1 ] && [ -x /usr/lib/aunori/entrar ] && ok "$(t "la sesión de respaldo está al día")" || mal "$(t "la sesión de respaldo falta o es vieja: corre «instalar --modulos niri»")"
+faltan=()
+for p in niri waybar fuzzel swaylock swayidle; do command -v $p >/dev/null || faltan+=("$p"); done
+[ ${#faltan[@]} -eq 0 ] && ok "$(t "sus programas están")" || mal "$(t "faltan programas de la sesión de respaldo: {lista}" lista="${faltan[*]}")"
+if command -v niri >/dev/null; then
+    niri validate --config "$F/niri.kdl" >/dev/null 2>&1 && ok "$(t "niri acepta su configuración")" || mal "$(t "niri no acepta la configuración de la sesión de respaldo")"
+fi
+if grep -qs '^\[Autologin\]' /etc/sddm.conf.d/zz-aunori.conf; then
+    grep -qsE '^Session=aunori(-respaldo)?$' /etc/sddm.conf.d/zz-aunori.conf && ok "$(t "la entrada directa abre Aunori con su respaldo")" ||
+        mal "$(t "la entrada directa abre Hyprland sin respaldo: corre «instalar --modulos niri»")"
+fi
+[ $fallos -eq 0 ] && decir "$(t "niri: todo bien.")" || { decir "$(tn "$fallos" "niri: {n} falla." "niri: {n} fallas.")"; exit 1; }

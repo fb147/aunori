@@ -168,7 +168,9 @@ var FILAS = [
     ["sistema", "Este equipo", "información procesador memoria versión acerca de"],
     ["sistema", "Actualizar el sistema", "actualizar pacman paquetes actualización"],
     ["sistema", "Actualizar Aunori", "actualizar version nueva github novedades"],
-    ["sistema", "Módulos", "modulos instalar agregar raiz arranque reposo guardian hibernar nvidia asistente juegos teclado"],
+    ["sistema", "Módulos", "modulos instalar agregar raiz arranque reposo guardian hibernar nvidia asistente juegos teclado niri respaldo"],
+    ["sistema", "Sesión de respaldo", "respaldo sesion niri emergencia falla reparar no abre"],
+    ["sistema", "Al encender, entrar a", "sesion respaldo niri encender arrancar predeterminada entrada"],
     ["respaldo", "Respaldo", "respaldo copia seguridad restic backup versiones"],
     ["respaldo", "Qué respaldar", "respaldo carpetas documentos imagenes escritorio datos"],
     ["respaldo", "Dónde", "respaldo destino disco externo drive carpeta"],
@@ -195,15 +197,17 @@ var FILAS = [
     ["cuentas", "Dirección iCal secreta", "ical calendario solo lectura ics"]
 ]
 
-// ¿Esta fila no se ve en este equipo? Sin batería, una de Energía; y con el asistente apagado o sin instalar, su página se
-// queda en estas (13 §13.1)
+// ¿Esta fila no se ve en este equipo? Sin batería, una de Energía; sin el módulo «niri», las de su sesión; y con el
+// asistente apagado o sin instalar, su página se queda en estas (13 §13.1)
 var DEL_ASISTENTE_APAGADO = ["Usar el asistente", "Quitar del equipo"]
+var DE_LA_SESION_DE_RESPALDO = ["Sesión de respaldo", "Al encender, entrar a"]
 function ocultas(est) {
     var a = est.asistente || {}, m = (est.modulos || []).filter(function (x) { return x.id === "asistente" })[0]
     var puesto = !m || m.puesto, listo = puesto && a.apagado !== true
     return function (f) {
-        return f[0] === "asistente" ? !listo && !(puesto && DEL_ASISTENTE_APAGADO.indexOf(f[1]) >= 0)
-                                    : f[1] === "Suspender enchufado" && !est.bateria
+        if (f[0] === "asistente") return !listo && !(puesto && DEL_ASISTENTE_APAGADO.indexOf(f[1]) >= 0)
+        if (f[1] === "Suspender enchufado") return !est.bateria
+        return DE_LA_SESION_DE_RESPALDO.indexOf(f[1]) >= 0 && !(est.sesion_respaldo || {}).puesta
     }
 }
 

@@ -180,12 +180,25 @@ dibuja() {       # sin aceleración gráfica niri se queda abierto con la pantal
     NIRI_SOCKET="$s" niri msg outputs 2>/dev/null | grep -q '^Output' && return 0
     ! grep -qsx connected "$DRM"/*/status      # sin ningún monitor conectado no hay nada que esperar
 }
+config() {       # la del respaldo, con lo de la persona: el teclado que eligió en Aunori y dónde van sus capturas
+    local de="${XDG_CACHE_HOME:-$HOME/.cache}/aunori/hypr/datos.lua" d v o fotos nueva="$RUN/niri.kdl"
+    dato() { sed -n '/^ teclado = {/,/^ },/s/^  '"$1"' = "\([A-Za-z0-9_,:()-]*\)",*$/\1/p' "$de" 2>/dev/null | head -n 1; }
+    d="$(dato layout)" v="$(dato variante)" o="$(dato opciones)" fotos="$(xdg-user-dir PICTURES 2>/dev/null)"
+    printf 'include "%s"\n' "$D/niri.kdl" >"$nueva"
+    case "$fotos" in "$HOME" | "$HOME/" | *[\"\\%]* | "") ;; *) printf 'screenshot-path "%s/%%Y-%%m-%%d %%H-%%M-%%S.png"\n' "$fotos" >>"$nueva" ;; esac
+    if [ -n "$d" ]; then
+        case "$d" in *,*) case "$o" in *grp:*) ;; *) o="${o:+$o,}grp:alt_shift_toggle" ;; esac ;; esac
+        printf 'input {\n    keyboard {\n        xkb {\n            layout "%s"\n            variant "%s"\n            options "%s"\n        }\n    }\n}\n' \
+            "$d" "$v" "$o" >>"$nueva"
+    fi
+    if niri validate --config "$nueva" >/dev/null 2>&1; then printf '%s' "$nueva"; else printf '%s' "$D/niri.kdl"; fi
+}
 abrir_respaldo() {       # 0: se salió · 1: no abre en este equipo
     local i
     if ! command -v niri >/dev/null; then anotar "niri no está instalado"; return 1; fi
     limpiar
     anotar "abre la sesión de respaldo ($por)"
-    AUNORI_ENTRADA="$por" XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=niri niri --session --config "$D/niri.kdl" >"$EST/niri.log" 2>&1 & hijo=$!
+    AUNORI_ENTRADA="$por" XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=niri niri --session --config "$(config)" >"$EST/niri.log" 2>&1 & hijo=$!
     for ((i = 0; i < 12; i++)); do
         sleep "$PASO"
         kill -0 "$hijo" 2>/dev/null || break

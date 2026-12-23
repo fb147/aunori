@@ -22,6 +22,7 @@ Pagina {
         Fila { aj: p.aj; titulo: "· " + Idioma.t("Núcleo y Aunori"); detalle: "Linux " + (p.s.nucleo || "") + " · Aunori " + (p.s.aunori || "") }
     }
     GrupoModulos { pag: p }
+    GrupoSesionRespaldo { pag: p }
     Grupo {
         titulo: Idioma.t("Primer uso")
         Fila { aj: p.aj; clave: "bienvenida"; titulo: Idioma.t("Bienvenida"); detalle: Idioma.t("Vuelve a pasar por los siete pasos: idioma, nombre y ciudad, red, paisaje, entornos, cuentas y resumen")

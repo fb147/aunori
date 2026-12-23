@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Aunori: fallback session
+Name[es]=Aunori: sesión de respaldo
+Comment=A simple desktop on niri, to repair Aunori or keep working meanwhile
+Comment[es]=Un escritorio sencillo sobre niri, para reparar Aunori o seguir trabajando mientras tanto
+Exec=/usr/lib/aunori/entrar respaldo
+TryExec=niri
+Type=Application
+DesktopNames=niri

@@ -15,7 +15,7 @@ from typing import Any
 from . import idioma
 from .base import ejecutar, lanzar, ruta_repo, xdg_dir
 
-ORDEN = ("raiz", "arranque", "reposo", "guardian", "hibernacion", "asistente", "juegos", "nvidia", "teclado-rgb")
+ORDEN = ("raiz", "arranque", "niri", "reposo", "guardian", "hibernacion", "asistente", "juegos", "nvidia", "teclado-rgb")
 EN_LA_CUENTA = {"asistente": "aunori-asistente.service", "reposo": "aunori-inactividad.service"}
 CON_LA_SESION = "hyprland-session.target.wants"       # aquí deja «systemctl enable» el enlace que arranca cada uno al entrar
 
@@ -25,6 +25,7 @@ def textos() -> dict[str, tuple[str, str]]:
     return {
         "raiz": (idioma.t("Permisos de sistema"), idioma.t("Energía, tapa, instantáneas y arranque sin pedirte la contraseña cada vez; solo en tu sesión")),
         "arranque": (idioma.t("Arranque y entrada"), idioma.t("La pantalla de arranque, la contraseña del disco y la entrada, con tu paisaje")),
+        "niri": (idioma.t("Sesión de respaldo"), idioma.t("Un escritorio sencillo, aparte de Aunori: entra solo si Aunori no abre dos veces, y trae «Reparar Aunori». Unos 56 MB")),
         "reposo": (idioma.t("Suspensión e inactividad"), idioma.t("Cuándo se atenúa y se apaga la pantalla y se bloquea el equipo; en una portátil, también la tapa y la batería al 5 %")),
         "guardian": (idioma.t("Guardián de la funda"), idioma.t("Si se queda despierto con la tapa cerrada, lo hiberna antes de que se caliente; y lleva un diario del reposo")),
         "hibernacion": (idioma.t("Hibernar"), idioma.t("Apagarse del todo y volver como estaba; al suspender, hiberna a los 10 min")),

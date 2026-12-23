@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   La barra de la sesión de respaldo (02 §5.1), en los colores de Tierra. */
+* {
+    font-family: Nunito, sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    min-height: 0;
+}
+window#waybar {
+    background: #1c1611;
+    color: #f7efe3;
+}
+#custom-apps, #custom-terminal, #custom-archivos, #custom-navegador, #custom-reparar, #custom-volver, #custom-salir,
+#network, #pulseaudio, #battery, #clock {
+    margin: 5px 2px;
+    padding: 3px 12px;
+    border-radius: 11px;
+}
+.modules-left { margin-left: 6px; }
+.modules-right { margin-right: 6px; }
+#custom-apps, #custom-volver { background: #c96a35; color: #fff8ee; }
+#custom-reparar { background: #43301f; }
+#network, #pulseaudio, #battery { color: #a8977f; }
+#custom-apps:hover, #custom-volver:hover { background: #d97d47; }
+#custom-terminal:hover, #custom-archivos:hover, #custom-navegador:hover, #custom-reparar:hover, #custom-salir:hover,
+#network:hover, #pulseaudio:hover { background: #523c28; color: #f7efe3; }
+#battery.warning { color: #f2af48; }
+#battery.critical:not(.charging) { color: #e0684e; }
+tooltip { background: #1c1611; border: 1px solid #523c28; border-radius: 11px; }
+tooltip label { color: #f7efe3; padding: 4px; }

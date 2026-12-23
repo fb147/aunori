@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Aunori
+Comment=Aunori on Hyprland; if it fails to open twice in a row, the fallback session
+Comment[es]=Aunori sobre Hyprland; si no abre dos veces seguidas, la sesión de respaldo
+Exec=/usr/lib/aunori/entrar
+TryExec=/usr/lib/aunori/entrar
+Type=Application
+DesktopNames=Hyprland

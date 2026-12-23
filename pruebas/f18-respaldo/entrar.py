@@ -58,7 +58,8 @@ case "$1" in
 esac''',
     "niri": r'''
 if [ "$1" = msg ]; then [ -e "$G/sin-pantallas" ] || echo 'Output "X" (eDP)'; exit 0; fi
-echo "niri:$AUNORI_ENTRADA:$XDG_CURRENT_DESKTOP" >>"$G/hecho"; echo $$ >"$G/pid-niri"
+if [ "$1" = validate ]; then cp "$3" "$G/config"; [ ! -e "$G/config-mala" ]; exit; fi
+echo "niri:$AUNORI_ENTRADA:$XDG_CURRENT_DESKTOP" >>"$G/hecho"; echo "$3" >"$G/con"; echo $$ >"$G/pid-niri"
 s="$XDG_RUNTIME_DIR/niri.wayland-1.$$.sock"; : >"$s"; trap 'rm -f "$s"; exit 0' TERM
 while :; do sleep 0.02; done''',
 }
@@ -77,7 +78,7 @@ def cerrar():        # pase lo que pase, no queda ningún proceso de mentira
 
 
 class Caso:
-    def __init__(self, hypr="", interfaz="", ventanas="", estado="", args=(), sin=(), idioma="es", sin_pantallas=False):
+    def __init__(self, hypr="", interfaz="", ventanas="", estado="", args=(), sin=(), idioma="es", sin_pantallas=False, teclado="", config_mala=False):
         self.t = Path(tempfile.mkdtemp(prefix="aunori-f18-"))
         self.g, self.b = self.t / "guion", self.t / "bin"
         for d in (self.g, self.b, self.t / "run", self.t / "drm/card0-eDP", self.t / "config/aunori"):
@@ -95,6 +96,11 @@ class Caso:
         (self.g / "hecho").write_text("")
         if sin_pantallas:
             (self.g / "sin-pantallas").touch()
+        if config_mala:
+            (self.g / "config-mala").touch()
+        if teclado:
+            (self.t / ".cache/aunori/hypr").mkdir(parents=True)
+            (self.t / ".cache/aunori/hypr/datos.lua").write_text(teclado)
         self.e = self.t / "state/aunori/entrada"
         self.e.mkdir(parents=True)
         if estado:
@@ -305,6 +311,29 @@ def sin_niri():
 
 def sin_la_interfaz_de_aunori():
     Caso(interfaz="sin-ella").hasta("hypr:bien").sale().fin()
+
+
+TECLADO = 'return {\n apariencia = {\n  layout = "no",\n },\n teclado = {\n  layout = "%s",\n  variante = "",\n  modelo = "pc105",\n  opciones = ""\n },\n}\n'
+
+
+def el_teclado_de_la_persona():
+    c = Caso(args=("respaldo",), teclado=TECLADO % "es,us").hasta("niri:eleccion")
+    k = (c.g / "config").read_text()
+    assert 'layout "es,us"' in k and "grp:alt_shift_toggle" in k and 'include "/usr/share/aunori/respaldo/niri.kdl"' in k, k
+    assert (c.g / "con").read_text().strip().endswith("aunori-entrada/niri.kdl")
+    c.sale("niri").fin()
+
+
+def teclado_raro_no_entra():
+    c = Caso(args=("respaldo",), teclado=TECLADO % 'es" } spawn "x').hasta("niri:eleccion")
+    assert "spawn" not in (c.g / "config").read_text() and "layout" not in (c.g / "config").read_text()
+    c.sale("niri").fin()
+
+
+def configuracion_rechazada():        # si lo de la persona no sirve, la de fábrica
+    c = Caso(args=("respaldo",), teclado=TECLADO % "es", config_mala=True).hasta("niri:eleccion")
+    assert (c.g / "con").read_text().strip() == "/usr/share/aunori/respaldo/niri.kdl"
+    c.sale("niri").fin()
 
 
 CASOS = [f for f in list(globals().values()) if callable(f) and getattr(f, "__module__", "") == __name__ and f.__name__.islower() and f is not cerrar]

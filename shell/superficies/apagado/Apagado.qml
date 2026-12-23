@@ -3,7 +3,7 @@
 // Super + Shift + Q, «Cerrar sesión»); ←/→ eligen, Intro ejecuta, Esc cancela; debajo, qué hará el elegido. Al elegir apagar,
 // reiniciar o cerrar sesión: los demás se recogen hacia él, un velo «fondo» cubre todo con el
 // emblema y la palabra, y se pide la orden al motor. Si una app quiere guardar, el motor no apaga:
-// el velo se retira y llega el aviso.
+// el velo se retira y llega el aviso. Con ↓, la píldora de la sesión de respaldo (02 §5.1).
 import QtQuick
 import QtQuick.Shapes
 import Quickshell
@@ -32,12 +32,17 @@ PanelWindow {
         { o: "bloquear", t: Idioma.t("Bloquear"), i: "candado", d: Idioma.t("Bloquea la pantalla; todo sigue abierto.") },
         { o: "suspender", t: Idioma.t("Suspender"), i: "luna", d: Idioma.t("Duerme gastando muy poco; vuelve al instante.") },
         { o: "hibernar", t: Idioma.t("Hibernar"), i: "hibernar", d: Idioma.t("Guarda todo y apaga del todo; vuelve como estaba.") },
-        { o: "salir", t: Idioma.t("Cerrar sesión"), i: "salir", d: Idioma.t("Cierra tus apps con cuidado y vuelve a la pantalla de entrada, donde también puedes elegir Plasma."), w: Idioma.t("Cerrando sesión") },
+        { o: "salir", t: Idioma.t("Cerrar sesión"), i: "salir", d: Idioma.t("Cierra tus apps con cuidado y vuelve a la pantalla de entrada."), w: Idioma.t("Cerrando sesión") },
         { o: "reiniciar", t: Idioma.t("Reiniciar"), i: "reiniciar", d: m.actualizado ? Idioma.t("Cierra tus apps con cuidado y vuelve a encender. Termina la actualización del sistema.") : Idioma.t("Cierra tus apps con cuidado y vuelve a encender."), w: Idioma.t("Reiniciando") },
-        { o: "apagar", t: Idioma.t("Apagar"), i: "apagado", d: Idioma.t("Cierra tus apps con cuidado y apaga el equipo."), w: Idioma.t("Apagando") }]
+        { o: "apagar", t: Idioma.t("Apagar"), i: "apagado", d: Idioma.t("Cierra tus apps con cuidado y apaga el equipo."), w: Idioma.t("Apagando") },
+        { o: "respaldo", t: Idioma.t("Entrar a la sesión de respaldo"), i: "", d: Idioma.t("Un escritorio sencillo, por si Aunori falla. Cierra tus apps con cuidado y entra sin pedirte la contraseña."), w: Idioma.t("Pasando a la sesión de respaldo") }]
+    readonly property int botones: opciones.length - 1        // la última va aparte, en su píldora
+    property bool hayRespaldo: false                          // esta sesión la abrió «entrar»: sabe pasar a la otra
     property int elegido: -1                     // nada marcado hasta que el puntero o el teclado eligen
     readonly property int inicial: m.puedeHibernar === "na" || m.puedeHibernar === "no" ? 1 : 2
-    function mover(d) { elegido = elegido < 0 ? inicial : (elegido + d + 6) % 6 }
+    function mover(d) { elegido = elegido < 0 || elegido >= botones ? inicial : (elegido + d + botones) % botones }
+    function bajar() { if (hayRespaldo) elegido = botones }
+    function subir() { if (elegido === botones) elegido = inicial }
     property string puedeHibernar: "yes"
     property bool actualizado: false            // se actualizó el núcleo que está corriendo: falta reiniciar (08 §5.2, regla 10)
     property string saliendo: ""                // la palabra del velo mientras se apaga
@@ -51,8 +56,9 @@ PanelWindow {
     Process {   // ¿hibernar está listo? (necesita swap; «inhibited» = algo lo impide ahora)
         id: consulta
         command: ["sh", "-c", "[ -e \"/usr/lib/modules/$(uname -r)/vmlinuz\" ] && [ ! -e /run/systemd/sleep.conf.d/95-aunori-nucleo.conf ] || echo actualizado;"
+                  + " command -v niri >/dev/null && kill -0 \"$(cat \"$XDG_RUNTIME_DIR/aunori-entrada/pid\" 2>/dev/null)\" 2>/dev/null && echo respaldo;"
                   + " busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate"]
-        stdout: StdioCollector { onStreamFinished: { m.actualizado = text.startsWith("actualizado")
+        stdout: StdioCollector { onStreamFinished: { m.actualizado = text.startsWith("actualizado"); m.hayRespaldo = /^respaldo$/m.test(text)
                                                      m.puedeHibernar = m.actualizado ? "na" : (text.match(/"(\w+)"/) || [, "yes"])[1] } }
     }
     function disponible(i) { return opciones[i].o !== "hibernar" || (puedeHibernar !== "na" && puedeHibernar !== "no") }
@@ -84,7 +90,7 @@ PanelWindow {
         function correr(o) {
             _fp = false; _fo = false; _fe = false
             const args = ["aunori", "sesion", o]
-            if (o === "salir" || o === "reiniciar" || o === "apagar") args.push(m.reabrir ? "reabrir" : "limpio")
+            if (m.opciones.some(x => x.o === o && x.w)) args.push(m.reabrir ? "reabrir" : "limpio")
             args.push("--origen", "shell", "--confirmado")
             command = args; running = true
         }
@@ -101,6 +107,8 @@ PanelWindow {
         Keys.onRightPressed: m.mover(1)
         Keys.onTabPressed: m.mover(1)
         Keys.onBacktabPressed: m.mover(-1)
+        Keys.onDownPressed: m.bajar()
+        Keys.onUpPressed: m.subir()
         Keys.onReturnPressed: if (m.elegido >= 0) m.hacer(m.elegido)
         Keys.onEnterPressed: if (m.elegido >= 0) m.hacer(m.elegido)
         Keys.onSpacePressed: if (m.elegido >= 0) m.hacer(m.elegido)
@@ -144,7 +152,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 26
             Repeater {
-                model: m.opciones
+                model: m.opciones.slice(0, m.botones)
                 Column {
                     id: b
                     required property var modelData
@@ -166,14 +174,14 @@ PanelWindow {
                     }
                     property real _rec: recoger ? 1 : 0
                     Behavior on _rec { SequentialAnimation {
-                        PauseAnimation { duration: b.recoger ? Tema.tiempo("apagado_escalon") * (5 - Math.abs(m.elegidoFinal - b.index)) : 0 }
+                        PauseAnimation { duration: b.recoger ? Tema.tiempo("apagado_escalon") * Math.max(0, 5 - Math.abs(m.elegidoFinal - b.index)) : 0 }
                         NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } } }
                     opacity: (listo ? 1 : 0.4) * Math.min(1, b._entra * 1.6) * (1 - b._rec)
                     scale: (1 - 0.2 * b._rec) * (0.86 + 0.14 * b._entra)
                     transform: Translate {
-                        x: b.recoger ? (m.elegidoFinal - b.index) * 40 : 0
+                        x: b.recoger && m.elegidoFinal < m.botones ? (m.elegidoFinal - b.index) * 40 : 0
                         y: (1 - b._entra) * 18
-                        Behavior on x { SequentialAnimation { PauseAnimation { duration: Tema.tiempo("apagado_escalon") * (5 - Math.abs(m.elegidoFinal - b.index)) }
+                        Behavior on x { SequentialAnimation { PauseAnimation { duration: Tema.tiempo("apagado_escalon") * Math.max(0, 5 - Math.abs(m.elegidoFinal - b.index)) }
                             NumberAnimation { duration: Tema.tiempo("desvanecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("sale") } } } }
 
                     Item {
@@ -236,6 +244,23 @@ PanelWindow {
             opacity: m.elegidoFinal >= 0 ? 0 : (m.aplicaReabrir ? 1 : 0.45)
             Behavior on opacity { NumberAnimation { duration: Tema.tiempo("contenido") } }
             onCambiada: v => { m.reabrir = v; teclas.forceActiveFocus() }
+        }
+        Rectangle {   // la sesión de respaldo: discreta, y solo si esta sesión sabe pasar a ella
+            id: pildora
+            readonly property bool marcada: m.elegido === m.botones
+            visible: m.hayRespaldo
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: rotulo.implicitWidth + 30; height: rotulo.implicitHeight + 14; radius: height / 2
+            color: Tema.alfa(Tema.tinte, marcada ? 0.10 : 0)
+            border.width: 1; border.color: Tema.alfa(Tema.bordeVidrio, marcada ? 0.45 : 0.16)
+            opacity: m.elegidoFinal >= 0 && !marcada ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: Tema.tiempo("contenido") } }
+            Behavior on color { MovColor { clave: "hover" } }
+            Behavior on border.color { MovColor { clave: "hover" } }
+            Texto { id: rotulo; anchors.centerIn: parent; estilo: "meta"; text: m.opciones[m.botones].t; color: pildora.marcada ? Tema.texto : Tema.textoTenue }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onEntered: m.elegido = m.botones; onExited: if (pildora.marcada) m.elegido = -1
+                        onClicked: m.hacer(m.botones) }
         }
     }
 
