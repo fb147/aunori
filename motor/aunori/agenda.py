@@ -70,7 +70,7 @@ def _fecha(t: str) -> str:
         d = copiado._anio(None, *((a, b) if en and a <= 12 or b > 12 else (b, a)), hoy)
         if d:
             return d.isoformat()
-    elif h := copiado._fecha(dicho, hoy, en):
+    elif h := copiado._fecha(dicho.strip().capitalize(), hoy, en):      # «jan 11» también: aquí sí es una fecha
         return h[0].isoformat()
     raise ValueError(idioma.t("No entendí la fecha «{fecha}». Escribe por ejemplo «viernes», «25 dic» o «mañana».", fecha=dicho)) from None
 
@@ -227,9 +227,11 @@ def dia(args: list[str]) -> Resultado:
     f = _fecha(args[0]) if args else dt.date.today().isoformat()
     evs = sorted((e for e in _leer()["eventos"] if e["fecha"] <= f <= (e.get("hasta") or e["fecha"])), key=lambda e: e.get("hora") or "")
     from . import entornos
-    d = dt.date.fromisoformat(f).isoweekday()
+    fecha, foto = dt.date.fromisoformat(f), entornos.foto()
+    d, epoca = fecha.isoweekday(), {e["id"]: e.get("epoca", "") for e in foto["entornos"]["entornos"]}
     clases = [{"titulo": x["nombre"], "hora": h["inicio"], "fin": h["fin"], "elemento": x["id"]}
-              for x in entornos.en_uso() for h in x.get("horario", []) if h["dia"] == d]
+              for x in entornos.en_uso(foto) if entornos.con_clases(epoca.get(x["entorno"], ""), fecha)
+              for h in x.get("horario", []) if h["dia"] == d]
     todo = sorted(evs + clases, key=lambda e: e.get("hora") or "")
     texto = "\n".join(f"{e.get('hora') or '—':>5}  {e['titulo']}" for e in todo) or idioma.t("Nada ese día.")
     return Resultado(True, texto, {"fecha": f, "eventos": evs, "clases": clases})

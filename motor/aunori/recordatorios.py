@@ -49,7 +49,7 @@ def _elementos() -> dict[str, dict[str, Any]]:
     from . import entornos
     f = entornos.foto()
     ents = {e["id"]: e for e in f["entornos"]["entornos"]}
-    return {x["id"]: {**x, "entorno_nombre": ents.get(x.get("entorno"), {}).get("nombre", "")}
+    return {x["id"]: {**x, "entorno_nombre": ents.get(x.get("entorno"), {}).get("nombre", ""), "epoca": ents.get(x.get("entorno"), {}).get("epoca", "")}
             for x in entornos.en_uso(f)}
 
 
@@ -133,11 +133,12 @@ def calcular(ahora: dt.datetime, agenda: dict[str, Any], tareas: dict[str, Any],
         cuando = dt.datetime.combine(dia, dt.time(hh, mm))
         poner(f"ent:{t.get('id')}:{dia}", cuando, None, t.get("texto", ""), idioma.t("Se entrega hoy") + (f" · {de}" if de else ""), eid)
 
+    from .entornos import con_clases
     m_clase = int(cfg["clases"])
     for d in range(-1, int(horas // 24) + 2):
         dia = hoy + dt.timedelta(days=d)
         for x in elementos.values():
-            for h in x.get("horario", []) or []:
+            for h in (x.get("horario") or []) if con_clases(x.get("epoca", ""), dia) else []:
                 if h.get("dia") != dia.isoweekday() or not h.get("inicio"):
                     continue
                 inicio = dt.datetime.fromisoformat(f"{dia.isoformat()}T{h['inicio']}")

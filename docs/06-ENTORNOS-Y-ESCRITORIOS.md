@@ -157,8 +157,8 @@ Pasar de Inicio a un elemento se siente como entrar a un taller:
 | **Primera vez** | Asistente de bienvenida (`09`) | Crea «Personal» y, si se eligen, otros desde las plantillas |
 | **Algo nuevo** (un trabajo, un pasatiempo) | «Entorno nuevo»: plantilla, nombre, ícono y color, elementos, Inicio y apps, reglas, resumen | Aparece en el selector y en Ajustes › Entornos |
 | **Agregar un elemento** | (+) de la barra lateral o tarjeta | Carpeta con sus subcarpetas, ficha, color libre |
-| **Vacaciones** | Época «Vacaciones» | Sin avisos de clase; las materias se atenúan en la barra lateral; sus carpetas siguen |
-| **Fin de semestre** | «Archivar el periodo», con confirmación | Carpetas, calificaciones y cada `CONTEXTO <nombre>.md` pasan al Archivo; la barra lateral queda libre. Nada se borra |
+| **Vacaciones** | «De vacaciones» en la ventana del horario (`05` §12), con el día en que se vuelve si se sabe | Sin clases en la agenda, en Inicio ni en los avisos hasta ese día, y vuelven solas; las materias se atenúan en la barra lateral; sus carpetas siguen |
+| **Fin de semestre** | Ajustes › Entornos › «Administrar» › «Archivar», y un entorno nuevo para el que empieza | El anterior guarda todo como estaba (materias, horario, calificaciones, carpetas) y sale del selector. Nada se borra |
 | **Ya no se usa** | Pausar o archivar | Sale del selector; se reactiva desde Ajustes › Entornos |
 | **Borrar un entorno** | Ajustes › Entornos › «Borrar…», con confirmación que nombra lo que se va | Sus datos van a la papelera (`gio trash`) y quedan 30 días; las carpetas de sus elementos **no** se tocan salvo que se marque «también sus carpetas» |
 | **Borrar un elemento** | Menú del elemento › «Quitar del entorno…» | Igual: ficha y datos a la papelera, carpeta intacta salvo que se marque |

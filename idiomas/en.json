@@ -4156,5 +4156,14 @@
     "and {n} more"
   ],
   "{n} h": "{n} h",
-  "Ese día: {lista}": "That day: {lista}"
+  "Ese día: {lista}": "That day: {lista}",
+  "11 ene, lunes… (opcional)": "Jan 11, Monday… (optional)",
+  "De vacaciones": "On vacation",
+  "De vacaciones: las clases vuelven el {fecha}": "On vacation: classes are back on {fecha}",
+  "El regreso va después de hoy.": "The return date must be after today.",
+  "La época puede ser «vacaciones», «vacaciones <hasta cuándo>» o «-».": "The season can be “vacaciones”, “vacaciones <until when>” or “-”.",
+  "Las clases vuelven el": "Classes are back on",
+  "«{nombre}», con clases": "“{nombre}”, with classes",
+  "«{nombre}», de vacaciones": "“{nombre}”, on vacation",
+  "«{nombre}», de vacaciones hasta el {fecha}": "“{nombre}”, on vacation until {fecha}"
 }

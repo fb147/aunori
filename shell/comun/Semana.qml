@@ -17,20 +17,28 @@ Singleton {
     // sin hacer, de aquí a siete días, vencidos o sin fecha
     function pendientes(id) { return id ? Estado.tareas.filter(x => !x.hecha && x.elemento === id && (!x.fecha || x.fecha <= _tope)) : [] }
     function urgente(id) { return pendientes(id).some(x => x.fecha && x.fecha <= fecha) }   // para hoy, o ya se pasó
+    // en «Vacaciones» no hay clases, hasta el día en que se vuelve si se dijo (06 §6.3; en el motor, entornos.con_clases):
+    // "" si hay clases; si no, el día del regreso o «9999» si no se sabe
+    function descansa(entorno, f) {
+        const p = ((Estado.entornos.find(e => e.id === entorno) || {}).epoca || "").split(" ")
+        return p[0] !== "vacaciones" || (p[1] && f >= p[1]) ? "" : p[1] || "9999"
+    }
+    function _horario(x) { return x && x.horario && !descansa(x.entorno, fecha) ? x.horario : [] }
+    function vuelven(cuando) { return cuando === "9999" ? Idioma.t("De vacaciones") : Idioma.t("De vacaciones: las clases vuelven el {fecha}", { fecha: Idioma.fechaCorta(cuando) }) }
     // la clase que está pasando: hasta cuándo y cuánto lleva (0 a 1)
     function clase(x) {
-        const h = ((x && x.horario) || []).find(c => c.dia === hoy && c.inicio <= hora && c.fin > hora)
+        const h = _horario(x).find(c => c.dia === hoy && c.inicio <= hora && c.fin > hora)
         return h ? { fin: h.fin, parte: (_min(hora) - _min(h.inicio)) / Math.max(1, _min(h.fin) - _min(h.inicio)) } : null
     }
     // la que sigue: { dias (0 = hoy), dia, inicio }
     function proxima(x) {
-        const l = ((x && x.horario) || []).map(c => ({ dia: c.dia, inicio: c.inicio, dias: c.dia === hoy && c.inicio <= hora ? 7 : (c.dia - hoy + 7) % 7 }))
+        const l = _horario(x).map(c => ({ dia: c.dia, inicio: c.inicio, dias: c.dia === hoy && c.inicio <= hora ? 7 : (c.dia - hoy + 7) % 7 }))
         return l.sort((a, b) => a.dias - b.dias || (a.inicio < b.inicio ? -1 : 1))[0] || null
     }
     // de varios elementos: la clase en curso o la que sigue, con quién es: { el, dias, dia, inicio, fin, enCurso }
     function siguiente(els) {
         const l = []
-        ;(els || []).forEach(x => (x.horario || []).forEach(c => {
+        ;(els || []).forEach(x => _horario(x).forEach(c => {
             const enCurso = c.dia === hoy && c.inicio <= hora && c.fin > hora
             l.push({ el: x, dia: c.dia, inicio: c.inicio, fin: c.fin, enCurso: enCurso, dias: enCurso ? 0 : c.dia === hoy && c.inicio <= hora ? 7 : (c.dia - hoy + 7) % 7 })
         }))
@@ -45,8 +53,8 @@ Singleton {
     }
     function diaDe(n) { const d = Idioma.meta("dias")[n - 1] || ""; return Idioma.codigo === "en" ? d : d.toLowerCase() }
     function textoProxima(x) {
-        const c = clase(x), p = proxima(x)
-        return c ? Idioma.t("En clase hasta las {hora}", { hora: Tema.horaDe(c.fin) }) : !p ? ""
+        const c = clase(x), p = proxima(x), v = x && (x.horario || []).length ? descansa(x.entorno, fecha) : ""
+        return v ? vuelven(v) : c ? Idioma.t("En clase hasta las {hora}", { hora: Tema.horaDe(c.fin) }) : !p ? ""
              : p.dias === 0 ? Idioma.t("Próxima clase: hoy a las {hora}", { hora: Tema.horaDe(p.inicio) })
              : p.dias === 1 ? Idioma.t("Próxima clase: mañana a las {hora}", { hora: Tema.horaDe(p.inicio) })
              : Idioma.t("Próxima clase: {dia} a las {hora}", { dia: diaDe(p.dia), hora: Tema.horaDe(p.inicio) })

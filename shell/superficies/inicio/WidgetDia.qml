@@ -25,6 +25,7 @@ Column {
     readonly property bool juntar: ent.plantilla !== "personal"
     readonly property var lista: quedan.filter(x => !juntar || !Rutinas.es(x))
     readonly property var proxima: deClase ? Semana.siguiente(elementos) : null
+    readonly property string vuelta: conHorario ? Semana.descansa(ent.id, Semana.fecha) : ""      // de vacaciones
     readonly property bool conHorario: elementos.some(x => (x.horario || []).length)
 
     Repeater {
@@ -57,7 +58,7 @@ Column {
     Texto {
         visible: w.deClase ? !w.proxima : !w.lista.length
         width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-        text: w.deClase ? (w.elementos.length ? Idioma.t("Sin horario todavía.") : Idioma.t("Aquí sale tu próxima clase cuando agregues un {elemento} y su horario.", { elemento: Idioma.t(w.modelo.elemento || "elemento") }))
+        text: w.deClase ? (w.vuelta ? Semana.vuelven(w.vuelta) + "." : w.elementos.length ? Idioma.t("Sin horario todavía.") : Idioma.t("Aquí sale tu próxima clase cuando agregues un {elemento} y su horario.", { elemento: Idioma.t(w.modelo.elemento || "elemento") }))
             : w.delDia.length ? (w.elemento ? Idioma.t("Nada más de {nombre} hoy.", { nombre: w.elemento.nombre }) : Idioma.t("Nada más hoy."))
             : w.elemento ? Idioma.t("Nada de {nombre} hoy. Los eventos ligados a {nombre} aparecen aquí.", { nombre: w.elemento.nombre })
             : Idioma.t("Nada hoy. Tus eventos del calendario y los horarios de cada {elemento} aparecen aquí.", { elemento: Idioma.t(w.modelo.elemento || "elemento") })

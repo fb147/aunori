@@ -19,6 +19,7 @@ Item {
     property bool elegida: false            // marcada con el teclado (Super + Alt + ↑/↓)
     property bool conNombre: false          // barra desplegada: el nombre al lado, sin globo
     property real ancho: 44
+    property bool descansa: false           // de vacaciones (06 §6.3)
     property bool atenuada: false           // una tienda sin instalar: apagada y con «↓»
     property string imagen: ""              // un juego: su ícono en lugar de la sigla
     property string detalle: ""             // «Hoy a las 10:00 · 2 pendientes»
@@ -63,7 +64,7 @@ Item {
         border.color: f.elegida ? Tema.textoFuerte : f.activa ? Tema.acento2 : Tema.alfa(Tema.blanco, 0.30)
         Behavior on border.color { MovColor { clave: "hover" } }
         scale: zona.pressed ? 0.94 : (zona.containsMouse || f.elegida ? 1.05 : 1)
-        opacity: f.atenuada && !zona.containsMouse ? 0.45 : 1
+        opacity: zona.containsMouse ? 1 : f.atenuada ? 0.45 : f.descansa ? 0.65 : 1
         Behavior on opacity { Mov { clave: "hover" } }
         Behavior on scale { Mov { clave: zona.pressed ? "pulsar" : "hover"; curvaNombre: "entra" } }
         Rectangle {   // filo especular superior

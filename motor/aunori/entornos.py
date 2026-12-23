@@ -77,6 +77,13 @@ def en_uso(f: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     return [x for x in f["elementos"]["elementos"] if x["entorno"] in activos]
 
 
+def con_clases(epoca: str, dia: Any) -> bool:
+    """En «Vacaciones» no hay clases ni sus avisos, hasta el día en que se vuelve si se dijo (06 §6.3). La interfaz hace lo
+    mismo en Semana.descansa."""
+    p = (epoca or "").split()
+    return p[:1] != ["vacaciones"] or (len(p) > 1 and dia.isoformat() >= p[1])
+
+
 def de_entorno(f: dict[str, Any], e: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted((x for x in f["elementos"]["elementos"] if x["entorno"] == e["id"]), key=lambda x: (x.get("orden", x["posicion"]), x["posicion"]))
 
@@ -429,6 +436,17 @@ def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
         e[campo] = lista
     elif campo == "no_molestar":
         e["reglas"]["no_molestar"] = valor.lower() in ("si", "sí", "on", "true", "yes", "y", "sim", "sì", "да", "д")
+    elif campo == "epoca":
+        p = valor.split(maxsplit=1)
+        if not p or p[0].lower() in ("-", "no", "normal", "clases"):
+            e["epoca"] = ""
+        elif p[0].lower() not in ("vacaciones", "vacation", "holidays"):
+            raise ValueError(idioma.t("La época puede ser «vacaciones», «vacaciones <hasta cuándo>» o «-»."))
+        else:
+            vuelta = agenda._fecha(p[1]) if len(p) > 1 else ""
+            if vuelta and vuelta <= dt.date.today().isoformat():
+                raise ValueError(idioma.t("El regreso va después de hoy."))
+            e["epoca"] = f"vacaciones {vuelta}".strip()
     elif campo == "perfil":
         e["reglas"]["perfil"] = "" if valor == "ninguno" else valor
     elif campo == "descartar":
@@ -455,6 +473,9 @@ def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     else:
         e[campo] = valor
     f["_que"] = idioma.t("«{nombre}»: {campo}", nombre=e["nombre"], campo=idioma.t(campo.replace("_", " ")))
+    if campo == "epoca":
+        f["_que"] = (idioma.t("«{nombre}», con clases", nombre=e["nombre"]) if not e["epoca"] else idioma.t("«{nombre}», de vacaciones", nombre=e["nombre"]) if " " not in e["epoca"]
+                     else idioma.t("«{nombre}», de vacaciones hasta el {fecha}", nombre=e["nombre"], fecha=idioma.fecha_corta(dt.date.fromisoformat(e["epoca"].split()[1]))))
     return f
 
 

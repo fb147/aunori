@@ -149,6 +149,37 @@ class Decir(unittest.TestCase):
             self.assertFalse(orden.correr(["agenda", "editar", ev["id"], *malo])[0].ok, malo)
 
 
+class Fechas(unittest.TestCase):
+    def test_en_ingles_el_mes_va_antes(self):
+        hoy = dt.date.today()
+        for t in ("jan 11", "Jan 11", "january 11th", "11 jan", "11 January", "enero 11", "11 de enero"):
+            d = dt.date.fromisoformat(agenda._fecha(t))
+            self.assertEqual((d.month, d.day, d >= hoy), (1, 11, True), t)
+
+
+class Vacaciones(Base):
+    def test_sin_clases_hasta_el_regreso(self):
+        from aunori import recordatorios
+        hoy = dt.date.today()
+        dia = lambda n: (hoy + dt.timedelta(days=n))  # noqa: E731
+        self.si("elemento", "horario", "fisica", ",".join(f"{d} 08:00-09:00" for d in ("lun", "mar", "mie", "jue", "vie", "sab", "dom")))
+        clases = lambda n: agenda.dia([dia(n).isoformat()]).datos["clases"]  # noqa: E731
+
+        def avisos(n):
+            ahora = dt.datetime.combine(dia(n), dt.time(6))
+            return [x for x in recordatorios.calcular(ahora, {}, {}, recordatorios._elementos(), recordatorios.config(), {}, 4) if x["clave"].startswith("cl:")]
+        self.assertTrue(clases(0) and clases(9) and avisos(0))
+        self.si("entorno", "editar", "escuela", "epoca", "vacaciones " + dia(8).isoformat())
+        self.assertFalse(clases(0) or clases(7) or avisos(0) or avisos(7), "nada mientras tanto")
+        self.assertTrue(clases(8) and avisos(8), "vuelven solas ese día")
+        self.si("entorno", "editar", "escuela", "epoca", "vacaciones")
+        self.assertFalse(clases(0) or clases(300), "sin fecha, hasta que lo quite")
+        self.si("entorno", "editar", "escuela", "epoca", "-")
+        self.assertTrue(clases(0))
+        self.no("entorno", "editar", "escuela", "epoca", "vacaciones hoy")
+        self.no("entorno", "editar", "escuela", "epoca", "verano")
+
+
 if __name__ == "__main__":
     try:
         unittest.main(verbosity=0)

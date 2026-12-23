@@ -84,22 +84,52 @@ Column {
     }
 
     Item {
-        width: rejilla.width; height: titulos.height
+        width: rejilla.width; height: Math.max(titulos.height, arriba.height)
         Column {
             id: titulos
-            width: parent.width - listoBoton.width - 12; spacing: 2
+            width: parent.width - arriba.width - 16; spacing: 2
             Texto { width: parent.width; elide: Text.ElideRight; text: Idioma.t("Horario de {nombre}", { nombre: f.ent.nombre }); estilo: "titulo_panel"; color: Tema.textoFuerte }
             Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
                     text: f.elementos.length ? Idioma.t("Arrastra sobre un día para poner una clase, o toca una para cambiarla.")
                                              : Idioma.t("Primero agrega un {elemento}: sus clases se ponen aquí.", { elemento: Idioma.t(f.modelo.elemento || "elemento") }) }
         }
-        Boton { id: listoBoton; anchors.right: parent.right; mini: true; tipo: "secundario"; texto: Idioma.t("Listo"); onPulsado: f.listo() }
+        Row {
+            id: arriba
+            anchors.right: parent.right; spacing: 16
+            Casilla { visible: f.clases.length > 0; anchors.verticalCenter: parent.verticalCenter; marcada: f.vuelta !== ""; texto: Idioma.t("De vacaciones")
+                      onCambiada: x => { vuelve.error = ""; f.epoca(x ? "vacaciones" : "-") } }
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Listo"); onPulsado: f.listo() }
+        }
     }
     Boton { visible: !f.elementos.length; mini: true; icono: "mas"; texto: Idioma.t(f.modelo.agregar || "Agregar elemento"); onPulsado: f.pedir({ tipo: "elemento", entorno: f.numero }) }
+
+    // ── De vacaciones: sin clases en la agenda ni avisos, hasta el día en que se vuelve (06 §6.3) ──
+    readonly property string vuelta: Semana.descansa(ent.id, Semana.fecha)
+    property string _epoca: ""               // lo último que se pidió: Intro y salir del campo no lo piden dos veces
+    function epoca(v) {
+        if (v === _epoca) return
+        _epoca = v
+        Estado.ordenLuego(["entorno", "editar", ent.id, "epoca", v], (ok, m) => { vuelve.error = ok ? "" : m; if (ok) vuelve.texto = Qt.binding(() => vuelve.dicho); else f._epoca = "" })
+    }
+    Row {
+        visible: f.vuelta !== ""
+        spacing: 10
+        JuntoACampo { Texto { text: Idioma.t("Las clases vuelven el"); estilo: "base"; color: Tema.textoSecundario } }
+        Campo {
+            id: vuelve
+            readonly property string dicho: f.vuelta && f.vuelta !== "9999" ? Idioma.fechaCorta(f.vuelta) : ""
+            width: Tema.ancho(170); texto: dicho; pista: Idioma.t("11 ene, lunes… (opcional)")
+            onTextoChanged: if (error) error = ""
+            onAceptado: f.epoca(("vacaciones " + texto.trim()).trim())
+            onFocoChanged: if (!foco && texto.trim() !== dicho) f.epoca(("vacaciones " + texto.trim()).trim())
+        }
+    }
 
     // ── La semana ──
     Row {
         id: rejilla
+        opacity: f.vuelta ? 0.5 : 1
+        Behavior on opacity { Mov { clave: "hover" } }
         readonly property real orilla: Tema.ancho(46)
         readonly property real dia: Tema.ancho(86)
         Column {

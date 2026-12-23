@@ -51,7 +51,7 @@ Singleton {
         Estado.elementos.forEach(el => color[el.id] = el.color || "")
         enUso.forEach(el => {
             (el.horario || []).forEach(h => {
-                if (porDia[h.dia]) porDia[h.dia].push({ tipo: "clase", id: el.id, elemento: el.id, titulo: el.nombre, hora: h.inicio, fin: h.fin, color: el.color || "" })
+                if (porDia[h.dia]) porDia[h.dia].push({ tipo: "clase", id: el.id, elemento: el.id, titulo: el.nombre, hora: h.inicio, fin: h.fin, color: el.color || "", entorno: el.entorno })
             })
         })
         Estado.eventos.forEach(ev => {
@@ -71,7 +71,8 @@ Singleton {
         return { porFecha: porFecha, porDia: porDia }
     }
     function cosasDe(d) {
-        return (_indice.porFecha[Qt.formatDate(d, "yyyy-MM-dd")] || []).concat(_indice.porDia[(d.getDay() + 6) % 7 + 1] || [])
+        const f = Qt.formatDate(d, "yyyy-MM-dd")
+        return (_indice.porFecha[f] || []).concat((_indice.porDia[(d.getDay() + 6) % 7 + 1] || []).filter(x => !Semana.descansa(x.entorno, f)))
             .sort((a, b) => (a.hora || "") < (b.hora || "") ? -1 : ((a.hora || "") > (b.hora || "") ? 1 : 0))
     }
     // lo que se marca con un punto: la rutina diaria (Cena, Dormir…) llenaría todas las celdas de puntos iguales. Las

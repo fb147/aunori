@@ -142,6 +142,7 @@ PanelWindow {
                         atenuada: !!tienda && !tienda.instalada
                         readonly property var clase: Semana.clase(modelData)
                         detalle: Semana.resumen(modelData)
+                        descansa: (modelData.horario || []).length > 0 && Semana.descansa(modelData.entorno, Semana.fecha) !== ""
                         cuenta: Semana.pendientes(modelData.id).length
                         urgente: cuenta > 0 && Semana.urgente(modelData.id)
                         avance: clase ? clase.parte : -1

@@ -46,7 +46,7 @@ def datos(n):
 r = aunori("agenda", "agregar", "Examen", "2027-01-15", "09:00", "11:00")
 es("agenda agregar", r.get("ok") and len(datos("agenda")["eventos"]) == 1)
 es("agenda hora mala", not aunori("agenda", "agregar", "X", "hoy", "25:00").get("ok"))
-es("agenda fin antes", not aunori("agenda", "agregar", "X", "hoy", "10:00", "09:00").get("ok"))
+es("agenda sin duración", not aunori("agenda", "agregar", "X", "hoy", "10:00", "10:00").get("ok"))
 ev = datos("agenda")["eventos"][0]["id"]
 es("agenda borrar", aunori("agenda", "borrar", ev).get("ok") and not datos("agenda")["eventos"])
 es("agenda deshacer", aunori("accion", "deshacer").get("ok") and len(datos("agenda")["eventos"]) == 1)
