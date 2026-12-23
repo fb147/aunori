@@ -19,7 +19,7 @@ Singleton {
     property bool bloqueada: false           // la sesión está bloqueada: nada de lo de aquí se ve
 
     property bool _listo: false
-    Timer { id: gracia; interval: 3200; running: true; onTriggered: s._listo = true }
+    Timer { id: gracia; interval: 3200; running: true; onTriggered: { s._listo = true; Memorias.revisar() } }      // las que ya estaban no se anuncian
     // Reposo: al volver, los USB se vuelven a conectar todos juntos y el cargador o el micrófono pueden
     // haber cambiado: nada de sonidos ni píldoras hasta que se asiente. «dormir» lo llama el gancho antes
     // de dormir; «despertar», el de después. Si el de después no llegara, el respaldo de 60 s lo devuelve
@@ -85,12 +85,13 @@ Singleton {
     Process {
         id: vigiaUsb
         running: true
-        command: ["udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device", "--subsystem-match=input"]
+        command: ["udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device", "--subsystem-match=input", "--subsystem-match=block"]
         // si udevadm se cierra, se vuelve a abrir (cada vez más espaciado; tras 6 fallos seguidos, se deja)
         onExited: if (s._fallosUsb < 6) { s._fallosUsb++; reabrirUsb.interval = 10000 * s._fallosUsb; reabrirUsb.restart() }
         stdout: SplitParser {
             onRead: linea => {
                 s._fallosUsb = 0
+                if (linea.endsWith("(block)")) { if (!/\/block\/(zram|loop)/.test(linea)) Memorias.revisar(); return }      // ¿una memoria? la isla ofrece abrirla
                 if (linea.endsWith("(input)")) { if (/\/mouse\d+ /.test(linea)) raton.restart(); return }
                 if (!s._listo) return
                 const esAdd = /\badd\b/.test(linea)

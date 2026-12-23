@@ -16,7 +16,7 @@ for k, d in (("HOME", "h"), ("XDG_RUNTIME_DIR", "r"), ("XDG_STATE_HOME", "s"), (
     os.environ[k] = str(T / d)
 os.environ["AUNORI_SIN_SISTEMA"] = "1"
 sys.path.insert(0, str(RAIZ / "motor"))
-from aunori import al_entrar as A, reabrir  # noqa: E402
+from aunori import accesos, al_entrar as A, reabrir  # noqa: E402
 
 AUTO = "@" + "autostart.service"
 SISTEMA, MIAS = T / "etc" / "autostart", T / "c" / "autostart"
@@ -111,8 +111,8 @@ class Retomar(unittest.TestCase):
         self.assertEqual(lua.count("hl.exec_cmd"), 2)
 
     def test_flatpak_sin_sus_marcas(self) -> None:
-        self.assertEqual(reabrir._RE_CAMPO_DESKTOP.sub("", "flatpak run --file-forwarding org.x.Y @@u %U @@"), "flatpak run --file-forwarding org.x.Y")
-        self.assertEqual(reabrir._RE_CAMPO_DESKTOP.sub("", "app --uso=100%Fijo %F"), "app --uso=100%Fijo")
+        self.assertEqual(accesos.orden({"Exec": "flatpak run --file-forwarding org.x.Y @@u %U @@"}), "flatpak run --file-forwarding org.x.Y")
+        self.assertEqual(accesos.orden({"Exec": "app --uso=100%Fijo %F"}), "app --uso=100%Fijo")
 
 
 if __name__ == "__main__":

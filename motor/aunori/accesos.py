@@ -7,6 +7,7 @@ orden. Lo leído queda en memoria y solo se vuelve a leer el archivo que cambió
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -83,6 +84,11 @@ def _en_idioma(c: dict[str, str], campo: str) -> str:
 def nombre(c: dict[str, str], respaldo: str) -> str:
     """Cómo se llama en el idioma elegido."""
     return _en_idioma(c, "Name") or respaldo
+
+
+def orden(c: dict[str, str]) -> str:
+    """Lo que ejecuta, sin los huecos para archivos (%U, %f…) ni las marcas de Flatpak alrededor (@@u … @@)."""
+    return re.sub(r"\s+(?:%[fFuUdDnNickvm]|@@u?)(?=\s|$)", "", c.get("Exec", "")).strip()
 
 
 def describe(c: dict[str, str]) -> str:

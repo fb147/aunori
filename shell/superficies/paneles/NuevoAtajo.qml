@@ -26,7 +26,7 @@ Column {
         ["bloquear", Idioma.t("Bloquear la pantalla")]]
 
     // ── Validación ──
-    readonly property string errorValor: tipo === 2 && valor && valor.indexOf("https://") !== 0 ? Idioma.t("La página debe empezar con https://") : ""
+    readonly property string errorValor: tipo === 2 && valor && /\s/.test(valor) ? Idioma.t("Escribe la dirección de la página, por ejemplo wikipedia.org.") : ""
     function _alias(k) {
         const m = { espacio: "space", esc: "escape", "impr pant": "print", "←": "left", "→": "right", "↑": "up", "↓": "down",
                     supr: "delete", intro: "return", backtab: "tab", coma: "comma", punto: "period" }
@@ -87,7 +87,7 @@ Column {
         visible: n.tipo !== 3
         width: parent.width
         icono: ["apps", "carpeta", "estrella", ""][n.tipo]
-        pista: [Idioma.t("Busca una app"), Idioma.t("~/Documentos/…"), "https://…", ""][n.tipo]
+        pista: [Idioma.t("Busca una app"), Idioma.t("~/Documentos/…"), "wikipedia.org", ""][n.tipo]
         error: n.errorValor
         onTextoChanged: { if (n.tipo !== 0) n.valor = texto.trim(); n.valorVisto = texto }
     }

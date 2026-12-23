@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shlex
 import shutil
 from pathlib import Path
@@ -80,7 +79,6 @@ _INTERPRETES = {
     "node", "electron", "ruby", "perl", "java", "env",
 }
 
-_RE_CAMPO_DESKTOP = re.compile(r"\s+(?:%[fFuUdDnNickvm]|@@u?)(?=\s|$)")      # «@@u %U @@»: Flatpak
 
 
 def ruta() -> Path:
@@ -215,7 +213,7 @@ def _buscar_desktop(clase: str) -> tuple[str, str]:
     parecido: tuple[str, str] | None = None
 
     def de(c: dict[str, str]) -> tuple[str, str]:
-        return _RE_CAMPO_DESKTOP.sub("", c.get("Exec", "")).strip(), c.get("Name") or clase
+        return accesos.orden(c), c.get("Name") or clase
     for n in (f"{clase.strip()}.desktop", f"{q}.desktop"):
         if n in todos and de(todos[n])[0]:
             return de(todos[n])

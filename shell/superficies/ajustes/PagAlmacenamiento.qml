@@ -8,6 +8,10 @@ Pagina {
     id: p
     titulo: Idioma.t("Almacenamiento")
     property bool confirmarPapelera: false
+    onVisibleChanged: if (visible) Memorias.revisar()
+    Connections { target: p.aj; ignoreUnknownSignals: true
+                  function onHecha(clave, ok) { if (!ok || !/^[ad]-/.test(clave)) return
+                                                Memorias.revisar(); if (clave[0] === "d") Estado.pildora(Idioma.t("Ya puedes desconectarlo")) } }
     Timer { id: olvidaPapelera; interval: 6000; onTriggered: p.confirmarPapelera = false }
     Grupo {
         titulo: Idioma.t("Discos")
@@ -25,6 +29,19 @@ Pagina {
                 BarraDatos { x: 14; width: parent.width - 28; valor: modelData.total ? modelData.usado / modelData.total : 0
                              estado: modelData.total && modelData.usado / modelData.total > 0.9 ? "bajo" : "" }
                 Item { width: 1; height: 8 }
+            }
+        }
+    }
+    Grupo {
+        titulo: Idioma.t("Conectados, sin abrir")
+        visible: Memorias.lista.length > 0
+        Repeater {
+            model: Memorias.lista
+            Fila {
+                required property var modelData
+                aj: p.aj; clave: "a-" + modelData.ruta; titulo: "· " + modelData.nombre
+                detalle: modelData.cifrada ? Idioma.t("{tam} · cifrado", { tam: modelData.tam }) : modelData.tam
+                Boton { mini: true; texto: Idioma.t("Abrir"); onPulsado: p.hacer(["alm", "abrir", modelData.ruta], "a-" + modelData.ruta) }
             }
         }
     }

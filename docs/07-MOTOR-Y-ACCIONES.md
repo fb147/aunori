@@ -36,7 +36,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `temporizador` | poner, quitar |
 | `entrada` | arranque, numlock, raton, repeticion, teclado, touchpad (natural, toque, escribiendo, raton: se apaga con un ratón conectado) |
 | `atajos` | activar, agregar, quitar, restaurar, tecla, usar (lectura: choca) |
-| `alm` | expulsar (el disco entero: desmonta todas sus particiones, cierra lo cifrado y le quita la corriente; si algo lo usa, dice qué app), limpiar |
+| `alm` | abrir (una memoria conectada: la monta y la enseña), expulsar (el disco entero: desmonta todas sus particiones, cierra lo cifrado y le quita la corriente; si algo lo usa, dice qué app), limpiar |
 | `entorno` | archivar, borrar, crear, desarchivar, editar, entrar, inicio, pausar, sembrar, widget (lectura: aqui, archivos, editor, listar, terminal) |
 | `elemento` | agregar, arranque, calificar, descalificar, editar, horario, ordenar, quitar |
 | `grupo` | cerrar, empezar, ir, mover, nuevo |

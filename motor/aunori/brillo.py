@@ -152,6 +152,8 @@ def todas(leer: bool = True, probar: bool = False, tercos: list[dict[str, Any]] 
             out.append({**x, "valor": m["valor"], "canal": m["canal"], "tope": m["tope"]})
         elif luz is not None and (p["interna"] or not con_interna and p is hay[0]):      # en una todo en uno no se llama «eDP»
             out.append({**x, "valor": luz, "canal": None, "tope": 100})
+    if not out and luz is not None and not dispositivos.pantallas():      # el escritorio no contesta: queda la de la laptop
+        out.append({"pantalla": "", "nombre": idioma.t("Laptop"), "foco": True, "valor": luz, "canal": None, "tope": 100})
     return out
 
 

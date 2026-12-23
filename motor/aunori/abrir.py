@@ -99,7 +99,7 @@ def instaladas() -> list[dict[str, Any]]:
         if c.get("NoDisplay") == "true" or c.get("Hidden") == "true" or not c.get("Exec") or c.get("Type", "Application") != "Application":
             continue
         nombre = accesos.nombre(c, id_.removesuffix(".desktop"))
-        exe = _limpiar_exec(c["Exec"])
+        exe = accesos.orden(c)
         try:
             base = Path(shlex.split(exe)[0]).name
         except (ValueError, IndexError):
@@ -125,10 +125,6 @@ def nombres_comunes() -> list[str]:
         except (ValueError, OSError):
             pass
     return list(dict.fromkeys(out))
-
-
-def _limpiar_exec(e: str) -> str:
-    return " ".join(re.sub(r"\s@@u?(?=\s|$)|\s%[a-zA-Z]", "", " " + e).split())
 
 
 def _mejores(q: str, opciones: list[tuple[list[str], Any]]) -> tuple[Any | None, list[Any]]:

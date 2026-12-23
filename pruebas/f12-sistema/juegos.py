@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Los juegos de Epic, con un HOME falso: la última línea de cada instalación vale, los
+"""Los juegos de Epic y de Steam, con un HOME falso: la última línea de cada instalación vale, los
 a medio instalar no salen, el título del catálogo, la portada por su clave, Easy Anti-Cheat por su
 carpeta, y un acceso directo de Epic no duplica el juego."""
 import hashlib
@@ -52,5 +52,16 @@ es("Easy Anti-Cheat por su carpeta", u.get("eac") is True and js.get("epic-dos",
 es("lo último jugado", u.get("ultimo", 0) > 1_700_000_000)
 es("se abre con el lanzador de Epic", "com.epicgames.launcher://apps/ns:i1:Uno?action=launch" in u.get("lanzar", ""))
 es("su origen es Epic", u.get("origen") == "Epic")
-print(f"Juegos de Epic: {bien} de {total}.")
+
+# Steam: el que se está bajando por primera vez no sale; el instalado que se actualiza, sí. Y un juego en Flatpak
+S = T / ".local/share/Steam/steamapps"
+S.mkdir(parents=True)
+for id_, nombre, estado in (("10", "Listo", "4"), ("20", "Bajando", "1026"), ("30", "Con actualización", "1030"), ("40", "Proton 9.0", "4")):
+    (S / f"appmanifest_{id_}.acf").write_text(f'"AppState"\n{{\n\t"appid"\t\t"{id_}"\n\t"name"\t\t"{nombre}"\n\t"StateFlags"\t\t"{estado}"\n}}\n')
+(T / ".local/share/applications/org.x.Laberinto.desktop").write_text(
+    "[Desktop Entry]\nType=Application\nName=Laberinto\nExec=flatpak run --file-forwarding org.x.Laberinto @@u %U @@\nCategories=Game;\n")
+js = {j["id"]: j for j in juegos.listar()}
+es("Steam: los instalados, sin el que se está bajando ni sus herramientas", {"steam-10", "steam-30"} <= set(js) and not {"steam-20", "steam-40"} & set(js))
+es("un juego de Flatpak se abre sin las marcas de archivos", js.get("app-org.x.Laberinto", {}).get("lanzar") == "flatpak run --file-forwarding org.x.Laberinto")
+print(f"Juegos de Epic y Steam: {bien} de {total}.")
 sys.exit(0 if bien == total else 1)

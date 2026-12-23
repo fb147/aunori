@@ -70,6 +70,16 @@ class Brillo(unittest.TestCase):
     def m(self) -> dict:
         return json.loads(FALSO.read_text())
 
+    def test_sin_el_escritorio_queda_la_laptop(self) -> None:
+        self.pantallas = []                                   # Hyprland no contesta (una consola, el arranque)
+        self.assertEqual((brillo.cual()["valor"], brillo.cual()["canal"]), (50, None))
+        (T / "luz").unlink()                                  # y un equipo sin luz regulable lo sigue diciendo
+        self.assertRaises(ValueError, brillo.cual)
+        (T / "luz").write_text("50")
+        self.pantallas = [dict(LAPTOP, disabled=True), dict(OTRO)]      # apagada: no es la que se ve
+        self.pon(obedece=False)
+        self.assertRaises(ValueError, brillo.cual)
+
     def test_obedece_y_queda_como_estaba(self) -> None:
         l = brillo.todas()
         self.assertEqual([(x["pantalla"], x["valor"], x["canal"]) for x in l], [("eDP-9", 50, None), ("HDMI-A-9", 40, 7)])

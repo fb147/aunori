@@ -693,7 +693,7 @@ DEL_SISTEMA = {"/", "/boot", "/boot/efi", "/efi", "/home", "/usr", "/var", "/var
 def _arbol() -> list[dict[str, Any]]:
     """Los discos con lo que tienen dentro (particiones y lo cifrado que está abierto), como los da lsblk."""
     try:
-        d = json.loads(ejecutar(["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,FSUSED,FSSIZE,MOUNTPOINTS,LABEL,RM,HOTPLUG,TYPE,TRAN"],
+        d = json.loads(ejecutar(["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,FSTYPE,FSUSED,FSSIZE,MOUNTPOINTS,LABEL,PARTTYPENAME,RM,HOTPLUG,TYPE,TRAN"],
                                 timeout=5).stdout)
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return []

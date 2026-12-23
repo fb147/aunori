@@ -59,6 +59,9 @@ def _steam() -> list[dict[str, Any]]:
                 nombre = (_vdf_valores(t, "name") or [""])[0]
                 if not appid or not nombre or appid in vistos or NO_JUEGO_STEAM.search(nombre):
                     continue
+                estado = (_vdf_valores(t, "StateFlags") or ["4"])[0]
+                if estado.isdigit() and not int(estado) & 4:                # todavía se está bajando por primera vez
+                    continue
                 vistos.add(appid)
                 ultimo = (_vdf_valores(t, "LastPlayed") or ["0"])[0]
                 juegos.append({"id": "steam-" + appid, "nombre": nombre, "icono": "steam_icon_" + appid,
@@ -133,7 +136,7 @@ def _escritorio() -> list[dict[str, Any]]:
             continue                             # pide permiso de administrador: es una herramienta («reiniciar para jugar»)
         m = re.search(r"steam://rungameid/(\d+)", exe)
         juegos.append({"id": ("steam-" + m.group(1)) if m else "app-" + stem, "nombre": accesos.nombre(e, stem),
-                       "icono": e.get("Icon", ""), "lanzar": re.sub(r"\s%[UuFfikc]", "", exe).strip(),
+                       "icono": e.get("Icon", ""), "lanzar": accesos.orden(e),
                        "origen": "Steam" if m else ("Heroic" if "heroic" in exe.lower() else "Sistema")})
     return juegos
 

@@ -104,7 +104,8 @@ NO_HACE_FALTA = {("accion", "deshacer"): "«deshazlo» es una frase local", ("ag
                  ("respaldo", "estado"): "lo que muestra su página", ("cuentas", "estado"): "ídem", ("ajustes", "estado"): "ídem", ("ajustes", "impresoras"): "ídem",
                  ("accion", "listar"): "el registro que muestra Ajustes",
                  ("respaldo", "usar-clave"): "la clave no se dice en voz alta", ("respaldo", "clave-guardada"): "lo confirma la persona",
-                 ("red", "unirse"): "su contraseña solo la escribe la persona", ("red", "vpn-elegir"): "abre una ventana para elegir", ("elemento", "elegir-carpeta"): "ídem",
+                 ("red", "unirse"): "su contraseña solo la escribe la persona", ("alm", "conectadas"): "lo que ofrece la isla; «alm abrir» ya dice cuáles hay",
+                 ("red", "vpn-elegir"): "abre una ventana para elegir", ("elemento", "elegir-carpeta"): "ídem",
                  ("respaldo", "clave"): "la clave no se dice en voz alta"}
 areas, usa = {a for a, _ in cat} | {a.area for a in acciones.CATALOGO.values()}, {}
 for f in sorted((REPO / "shell").rglob("*.qml")):
@@ -117,6 +118,7 @@ es("cada orden que usa el escritorio está en su catálogo, o en la lista corta 
 SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia", "proximo", "proximos", "choca", "versiones", "archivos", "recuperar", "clave", "clave-guardada", "usar-clave",
              "vpn-elegir", "elegir-imagen",      # abren una ventana para la persona
              "al-entrar",     # la llama Hyprland, una vez por sesión
+             "conectadas",    # las memorias sin abrir: «alm abrir» ya dice cuáles hay
              "unirse",        # con una contraseña que solo la persona escribe
              "medios",        # «música control» hace lo mismo, con cualquier reproductor
              "aparatos",      # por dónde puede sonar: el asistente ya lo recibe en el resumen del equipo

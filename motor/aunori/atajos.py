@@ -171,8 +171,11 @@ def _agregar(args: list[str]) -> dict[str, Any]:
         raise ValueError(idioma.t("El tipo es app, carpeta, web o accion."))
     if tipo == "carpeta" and not Path(valor).expanduser().is_dir():
         raise ValueError(idioma.t("Esa carpeta no existe."))
-    if tipo == "web" and not valor.startswith("https://"):
-        raise ValueError(idioma.t("La página debe empezar con https://."))
+    if tipo == "web":
+        if not re.match(r"https?://", valor):                  # «youtube.com»: como en el navegador
+            valor = "https://" + valor
+        if not re.fullmatch(r"https?://[^\s/]+\.?[^\s]*", valor):
+            raise ValueError(idioma.t("Escribe la dirección de la página, por ejemplo wikipedia.org."))
     if tipo == "accion" and valor not in ACCIONES:
         raise ValueError(idioma.t("Acciones: {lista}.", lista=", ".join(ACCIONES)))
     if not valor or not nombre:
@@ -190,14 +193,12 @@ def _tecla(args: list[str]) -> dict[str, Any]:
         raise ValueError(idioma.t('Uso: aunori atajos tecla <id> "tecla" [reemplazar].'))
     i, t = args[0], _validar_tecla(args[1])
     a = _copia()
+    propio = a["propios"][_lugar(a, i)] if i.startswith("propio-") else None      # antes de quitar otro: se recorren
     _choque(a, t, len(args) > 2 and args[2] == "reemplazar", salvo=i)
     if i.startswith("rol-"):
         a["roles"].setdefault(i[4:], {})["tecla"] = t
-    elif i.startswith("propio-"):
-        k = int(i[7:]) - 1
-        if not 0 <= k < len(a["propios"]):
-            raise ValueError(idioma.t("No hay un atajo «{id}».", id=i))
-        a["propios"][k]["tecla"] = t
+    elif propio is not None:
+        propio["tecla"] = t
     else:
         if not any(f.get("id") == i and f.get("origen") == "propuesto" for f in exportados()):
             raise ValueError(idioma.t("«{id}» no es un atajo que se pueda cambiar (los del sistema no se cambian).", id=i))
@@ -219,14 +220,19 @@ def _activar(args: list[str]) -> dict[str, Any]:
     return a
 
 
+def _lugar(a: dict[str, Any], id_: str) -> int:
+    """El lugar de «propio-N» en la lista."""
+    n = id_.removeprefix("propio-")
+    if not n.isdecimal() or not 1 <= int(n) <= len(a["propios"]):
+        raise ValueError(idioma.t("No hay un atajo «{id}».", id=id_))
+    return int(n) - 1
+
+
 def _quitar(args: list[str]) -> dict[str, Any]:
     if len(args) != 1 or not args[0].startswith("propio-"):
         raise ValueError(idioma.t("Di qué atajo propio quitar: propio-N."))
     a = _copia()
-    k = int(args[0][7:]) - 1
-    if not 0 <= k < len(a["propios"]):
-        raise ValueError(idioma.t("No hay un atajo «{id}».", id=args[0]))
-    x = a["propios"].pop(k)
+    x = a["propios"].pop(_lugar(a, args[0]))
     a["_que"] = idioma.t("«{nombre}» quitado", nombre=x["nombre"])
     return a
 
