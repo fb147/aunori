@@ -361,7 +361,7 @@ Ver `03` §6.3 y §6.5.
 
 - **3 dedos a los lados:** escritorio anterior o siguiente. **El contenido sigue al dedo** mientras se desliza y, al soltar, termina el recorrido con `aunori-entra` en el tiempo que falta (o vuelve si no pasó de un tercio).
 - **3 dedos arriba:** vista de grupos. **Abajo:** escritorio especial.
-- ** Avisos:** deslizar un banner hacia la derecha lo descarta (con partículas); hacia arriba lo guarda en el centro de avisos sin descartarlo.
+- **Avisos:** deslizar un banner 120 px hacia la derecha lo descarta (con partículas); 30 px hacia arriba lo guarda en el centro de avisos sin descartarlo.
 
 ---
 

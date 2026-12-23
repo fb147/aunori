@@ -146,8 +146,10 @@ Item {
             enabled: !b.enCentro && !b.saliendo
             target: null
             onActiveChanged: if (!active) {
-                if (translation.x > 120) { b.estalla(b.width - 40, b.height / 2); Avisos.descartar(b.aviso) }
-                else if (translation.y < -50) b.salir()
+                const dx = persistentTranslation.x, dy = persistentTranslation.y      // al soltar, «translation» ya vale 0
+                persistentTranslation = Qt.vector2d(0, 0)
+                if (dx > 120) { b.estalla(b.width - 40, b.height / 2); Avisos.descartar(b.aviso) }
+                else if (dy < -30) b.salir()      // en un escritorio vacío, Hyprland lo suelta en su borde
             }
         }
 

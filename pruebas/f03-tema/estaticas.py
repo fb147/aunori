@@ -36,6 +36,15 @@ for f in qml:
         if "execDetached" in l and re.search(r"xdg-open|gio\W+open|dolphin|kitty|wl-copy", l):
             fallos.append(f"{rel}:{n}: ábrelo con Abrir.cosa() o Abrir.app()")
 
+# soltar algo que se arrastra: con Qt 6.12, «translation» ya vale 0 cuando «active» pasa a falso (un aviso arrastrado
+# ni se descartaba ni se guardaba); lo que se recorrió queda en «persistentTranslation»
+for f in qml:
+    t = f.read_text(encoding="utf-8")
+    for m in re.finditer(r"onActiveChanged:[^\n{]*(\{(?:[^{}]|\{[^{}]*\})*\}|[^\n]*)", t):
+        codigo = re.sub(r"//[^\n]*", "", m.group(1))
+        if "DragHandler" in t[max(0, m.start() - 400):m.start()] and re.search(r"(?<![A-Za-z])translation\b", codigo):
+            fallos.append(f"{f.relative_to(RAIZ)}:{t[:m.start()].count(chr(10)) + 1}: al soltar, usa persistentTranslation")
+
 # «Estado.x», «Tema.x»…: si x no existe, QML da undefined y no avisa. Todo lo que se pide a un dato compartido
 # tiene que estar declarado en él
 textos = {f: re.sub(r"/\*.*?\*/|//[^\n]*", "", f.read_text(encoding="utf-8"), flags=re.S) for f in qml}
