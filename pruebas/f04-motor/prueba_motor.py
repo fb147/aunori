@@ -200,6 +200,19 @@ class Datos(unittest.TestCase):
 
 
 class Apariencia(unittest.TestCase):
+    def test_un_paisaje_que_ya_no_se_ofrece_se_sigue_leyendo(self):
+        """«Cielo» se turnaba en la 0.1.0: con él puesto, la actualización se detenía a la mitad."""
+        from aunori import apariencia
+        a = apariencia.ajustes()
+        antes = json.loads(json.dumps(a))
+        self.addCleanup(datos.guardar, "ajustes", antes)
+        for x in json.loads((RAIZ / "plantillas/esquemas/ajustes.json").read_text(encoding="utf-8"))["properties"]["apariencia"]["properties"]["paisaje"]["enum"]:
+            a["apariencia"]["paisaje"] = x
+            datos.guardar("ajustes", a)
+            r = apariencia.estado([])
+            self.assertTrue(r.ok and r.datos["paisaje"] == x, x)
+            self.assertIn(apariencia._paisaje(["siguiente"]), apariencia.PAISAJES, x)
+
     def test_paisaje_cumple_el_contrato_y_se_deshace(self):
         r, _ = correr("apariencia", "paisaje", "mar")
         self.assertTrue(r.ok, r.mensaje)

@@ -17,6 +17,7 @@
 - **Horario de la semana:** una ventana para ponerlo arrastrando. Eventos, pendientes, entregas y exámenes se cambian desde donde se ven. Vacaciones: sin clases ni avisos hasta el día en que se vuelve.
 - **Google sin sustos:** allá solo se borra lo que se borró aquí a propósito, solo viaja lo que cambió, y una vuelta cortada sigue donde iba. iCal con repeticiones y zonas horarias; otros calendarios de la cuenta.
 - **Respaldo cifrado nuevo**, con su página en Ajustes: empieza solo cuando toca, se detiene bien y recupera lo que se elija.
+- **Actualizar con el paisaje «Cielo» puesto:** la actualización se detenía a la mitad; ya termina, y «Cielo» se conserva hasta que se elija otro.
 - **Ajustes instala lo que falta:** módulos, programas y la actualización de Aunori, con botones.
 - **Grabar la pantalla:** la isla dice la verdad (tiempo, caídas), hay vista previa y, si se corta, se conserva lo grabado. Lo que se abre ya no se cierra cuando la interfaz se reinicia.
 - **Se lee sobre cualquier ventana:** los paneles, menús y avisos toman cuerpo solo si detrás hay algo claro; sobre lo oscuro, el vidrio de siempre.

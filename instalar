@@ -534,7 +534,7 @@ cuenta() {
     # ── 6. Generadores ──────────────────────────────────────────────────────────────────────
     paso "$(t "8. Generadores")"
     # El paisaje y la variante salen de ajustes.json (de fábrica, Tierra; 03 §3.2).
-    APA="$("$AUNORI_DIR/motor/bin/aunori" apariencia estado --json | python3 -I -c 'import json,sys; d=json.load(sys.stdin)["datos"]; print(d["paisaje"], d["variante"])')"
+    APA="$("$AUNORI_DIR/motor/bin/aunori" apariencia estado --json | python3 -I -c 'import json,sys; d=json.load(sys.stdin)["datos"]; print(d.get("paisaje", "tierra"), d.get("variante", 0))')"
     read -r PAISAJE VARIANTE <<<"$APA"
     if [ "$SIMULAR" = 1 ]; then
         decir "$(t "[simular] paletas por hora, íconos en degradado, sonidos, y kitty, GTK, Qt/KDE y cursor en {paisaje}" paisaje="$PAISAJE")"

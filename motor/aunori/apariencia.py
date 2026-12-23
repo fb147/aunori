@@ -20,7 +20,7 @@ from .base import Resultado, ruta_repo
 # Cielo («montana») ya no se ofrece (03 §3): sigue en fuente.json y en el esquema para que quien ya
 # lo tenía elegido lo conserve hasta que cambie de tema
 PAISAJES = ("tierra", "pradera", "bosque", "mar")
-NOMBRES = {"tierra": "Ámbar", "pradera": "Flor", "bosque": "Bosque", "mar": "Mar"}   # ids internos → nombres visibles
+NOMBRES = {"tierra": "Ámbar", "pradera": "Flor", "bosque": "Bosque", "mar": "Mar", "montana": "Cielo"}   # ids internos → nombres visibles
 ESTILOS_VIVOS = ("seda", "velo", "flujo", "bruma")
 ESTILOS_FONDO = ("seda", "velo", "flujo", "bruma", "imagen")
 NOMBRES_ESTILO = {"seda": "Seda", "velo": "Velo", "flujo": "Flujo", "bruma": "Bruma", "imagen": "Imagen propia"}
