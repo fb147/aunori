@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Agregar o editar un elemento (06 §6.3): nombre, sigla (se propone sola), color y, al editar, sus
-// apps propias y su arranque. Con el vocabulario de la plantilla: «Agregar materia», «proyecto»…
+// carpeta, su horario, sus apps propias y su arranque. Con el vocabulario de la plantilla: «Agregar materia», «proyecto»…
 import QtQuick
 import qs.comun
 import qs.controles
@@ -9,6 +9,8 @@ Column {
     id: f
     property var pedido                     // { tipo: "elemento", entorno } o { tipo: "editar-elemento", id }
     signal listo()
+    signal pedir(var p)
+    signal apartar(bool si)
     spacing: 14
 
     readonly property var actual: pedido.tipo === "editar-elemento" ? Estado.elementos.find(x => x.id === pedido.id) : null
@@ -36,11 +38,15 @@ Column {
     }
     readonly property bool puede: !enviando && nombre.texto.trim() !== "" && sigla.texto.trim() !== "" && error === ""
 
-    function _correrPasos(lista) {
-        if (!lista.length) { f.listo(); return }
+    readonly property bool conHorario: ent.plantilla !== "juegos" && ent.plantilla !== "medios"
+    function alHorario() { f.pedir({ tipo: "horario", entorno: numero, elemento: actual ? actual.id : "", nombre: nombre.texto.trim() }) }
+    Pedido { id: elegir; onRespuesta: (ok, m, d) => { f.apartar(false); if (ok && d.ruta) carpeta.texto = d.ruta; else if (!ok) f.errorGuardar = m } }
+
+    function _correrPasos(lista, luego) {
+        if (!lista.length) { luego(); return }
         f.enviando = true; f.errorGuardar = ""
         function paso(i) {
-            if (i >= lista.length) { f.enviando = false; f.listo(); return }
+            if (i >= lista.length) { f.enviando = false; luego(); return }
             Estado.ordenLuego(lista[i], (ok, msg) => {
                 if (!ok) { f.enviando = false; f.errorGuardar = msg; return }
                 paso(i + 1)
@@ -48,11 +54,12 @@ Column {
         }
         paso(0)
     }
-    function guardar() {
+    function guardar(y) {
         if (!puede) return
+        const luego = y || f.listo
         const n = nombre.texto.trim(), s = sigla.texto.trim().toUpperCase()
         if (!actual) {
-            _correrPasos([["elemento", "agregar", ent.id, n, s, color]])
+            _correrPasos([["elemento", "agregar", ent.id, n, s, color]], luego)
         } else {
             const l = []
             if (n !== actual.nombre) l.push(["elemento", "editar", actual.id, "nombre", n])
@@ -60,7 +67,8 @@ Column {
             if (color !== actual.color) l.push(["elemento", "editar", actual.id, "color", color])
             if (apps.texto.trim() !== (actual.apps || []).join(", ")) l.push(["elemento", "editar", actual.id, "apps", apps.texto.trim() || ","])
             if (arranque.texto.trim() !== (actual.arranque || []).join("; ")) l.push(["elemento", "arranque", actual.id, arranque.texto.trim()])
-            _correrPasos(l)
+            if (carpeta.texto.trim() !== Persona.corta(actual.carpeta || "") && carpeta.texto.trim() !== "") l.push(["elemento", "editar", actual.id, "carpeta", carpeta.texto.trim()])
+            _correrPasos(l, luego)
         }
     }
 
@@ -133,6 +141,13 @@ Column {
     Column {
         visible: f.actual !== null
         spacing: 8
+        Texto { text: Idioma.t("Su carpeta"); estilo: "meta"; color: Tema.textoSecundario }
+        Row {
+            spacing: 8
+            Campo { id: carpeta; width: 400 - otra.width - 8; texto: f.actual ? Persona.corta(f.actual.carpeta || "") : "" }
+            JuntoACampo { Boton { id: otra; mini: true; tipo: "secundario"; texto: Idioma.t("Elegir…"); enabled: !elegir.ocupado
+                                  onPulsado: { f.errorGuardar = ""; if (elegir.pedir(["elemento", "elegir-carpeta", f.actual.id])) f.apartar(true) } } }
+        }
         Texto { text: Idioma.t("Sus apps (para Super + Ctrl + 1…3), separadas por comas"); estilo: "meta"; color: Tema.textoSecundario }
         Campo { id: apps; width: 400; pista: "okular, obsidian"; texto: f.actual ? (f.actual.apps || []).join(", ") : "" }
         Texto { text: Idioma.t("Al abrir su grupo, abrir (separadas por «;», {carpeta} es su carpeta)"); estilo: "meta"; color: Tema.textoSecundario }
@@ -144,6 +159,8 @@ Column {
     Row {
         spacing: 10
         Boton { texto: f.enviando ? Idioma.t("Guardando…") : (f.actual ? Idioma.t("Guardar") : Idioma.t("Agregar")); enabled: f.puede; onPulsado: f.guardar() }
+        Boton { visible: f.conHorario && (f.actual !== null || f.ent.plantilla === "escuela"); tipo: "secundario"; icono: "calendario"
+                texto: f.actual ? Idioma.t("Horario…") : Idioma.t("Agregar y poner su horario"); enabled: f.puede; onPulsado: f.guardar(f.alHorario) }
         Boton { texto: Idioma.t("Cancelar"); tipo: "secundario"; onPulsado: f.listo() }
     }
 }

@@ -104,7 +104,7 @@ NO_HACE_FALTA = {("accion", "deshacer"): "«deshazlo» es una frase local", ("ag
                  ("respaldo", "estado"): "lo que muestra su página", ("cuentas", "estado"): "ídem", ("ajustes", "estado"): "ídem", ("ajustes", "impresoras"): "ídem",
                  ("accion", "listar"): "el registro que muestra Ajustes",
                  ("respaldo", "usar-clave"): "la clave no se dice en voz alta", ("respaldo", "clave-guardada"): "lo confirma la persona",
-                 ("red", "vpn-elegir"): "abre una ventana para elegir",
+                 ("red", "vpn-elegir"): "abre una ventana para elegir", ("elemento", "elegir-carpeta"): "ídem",
                  ("respaldo", "clave"): "la clave no se dice en voz alta"}
 areas, usa = {a for a, _ in cat} | {a.area for a in acciones.CATALOGO.values()}, {}
 for f in sorted((REPO / "shell").rglob("*.qml")):
@@ -119,7 +119,7 @@ SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia",
              "medios",        # «música control» hace lo mismo, con cualquier reproductor
              "aparatos",      # por dónde puede sonar: el asistente ya lo recibe en el resumen del equipo
              "descartar",     # cierra la oferta de volver a abrir: esa tarjeta se cierra con su ×
-             "actualizar"}    # la lista de juegos se actualiza sola
+             "elegir-carpeta", "actualizar"}    # la ventana la abre el formulario; la lista de juegos se actualiza sola
 fuera = set()
 for area in {**acciones.AREAS, **acciones.AREAS_EXTRA}:
     for tabla in (acciones.AREAS, acciones.AREAS_EXTRA):

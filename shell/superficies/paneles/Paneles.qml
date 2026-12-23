@@ -93,13 +93,9 @@ PanelWindow {
                 Behavior on height { enabled: v.abierto && alcance._listoAlt; Mov { clave: "paneles"; curvaNombre: "entra" } }
                 elevado: true; flotante: true; radio: 26
                 MouseArea { anchors.fill: parent; hoverEnabled: false }   // un clic dentro no cierra sin robar Halo
-                Flickable {
-                    anchors { fill: parent; margins: 20 }   // aire alrededor (03 §7)
+                Hoja {                                      // aire alrededor: 20 (03 §7)
                     opacity: caja.contenido                 // lo de dentro llega un instante después del vidrio (04 §5.1)
                     transform: Translate { y: 6 * (1 - caja.contenido) }
-                    contentHeight: carga.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
                     Loader {
                         id: carga
                         width: parent.width

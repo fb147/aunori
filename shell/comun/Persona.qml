@@ -23,6 +23,9 @@ Singleton {
         } }
     }
 
+    // una ruta de su carpeta personal, corta: «~/Escuela/Álgebra»
+    function corta(ruta) { const h = Quickshell.env("HOME") + "/"; return ruta.indexOf(h) === 0 ? "~/" + ruta.slice(h.length) : ruta }
+
     function saludo(hora) {
         const n = nombre
         if (hora < 5 || hora >= 19) return n ? Idioma.t("Buenas noches, {nombre}", { nombre: n }) : Idioma.t("Buenas noches")

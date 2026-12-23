@@ -17,6 +17,7 @@ import base64
 import datetime as dt
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
@@ -334,7 +335,9 @@ def _val_ical(args: list[str]) -> list[str]:
             raise ValueError(idioma.t("Di cuál quitar, del 1 al {n}.", n=len(l)) if l else idioma.t("No hay calendarios iCal."))
         return l[:int(args[1]) - 1] + l[int(args[1]):]
     url = args[0].strip() if len(args) == 1 else ""
-    if len(args) != 1 or not url.startswith("https://") or ".ics" not in url:
+    if url.startswith("webcal://"):
+        url = "https" + url[6:]
+    if len(args) != 1 or not re.match(r"https://[^\s/]+\.[^\s]+$", url):
         raise ValueError(idioma.t("Pega la «dirección secreta en formato iCal» (https://…/basic.ics)."))
     return l + [url] if url not in l else l
 

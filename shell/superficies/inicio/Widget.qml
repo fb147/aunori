@@ -44,70 +44,20 @@ Tarjeta {
                      : tipo === "elementos" ? Idioma.t(modelo.elementos || "Elementos") : (nombres[tipo] || tipo)
     icono: deJuegos ? "mando" : (iconos[tipo] || "")
 
-    // Clases de hoy (y la próxima), de los horarios de los elementos
-    property date _relojAhora: new Date()
-    readonly property string ahora: Qt.formatTime(_relojAhora, "HH:mm")
-    onVisibleChanged: {
-        if (visible) _relojAhora = new Date()
-        if (visible && (tipo === "seguir-jugando" || tipo === "biblioteca" || tipo === "misiones" || deJuegos)) Estado.contarJuegos()
-    }
-    readonly property var clasesHoy: {
-        const hoy = (_relojAhora.getDay() + 6) % 7 + 1
-        const l = []
-        elementos.forEach(x => (x.horario || []).forEach(h => { if (h.dia === hoy) l.push({ el: x, inicio: h.inicio, fin: h.fin }) }))
-        return l.sort((a, b) => a.inicio < b.inicio ? -1 : (a.inicio > b.inicio ? 1 : 0))
-    }
-    readonly property var proxima: clasesHoy.find(c => c.fin > w.ahora) || null
+    onVisibleChanged: if (visible && (tipo === "seguir-jugando" || tipo === "biblioteca" || tipo === "misiones" || deJuegos)) Estado.contarJuegos()
     readonly property bool deLista: ["agenda", "hoy", "proxima-clase"].indexOf(tipo) >= 0
-    Timer { interval: 60000; repeat: true; running: w.deLista && w.visible; onTriggered: w._relojAhora = new Date() }
-    readonly property var delDia: deLista && w._relojAhora ? Estado.delDia(w._relojAhora).filter(x => !elemento || x.elemento === elemento.id) : []
-    readonly property var pendHoy: delDia.filter(x => !x.fin || x.fin > ahora)
-    // fuera de Personal, la rutina diaria (Cena, Baño…) se junta en una línea y no tapa lo del día
-    readonly property bool juntar: (tipo === "agenda" || tipo === "hoy") && ent.plantilla !== "personal"
     readonly property bool deElementos: ["elementos", "proyectos", "colecciones"].indexOf(tipo) >= 0 && !deJuegos
     // En Juegos, «elementos» son los juegos instalados, detectados solos como en su barra lateral
     readonly property bool deJuegos: tipo === "elementos" && ent.plantilla === "juegos"
     readonly property var recientes: Estado.juegos.filter(j => (j.ultimo || 0) > 0).sort((a, b) => b.ultimo - a.ultimo).slice(0, 3)
-    readonly property bool escolar: ["pendientes", "entregas", "examenes", "promedio", "promedios"].indexOf(tipo) >= 0
 
     Column {
         width: parent.width
         spacing: 10
 
         // ── Agenda, hoy, próxima clase ──
-        // agenda y hoy: los eventos del calendario (Google incluido) y las clases; antes solo las clases
-        Repeater {
-            model: !w.deLista ? [] : w.tipo === "proxima-clase"
-                ? (w.proxima ? [{ titulo: w.proxima.el.nombre, hora: w.proxima.inicio, fin: w.proxima.fin, color: w.proxima.el.color }] : [])
-                : w.pendHoy.filter(x => !w.juntar || !Rutinas.es(x)).slice(0, 5)
-            Row {
-                required property var modelData
-                spacing: 10
-                Rectangle { width: 4; height: 34; radius: 2; color: modelData.color ? Tema.elemento(modelData.color) : Tema.acento }
-                Column {
-                    Texto { width: w.width - 50; elide: Text.ElideRight; text: modelData.titulo; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
-                    Texto { text: modelData.hora ? Tema.horas(modelData.hora, modelData.fin) : Idioma.t("Todo el día")
-                            estilo: "meta"; color: Tema.textoSecundario; tabular: true }
-                }
-            }
-        }
-        Texto {
-            visible: w.deLista && (w.tipo === "proxima-clase" ? !w.proxima : !w.pendHoy.some(x => !w.juntar || !Rutinas.es(x)))
-            width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-            text: w.elemento && w.tipo !== "proxima-clase"
-                ? (w.delDia.length ? Idioma.t("Nada más de {nombre} hoy.", { nombre: w.elemento.nombre })
-                                   : Idioma.t("Nada de {nombre} hoy. Los eventos ligados a {nombre} aparecen aquí.", { nombre: w.elemento.nombre }))
-                : w.tipo !== "proxima-clase" && w.delDia.length ? Idioma.t("Nada más hoy.")
-                : w.tipo !== "proxima-clase" ? Idioma.t("Nada hoy. Tus eventos del calendario y los horarios de cada {elemento} aparecen aquí.", { elemento: Idioma.t(w.modelo.elemento || "elemento") })
-                : w.elementos.some(x => (x.horario || []).length) ? Idioma.t("Nada más hoy.")
-                : Idioma.t("Sin horario todavía. Agrégalo en cada {elemento} y aparecerá aquí.", { elemento: Idioma.t(w.modelo.elemento || "elemento") })
-        }
-        // la rutina que queda hoy, en una línea tenue: «Rutina · Cena 18:20 · Baño 19:00 · Dormir 20:00»
-        Texto {
-            visible: w.juntar && text !== ""
-            width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoTenue
-            text: { const l = w.pendHoy.filter(x => Rutinas.es(x)); return l.length ? Idioma.t("Rutina · {lista}", { lista: l.map(x => x.titulo + (x.hora ? " " + Tema.horaDe(x.hora) : "")).join(" · ") }) : "" }
-        }
+        Loader { active: w.deLista; visible: active; width: parent.width
+                 sourceComponent: WidgetDia { tipo: w.tipo; entorno: w.entorno; pantalla: w.pantalla; elemento: w.elemento } }
 
         // ── Elementos, proyectos, colecciones: sus fichas ──
         Flow {
@@ -151,7 +101,9 @@ Tarjeta {
         }
 
         // ── Pendientes, entregas, exámenes y promedios ──
-        Loader { active: w.escolar; visible: active; width: parent.width
+        Loader { active: ["pendientes", "entregas", "examenes"].indexOf(w.tipo) >= 0; visible: active; width: parent.width
+                 sourceComponent: WidgetPendientes { width: w.width - 36; tipo: w.tipo; entorno: w.entorno; elemento: w.elemento } }
+        Loader { active: w.tipo === "promedio" || w.tipo === "promedios"; visible: active; width: parent.width
                  sourceComponent: WidgetEscolar { width: w.width - 36; tipo: w.tipo; entorno: w.entorno; elemento: w.elemento } }
         // ── Biblioteca de Juegos: tiendas, «Actualizar» y modo juegos ──
         Loader { active: w.tipo === "biblioteca"; visible: active; width: parent.width

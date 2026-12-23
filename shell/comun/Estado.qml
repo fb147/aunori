@@ -42,13 +42,8 @@ Singleton {
     FileView { id: fCue; path: e._config + "/cuentas.json"; watchChanges: true; onFileChanged: reload(); printErrors: false }
     readonly property bool googleConectada: !!((_json(fCue) || {}).google || {}).conectada
     readonly property bool googleCalendario: googleConectada && (((_json(fCue) || {}).google || {}).servicios || {}).calendar !== false
-    // Lo de un día (Date): eventos de agenda.json y clases de los horarios, por hora
-    function delDia(d) {
-        const f = Qt.formatDate(d, "yyyy-MM-dd"), dia = (d.getDay() + 6) % 7 + 1
-        const l = eventos.filter(x => x.fecha === f).map(x => ({ tipo: "evento", id: x.id, elemento: x.elemento || "", titulo: x.titulo, hora: x.hora || "", fin: x.fin || "",
-                  color: x.elemento ? ((elementos.find(y => y.id === x.elemento) || {}).color || "") : "" }))
-        elementos.forEach(x => (x.horario || []).forEach(h => { if (h.dia === dia) l.push({ tipo: "clase", id: x.id, elemento: x.id, titulo: x.nombre, hora: h.inicio, fin: h.fin, color: x.color }) }))
-        return l.sort((a, b) => (a.hora || "") < (b.hora || "") ? -1 : ((a.hora || "") > (b.hora || "") ? 1 : 0)) }
+    readonly property string googleUltima: ((_json(fCue) || {}).google || {}).ultima || ""
+    readonly property var calendarios: { const m = {}; ((((_json(fCue) || {}).google || {}).lista) || []).forEach(x => m[x.id] = x); return m }   // los de su cuenta: nombre y color
     readonly property var modelos: (_json(fMod) || { plantillas: {}, colores: [], iconos: [] })
     readonly property var sugerencias: (_json(fSug) || {})
     function entorno(numero) { return entornos.find(x => x.numero === numero) || { id: "", numero: numero, nombre: Idioma.t("Personal"), icono: "casa", color: "", plantilla: "personal", muelle: [], inicio: [], descartadas: [], estado: "activo" } }

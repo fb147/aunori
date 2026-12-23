@@ -18,6 +18,7 @@ Pagina {
     readonly property var res: c.sincronizacion || ({})
     readonly property var conflictos: c.conflictos || []
     readonly property var conCarpeta: (Estado.elementos || []).filter(e => !!e.carpeta)
+    readonly property var otros: (p.g.lista || []).filter(x => !x.destino)
     property int paso: 0                 // asistente: 0 cerrado, 1…6
     property bool esperando: false       // conectar o sincronizar en curso
     property string aviso: ""
@@ -179,6 +180,25 @@ Pagina {
         }
     }
 
+    // ── Los otros calendarios de su cuenta (12 §3): se ven con su color y no se tocan ──
+    Grupo {
+        titulo: Idioma.t("Otros calendarios de tu cuenta")
+        visible: !!p.g.conectada && !!p.serv.calendar && p.otros.length > 0
+        Repeater {
+            model: p.otros
+            Fila {
+                required property var modelData
+                aj: p.aj; clave: "cal-" + modelData.id; titulo: modelData.nombre; detalle: Idioma.t("Solo lectura: se cambia en Google")
+                Row {
+                    spacing: 10
+                    Rectangle { width: 10; height: 10; radius: 5; anchors.verticalCenter: parent.verticalCenter; color: Tema.elemento(modelData.color) }
+                    Interruptor { encendido: (p.g.calendarios || []).indexOf(modelData.id) >= 0
+                                  onCambiado: x => p.hacer(["cuentas", "calendario", modelData.id, x ? "sí" : "no"], "cal-" + modelData.id) }
+                }
+            }
+        }
+    }
+
     // ── Conflictos ───────────────────────────────────────────────────────────────────────
     Grupo {
         titulo: Idioma.t("Conflictos")
@@ -232,7 +252,7 @@ Pagina {
         Fila {
             aj: p.aj; clave: "ical"; titulo: Idioma.t("Dirección iCal secreta")
             detalle: (c.ical || []).length ? Idioma.n(c.ical.length, "1 calendario · se ve, nada se crea en Google", "{n} calendarios · se ven, nada se crea en Google")
-                     : Idioma.t("Sin cliente: pega la «dirección secreta en formato iCal» de un calendario de Google")
+                     : Idioma.t("Pega la «dirección secreta en formato iCal» de un calendario de Google, o cualquier enlace .ics")
         }
         Repeater {
             model: p.c.ical || []
@@ -249,7 +269,7 @@ Pagina {
                     onAceptado: if (agregarIcal.enabled) agregarIcal.pulsado() }
             JuntoACampo {
                 Boton { id: agregarIcal; mini: true; texto: Idioma.t("Agregar")
-                        enabled: ical.texto.trim().indexOf("https://") === 0 && ical.texto.trim().indexOf(".ics") >= 0
+                        enabled: /^(https|webcal):\/\/\S+\.\S+/.test(ical.texto.trim())
                         onPulsado: p.hacer(["cuentas", "ical", ical.texto.trim()], "ical") }
             }
         }

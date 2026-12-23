@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.comun
+import qs.controles
 
 PanelWindow {
     id: v
@@ -16,8 +17,9 @@ PanelWindow {
     // entrada se anime y sus preparativos (onAbiertoChanged) corran como siempre
     property bool _nacido: false
     Component.onCompleted: Qt.callLater(() => _nacido = true)
-    readonly property bool abierto: _nacido && pedido !== null && (pedido.pantalla || Estado.pantallaFoco) === modelData.name
-    visible: abierto || caja.visible
+    property bool apartado: false            // mientras se elige una carpeta en la ventana del sistema, que saldría debajo
+    readonly property bool abierto: _nacido && pedido !== null && !apartado && (pedido.pantalla || Estado.pantallaFoco) === modelData.name
+    visible: abierto || apartado || caja.visible
     // al cerrarse sigue visible mientras se desvanece: ya no toma el puntero
     mask: abierto ? null : sinPuntero
     Region { id: sinPuntero }
@@ -55,10 +57,8 @@ PanelWindow {
                 width: cargador.width + 56; height: Math.min(v.height - 80, cargador.height + 56)
                 elevado: true; flotante: true
                 MouseArea { anchors.fill: parent; hoverEnabled: false }
-                Flickable {
-                    anchors { fill: parent; margins: 28 }
-                    contentWidth: cargador.width; contentHeight: cargador.height
-                    clip: true; boundsBehavior: Flickable.StopAtBounds
+                Hoja {
+                    aire: 28
                     Loader {
                         id: cargador
                         focus: true
@@ -70,6 +70,7 @@ PanelWindow {
                             if (t === "entornos") return cAdministrar
                             if (t === "borrar-entorno" || t === "quitar-elemento" || t === "cerrar-grupo") return cConfirmar
                             if (t === "ciudad") return cCiudad
+                            if (t === "horario") return cHorario
                             return null
                         }
                     }
@@ -79,7 +80,8 @@ PanelWindow {
     }
 
     function otro(p) { p.pantalla = v.modelData.name; Estado.formulario = p }
-    Component { id: cElemento; FormElemento { pedido: v.ultimo; onListo: v.cerrar() } }
+    Component { id: cElemento; FormElemento { pedido: v.ultimo; onListo: v.cerrar(); onPedir: p => v.otro(p); onApartar: si => v.apartado = si } }
+    Component { id: cHorario; FormHorario { pedido: v.ultimo; onListo: v.cerrar(); onPedir: p => v.otro(p) } }
     Component { id: cEntorno; FormEntorno { pedido: v.ultimo; onListo: v.cerrar() } }
     Component { id: cAdministrar; Administrar { pedido: v.ultimo; onListo: v.cerrar(); onPedir: p => v.otro(p) } }
     Component { id: cCiudad; FormCiudad { onListo: v.cerrar() } }

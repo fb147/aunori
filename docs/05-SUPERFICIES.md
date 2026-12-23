@@ -262,11 +262,11 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
 
 **Se abre** con clic en la hora; nace del centro de la barra. Ancho 420 px.
 
-- **Vistas:** Mes (42 celdas) y Semana (7 filas con franjas horarias), con ‹ ›, «Hoy» y un segmentado Mes · Semana.
+- **Vistas:** Mes (las semanas que toca, de 4 a 6) y Semana (7 filas con franjas horarias), con ‹ ›, «Hoy» y un segmentado Mes · Semana.
 - **Días** con puntos de color: clases, entregas, eventos y tareas (cada uno con el color de su elemento o de su calendario de Google).
-- **Agenda del día elegido**, abajo: lo de ese día en orden; las entregas y tareas se marcan aquí; los eventos se abren para editar o borrar (borrar con Deshacer).
-- **«+ Evento»:** formulario en línea (título, fecha, hora, elemento opcional, calendario de destino si hay varios). Con Google conectado, llega al teléfono (`12`).
-- ** Detalles de temporada:** en la cabecera del mes, un pequeño adorno de la estación (hojas en otoño, gotas en temporada de lluvias, flores en primavera, estrellas en diciembre), dibujado en los colores del paisaje. Estático.
+- **Agenda del día elegido**, abajo: lo de ese día en orden; las entregas y tareas se marcan aquí; un toque en un evento lo abre para cambiarlo y uno en una clase abre el horario (§12); borrar lleva Deshacer. Lo que dura varios días sale en cada uno. Lo de un calendario de solo lectura dice de cuál es y no se toca.
+- **«+ Evento»**, o el que se tocó: en el lugar de la lista, con el título, las horas y el elemento (opcional). El día es el elegido: tocar otro lo mueve («Mover aquí»). Las horas se escriben como sea («8», «8:30 pm», «1830»). Si termina antes de empezar, termina al día siguiente, y lo dice. Con Google conectado, llega al teléfono (`12`).
+- **Detalles de temporada:** en la cabecera del mes, un pequeño adorno de la estación (hojas en otoño, gotas en temporada de lluvias, flores en primavera, estrellas en diciembre), dibujado en los colores del paisaje. Estático.
 - **Estado de sincronización** al pie: «Sincronizado hace 3 min» o «Sin conexión: se enviará al volver», con «Sincronizar ahora».
 
 **Criterios:**
@@ -314,7 +314,10 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 | **Todas las apps** | `Super` (toque corto) | Cuadrícula de íconos con búsqueda de foco inmediato; sin escribir, por grupos (Recientes, Todas, Internet…, Ctrl + ←/→); las flechas recorren, Intro abre; clic derecho o Ctrl + Intro: fijar en el muelle | Escribir 3 letras e Intro abre la primera coincidencia en menos de 100 ms |
 | **Portapapeles** | `Super + V` o su botón en la barra | Panel de la barra: historial con búsqueda; cada cosa es una tarjeta con filo de luz y su clase arriba (un enlace con su sitio, un color con su muestra, una imagen con su miniatura, cuántos renglones); llegan en cascada al abrir y la marcada lleva una barrita de luz; al copiar, la tarjeta se enciende y el panel se cierra; × o Supr borra uno; vaciar con confirmación | Nunca guarda lo marcado como contraseña |
 | **Pantallas** | `Super + P` | Solo laptop · Duplicar · Extender · Solo externa (en una PC de escritorio: Solo la principal · … · Solo la otra). El dibujo pone la otra del lado en que está. Lo que ahora no se puede sale apagado y dice por qué: falta otra pantalla, o la laptop está cerrada | Cada cambio pasa por Confirmar pantallas (§14) |
+| **Horario** | «Horario…» en un elemento o en su tarjeta, «Poner horario» en Próxima clase, o un toque en una clase del calendario | La semana en una rejilla, de 7 a 17 h o hasta donde lleguen las clases, cada una con el color de su elemento. Se arrastra sobre un día para poner una; un toque en una la abre abajo: de quién es, qué días y a qué horas. Las que van a la misma hora varios días se cambian juntas. Las que se enciman se ven una al lado de otra, y se dice | Una clase se pone con un arrastre y un clic; la ventana no cambia de tamaño al tocar una |
 | **Ajustes** | `Super + I` | §16 | — |
+
+- **Lo que no cabe se desplaza** (`Hoja.qml`, en paneles, formularios y tarjetas): el borde donde hay más se desvanece, lo que toma el foco queda a la vista y la luz de los botones de la orilla sale entera.
 
 ---
 

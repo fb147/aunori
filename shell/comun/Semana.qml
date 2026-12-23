@@ -27,6 +27,22 @@ Singleton {
         const l = ((x && x.horario) || []).map(c => ({ dia: c.dia, inicio: c.inicio, dias: c.dia === hoy && c.inicio <= hora ? 7 : (c.dia - hoy + 7) % 7 }))
         return l.sort((a, b) => a.dias - b.dias || (a.inicio < b.inicio ? -1 : 1))[0] || null
     }
+    // de varios elementos: la clase en curso o la que sigue, con quién es: { el, dias, dia, inicio, fin, enCurso }
+    function siguiente(els) {
+        const l = []
+        ;(els || []).forEach(x => (x.horario || []).forEach(c => {
+            const enCurso = c.dia === hoy && c.inicio <= hora && c.fin > hora
+            l.push({ el: x, dia: c.dia, inicio: c.inicio, fin: c.fin, enCurso: enCurso, dias: enCurso ? 0 : c.dia === hoy && c.inicio <= hora ? 7 : (c.dia - hoy + 7) % 7 })
+        }))
+        return l.sort((a, b) => a.dias - b.dias || (a.inicio < b.inicio ? -1 : 1))[0] || null
+    }
+    // cuánto falta: «en 35 min», «en 2 h 10 min», «mañana», «el jueves»; en curso, «termina en 20 min»
+    function falta(p) {
+        const n = _min(p.enCurso ? p.fin : p.inicio) - _min(hora)
+        const t = n < 60 ? Idioma.t("{n} min", { n: n }) : n % 60 ? Idioma.t("{h} h {m} min", { h: Math.floor(n / 60), m: n % 60 }) : Idioma.t("{n} h", { n: n / 60 })
+        return p.enCurso ? Idioma.t("Termina en {tiempo}", { tiempo: t }) : p.dias === 0 ? Idioma.t("En {tiempo}", { tiempo: t })
+             : p.dias === 1 ? Idioma.t("Mañana") : p.dias === 7 ? Idioma.t("En una semana") : diaDe(p.dia).charAt(0).toUpperCase() + diaDe(p.dia).slice(1)
+    }
     function diaDe(n) { const d = Idioma.meta("dias")[n - 1] || ""; return Idioma.codigo === "en" ? d : d.toLowerCase() }
     function textoProxima(x) {
         const c = clase(x), p = proxima(x)

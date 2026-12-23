@@ -29,15 +29,30 @@ QtObject {
 '''
 
 
-def js(expresion: str):
+def js(expresion: str, archivo: str = "encaje.js"):
     f = T / "prueba.qml"
-    f.write_text(QML % (REPO / "shell/comun/encaje.js", expresion), encoding="utf-8")
+    f.write_text(QML % (REPO / "shell/comun" / archivo, expresion), encoding="utf-8")
     exe = shutil.which("qml6") or "/usr/lib/qt6/bin/qml"
     r = subprocess.run([exe, str(f)], env={**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_FORCE_STDERR_LOGGING": "1"}, capture_output=True, text=True, timeout=20)
     linea = next((x for x in (r.stderr + r.stdout).splitlines() if "SALE" in x), "")
     if not linea:
         raise AssertionError((r.stderr + r.stdout)[-400:])
     return json.loads(linea.split("SALE", 1)[1])
+
+
+class Horas(unittest.TestCase):
+    def test_la_interfaz_y_el_motor_entienden_lo_mismo(self):
+        from aunori import agenda
+        dichos = ["8", "08", "8:30", "830", "1830", "8 pm", "8pm", "8 p.m.", "8:30 p. m.", "12 am", "12 pm", "12:15 a", "13 pm", "0 am", "18h", "18 hrs", "18h30",
+                  "24", "25:00", "8:60", "8.30", " 9 ", "", "nada", "8 de la noche", "-1", "888", "0", "23:59"]
+
+        def motor(t):
+            try:
+                return agenda._hora(t)
+            except ValueError:
+                return ""
+        self.assertEqual(js("%s.map(C.leer)" % json.dumps(dichos), "horas.js"), [motor(t) for t in dichos])
+        self.assertEqual([motor(t) for t in ("8 pm", "12 am", "1830", "13 pm")], ["20:00", "00:00", "18:30", ""])
 
 
 class Encaje(unittest.TestCase):

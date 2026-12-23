@@ -1368,6 +1368,20 @@ def tarjeta(args: list[str]) -> Resultado:
     return Resultado(True, idioma.t("Tarjeta de «{nombre}».", nombre=x["nombre"]), {"id": x["id"]})
 
 
+def elegir_carpeta(args: list[str]) -> Resultado:
+    """La ventana del sistema para elegir la carpeta de un elemento (la guarda el formulario, con lo demás)."""
+    from . import selector
+    x = elemento(foto(), " ".join(args)) if args else None
+    c = Path((x or {}).get("carpeta") or "~").expanduser()
+    try:
+        ruta = selector.elegir(idioma.t("Carpeta de {nombre}", nombre=x["nombre"]) if x else idioma.t("Elegir carpeta"), carpeta=True,
+                               inicio=next((p for p in (c, *c.parents) if p.is_dir()), Path.home()))
+    except RuntimeError as ex:
+        return Resultado(False, str(ex))
+    corta = "~" + ruta[len(str(Path.home())):] if ruta.startswith(str(Path.home()) + "/") else ruta
+    return Resultado(True, idioma.t("Elegida: {ruta}.", ruta=corta) if ruta else idioma.t("Sin cambios."), {"ruta": corta})
+
+
 def contexto(args: list[str]) -> Resultado:
     f = foto()
     x = elemento(f, " ".join(args)) if args else activo(f)
@@ -1421,5 +1435,5 @@ lectura(area="elemento", orden="carpeta", resumen="Abrir la carpeta del elemento
 lectura(area="elemento", orden="contexto", resumen="Abrir la biografía del elemento", uso="[elemento]")
 lectura(area="elemento", orden="app", resumen="Abrir una app del elemento", uso="<1–3>")
 lectura(area="elemento", orden="tarjeta", resumen="Ver la tarjeta del elemento", uso="[elemento]")
-LECTURAS_ELEMENTO = {"carpeta": carpeta, "contexto": contexto, "app": app, "listar": listar, "tarjeta": tarjeta}
+LECTURAS_ELEMENTO = {"carpeta": carpeta, "contexto": contexto, "app": app, "listar": listar, "tarjeta": tarjeta, "elegir-carpeta": elegir_carpeta}
 LECTURAS = {**LECTURAS_ENTORNO, **LECTURAS_ELEMENTO}

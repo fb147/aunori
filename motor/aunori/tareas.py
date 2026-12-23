@@ -61,13 +61,20 @@ CAMPOS = ("texto", "fecha", "elemento")
 
 
 def _editar(args: list[str]) -> dict[str, Any]:
-    campo = _plano(args[1]) if len(args) > 1 else ""
-    if len(args) < 3 or campo not in CAMPOS:
+    pares = [x.partition("=")[::2] for x in args[1:]]           # campo=valor…, o un campo y su valor
+    if not pares or any(c not in CAMPOS for c, _ in pares):
+        pares = [(_plano(args[1]), " ".join(args[2:]))] if len(args) > 2 else []
+    if not pares or any(c not in CAMPOS for c, _ in pares):
         raise ValueError(idioma.t("Uso: aunori tareas editar <tarea> <{campos}> <valor>.", campos="|".join(CAMPOS)))
     t = _copia()
     x = _buscar(t, args[0])
-    valor = " ".join(args[2:]).strip()
-    valor = "" if valor == "-" else valor
+    for campo, valor in pares:
+        _cambiar(x, campo, "" if valor.strip() == "-" else valor.strip())
+    t["_que"] = (idioma.t("«{texto}» para el {fecha}", texto=x["texto"], fecha=x["fecha"]) if x.get("fecha") else f"«{x['texto']}»")
+    return t
+
+
+def _cambiar(x: dict[str, Any], campo: str, valor: str) -> None:
     if campo == "texto":
         if not valor:
             raise ValueError(idioma.t("Una tarea necesita un texto."))
@@ -79,8 +86,6 @@ def _editar(args: list[str]) -> dict[str, Any]:
         x["elemento"] = entornos.elemento(entornos.foto(), valor)["id"]
     else:
         x.pop("elemento", None)
-    t["_que"] = (idioma.t("«{texto}» para el {fecha}", texto=x["texto"], fecha=x["fecha"]) if x.get("fecha") else f"«{x['texto']}»")
-    return t
 
 
 def _hecha(args: list[str]) -> dict[str, Any]:

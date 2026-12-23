@@ -85,9 +85,9 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 | Clave | Nombre | Qué muestra | Para |
 |---|---|---|---|
 | `sugerencias` | Sugerencias | Propuestas de apps y de orden para el entorno (`06` §2.1) | Todas menos Vacía |
-| `proxima-clase` | Próxima clase | La clase que sigue, dónde y cuánto falta | Escuela |
+| `proxima-clase` | Próxima clase | La clase en curso o la que sigue, hoy u otro día, y cuánto falta; un toque va a su escritorio. Sin horario, el botón que lo pone | Escuela |
 | `hoy` | Hoy | Clases, entregas, eventos y tareas del día | Escuela |
-| `entregas` | Entregas, Tareas o Pendientes, como los llame la plantilla | Los de este entorno, lo más próximo primero; se marcan aquí | Escuela, Trabajo, Personal |
+| `entregas` | Entregas, Tareas o Pendientes, como los llame la plantilla | Los de este entorno, lo más próximo primero; se marcan, se agregan y se cambian aquí (un toque en su texto). De más de seis, «y {n} más» | Escuela, Trabajo, Personal |
 | `pendientes` | Todos tus pendientes | Los de todos los entornos y los que no son de ninguno | Personal |
 | `examenes` · `promedios` | Próximos exámenes · Promedios | Los exámenes de todas las materias; el promedio general y el de cada materia **que ya tenga calificaciones**, y cuántas faltan | Escuela |
 | `proyectos` | Proyectos | Cada proyecto con sus pendientes | Trabajo |
@@ -129,9 +129,9 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 ### 3.2 Barra lateral
 
 - **(+) al final:** «Agregar <uno>»; sin elementos, «Agregar <el primero>», fija.
-- **Formulario «Agregar <uno>»** (capa de 470 px): Nombre (foco inmediato, ejemplo de la plantilla), **Sigla** (propuesta de 2–3 letras, editable), Color (12 muestras, el siguiente libre), **Horario** (solo Escuela), **Vincular** con una lista de Google Tasks y una carpeta de Drive (si hay cuenta, `12`), y la ruta que se creará: «Carpeta: <base>/<entorno>/<nombre> con Apuntes, Tareas, Exámenes, Recursos». **Cancelar** y **+ Agregar** (Intro).
+- **Formulario «Agregar <uno>»** (capa de 470 px): Nombre (foco inmediato, ejemplo de la plantilla), **Sigla** (propuesta de 2–3 letras, editable), Color (12 muestras, el siguiente libre), **Horario** («Agregar y poner su horario», solo Escuela; `05` §12), **Vincular** con una lista de Google Tasks y una carpeta de Drive (si hay cuenta, `12`), y la ruta que se creará: «Carpeta: <base>/<entorno>/<nombre> con Apuntes, Tareas, Exámenes, Recursos». **Cancelar** y **+ Agregar** (Intro).
 - **Al agregar:** la ficha entra con 14 partículas, aviso con Deshacer, y se crean la carpeta, sus subcarpetas y su `CONTEXTO <nombre>.md` (`13` §8).
-- **Clic derecho en una ficha:** el menú del elemento, con **«Editar…»** (el mismo formulario, lleno), «Editar la barra lateral…» y «Quitar del entorno…».
+- **Clic derecho en una ficha:** el menú del elemento, con **«Editar…»** (el mismo formulario, lleno, con su carpeta: se puede ligar una que ya existe), «Editar la barra lateral…» y «Quitar del entorno…».
 - **Quitar:** confirmación «¿Quitar <nombre> de <entorno>?» que aclara «Su carpeta, sus archivos y su contexto no se borran», con la casilla «También mandar su carpeta a la papelera» (apagada). 22 partículas y Deshacer.
 - **Arrastrar** fichas las reordena en vertical.
 

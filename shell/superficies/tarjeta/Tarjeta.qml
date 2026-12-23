@@ -93,10 +93,7 @@ PanelWindow {
         MouseArea { anchors.fill: parent; hoverEnabled: false }   // los clics dentro no cierran sin robar Halo
 
         Vidrio { anchors.fill: parent; radio: 30; elevado: true; flotante: true }
-        Flickable {
-            anchors.fill: parent; anchors.margins: 20
-            contentHeight: col.implicitHeight; clip: true
-            boundsBehavior: Flickable.StopAtBounds
+        Hoja {
             Column {
                 id: col
                 width: parent.width; spacing: 16
@@ -117,7 +114,7 @@ PanelWindow {
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: col.width - 64 - 14 - 44
+                        width: col.width - 64 - 28 - 34
                         Texto { width: parent.width; elide: Text.ElideRight; text: t.el ? t.el.nombre : ""; estilo: "titulo_panel"; color: Tema.textoFuerte }
                         Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
                                 text: {
@@ -147,6 +144,8 @@ PanelWindow {
                     spacing: 8
                     Boton { texto: Idioma.t("Trabajar"); icono: "carpeta"
                             onPulsado: { const id = t.el.id; t.cerrar(); Estado.ordenes([["grupo", "ir", id], ["elemento", "carpeta", id]]) } }
+                    Boton { visible: !!t.el && ((t.el.horario || []).length > 0 || (Estado.entornos.find(y => y.id === t.el.entorno) || {}).plantilla === "escuela"); tipo: "secundario"; icono: "calendario"; texto: Idioma.t("Horario…")
+                            onPulsado: { const id = t.el.id; t.cerrar(); Estado.formulario = { tipo: "horario", elemento: id, pantalla: Estado.pantallaFoco } } }
                 }
 
                 // ── Una tienda: sus juegos, con sus misiones abiertas; ▷ juega, el nombre abre sus misiones ──
@@ -199,7 +198,7 @@ PanelWindow {
                             pista: Idioma.t("+ {tarea} (Intro)", { tarea: t.modelo.unaTarea || "" })
                             onTextoChanged: if (error) error = ""
                             onAceptado: agregar.pulsado() }
-                    Campo { id: cuando; width: 148; pista: Idioma.t("AAAA-MM-DD / hoy")
+                    Campo { id: cuando; width: 148; pista: Idioma.t("viernes, 25 dic…")
                             onTextoChanged: if (error) error = ""
                             onAceptado: agregar.pulsado() }
                     JuntoACampo {
