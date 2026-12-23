@@ -4308,5 +4308,6 @@
   "si se cae estando abierta, que pueda volver sola": "if it crashes while open, so it can come back by itself",
   "sus programas están": "its programs are there",
   "«Reparar Aunori» desde una consola de texto": "\"Repair Aunori\" from a text console",
-  "¿Instalar «niri» (recomendado): una sesión de respaldo sencilla, por si un día Aunori no abre (unos 56 MB)?": "Install \"niri\" (recommended): a simple fallback session, in case Aunori fails to open one day (about 56 MB)?"
+  "¿Instalar «niri» (recomendado): una sesión de respaldo sencilla, por si un día Aunori no abre (unos 56 MB)?": "Install \"niri\" (recommended): a simple fallback session, in case Aunori fails to open one day (about 56 MB)?",
+  "no salí de Aunori: {apps} sigue abierta (quizá quiere que guardes algo)": "didn't leave Aunori: {apps} is still open (it may have unsaved work)"
 }

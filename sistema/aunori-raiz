@@ -399,13 +399,14 @@ def entrada_fondo(args: list[str]) -> str:
 SDDM_AUNORI = Path("/etc/sddm.conf.d/zz-aunori.conf")
 SESION_DE = {"aunori": "aunori", "respaldo": "aunori-respaldo"}
 SESIONES = Path("/usr/share/wayland-sessions")
+ENTRAR = Path("/usr/lib/aunori/entrar")
 
 
 def al_encender(args: list[str]) -> str:
     """La de la entrada directa, si la hay, y la que viene elegida en la pantalla de entrada."""
     if len(args) != 1 or args[0] not in SESION_DE:
         raise Rechazo("al-encender requiere aunori o respaldo.")
-    if not Path("/usr/lib/aunori/entrar").is_file() or not all((SESIONES / f"{s}.desktop").is_file() for s in SESION_DE.values()):
+    if not ENTRAR.is_file() or not all((SESIONES / f"{s}.desktop").is_file() for s in SESION_DE.values()):
         raise Rechazo("la sesión de respaldo no está instalada (módulo «niri»).")
     if not SDDM_AUNORI.is_file():
         raise Rechazo("la pantalla de entrada no es la de Aunori (módulo «arranque»).")

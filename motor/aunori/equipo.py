@@ -1288,15 +1288,16 @@ def _ventanas() -> list[dict]:
         return []
 
 
-def _cerrar_todo(segundos: float = 6) -> None:
+def _cerrar_todo(segundos: float = 6, al_respaldo: bool = False) -> None:
     """Pide a cada ventana que se cierre, como al pulsar su ×, y espera (04 §6.6 punto 5).
     Si alguna sigue abierta (una app que pide guardar), no se apaga a la fuerza."""
     for c in _ventanas():
         ejecutar(["hyprctl", "eval", f"hl.dispatch(hl.dsp.window.close({{ window = 'address:{c['address']}' }}))"], timeout=2)
     if not _esperar(lambda: not _ventanas(), segundos):
-        quedan = sorted({c.get("class") or c.get("title") or idioma.t("una app") for c in _ventanas()})
-        raise RuntimeError(idioma.t("no apagué: {apps} sigue abierta (quizá quiere que guardes algo)",
-                                    apps=", ".join(quedan[:3])))
+        quedan = ", ".join(sorted({c.get("class") or c.get("title") or idioma.t("una app") for c in _ventanas()})[:3])
+        if al_respaldo:
+            raise RuntimeError(idioma.t("no salí de Aunori: {apps} sigue abierta (quizá quiere que guardes algo)", apps=quedan))
+        raise RuntimeError(idioma.t("no apagué: {apps} sigue abierta (quizá quiere que guardes algo)", apps=quedan))
 
 
 def _bloqueado() -> bool:
@@ -1324,7 +1325,7 @@ def _sesion(orden: str, cmd: list[str], reabrir_ventanas: bool | None = None) ->
         if reabrir_ventanas is not None:
             reabrir.guardar_preferencia(quiere)
         snap = reabrir.preparar() if quiere else None
-        _cerrar_todo()
+        _cerrar_todo(al_respaldo=orden == "respaldo")
         if quiere:
             reabrir.guardar_foto(snap)
         else:

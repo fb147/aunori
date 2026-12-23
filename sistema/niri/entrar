@@ -22,19 +22,20 @@ modo=aunori por=eleccion
 [ "${1:-}" = respaldo ] && modo=respaldo
 hijo="" firma="" motivo="" aviso="" apagando=0 venia=""
 
-mkdir -p "$EST" "$RUN" && chmod 700 "$RUN"
+mkdir -p "$RUN"; chmod 700 "$RUN"
 echo $$ >"$RUN/pid"
 rm -f "$RUN/siguiente"
 trap 'rm -rf "$RUN"' EXIT
 trap 'apagando=1; [ -z "$hijo" ] || kill -TERM "$hijo" 2>/dev/null' TERM INT HUP
 
 # ── Lo que se recuerda de una vez a otra ──────────────────────────────────────────────
-anotar() { printf '%(%Y-%m-%d %H:%M:%S)T  %s\n' -1 "$*" >>"$EST/registro.log" 2>/dev/null; }
+# Si no se puede escribir (el disco lleno es una de las razones para acabar aquí), se sigue sin recordar
+anotar() { { mkdir -p "$EST"; printf '%(%Y-%m-%d %H:%M:%S)T  %s\n' -1 "$*" >>"$EST/registro.log"; } 2>/dev/null; }
 leer() { sed -n "s/^$1=//p" "$EST/estado" 2>/dev/null | head -n 1; }
 huella() { stat -c %Y /var/lib/pacman/local 2>/dev/null || echo 0; }      # cambia con cada paquete que entra o sale
 guardar() {      # cuántas fallas seguidas van, y cuál fue la última
-    printf 'fallas=%s\nmotivo=%s\ncuando=%(%Y-%m-%dT%H:%M:%S)T\nhuella=%s\n' "$1" "${2:-}" -1 "$(huella)" >"$EST/estado.nuevo" 2>/dev/null &&
-        mv -f "$EST/estado.nuevo" "$EST/estado"
+    { mkdir -p "$EST" && printf 'fallas=%s\nmotivo=%s\ncuando=%(%Y-%m-%dT%H:%M:%S)T\nhuella=%s\n' "$1" "${2:-}" -1 "$(huella)" >"$EST/estado.nuevo" &&
+        mv -f "$EST/estado.nuevo" "$EST/estado"; } 2>/dev/null
     sync "$EST/estado" 2>/dev/null &                                      # si el equipo se congela, que ya esté en el disco
 }
 fallas="$(leer fallas)"; [[ "$fallas" =~ ^[0-9]$ ]] || fallas=0
@@ -198,13 +199,13 @@ abrir_respaldo() {       # 0: se salió · 1: no abre en este equipo
     if ! command -v niri >/dev/null; then anotar "niri no está instalado"; return 1; fi
     limpiar
     anotar "abre la sesión de respaldo ($por)"
-    AUNORI_ENTRADA="$por" XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=niri niri --session --config "$(config)" >"$EST/niri.log" 2>&1 & hijo=$!
+    AUNORI_ENTRADA="$por" XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=niri niri --session --config "$(config)" >"$RUN/niri.log" 2>&1 & hijo=$!
     for ((i = 0; i < 12; i++)); do
         sleep "$PASO"
         kill -0 "$hijo" 2>/dev/null || break
         dibuja && { esperar; return 0; }
     done
-    [ "$apagando" = 1 ] || [ -e "$RUN/siguiente" ] || anotar "la sesión de respaldo no abre"
+    [ "$apagando" = 1 ] || [ -e "$RUN/siguiente" ] || { anotar "la sesión de respaldo no abre"; cp "$RUN/niri.log" "$EST/niri.log" 2>/dev/null; }
     kill -TERM "$hijo" 2>/dev/null; termina_en 5 || kill -KILL "$hijo" 2>/dev/null
     esperar
     [ "$apagando" = 1 ] || [ -e "$RUN/siguiente" ]

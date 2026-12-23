@@ -165,13 +165,13 @@ detalle() {
         f="$(ls -t "${XDG_RUNTIME_DIR:-/nada}"/hypr/*/hyprland.log "$HOME"/.cache/hyprland/hyprlandCrashReport*.txt 2>/dev/null | head -n 1)"
         [ -z "$f" ] || { echo "   $f"; tail -n 30 "$f"; }
         hay coredumpctl && { echo; echo "── coredumpctl"; coredumpctl --no-pager --since=-2d list 2>/dev/null | tail -n 12; }
-    } | less -R
+    } | less -R -Ps"$(t "Flechas para moverte, q para salir")"
     return 1
 }
 aunori() {
     mkdir -p "$EST/entrada" && printf 'fallas=0\nmotivo=\ncuando=\nhuella=\n' >"$EST/entrada/estado"
     if en_respaldo; then fuera aunori; fi
-    printf '\n  %s\n' "$(t "La próxima vez que entres se abrirá Aunori. Para salir de esta consola: exit")"
+    printf '\n  %s\n' "$(t "La próxima vez que entres se abrirá Aunori. Para volver a la pantalla de entrada: escribe «exit» y pulsa Ctrl + Alt + F1 (o F2)." | parrafo 2)"
     return 1
 }
 reiniciar() { if en_respaldo; then fuera reiniciar; else correr systemctl reboot; fi; }

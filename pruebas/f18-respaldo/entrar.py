@@ -78,7 +78,7 @@ def cerrar():        # pase lo que pase, no queda ningún proceso de mentira
 
 
 class Caso:
-    def __init__(self, hypr="", interfaz="", ventanas="", estado="", args=(), sin=(), idioma="es", sin_pantallas=False, teclado="", config_mala=False):
+    def __init__(self, hypr="", interfaz="", ventanas="", estado="", args=(), sin=(), idioma="es", sin_pantallas=False, teclado="", config_mala=False, disco_lleno=False):
         self.t = Path(tempfile.mkdtemp(prefix="aunori-f18-"))
         self.g, self.b = self.t / "guion", self.t / "bin"
         for d in (self.g, self.b, self.t / "run", self.t / "drm/card0-eDP", self.t / "config/aunori"):
@@ -105,6 +105,8 @@ class Caso:
         self.e.mkdir(parents=True)
         if estado:
             (self.e / "estado").write_text(estado)
+        if disco_lleno:                 # nada se puede escribir ahí
+            self.e.chmod(0o500)
         ruta = f"{self.b}:/usr/bin:/bin"
         if "niri" in sin or "start-hyprland" in sin:         # que no encuentre los de verdad
             limpio = self.t / "limpio"
@@ -334,6 +336,19 @@ def configuracion_rechazada():        # si lo de la persona no sirve, la de fáb
     c = Caso(args=("respaldo",), teclado=TECLADO % "es", config_mala=True).hasta("niri:eleccion")
     assert (c.g / "con").read_text().strip() == "/usr/share/aunori/respaldo/niri.kdl"
     c.sale("niri").fin()
+
+
+def con_el_disco_lleno():             # justo cuando más falta hace: no poder anotar no impide abrir
+    c = Caso("no-abre no-abre", disco_lleno=True).hasta("niri:falla").sale("niri").fin()
+    assert not list(c.e.iterdir()), "la prueba no simuló el disco lleno"
+
+
+def quitaron_su_carpeta():            # el módulo se quitó y se volvió a poner con la sesión abierta
+    c = Caso().hasta("abrió bien", "registro")
+    for f in c.e.iterdir():
+        f.unlink()
+    c.e.rmdir()
+    c.pide("respaldo").sale().hasta("niri:eleccion").hasta("abre la sesión de respaldo", "registro").sale("niri").fin()
 
 
 CASOS = [f for f in list(globals().values()) if callable(f) and getattr(f, "__module__", "") == __name__ and f.__name__.islower() and f is not cerrar]
