@@ -140,6 +140,29 @@ for zona, horas in (("America/Mexico_City", (3, 9, 12, 16, 19, 23)), ("Asia/Kolk
                        env={"PATH": f"{T}/bin:/usr/bin", "FALSA": str(int(m.timestamp())), "TZ": zona})
         vale = vale and re.search(r'^PALETA = "(\w+)"', (T / "ply/aunori.script").read_text(), re.M)[1] == de_la_tabla(c1, m.replace(tzinfo=None))
 es("arranque: «momento» pone la paleta de la hora en cualquier huso", vale)
+
+# «reintento», tras tres contraseñas del disco malas: agrega a la orden de systemd, sin tocar lo demás
+(T / "bin/systemctl").write_text('#!/bin/sh\necho "$@" >> "$AUNORI_SYSTEMD/ordenes"\n')
+(T / "bin/keyctl").write_text("#!/bin/sh\n")
+for f in ("systemctl", "keyctl"):
+    (T / "bin" / f).chmod(0o755)
+(T / "sd/generator").mkdir(parents=True)
+def _reintento(unidad, orden, resultado="exit-code"):
+    (T / "sd/generator" / unidad).write_text(f"[Service]\nType=oneshot\nExecStart={orden}\nExecStop=/usr/bin/x detach 'r'\n")
+    r = subprocess.run(["sh", str(REPO / "sistema/arranque/reintento"), unidad],
+                       env={"PATH": f"{T}/bin:/usr/bin", "AUNORI_SYSTEMD": str(T / "sd"), "SERVICE_RESULT": resultado})
+    puesto = T / f"sd/system/{unidad}.d/reintento.conf"
+    return r.returncode == 0 and (puesto.read_text().splitlines()[1:] if puesto.exists() else None)
+_u = "systemd-cryptsetup@luks\\x2d2c\\x2d11.service"
+es("arranque: tras tres contraseñas malas no se prueban otra vez las guardadas, con opciones o sin ellas",
+   _reintento(_u, "/usr/bin/systemd-cryptsetup attach 'luks-2c-11' '/dev/disk/by-uuid/2c-11' '' ''")
+   == ["ExecStart=", "ExecStart=/usr/bin/systemd-cryptsetup attach 'luks-2c-11' '/dev/disk/by-uuid/2c-11' '' 'tries=0,password-cache=no'"]
+   and _reintento("b.service", "/usr/bin/systemd-cryptsetup attach 'b' '/dev/b' '-' 'discard'")
+   == ["ExecStart=", "ExecStart=/usr/bin/systemd-cryptsetup attach 'b' '/dev/b' '-' 'discard,tries=0,password-cache=no'"]
+   and (T / "sd/ordenes").read_text() == "daemon-reload\n" * 2)
+es("arranque: si abrió bien, o no se entiende la orden, no toca nada",
+   _reintento("c.service", "/usr/bin/systemd-cryptsetup attach 'c' '/dev/c' '' ''", "success") is None
+   and _reintento("d.service", "/usr/bin/otra cosa") is None)
 from aunori.base import con_corriente  # noqa: E402
 def _equipo(nombre, **aparatos):
     for a, vals in aparatos.items():

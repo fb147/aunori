@@ -27,8 +27,14 @@ aunori_momento() {   # la paleta de esta hora
 }
 
 aunori_reintentos() {   # tres contraseñas malas no dejan el equipo atascado: se vuelve a pedir
+    local luego=()
+    if [[ -f $1/reintento ]]; then
+        add_file "$1/reintento" /usr/lib/aunori/arranque/reintento 755
+        [[ -x /usr/bin/keyctl ]] && add_binary /usr/bin/keyctl
+        luego=('ExecStopPost=-/usr/lib/aunori/arranque/reintento %n')
+    fi
     printf '%s\n' '[Unit]' 'StartLimitIntervalSec=60' 'StartLimitBurst=12' \
-        '[Service]' 'Restart=on-failure' 'RestartSec=200ms' 'RestartMode=direct' |
+        '[Service]' 'Restart=on-failure' 'RestartSec=200ms' 'RestartMode=direct' "${luego[@]}" |
         add_file - '/etc/systemd/system/systemd-cryptsetup@.service.d/aunori.conf' 644
 }
 
@@ -74,7 +80,7 @@ build() {
     [[ -d $base ]] || { warning 'Aunori: falta %s; corre «./instalar --modulos arranque»' "$base"; return 0; }
     aunori_letras
     aunori_momento "$base"
-    aunori_reintentos
+    aunori_reintentos "$base"
     aunori_video "$base"
 }
 

@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aunori: solo dentro del initramfs, y solo cuando se acabaron los intentos de la contraseña del disco (04 §6.1).
+#
+# El servicio vuelve a empezar, y systemd probaba primero las malas que él y Plymouth guardaron, a 2 s cada una: tras
+# tres fallos, «Desbloqueando…» duraba 9 s; tras cinco, 13. Se le agrega a su orden que no use las guardadas y que no
+# cuente los intentos. Si algo de esto no se puede, vuelve a empezar igual, como antes.
+[ "$SERVICE_RESULT" = success ] && exit 0
+unidad=$1 sd=${AUNORI_SYSTEMD:-/run/systemd}
+puesto=$sd/system/$1.d      # no «aunori.conf»: el del gancho, con ese nombre en /etc, lo taparía
+[ -e "$puesto/reintento.conf" ] && exit 0
+orden=$(sed -n "s/^\(ExecStart=.* attach '.*' '.*' '.*' '\)\([^']*\)'\$/\1\2,tries=0,password-cache=no'/;T;s/',tries/'tries/;p" "$sd/generator/$unidad" 2>/dev/null)
+case $orden in ExecStart=/*) ;; *) exit 0 ;; esac
+mkdir -p "$puesto" && printf '[Service]\nExecStart=\n%s\n' "$orden" > "$puesto/reintento.conf" && systemctl daemon-reload
+command -v keyctl > /dev/null && keyctl purge user cryptsetup > /dev/null      # que la sesión no pruebe con ellas
+exit 0
