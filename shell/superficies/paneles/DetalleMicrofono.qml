@@ -35,7 +35,7 @@ Column {
         conBoton: true; icono: Microfono.mudo ? "microfono-mudo" : "microfono"
         valor: Math.min(150, Microfono.volumen)
         onBotonPulsado: Microfono.alternar()
-        onCambiado: v => { if (Microfono.hay) Microfono.entrada.audio.volume = v / 100 }
+        onCambiado: v => { if (Microfono.audio) Microfono.audio.volume = v / 100 }
         onSoltado: v => Estado.orden(["sonido", "vol-entrada", String(Math.round(v))])
     }
     Column {

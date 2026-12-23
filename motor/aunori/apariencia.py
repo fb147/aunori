@@ -9,9 +9,6 @@ from __future__ import annotations
 
 import datetime as dt
 import importlib.util
-import os
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -284,27 +281,11 @@ def _poner_estilo(v: str) -> None:
 
 
 def _elegir_imagen(args: list[str]) -> Resultado:
-    """Abre un selector nativo de archivos para elegir una imagen de fondo."""
-    if not shutil.which("zenity"):
-        return Resultado(False, idioma.t("Instala zenity o usa «aunori apariencia imagen <ruta>»."), {"sin_reintento": True})
-    inicio = next((d for d in (Path.home() / "Imágenes", Path.home() / "Pictures", Path.home()) if d.is_dir()), Path.home())
-    env = dict(os.environ)
-    env.setdefault("QT_QPA_PLATFORMTHEME", "kde")
-    r = subprocess.run(
-        ["zenity", "--file-selection", f"--title={idioma.t('Elegir imagen de fondo')}",
-         f"--filename={inicio}/",
-         "--file-filter=Imágenes | *.png *.jpg *.jpeg *.webp *.bmp *.PNG *.JPG *.JPEG *.WEBP"],
-        capture_output=True, text=True, env=env, timeout=300,
-    )
-    ruta = (r.stdout or "").strip()
-    if r.returncode != 0 or not ruta:
-        return Resultado(True, idioma.t("Sin cambios."))
-    try:
-        v = _validar_imagen([ruta])
-        _poner_imagen(v)
-    except Exception as e:  # noqa: BLE001
-        return Resultado(False, str(e))
-    return Resultado(True, idioma.t("Imagen de fondo: {nombre}.", nombre=Path(v).name), {"imagen": v})
+    """Abre el selector de archivos para elegir una imagen de fondo."""
+    from . import acciones, selector
+    inicio = next((d for d in (Path.home() / "Imágenes", Path.home() / "Pictures") if d.is_dir()), Path.home())
+    ruta = selector.elegir(idioma.t("Elegir imagen de fondo"), inicio=inicio, filtro=(idioma.t("Imágenes"), ("*.[pP][nN][gG]", "*.[jJ][pP][gG]", "*.[jJ][pP][eE][gG]", "*.[wW][eE][bB][pP]", "*.[bB][mM][pP]")))
+    return acciones.ejecutar(acciones.CATALOGO["apa.imagen"], [ruta], origen="shell") if ruta else Resultado(True, idioma.t("Sin cambios."))
 
 
 accion(id="apa.fondo", area="apariencia", orden="fondo", resumen="Estilo del fondo",

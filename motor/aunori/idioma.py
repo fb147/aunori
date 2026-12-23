@@ -178,6 +178,15 @@ def meta(cod: str | None = None) -> dict[str, Any]:
     return {**_META_ES, **m} if isinstance(m, dict) else _META_ES
 
 
+def _en_catalogo(clave: str) -> tuple[str, Any]:
+    """La traducción y en qué idioma está: lo que le falte a un idioma sale en inglés, no en español."""
+    c = activo()
+    for cod in dict.fromkeys((c, "en")) if c != "es" else ():
+        if clave in catalogo(cod):
+            return cod, catalogo(cod)[clave]
+    return c, None
+
+
 def _sustituir(texto: str, vars_: dict[str, Any]) -> str:
     if not vars_:
         return texto
@@ -186,13 +195,8 @@ def _sustituir(texto: str, vars_: dict[str, Any]) -> str:
 
 def t(_texto: str, /, **vars_: Any) -> str:
     """Traduce un texto al idioma activo y sustituye variables con nombre ({x})."""
-    c = activo()
-    out = _texto
-    if c != "es":
-        val = catalogo(c).get(_texto)
-        if isinstance(val, str):
-            out = val
-    return _sustituir(out, vars_)
+    val = _en_catalogo(_texto)[1]
+    return _sustituir(val if isinstance(val, str) else _texto, vars_)
 
 
 def indice_plural(cantidad: int | float, cod: str | None = None) -> int:
@@ -211,13 +215,11 @@ def indice_plural(cantidad: int | float, cod: str | None = None) -> int:
 
 def n(_cantidad: int, _singular: str, _plural: str, /, **vars_: Any) -> str:
     """Traduce un texto con plurales (clave en el JSON: la forma plural)."""
-    c = activo()
+    c, val = _en_catalogo(_plural)
     idx = indice_plural(_cantidad, c)
     out = _singular if abs(int(_cantidad)) == 1 else _plural
-    if c != "es":
-        val = catalogo(c).get(_plural)
-        if isinstance(val, list) and idx < len(val) and isinstance(val[idx], str):
-            out = val[idx]
+    if isinstance(val, list) and idx < len(val) and isinstance(val[idx], str):
+        out = val[idx]
     todos = {"n": _cantidad, **vars_}
     return _sustituir(out, todos)
 

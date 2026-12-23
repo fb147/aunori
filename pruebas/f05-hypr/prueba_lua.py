@@ -368,6 +368,7 @@ es("05-capas: regex acepta guiones y reglas banners/vista (los avisos los anima 
 
 -- 06-escritorios
 dofile(REPO .. "/hypr/lua/06-escritorios.lua")
+dofile(REPO .. "/hypr/lua/11-flotantes.lua")
 local E = AUNORI.escritorios
 -- Limpiar timers iniciales
 estado.timers = {}
@@ -542,6 +543,25 @@ do
     es("06-escritorios: Ajustes en una franja se abre flotando y cabe entre la barra y el muelle",
        r and r.x == 960 and r.y == 650 and r.window == "address:0xaj")
     es("06-escritorios: con sitio en el mosaico, o ya flotando, no se toca", not abre(700, 600) and not abre(200, 315, true))
+    -- cualquier otra que flote: si no cabe o se sale, se encoge y se centra en lo útil; si cabe, no se toca
+    local function dialogo(x, y, ancho, alto, cambios)
+        local w = { address = "0xdi", class = "xdg-desktop-portal-gtk", title = "Abrir", workspace = { id = 1011 }, monitor = m, mapped = true,
+                    at = { x = x, y = y }, size = { x = ancho, y = alto }, floating = true }
+        for k, v in pairs(cambios or {}) do w[k] = v end
+        estado.windows, estado.dispatches = { w }, {}
+        AUNORI.flotantes.cabe(w)
+        local t, s
+        for _, d in ipairs(estado.dispatches) do if d.kind == "wresize" then t = d.t elseif d.kind == "wmove" then s = d.t end end
+        return t, s
+    end
+    local t, s = dialogo(92, -147, 1096, 869)
+    es("11-flotantes: un diálogo más alto que la pantalla se encoge a lo útil", t and t.x == 1096 and t.y == 650 and t.window == "address:0xdi")
+    es("11-flotantes: y queda entre la barra y el muelle", s and s.x == 92 and s.y == 60)
+    t, s = dialogo(300, -80, 600, 400)
+    es("11-flotantes: uno que cabe pero se sale solo se mueve", not t and s and s.x == 340 and s.y == 185)
+    es("11-flotantes: el que cabe, el del mosaico, el fijado y el de pantalla completa no se tocan",
+       not select(2, dialogo(100, 100, 600, 400)) and not select(2, dialogo(0, 0, 1280, 800, { floating = false }))
+       and not select(2, dialogo(1200, 700, 300, 200, { pinned = true })) and not select(2, dialogo(0, 0, 1280, 800, { fullscreen = 2 })))
     estado.windows, m.transform, m.width, m.height, m.scale, m.reserved = antes, girada, ancho_, alto_, esc_, res_
 end
 

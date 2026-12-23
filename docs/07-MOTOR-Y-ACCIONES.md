@@ -23,7 +23,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 
 | Área | Órdenes |
 |---|---|
-| `red` | avion, conectar, olvidar, vpn, vpn-importar, vpn-quitar, wifi |
+| `red` | avion, conectar, olvidar, vpn, vpn-importar (queda apagada y sin conectarse sola), vpn-quitar, wifi (lectura: vpn-elegir, el archivo con el selector) |
 | `bt` | conectar, desconectar, emparejar, encendido, olvidar (por su nombre o por lo que es: «audífonos») |
 | `sonido` | entrada, microfono, salida, silenciar, vol, vol-entrada |
 | `pantalla` | ajustar (escala, resolución, Hz y lado), brillo, interna, luz-teclado, luz-horario, luz-intensidad, luz-nocturna, modo, principal (lectura: conservar, regresar) |
@@ -61,7 +61,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `sis` | actualizar, aunori, encender, instalar, modulo, preparar (las que piden contraseña abren una terminal a la vista, que dice cómo terminó) |
 | `ajustes` | apoyo, bienvenida, idioma, llegada, recorrido |
 | `clima` | olvidar, ubicar (lectura: actualizar, estado) |
-| `respaldo` | activar, carpetas, cuando, destino |
+| `respaldo` | activar, carpetas, cuando, destino (lecturas que hacen algo: ahora, detener, elegir, recuperar, usar-clave, clave-guardada; solo leen: estado, versiones, archivos, clave) |
 | `juegos` | instalar, jugar, modo, sincronizar |
 | `captura` | color, editar, grabar, pantalla, qr, texto, ventana, zona |
 | `accion` | El registro: listar, deshacer, catálogo |

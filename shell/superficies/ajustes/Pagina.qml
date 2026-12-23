@@ -14,6 +14,13 @@ Column {
     function falta(id) { const m = modulo(id); return m && !m.puesto ? id : "" }     // «» si ya está: lo que falle es otra cosa
     function moduloNombre(id) { const m = modulo(id); return m ? "«" + m.nombre + "»" : id }
     function hacer(args, fila, cuenta) { if (aj) aj.hacer(args, fila, cuenta) }
+    // el error de lo que no pasa por la cola (elegir un archivo, que espera a la persona): en su fila, como los demás
+    function ponerError(fila, texto) {
+        if (!aj) return
+        const er = Object.assign({}, aj.errores)
+        if (texto) er[fila] = texto; else delete er[fila]
+        aj.errores = er
+    }
     // «hoy a las 14:32», «ayer a las 9:10», «12 dic 2026 · 14:32»
     function hace(iso) {
         if (!iso) return Idioma.t("nunca")

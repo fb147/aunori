@@ -43,10 +43,12 @@ Pagina {
             Flow { width: Math.min(380, p.width - 60); spacing: 6
                 Campo { id: ciudad; width: Math.min(200, parent.width); icono: "buscar"; pista: Idioma.t("Escribe tu ciudad")
                         onAceptado: if (texto.trim()) p.hacer(["clima", "ubicar", texto.trim()], "ciudad") }
-                Boton { mini: true; texto: Idioma.t("Usar"); enabled: ciudad.texto.trim() !== ""
-                        onPulsado: p.hacer(["clima", "ubicar", ciudad.texto.trim()], "ciudad") }
-                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Olvidar"); visible: !!(Estado.ajustes.ubicacion || {}).nombre
-                        onPulsado: p.hacer(["clima", "olvidar"], "ciudad") } } }
+                JuntoACampo {
+                    Boton { mini: true; texto: Idioma.t("Usar"); enabled: ciudad.texto.trim() !== ""
+                            onPulsado: p.hacer(["clima", "ubicar", ciudad.texto.trim()], "ciudad") }
+                    Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Olvidar"); visible: !!(Estado.ajustes.ubicacion || {}).nombre
+                            onPulsado: p.hacer(["clima", "olvidar"], "ciudad") }
+                } } }
     }
     Grupo {
         Fila { aj: p.aj; clave: "24h"; titulo: Idioma.t("Reloj de 24 horas")

@@ -48,7 +48,7 @@ def main():
         ipc("shell", "cerrar", p)
         ipc("shell", "cerrar", "")
     for pag in ("red", "bt", "sonido", "pantallas", "apariencia", "entornos", "avisos", "teclado", "raton", "apps", "energia",
-                "almacenamiento", "impresoras", "privacidad", "fecha", "accesibilidad", "sistema", "cuentas", "asistente"):
+                "almacenamiento", "impresoras", "privacidad", "fecha", "accesibilidad", "respaldo", "sistema", "cuentas", "asistente"):
         ipc("shell", "ajustes", pag, "")
         todo += revisar("Ajustes › " + pag, 1.6)
     ipc("shell", "cerrar", "ajustes")

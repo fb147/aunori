@@ -55,8 +55,9 @@ Pagina {
                 Boton { visible: Tema.fondoImagen !== "" && Tema.estiloFondo !== "imagen"
                         texto: Idioma.t("Usar imagen"); tipo: "secundario"; mini: true
                         onPulsado: p.hacer(["apariencia", "fondo", "imagen"], "estilo_fondo") }
-                Boton { texto: Idioma.t("Elegir imagen…"); icono: "carpeta"; tipo: "secundario"; mini: true
-                        onPulsado: Estado.orden(["apariencia", "elegir-imagen"]) }
+                Boton { texto: Idioma.t("Elegir imagen…"); icono: "carpeta"; tipo: "secundario"; mini: true; enabled: !eligeImagen.ocupado
+                        onPulsado: { p.ponerError("fondo_imagen", ""); eligeImagen.pedir(["apariencia", "elegir-imagen"]) } }
+                Pedido { id: eligeImagen; onRespuesta: (ok, mensaje) => p.ponerError("fondo_imagen", ok ? "" : mensaje) }
                 Boton { visible: Tema.fondoImagen !== ""; texto: Idioma.t("Quitar"); tipo: "secundario"; mini: true
                         onPulsado: p.hacer(["apariencia", "imagen", "quitar"], "fondo_imagen") }
             }

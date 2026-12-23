@@ -42,22 +42,15 @@ Grupo {
             g.aviso = ok ? "" : mensaje
             if (datos.versiones || (!ok && !g.version)) g.versiones = datos.versiones || []
             else g.entradas = datos.entradas || []
+            if (g.abierto) g.pag.aj.asomar(g)
         }
     }
     Pedido { id: trae; onRespuesta: (ok, mensaje) => { g.aviso = ok ? "" : mensaje } }
 
     Fila { aj: g.pag.aj; clave: "r-recuperar"; titulo: Idioma.t("Recuperar…")
-           disponible: g.pag.puede; motivo: !g.pag.r.destino || !g.pag.r.abierto ? Idioma.t("aún no hay copias") : Idioma.t("el disco no está conectado")
+           disponible: g.pag.puede; motivo: g.pag.r.pide_clave ? Idioma.t("falta escribir la clave de ese respaldo, en «Dónde»") : !g.pag.r.destino || !g.pag.r.abierto ? Idioma.t("aún no hay copias") : Idioma.t("el disco no está conectado")
            detalle: Idioma.t("Elige una fecha y un archivo: llega a la carpeta «Recuperado», sin tocar lo que tienes")
-        Boton { mini: true; tipo: "secundario"; texto: g.abierto ? Idioma.t("Cerrar") : Idioma.t("Buscar…"); onPulsado: g.abrir() } }
-
-    // lo último que se recuperó
-    Item {
-        visible: !!g.pag.va.carpeta && !g.pag.enMarcha
-        x: 14; width: parent.width - 28; height: visible ? Math.max(tHecho.implicitHeight, bCarpeta.height) + 12 : 0
-        Texto { id: tHecho; width: parent.width - bCarpeta.width - 12; y: (parent.height - 12 - implicitHeight) / 2; wrapMode: Text.WordWrap; estilo: "control"; color: Tema.textoFuerte; text: g.pag.va.mensaje || "" }
-        Boton { id: bCarpeta; anchors.right: parent.right; mini: true; texto: Idioma.t("Abrir carpeta"); onPulsado: Abrir.cosa(g.pag.va.carpeta) }
-    }
+        Boton { mini: true; tipo: "secundario"; texto: g.abierto ? Idioma.t("Cerrar") : Idioma.t("Ver copias…"); onPulsado: g.abrir() } }
 
     Column {
         visible: g.abierto && g.pag.puede
@@ -83,7 +76,7 @@ Grupo {
         Item {
             visible: g.version !== null
             width: parent.width; height: bSubir.height
-            Boton { id: bSubir; mini: true; tipo: "secundario"; icono: "atras"; texto: g.ruta === "" ? Idioma.t("Versiones") : Idioma.t("Subir"); enabled: !lee.ocupado; onPulsado: g.subir() }
+            Boton { id: bSubir; mini: true; tipo: "secundario"; icono: "atras"; texto: g.ruta === "" ? Idioma.t("Versiones") : Idioma.t("Atrás"); enabled: !lee.ocupado; onPulsado: g.subir() }
             Texto { anchors { left: bSubir.right; leftMargin: 10; right: parent.right; verticalCenter: parent.verticalCenter }
                     elide: Text.ElideMiddle; estilo: "control"; color: Tema.textoFuerte
                     text: (g.version ? g.pag.hace(g.version.hora) : "") + (g.ruta ? " › " + (g.raiz.split("/").pop() + g.ruta.slice(g.raiz.length)).split("/").join(" › ") : "") }
@@ -108,7 +101,7 @@ Grupo {
                     HoverHandler { id: encima; cursorShape: ent.esCarpeta ? Qt.PointingHandCursor : Qt.ArrowCursor }
                     TapHandler { enabled: ent.esCarpeta; onTapped: g.entrar(ent.modelData.ruta) }
                     Keys.onPressed: ev => { if (esCarpeta && [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].indexOf(ev.key) >= 0) { g.entrar(modelData.ruta); ev.accepted = true } }
-                    Icono { id: dib; x: 8; lado: 16; anchors.verticalCenter: parent.verticalCenter; nombre: ent.esCarpeta ? "carpeta" : "hoja" }
+                    Icono { id: dib; x: 8; lado: 16; anchors.verticalCenter: parent.verticalCenter; nombre: ent.esCarpeta ? "carpeta" : "archivo" }
                     Texto { id: tNombre; anchors { left: dib.right; leftMargin: 8; right: tDatos.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             wrapMode: Text.WrapAnywhere; maximumLineCount: 2; elide: Text.ElideRight; estilo: "control"; color: Tema.textoFuerte; text: ent.modelData.nombre }
                     Texto { id: tDatos; anchors { right: bTrae.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -123,5 +116,14 @@ Grupo {
         Texto { visible: g.version !== null && g.entradas !== null && g.filtradas.length === 0 && g.aviso === ""
                 width: parent.width; estilo: "meta"; color: Tema.textoSecundario
                 text: g.filtro ? Idioma.t("Nada coincide con «{texto}»", { texto: g.filtro }) : Idioma.t("Esta carpeta está vacía.") }
+    }
+
+    MarchaRespaldo { pag: g.pag; visible: g.pag.va.fase === "recuperando"; onVisibleChanged: if (visible) g.pag.aj.asomar(g) }
+    // lo último que se recuperó: al final, para no mover la lista bajo el cursor
+    Item {
+        visible: !!g.pag.va.carpeta && !g.pag.enMarcha
+        x: 14; width: parent.width - 28; height: visible ? Math.max(tHecho.implicitHeight, bCarpeta.height) + 12 : 0
+        Texto { id: tHecho; width: parent.width - bCarpeta.width - 12; y: (parent.height - 12 - implicitHeight) / 2; wrapMode: Text.WordWrap; estilo: "control"; color: Tema.textoFuerte; text: g.pag.va.mensaje || "" }
+        Boton { id: bCarpeta; anchors.right: parent.right; mini: true; tipo: "secundario"; texto: Idioma.t("Abrir carpeta"); onPulsado: Abrir.cosa(g.pag.va.carpeta) }
     }
 }

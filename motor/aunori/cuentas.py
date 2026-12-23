@@ -59,23 +59,50 @@ def llavero_cerrado() -> bool:
     return r.stdout.strip() == "b true"
 
 
-def llave(clave: str) -> str:
+def abrir_llavero() -> bool:
+    """Lo abre con su propia ventana de contraseña y espera la respuesta. Solo cuando la persona pidió algo que lo necesita."""
+    if not llavero_cerrado() or os.environ.get("AUNORI_SIN_SISTEMA") == "1":
+        return not llavero_cerrado()
+    from gi.repository import Gio, GLib
+    s, raiz, nada = "org.freedesktop.secrets", "/org/freedesktop/secrets", Gio.DBusCallFlags.NONE
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        _, aviso = bus.call_sync(s, raiz, "org.freedesktop.Secret.Service", "Unlock", GLib.Variant("(ao)", ([f"{raiz}/aliases/default"],)),
+                                 None, nada, 15000, None).unpack()
+        if aviso != "/":
+            lazo = GLib.MainLoop()
+            bus.signal_subscribe(s, "org.freedesktop.Secret.Prompt", "Completed", aviso, None, Gio.DBusSignalFlags.NONE, lambda *_: lazo.quit())
+            bus.call_sync(s, aviso, "org.freedesktop.Secret.Prompt", "Prompt", GLib.Variant("(s)", ("",)), None, nada, 15000, None)
+            GLib.timeout_add_seconds(180, lazo.quit)
+            lazo.run()
+    except GLib.Error:
+        return False
+    return not llavero_cerrado()
+
+
+def llave(clave: str, pedir: bool = False) -> str:
     """Como _llave_leer, pero no confunde «no hay ninguna» («») con «el llavero no contesta» (falla): a quien va a
-    guardar una clave nueva le importa, porque pisaría la buena."""
+    guardar una clave nueva le importa, porque pisaría la buena. Con «pedir», si está cerrado ofrece abrirlo."""
     if not shutil.which("secret-tool"):
         raise RuntimeError(idioma.t("Falta secret-tool (libsecret): sin llavero no se guardan claves."))
+    if pedir:
+        abrir_llavero()
     r = ejecutar(["secret-tool", "lookup", "servicio", "aunori", "clave", clave], timeout=60)
     v = r.stdout.strip()
     if not v and (r.stderr.strip() or llavero_cerrado()):
-        raise RuntimeError(idioma.t("El llavero no contesta: ¿está desbloqueado?"))
+        raise RuntimeError(idioma.t("El llavero sigue cerrado: ahí se guardan las claves.") if llavero_cerrado() else idioma.t("El llavero no contesta: ¿está desbloqueado?"))
     return v
 
 
 def _llave_poner(clave: str, valor: str) -> None:
     if not shutil.which("secret-tool"):
         raise RuntimeError(idioma.t("Falta secret-tool (libsecret): sin llavero no se guardan claves."))
-    r = subprocess.run(["secret-tool", "store", "--label", f"Aunori: {clave}", "servicio", "aunori", "clave", clave],
-                       input=valor, text=True, capture_output=True, timeout=20)
+    try:
+        # si el llavero está cerrado o aún no existe, sale su ventana: da tiempo de escribir la contraseña
+        r = subprocess.run(["secret-tool", "store", "--label", f"Aunori: {clave}", "servicio", "aunori", "clave", clave],
+                           input=valor, text=True, capture_output=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(idioma.t("El llavero sigue cerrado: ahí se guardan las claves.")) from None
     if r.returncode != 0:
         raise RuntimeError(idioma.t("El llavero no aceptó la clave: ¿está desbloqueado? {error}",
                                     error=r.stderr.strip()[:120]))
@@ -391,6 +418,7 @@ def estado(args: list[str]) -> Resultado:
     d = estado_cuentas()
     d["cliente"] = bool(cliente()[0])
     d["llavero"] = bool(shutil.which("secret-tool"))
+    d["llavero_cerrado"] = llavero_cerrado()
     d["rclone"] = bool(shutil.which("rclone"))
     g = d["google"]
     alcances: list[str] = []
@@ -413,6 +441,11 @@ def estado(args: list[str]) -> Resultado:
     est = idioma.t("Google conectado") if g["conectada"] else idioma.t("Google sin conectar")
     msg = idioma.t("{estado} · última sincronización {hora}", estado=est, hora=g["ultima"][11:16]) if g.get("ultima") else est
     return Resultado(True, msg, d)
+
+
+def llavero(args: list[str]) -> Resultado:
+    """Abre el llavero con su ventana de contraseña (si no se abrió al entrar)."""
+    return Resultado(True, idioma.t("El llavero está abierto.")) if abrir_llavero() else Resultado(False, idioma.t("El llavero sigue cerrado: ahí se guardan las claves."))
 
 
 def sincronizar_ya(args: list[str]) -> Resultado:
@@ -454,4 +487,5 @@ accion(id="cuentas.vincular", area="cuentas", orden="vincular", resumen="Carpeta
 
 
 lectura(area="cuentas", orden="sincronizar", resumen="Sincronizar con Google y los calendarios", mientras="Sincronizando: en un momento está.")
-LECTURAS = {"estado": estado, "sincronizar": sincronizar_ya}
+lectura(area="cuentas", orden="llavero", resumen="Abrir el llavero", mientras="Escribe la contraseña en la ventana del llavero.")
+LECTURAS = {"estado": estado, "sincronizar": sincronizar_ya, "llavero": llavero}

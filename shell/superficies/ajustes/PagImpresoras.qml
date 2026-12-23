@@ -3,7 +3,6 @@
 // la página de administración de CUPS).
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.comun
 import qs.controles
 

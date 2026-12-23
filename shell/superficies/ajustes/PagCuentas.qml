@@ -28,46 +28,28 @@ Pagina {
 
     Connections {
         target: p.aj; ignoreUnknownSignals: true
+        function onEstChanged() { p.releer() }
         function onHecha(clave, ok) {
-            if (!leer.running) leer.running = true
+            p.releer()
             if (clave === "google" && ok && p.paso === 5) { csec.texto = ""; p.paso = 6 }
             else if (clave === "ical" && ok) ical.texto = ""
         }
     }
 
-    Process {
-        id: leer; command: ["aunori", "cuentas", "estado", "--json"]
-        stdout: StdioCollector { onStreamFinished: { try { p.c = JSON.parse(text).datos || {} } catch (e) {} } }
+    Pedido {
+        id: leer
+        onRespuesta: (ok, mensaje, datos) => { if (ok) p.c = datos; if (p._relee) { p._relee = false; p.releer() } }
     }
-    Process {
-        id: largo                        // conectar (espera al navegador) y sincronizar, sin trabar la cola
-        property string _out: ""
-        property string _err: ""
-        property int _streams: 0
-        property bool _salio: false
-        function _fin() {
-            if (!_salio || _streams < 2) return
-            p.esperando = false
-            try {
-                const r = JSON.parse(_out)
-                p.avisoMalo = !r.ok
-                p.aviso = r.mensaje || ""
-            } catch (e) {
-                p.avisoMalo = true
-                p.aviso = (_err || _out).trim().split("\n").pop() || Idioma.t("No se pudo completar.")
-            }
-            if (!leer.running) leer.running = true
-        }
-        stdout: StdioCollector { onStreamFinished: { largo._out = text; largo._streams++; largo._fin() } }
-        stderr: StdioCollector { onStreamFinished: { largo._err = text; largo._streams++; largo._fin() } }
-        onRunningChanged: if (running) { _streams = 0; _salio = false; _out = ""; _err = "" }
-        onExited: { _salio = true; _fin() }
-    }
-    function correrLargo(args) {
-        aviso = ""; avisoMalo = false; esperando = true
-        largo.command = ["aunori"].concat(args).concat(["--json", "--origen", "shell"]); largo.running = true
-    }
-    Timer { interval: 3000; repeat: true; running: p.visible; triggeredOnStart: true; onTriggered: if (!leer.running) leer.running = true }
+    property bool _relee: false
+    function releer() { if (!leer.pedir(["cuentas", "estado"])) _relee = true }
+    Component.onCompleted: releer()
+    // lo que cambia solo (una sincronización, un conflicto) llega al cambiar sus archivos: nada se pregunta cada rato
+    FileView { path: Estado._config + "/cuentas.json"; watchChanges: true; printErrors: false; onFileChanged: { reload(); p.releer() } }
+    FileView { path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori/sincronizar.json"; watchChanges: true; printErrors: false
+               onFileChanged: { reload(); p.releer() } }
+    // conectar (espera al navegador) y sincronizar, sin trabar la cola
+    Pedido { id: largo; onRespuesta: (ok, mensaje) => { p.esperando = false; p.avisoMalo = !ok; p.aviso = mensaje; p.releer() } }
+    function correrLargo(args) { aviso = ""; avisoMalo = false; esperando = largo.pedir(args) }
     function abrir(url) { Abrir.cosa(url) }
     component ServicioGoogle: Fila {
         required property string sid
@@ -100,6 +82,7 @@ Pagina {
 
     // ── Google ───────────────────────────────────────────────────────────────────────────
     Grupo {
+        FilaLlavero { pag: p; cerrado: !!p.c.llavero_cerrado }
         titulo: "Google"
         Fila {
             aj: p.aj; clave: "google"; titulo: Idioma.t("Cuenta de Google")
@@ -147,8 +130,10 @@ Pagina {
                 Campo { id: cid; width: Math.min(300, parent.width); pista: Idioma.t("ID del cliente (…apps.googleusercontent.com)") }
                 Campo { id: csec; width: Math.min(200, parent.width); secreto: true; pista: Idioma.t("Secreto del cliente")
                         onAceptado: if (cid.texto.trim() !== "" && csec.texto.trim() !== "") p.hacer(["cuentas", "cliente", cid.texto.trim(), csec.texto.trim()], "google") }
-                Boton { mini: true; texto: Idioma.t("Guardar"); enabled: cid.texto.trim() !== "" && csec.texto.trim() !== ""
-                        onPulsado: p.hacer(["cuentas", "cliente", cid.texto.trim(), csec.texto.trim()], "google") }
+                JuntoACampo {
+                    Boton { mini: true; texto: Idioma.t("Guardar"); enabled: cid.texto.trim() !== "" && csec.texto.trim() !== ""
+                            onPulsado: p.hacer(["cuentas", "cliente", cid.texto.trim(), csec.texto.trim()], "google") }
+                }
             }
             Row {
                 spacing: 8
@@ -262,9 +247,11 @@ Pagina {
             width: parent.width - 28
             Campo { id: ical; width: Math.min(420, parent.width - agregarIcal.width - 8); pista: "https://calendar.google.com/…/basic.ics"
                     onAceptado: if (agregarIcal.enabled) agregarIcal.pulsado() }
-            Boton { id: agregarIcal; mini: true; texto: Idioma.t("Agregar")
-                    enabled: ical.texto.trim().indexOf("https://") === 0 && ical.texto.trim().indexOf(".ics") >= 0
-                    onPulsado: p.hacer(["cuentas", "ical", ical.texto.trim()], "ical") }
+            JuntoACampo {
+                Boton { id: agregarIcal; mini: true; texto: Idioma.t("Agregar")
+                        enabled: ical.texto.trim().indexOf("https://") === 0 && ical.texto.trim().indexOf(".ics") >= 0
+                        onPulsado: p.hacer(["cuentas", "ical", ical.texto.trim()], "ical") }
+            }
         }
     }
 }

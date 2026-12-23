@@ -101,6 +101,10 @@ es("cada mosaico del Centro de control se le puede pedir, y ninguno dice «Próx
 NO_HACE_FALTA = {("accion", "deshacer"): "«deshazlo» es una frase local", ("agenda", "hoy"): "su agenda ya va con la frase",
                  ("apps", "carpeta"): "la ventana de elegir carpeta de un formulario",
                  ("respaldo", "archivos"): "recuperar un respaldo lo hace la persona", ("respaldo", "versiones"): "ídem", ("respaldo", "recuperar"): "ídem",
+                 ("respaldo", "estado"): "lo que muestra su página", ("cuentas", "estado"): "ídem", ("ajustes", "estado"): "ídem", ("ajustes", "impresoras"): "ídem",
+                 ("accion", "listar"): "el registro que muestra Ajustes",
+                 ("respaldo", "usar-clave"): "la clave no se dice en voz alta", ("respaldo", "clave-guardada"): "lo confirma la persona",
+                 ("red", "vpn-elegir"): "abre una ventana para elegir",
                  ("respaldo", "clave"): "la clave no se dice en voz alta"}
 areas, usa = {a for a, _ in cat} | {a.area for a in acciones.CATALOGO.values()}, {}
 for f in sorted((REPO / "shell").rglob("*.qml")):
@@ -110,7 +114,8 @@ for f in sorted((REPO / "shell").rglob("*.qml")):
                 usa.setdefault((m[1], m[2]), f.name)
 es("cada orden que usa el escritorio está en su catálogo, o en la lista corta con su motivo", len(usa) > 150 and set(usa) - set(cat) == set(NO_HACE_FALTA),
    sorted(set(usa) - set(cat) ^ set(NO_HACE_FALTA)))
-SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia", "proximo", "proximos", "choca", "versiones", "archivos", "recuperar", "clave",
+SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia", "proximo", "proximos", "choca", "versiones", "archivos", "recuperar", "clave", "clave-guardada", "usar-clave",
+             "vpn-elegir", "elegir-imagen",      # abren una ventana para la persona
              "medios",        # «música control» hace lo mismo, con cualquier reproductor
              "aparatos",      # por dónde puede sonar: el asistente ya lo recibe en el resumen del equipo
              "descartar",     # cierra la oferta de volver a abrir: esa tarjeta se cierra con su ×

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""F15: el respaldo (08 §9) con restic de verdad, en carpetas temporales y con un llavero, una red y un selector de mentira
+"""F15: el respaldo (08 §9) con restic de verdad, en carpetas temporales y con un llavero y una red de mentira
 (ejecutables en un PATH propio): nunca toca el llavero ni los archivos de la persona.
 
 Copiar, nombres raros, lo que falta o no se puede leer, detener, cortar a media copia, morir a la mala, dos a la vez, otro
@@ -34,9 +34,14 @@ if os.path.exists(os.path.join(d, "cerrado")) or not os.path.exists(f): sys.exit
 sys.stdout.write(open(f).read())""",
     "busctl": """import os; print("b true" if os.path.exists(os.path.join(os.environ["LLAVERO"], "cerrado")) else "b false")""",
     "nmcli": """import os, sys; print(os.environ.get("RED", "full") if "CONNECTIVITY" in sys.argv else os.environ.get("MEDIDA", "no"))""",
-    "zenity": """import os; print(os.environ["ELEGIDA"])""",
     # el de verdad; con LENTO, despacio: da tiempo de detenerlo o matarlo a media copia con un archivo pequeño
-    "restic": f"""import os, sys; os.execv({shutil.which("restic")!r}, ["restic", *(["--limit-upload", "15000"] if os.environ.get("LENTO") else []), *sys.argv[1:]])""",
+    # con el archivo LLENO, no cabe nada hasta que se limpie
+    "restic": f"""import os, sys
+ll = os.environ.get("LLENO", ""); a = sys.argv
+if ll and os.path.exists(ll):
+    if "backup" in a: sys.exit('{{"message_type":"exit_error","code":1,"message":"Fatal: unable to save snapshot: write: no space left on device"}}')
+    if "prune" in a and "--max-repack-size" in a and not os.path.exists(ll + ".firme"): os.unlink(ll)
+os.execv({shutil.which("restic")!r}, ["restic", *(["--limit-upload", "15000"] if os.environ.get("LENTO") else []), *sys.argv[1:]])""",
 }
 for nombre, codigo in HERRAMIENTAS.items():
     (BIN / nombre).write_text(f"#!/usr/bin/env python3\n{codigo}\n")
@@ -66,7 +71,7 @@ def es(nombre, cond, extra=""):
     total += 1
     bien += bool(cond)
     if not cond:
-        print("  falla:", nombre, str(extra)[:300])
+        print("  falla:", nombre, str(extra)[:900])
 
 
 def correr(orden, *args):
@@ -118,11 +123,17 @@ for i, n in enumerate(RAROS):
 (docs / ".cache").mkdir(); (docs / ".cache" / "basura").write_text("x")
 
 # 1 · elegir, validar, activar
-os.environ["ELEGIDA"] = str(disco)
-es("el selector devuelve la carpeta", respaldo.elegir(["destino"]).datos.get("ruta") == str(disco))
 es("elegir carpetas", correr("carpetas", f"{docs},aunori,{docs}").ok and respaldo.conf()["carpetas"] == [str(docs), "aunori"])
 es("elegir destino: ahí aún no hay nada", correr("destino", str(disco)).ok and not respaldo.estado([]).datos["pide_clave"] and not list(disco.iterdir()))
 es("sin activar no se copia", not copiar().ok)
+os.environ["AUNORI_ELEGIDA"] = str(docs)
+es("con el selector: el destino no puede ir dentro", not respaldo.elegir(["destino"]).ok and respaldo.conf()["destino"] == str(disco))
+es("con el selector: una que ya estaba no se repite", respaldo.elegir(["carpeta"]).ok and respaldo.conf()["carpetas"] == [str(docs), "aunori"])
+os.environ["AUNORI_ELEGIDA"] = str(casa / "nueva"); (casa / "nueva").mkdir()
+es("con el selector: se suma", respaldo.elegir(["carpeta"]).ok and respaldo.conf()["carpetas"] == [str(docs), "aunori", str(casa / "nueva")])
+correr("carpetas", f"{docs},aunori"); (casa / "nueva").rmdir()
+os.environ["AUNORI_ELEGIDA"] = ""
+es("cerrarlo sin elegir no cambia nada", respaldo.elegir(["destino"]).ok and respaldo.conf()["destino"] == str(disco))
 (T / "uno/llavero/roto").touch()
 r = correr("activar", "sí")
 es("si el llavero no contesta, no se activa ni se inventa otra clave", not r.ok and "llavero" in r.mensaje and not respaldo.conf()["activo"] and not (disco / "aunori-respaldo").exists(), r.mensaje)
@@ -222,7 +233,16 @@ del os.environ["LENTO"]
 e = respaldo._leer_estado(); respaldo.escribir_json(respaldo._estado_ruta(), {**e, "limpio": "2020-01-01T00:00:00+00:00"})
 r = copiar()                                                             # la copia convive con ese candado; limpiar, no
 es("la siguiente quita el candado abandonado y limpia", r.ok and candados(disco) == 0 and respaldo._hace(respaldo._leer_estado(), "limpio") < dt.timedelta(minutes=5), (r.mensaje, candados(disco)))
+sobra = subprocess.run(["restic", "-r", str(disco / "aunori-respaldo"), "check"], env={**os.environ, "RESTIC_PASSWORD": clave}, capture_output=True, text=True).stdout
+es("no quedan restos de las copias cortadas", "no errors were found" in sobra and "additional files" not in sobra, sobra[-300:])
 grande.unlink()
+os.environ["LLENO"] = str(T / "lleno"); (T / "lleno").touch(); (T / "lleno.firme").touch()
+r = copiar()
+es("disco lleno sin nada que quitar: se dice", not r.ok and "No queda espacio" in r.mensaje and respaldo._leer_estado()["error_hora"], r.mensaje)
+(T / "lleno.firme").unlink()
+r = copiar()
+es("disco lleno por restos: los quita y copia", r.ok and not (T / "lleno").exists() and respaldo._leer_estado()["ultimo_error"] == "", r.mensaje)
+del os.environ["LLENO"]
 
 # 6 · el disco que se va, el que no es, y volver
 disco.rename(T / "disco-fuera")
@@ -246,6 +266,7 @@ es("una clave mala no se guarda", not con_clave("mala").ok and not (T / "dos/lla
 r = con_clave(clave.upper().replace("-", " - "))
 es("la buena, aunque venga con espacios y mayúsculas", r.ok and r.datos["cuantas"] >= 3 and cuentas.llave("respaldo") == clave, r.mensaje)
 es("la que había no se pierde", [f.read_text() for f in (T / "dos/llavero").glob("respaldo-antes-*")] == ["la-de-antes"])
+es("sin guiones, o con los del teléfono, también vale", con_clave(clave.replace("-", "")).ok and con_clave(clave.replace("-", "–")).ok and cuentas.llave("respaldo") == clave)
 v = respaldo.versiones([]).datos["versiones"]
 r = respaldo.recuperar([v[-1]["id"], str(docs / "a5b")])
 es("recuperar lo del otro equipo, sin activarlo", not respaldo.conf()["activo"] and r.ok and (Path(r.datos["carpeta"]) / "a5b").read_text() == "contenido 7\n", r.mensaje)
@@ -259,9 +280,12 @@ dichos.clear(); r = copiar()
 es("cada mes se comprueba, y está bien", r.ok and not respaldo.estado([]).datos["danado"] and respaldo._hace(respaldo._leer_estado(), "revisado") < dt.timedelta(minutes=5), r.mensaje)
 for f in sorted((disco / "aunori-respaldo/data").rglob("*"), key=lambda x: -x.stat().st_size if x.is_file() else 0)[:1]:
     f.chmod(0o600); d = bytearray(f.read_bytes()); d[len(d) // 3] ^= 0xFF; f.write_bytes(d)
+    dañado = (f.name[:10], len(d))
 e = respaldo._leer_estado(); respaldo.escribir_json(respaldo._estado_ruta(), {**e, "revisado": "2020-01-01T00:00:00+00:00"})
 r = copiar()
-es("un solo byte cambiado se nota, y se avisa", r.ok and respaldo.estado([]).datos["danado"] and any(x[0] == "aviso" for x in dichos), dichos)
+es("un solo byte cambiado se nota, y se avisa", r.ok and respaldo.estado([]).datos["danado"] and any(x[0] == "aviso" for x in dichos),
+   (r.mensaje, {k: respaldo._leer_estado().get(k) for k in ("danado", "revisado", "limpio", "ultimo_ok")}, dañado, subprocess.run(["restic", "-r", str(disco / "aunori-respaldo"), "--no-cache", "check", "--read-data"],
+    env={**os.environ, "RESTIC_PASSWORD": clave}, capture_output=True, text=True).stdout[-600:]))
 
 # 9 · Drive: rclone de verdad hacia una carpeta
 if shutil.which("rclone"):

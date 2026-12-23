@@ -69,6 +69,13 @@ def mensajes(salida: str) -> list[dict[str, Any]]:
     return out
 
 
+LLENO = r"no space left|disk quota|storagequotaexceeded|quota has been exceeded"
+
+
+def lleno(errores: str) -> bool:
+    return re.search(LLENO, errores, re.I) is not None
+
+
 def falla(codigo: int, errores: str) -> Falla:
     """El porqué, para la persona. Lo que no se conoce se dice como lo dijo restic, sin adornos."""
     crudo = [str(m.get("message") or (m.get("error") or {}).get("message") or "") for m in mensajes(errores)]
@@ -82,7 +89,7 @@ def falla(codigo: int, errores: str) -> Falla:
     for patron, pasajera, texto in (
             (r"no such host|dial tcp|network is unreachable|i/o timeout|connection (refused|reset)|name resolution|tls handshake", True,
              idioma.t("No hay conexión con el destino.")),
-            (r"no space left|disk quota|storagequotaexceeded|quota has been exceeded", False, idioma.t("No queda espacio en el destino.")),
+            (LLENO, False, idioma.t("No queda espacio en el destino.")),
             (r"read-only file system", False, idioma.t("El disco del destino solo deja leer.")),
             (r"input/output error", False, idioma.t("El disco del destino da errores al leer o escribir: puede estar fallando.")),
             (r"invalid_grant|token.*(expired|revoked)|unauthorized", False, idioma.t("Google pide conectar otra vez la cuenta: Ajustes › Cuentas.")),
@@ -171,7 +178,7 @@ def con_avance(destino: str, *args: str, fase: str) -> tuple[int, dict[str, Any]
     hilo = threading.Thread(target=lambda: errores.extend(p.stderr or ()), daemon=True)
     hilo.start()
     resumen: dict[str, Any] = {}
-    dicho, contado = -1.0, False
+    dicho, contado, total = -1.0, fase != "copiando", None
     try:
         decir(fase=fase, desde=desde, pid=p.pid)      # ya dentro: un corte justo aquí también tiene que detener a restic
         for linea in p.stdout or ():
@@ -180,8 +187,9 @@ def con_avance(destino: str, *args: str, fase: str) -> tuple[int, dict[str, Any]
                     resumen = m
                 elif m.get("message_type") == "status" and time.monotonic() - dicho >= 0.9:
                     dicho = time.monotonic()
-                    # mientras cuenta los archivos, el total crece y el porciento miente: restic da lo que falta cuando ya contó
-                    contado = contado or fase != "copiando" or bool(m.get("seconds_remaining"))
+                    # mientras cuenta los archivos el total crece y el porciento miente: ya contó cuando deja de crecer
+                    antes, total = total, (m.get("total_files"), m.get("total_bytes"))
+                    contado = contado or total == antes
                     decir(fase=fase if contado else "contando", parte=round(float(m.get("percent_done") or 0), 4) if contado else 0,
                           faltan=int(m.get("seconds_remaining") or 0), hechos=int(m.get("bytes_done") or m.get("bytes_restored") or 0),
                           total=int(m.get("total_bytes") or 0), archivos=int(m.get("total_files") or 0), desde=desde, pid=p.pid)

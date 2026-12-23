@@ -12,9 +12,11 @@ import Quickshell.Services.Pipewire
 Singleton {
     id: s
     readonly property var salida: Pipewire.defaultAudioSink
-    readonly property bool hay: !!(salida && salida.audio)
-    readonly property bool mudo: hay && salida.audio.muted
-    readonly property int volumen: hay ? Math.round(salida.audio.volume * 100) : 0
+    // uno solo para todos: con «hay» y luego «salida.audio», al irse el aparato el segundo se leía de nada
+    readonly property var audio: salida ? salida.audio : null
+    readonly property bool hay: !!audio
+    readonly property bool mudo: !!audio && audio.muted
+    readonly property int volumen: audio ? Math.round(audio.volume * 100) : 0
     PwObjectTracker { objects: [s.salida] }
 
     // ── Aparatos ── { id, nodo, nombre, clase }: bocina · audifonos · monitor · microfono · camara
@@ -48,13 +50,13 @@ Singleton {
     Timer { id: seguidas; interval: Tema.espera("asentar"); onTriggered: s._meta = -1 }
     function paso(n) {
         if (!hay) { _sinSalida(); return }
-        const a = salida.audio, antes = a.volume
+        const a = audio, antes = a.volume
         _meta = Math.max(0, Math.min(1, Math.round((_meta >= 0 ? _meta : antes) * 100 + n) / 100)); seguidas.restart()
         if (n > 0 && a.muted) a.muted = false
         a.volume = _meta
         if (Math.abs(antes - _meta) < 0.005) Estado.indicar("volumen", Math.round(_meta * 100), a.muted)   // ya en el tope: que se vea que la tecla llegó
     }
-    function callar() { if (hay) salida.audio.muted = !salida.audio.muted; else _sinSalida() }
+    function callar() { if (audio) audio.muted = !audio.muted; else _sinSalida() }
     function _sinSalida() { Estado.pildora(Idioma.t("No hay ninguna salida de sonido")) }   // que la tecla no parezca rota
 
     // ── De qué app es un flujo ──

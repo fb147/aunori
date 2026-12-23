@@ -34,7 +34,7 @@ PanelWindow {
         { o: "zona", t: Idioma.t("Zona"), i: "recorte", grande: true }, { o: "ventana", t: Idioma.t("Ventana"), i: "ventana", grande: true },
         { o: "pantalla", t: Idioma.t("Pantalla"), i: "pantalla", grande: true },
         { o: "grabar", t: Grabacion.activa ? Idioma.t("Detener") : Idioma.t("Grabar"), i: Grabacion.activa ? "pausa" : "video" },
-        { o: "texto", t: Idioma.t("Texto o QR"), i: "hoja" }, { o: "color", t: Idioma.t("Color"), i: "sol" }]
+        { o: "texto", t: Idioma.t("Texto o QR"), i: "archivo" }, { o: "color", t: Idioma.t("Color"), i: "sol" }]
     readonly property var esperas: [0, 3, 10]
     property int elegido: -1     // nada marcado hasta el puntero o ←/→
     function mover(d) { elegido = elegido < 0 ? 0 : (elegido + d + 6) % 6 }

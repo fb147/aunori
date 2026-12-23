@@ -153,24 +153,7 @@ end
 
 -- Si el motor faltara, las capturas siguen: a Imágenes/Capturas y al portapapeles
 local CAP = 'd="$(xdg-user-dir PICTURES 2>/dev/null || echo $HOME)/Capturas"; mkdir -p "$d"; f="$d/$(date +%Y-%m-%d_%H-%M-%S).png"; '
--- Flotante: al soltarla del mosaico queda centrada y a un 70 % de la pantalla (si no, kitty y otras
--- pedían la pantalla entera y no se notaba el cambio)
-local function flotar()
-    local w = E.ventana_aqui()
-    if not w then return end
-    local iba = w.floating
-    hl.dispatch(dsp.window.float({ action = "toggle" }))
-    if iba then return end
-    local m = w.monitor or hl.get_active_monitor()
-    if not m then return end
-    local s = (m.scale and m.scale > 0) and m.scale or 1
-    local rotado = (tonumber(m.transform) or 0) % 2 == 1
-    local mw = rotado and (m.height or 0) or (m.width or 0)
-    local mh = rotado and (m.width or 0) or (m.height or 0)
-    local ancho, alto = math.floor(mw / s * 0.7), math.floor(mh / s * 0.7)
-    hl.dispatch(dsp.window.resize({ x = ancho, y = alto }))
-    hl.dispatch(dsp.window.center())
-end
+local function flotar() AUNORI.flotantes.soltar() end
 
 local function f(fn, ...) local a = { ... } return function() fn(table.unpack(a)) end end
 

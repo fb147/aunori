@@ -8,6 +8,8 @@ local reglas = {
         .. "|Apri( file| cartella)?|Salva( come| file)?|Seleziona( file| cartella)?"
         .. "|Открыть( файл| файлы| папку)?|Сохранить( как| файл)?|Выбрать( файл| файлы| папку)?)$" },
       float = true, center = true },
+    -- nada que flote mide más que la pantalla menos la barra, el muelle y su aire (el sitio, en 11-flotantes)
+    { name = "aunori-flota-cabe", match = { float = true }, max_size = { "monitor_w-24", "monitor_h-150" } },
     { name = "aunori-pip", match = { title = "^(Imagen en imagen|Picture-in-[Pp]icture|Картинка в картинке)$" }, float = true, pin = true },
     -- en mosaico, la petición de una app de abrir maximizada tapa a las demás: se ignora
     -- (Super + Shift + F maximiza a mano)

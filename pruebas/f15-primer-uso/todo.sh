@@ -3,13 +3,14 @@
 # Pruebas de F15 (primer uso y respaldo): bienvenida, recorrido y el respaldo con restic de verdad, si está.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-bien=0; total=0
-correr() { total=$((total + 1)); if "$@"; then bien=$((bien + 1)); fi; }
-correr python3 -I pruebas/f15-primer-uso/prueba.py
-correr python3 -I pruebas/f15-primer-uso/prueba_respaldo.py
-correr python3 -I pruebas/f11-ajustes/prueba.py
-correr bash pruebas/colores.sh
-correr bash pruebas/portabilidad.sh
+bien=0; pids=()
+# a la vez: no se tocan entre sí, y la del respaldo tarda un minuto (cada orden de restic deriva su clave)
+for p in "python3 -I pruebas/f15-primer-uso/prueba.py" "python3 -I pruebas/f15-primer-uso/prueba_respaldo.py" "python3 -I pruebas/f11-ajustes/prueba.py" \
+         "bash pruebas/colores.sh" "bash pruebas/portabilidad.sh"; do
+    $p & pids+=($!)
+done
+total=${#pids[@]}
+for p in "${pids[@]}"; do wait "$p" && bien=$((bien + 1)); done
 echo
 echo "F15: $bien de $total en verde."
 [ "$bien" -eq "$total" ]

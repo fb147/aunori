@@ -12,7 +12,7 @@ línea de órdenes. El destino es una carpeta (un disco externo, una de la red) 
   aunori respaldo recuperar <versión> <ruta> [--aqui]      a ~/Recuperado/<fecha>, igual que «ahora»
   aunori respaldo detener | estado | versiones | archivos <versión> [carpeta]
   aunori respaldo clave [copiar] | clave-guardada | usar-clave      la última la lee de la entrada estándar, nunca de la orden
-  aunori respaldo elegir <destino|carpeta>   el selector de carpetas; devuelve la ruta
+  aunori respaldo elegir <destino|carpeta>   lo mismo que «destino» o sumar a «carpetas», con el selector
 
 La programada la empieza aunori-sesion (al_paso) en el primer minuto en que toca y se puede.
 """
@@ -102,7 +102,7 @@ def nombres(rutas: list[str]) -> dict[str, str]:
 def _clave() -> str:
     """La del llavero, o «» si no hay ninguna. Si el llavero no contesta, falla: confundirlo con «no hay» pisaría la buena."""
     from . import cuentas
-    return cuentas.llave("respaldo")
+    return cuentas.llave("respaldo", pedir=True)
 
 
 def _clave_nueva() -> str:
@@ -275,7 +275,9 @@ def _despues_activar(c: dict[str, Any]) -> None:
     elif _abrir(c["destino"], crear=True) == "otra":
         raise RuntimeError(idioma.t("Ahí ya hay un respaldo hecho con otra clave: escríbela en «Dónde» para usarlo."))
     else:
-        _anotar(desde=ahora_iso(), ultimo_intento="", ultimo_error="", aviso="", aviso_dia="")
+        e = _anotar(desde=ahora_iso(), ultimo_intento="", ultimo_error="", aviso="", aviso_dia="")
+        if (_toca(c, e) or not e.get("ultimo_ok")) and not _espera(c) and os.environ.get("AUNORI_SIN_SISTEMA") != "1":
+            _aparte("ahora")                           # la primera, a la vista; si ahora no se puede, la empieza al_paso
 
 
 def _desc(v: Any) -> str:
@@ -352,7 +354,7 @@ def ahora(args: list[str]) -> Resultado:
         return _aparte("ahora", *(["--programado"] if programado else []), programado=programado)
     r = _con_turno(lambda: _respaldar(c))
     if not r.ok and not (r.datos.get("detenido") or r.datos.get("ocupado")):
-        _anotar(ultimo_error=r.mensaje)
+        _anotar(ultimo_error=r.mensaje, error_hora=ahora_iso())
         if programado and not r.datos.get("pasajera"):
             _avisar_una_vez(idioma.t("El respaldo no se pudo hacer: {error}", error=r.mensaje), cada_dia=True)
     elif not programado and "--aqui" in args:
@@ -379,8 +381,12 @@ def _respaldar(c: dict[str, Any]) -> Resultado:
         raise restic.Falla(1, idioma.t("Ninguna de las carpetas elegidas existe."))
     _con_destino()
     fuera = [y for x in (*FUERA, *map(restic.escapar, _de_la_red(rutas))) for y in ("--exclude", x)]
-    codigo, resumen, errores = _largo(destino, "backup", "--tag", "aunori", "--group-by", "host", "--cleanup-cache", "--exclude-caches", *fuera, "--", *rutas,
-                                      fase="copiando")
+    copia = ("backup", "--tag", "aunori", "--group-by", "host", "--cleanup-cache", "--exclude-caches", *fuera, "--", *rutas)
+    codigo, resumen, errores = _largo(destino, *copia, fase="copiando")
+    # sin espacio: lo que dejaron las copias cortadas estorba y solo se limpia tras una buena, que así nunca llegaría. Se
+    # suelta lo que ya no sirve (sin reescribir nada: no habría dónde) y se intenta una vez más
+    if codigo not in (0, restic.A_MEDIAS) and restic.lleno(errores) and _largo(destino, "prune", "--max-repack-size", "0", fase="liberando")[0] == 0:
+        codigo, resumen, errores = _largo(destino, *copia, fase="copiando")
     if codigo not in (0, restic.A_MEDIAS) or not resumen.get("snapshot_id"):
         if not _conectado(destino):
             _anotar(ultimo_intento="")                 # en cuanto vuelva el disco, se intenta de nuevo
@@ -413,13 +419,15 @@ def _cuidar(destino: str, e: dict[str, Any]) -> None:
     """Con la copia hecha: soltar las versiones que ya no se guardan (de los últimos 3 días, ninguna: la de la mañana puede ser
     la buena; después, una por día, por semana y por mes), liberar espacio cada semana y, cada mes, comprobar que
     lo guardado se puede leer (un trozo al azar: un disco que empieza a fallar da la cara)."""
-    limpiar = (_hace(e, "limpio") or CADA_LIMPIEZA) >= CADA_LIMPIEZA
-    codigo, _, errores = _largo(destino, "forget", "--tag", "aunori", "--group-by", "host", "--keep-within", "3d", "--keep-daily", "7", "--keep-weekly", "5", "--keep-monthly", "12",
-                                *(["--prune"] if limpiar else []), fase="ordenando")
+    codigo, _, errores = _largo(destino, "forget", "--tag", "aunori", "--group-by", "host", "--keep-within", "3d", "--keep-daily", "7", "--keep-weekly", "5",
+                                "--keep-monthly", "12", fase="ordenando")
+    if codigo == 0 and (_hace(e, "limpio") or CADA_LIMPIEZA) >= CADA_LIMPIEZA:
+        # aparte: «forget --prune» no limpia si no soltó ninguna versión, y los restos de una copia cortada se quedarían
+        codigo, _, errores = _largo(destino, "prune", fase="ordenando")
+        if codigo == 0:
+            _anotar(limpio=ahora_iso())
     if codigo != 0:
         print(f"respaldo: no se pudo ordenar: {restic.falla(codigo, errores)}", file=sys.stderr, flush=True)
-    elif limpiar:
-        _anotar(limpio=ahora_iso())
     if (_hace(e, "revisado") or CADA_REVISION) < CADA_REVISION:
         return
     codigo, resumen, errores = _largo(destino, "check", *([] if destino == "drive" else ["--read-data-subset", "500M"]), fase="comprobando")
@@ -507,11 +515,13 @@ def _sugeridas() -> list[str]:
     """Las de siempre y las de sus entornos y elementos."""
     from . import entornos
     fuera = ("Descargas", "Downloads", "Público", "Public", "Plantillas", "Templates")
-    suyas = [str(d) for d in carpetas_xdg() if d.name not in fuera]
+    suyas = [d for d in carpetas_xdg() if d.name not in fuera]
     with contextlib.suppress(OSError, ValueError, KeyError):
         f = entornos.foto()
-        suyas += [str(Path(x["carpeta"]).expanduser()) for x in (*f["entornos"]["entornos"], *f["elementos"]["elementos"]) if x.get("carpeta")]
-    return [x for x in dict.fromkeys(suyas) if Path(x).is_dir()]
+        suyas += [entornos.carpeta_entorno(e) for e in f["entornos"]["entornos"]]
+        suyas += [Path(x["carpeta"]).expanduser() for x in f["elementos"]["elementos"] if x.get("carpeta")]
+    hay = [d for d in dict.fromkeys(suyas) if d.is_dir() and d != Path.home()]
+    return [str(d) for d in hay if not any(p in hay for p in d.parents)]        # la que ya va dentro de otra no se repite
 
 
 def _discos() -> list[str]:
@@ -524,15 +534,16 @@ def _discos() -> list[str]:
 
 
 def estado(args: list[str]) -> Resultado:
+    from . import cuentas
     c, e = conf(), _leer_estado()
     d, sugeridas = c["destino"], _sugeridas()
     aqui = bool(d) and _conectado(d)
-    datos = {**{k: e.get(k) for k in ("ultimo_ok", "ultimo_error", "ultimo_intento", "archivos", "bytes")}, **c, "peros": e.get("peros") or [],
+    datos = {**{k: e.get(k) for k in ("ultimo_ok", "ultimo_error", "error_hora", "archivos", "bytes")}, **c, "peros": e.get("peros") or [],
              "no_leidos": e.get("no_leidos") or [], "danado": bool(e.get("danado")), "clave_guardada": e.get("clave_guardada") is not False,
-             "restic": restic.hay(), "sugeridas": sugeridas, "nombres": nombres([*c["carpetas"], *sugeridas]), "faltan": _rutas(c)[1],
+             "restic": restic.hay(), "sugeridas": sugeridas, "nombres": nombres(["aunori", *c["carpetas"], *sugeridas]), "faltan": _rutas(c)[1],
              "discos": _discos(), "drive": _drive_listo(), "conectado": aqui, "abierto": bool(d) and e.get("abierto") == d,
              "pide_clave": bool(d) and e.get("pide_clave") == d, "mismo_disco": aqui and _mismo_disco(d), "libre": 0, "espera": "", "en_marcha": restic.avance(),
-             "toca": _toca(c, e), "siguiente": ""}
+             "toca": _toca(c, e), "siguiente": "", "llavero_cerrado": cuentas.llavero_cerrado()}
     if aqui and d != "drive":
         with contextlib.suppress(OSError):
             datos["libre"] = shutil.disk_usage(d).free
@@ -673,8 +684,9 @@ def usar_clave(args: list[str]) -> Resultado:
     try:
         destino = _con_destino()
         _asegurar_rclone(destino)
-        # copiada de un papel: con mayúsculas o espacios de más también vale
-        for k in dict.fromkeys((nueva, re.sub(r"[\s–—]+", "", nueva).lower())):
+        # copiada de un papel o del teléfono: con mayúsculas, espacios, sin guiones o con otros también vale
+        letras = re.sub(r"[\W_]+", "", nueva).lower()
+        for k in dict.fromkeys((nueva, re.sub(r"\s+", "", nueva).lower(), "-".join(re.findall(".{1,4}", letras)))):
             try:
                 restic.correr(destino, "cat", "config", "--no-lock", limite=120, clave=k)
                 break
@@ -692,23 +704,21 @@ def usar_clave(args: list[str]) -> Resultado:
 
 
 def elegir(args: list[str]) -> Resultado:
-    """El selector de carpetas: «destino» empieza en los discos externos; «carpeta», en la carpeta personal."""
+    """Con el selector de carpetas: «destino» (empieza en los discos externos) o «carpeta» (se suma a lo que se respalda)."""
+    from . import acciones, selector
     if len(args) != 1 or args[0] not in ("destino", "carpeta"):
         return Resultado(False, idioma.t("Uso: aunori respaldo elegir <destino|carpeta>."))
-    if not shutil.which("zenity"):
-        return Resultado(False, idioma.t("Falta zenity para elegir carpetas."), {"sin_reintento": True})
-    discos = _discos()
-    inicio = discos[0] if args[0] == "destino" and discos else str(Path.home())
-    titulo = idioma.t("Dónde guardar el respaldo") if args[0] == "destino" else idioma.t("Carpeta para respaldar")
-    try:
-        r = subprocess.run(["zenity", "--file-selection", "--directory", f"--title={titulo}", f"--filename={inicio}/"], capture_output=True, text=True, timeout=600)
-    except subprocess.TimeoutExpired:
+    es_destino, discos = args[0] == "destino", _discos()
+    ruta = selector.elegir(idioma.t("Dónde guardar el respaldo") if es_destino else idioma.t("Carpeta para respaldar"), carpeta=True,
+                           inicio=discos[0] if es_destino and discos else Path.home())
+    antes = conf()["carpetas"]
+    if not ruta or (not es_destino and ruta in antes):
         return Resultado(True, idioma.t("Sin cambios."))
-    ruta = r.stdout.strip()
-    return Resultado(True, ruta, {"ruta": ruta}) if r.returncode == 0 and ruta else Resultado(True, idioma.t("Sin cambios."))
+    return acciones.ejecutar(acciones.CATALOGO["respaldo.destino" if es_destino else "respaldo.carpetas"], [ruta if es_destino else ",".join([*antes, ruta])], origen="shell")
 
 
 for _o, _r in (("ahora", "Respaldar ahora"), ("detener", "Detener el respaldo")):
     lectura(area="respaldo", orden=_o, resumen=_r)
+lectura(area="respaldo", orden="elegir", resumen="Elegir qué o dónde respaldar", uso="<destino|carpeta>", mientras="Elige la carpeta en la ventana.")
 LECTURAS = {"ahora": ahora, "detener": detener, "estado": estado, "versiones": versiones, "archivos": archivos, "recuperar": recuperar,
             "clave": clave, "clave-guardada": clave_guardada, "usar-clave": usar_clave, "elegir": elegir}

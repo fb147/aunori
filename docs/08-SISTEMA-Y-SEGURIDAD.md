@@ -204,13 +204,20 @@ Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, pantalla externa y GP
 - las **instantáneas** (§7), que cuidan el **sistema** y viven en el mismo disco;
 - **Drive** (`12`), que **sincroniza**: si se borra algo aquí, se borra allá.
 
-**Aunori no obliga a nada.** El respaldo viene **apagado** y cada persona decide si lo usa, **qué** respalda, **dónde** y **cuándo**:
-- **Qué:** casillas con las carpetas (las de los elementos, Documentos, Imágenes…), más una opción para los datos de Aunori (`~/.config/aunori`).
-- **Dónde:** un disco externo, una carpeta de la red o una nube (incluida Google Drive, en una carpeta aparte).
-- **Cuándo:** a mano, diario o semanal; solo enchufado y sin estorbar (prioridad baja).
-- **Cómo:** `restic`, cifrado, con versiones; la contraseña del respaldo va al llavero, y Aunori avisa que sin ella no se recupera nada.
-- **Recuperar:** Ajustes › Sistema › Respaldo › «Recuperar…», con un explorador por fecha.
-- **Avisos:** solo si un respaldo programado falla o lleva más de 7 días sin poder hacerse.
+**Aunori no obliga a nada.** El respaldo viene **apagado** y cada persona decide si lo usa, **qué** respalda, **dónde** y **cuándo**, en **Ajustes › Respaldo**. Sin `restic`, la página solo ofrece instalarlo.
+- **Qué:** las carpetas de la persona y las de sus entornos, «Datos de Aunori» (`~/.config/aunori`) y cualquier otra con el selector. No se ofrecen las que ya van dentro de otra. Fuera siempre: cachés, temporales, `node_modules` y lo montado de la red.
+- **Dónde:** un disco externo (aparece solo al conectarlo), una carpeta de la red o Google Drive, en una carpeta aparte (`aunori-respaldo`). En el mismo disco que los archivos se puede, con aviso. No puede ir dentro de lo que se copia.
+- **Cuándo:** a mano, diario o semanal. La mira `aunori-sesion` cada minuto: empieza cuando toca **y** hay corriente, el disco está, el llavero está abierto, hay red (sin datos medidos, para Drive) y no se está jugando. Si falta algo, la fila dice qué y empieza sola al resolverse. La primera, al encenderlo.
+- **La copia no es de la ventana:** corre en su propia unidad (`aunori-copia`), con prioridad baja, y sigue al cerrar Ajustes. Cómo va (contando, copiando, ordenando…) lo escribe el motor en `$XDG_RUNTIME_DIR/aunori/respaldo.json`; se puede detener y no deja candados.
+- **Cómo:** `restic`, cifrado y con versiones, todas del equipo en un grupo. Se guardan todas las de 3 días, una por día de 7, una por semana de 5 y una por mes de 12. Cada semana se libera espacio; cada mes se lee un trozo al azar, y si algo está dañado se avisa.
+- **Si no cabe,** quita lo que dejaron las copias cortadas y lo intenta otra vez; si aun así no cabe, lo dice. Un corte de luz deja un candado: el siguiente intento lo quita.
+- **La clave** se crea al encenderlo y va al llavero; la página pide guardarla fuera del equipo hasta que la persona dice «Ya la guardé». Al copiarla no queda en el historial del portapapeles, y nunca va escrita en una orden. Vale con mayúsculas, espacios o sin guiones.
+- **Un equipo nuevo:** al elegir un lugar que ya tiene respaldo pide su clave; con ella se ven sus versiones y las copias nuevas se suman. La que hubiera en el llavero no se pierde.
+- **Llavero cerrado** (la contraseña de entrada no es la suya): al pedir algo que lo necesita sale su ventana, y la página y Cuentas traen «Abrir el llavero». Lo programado nunca la abre: espera.
+- **Recuperar:** se elige una versión por su fecha, se recorre como cualquier carpeta y llega a `~/Recuperado/<fecha>`, sin tocar lo que hay. Antes se mira si cabe.
+- **Avisos:** si una copia programada falla (uno por día), si quedaron archivos sin leer, si lleva más de 7 días sin poder hacerse o si la copia está dañada.
+
+**Un solo selector de archivos** (`selector.py`): el del portal del sistema, el mismo de las apps. Lo usan el respaldo, la imagen de fondo y las VPN.
 
 ---
 

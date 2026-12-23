@@ -133,7 +133,7 @@ ShellRoot {
     Binding { target: Tema; property: "juegoEncima"; value: Jugando.enPantalla(Estado.pantallaFoco) }
     Connections { target: Teclado; function onCambio(nombre) { Estado.pildora(Idioma.t("Teclado: {nombre}", { nombre: nombre })) } }
     Connections {
-        target: Sonido.hay ? Sonido.salida.audio : null
+        target: Sonido.audio
         function onVolumeChanged() { avisarVolumen() }
         function onMutedChanged() { avisarVolumen() }
     }
@@ -145,7 +145,7 @@ ShellRoot {
         return d
     }
     function avisarVolumen() {
-        const a = Sonido.hay ? Sonido.salida.audio : null
+        const a = Sonido.audio
         if (!a || arranque.running || (Estado.panel && Estado.panel.nombre === "centro")) return
         Estado.indicar("volumen", Math.round(a.volume * 100), a.muted)
     }

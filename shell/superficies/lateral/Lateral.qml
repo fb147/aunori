@@ -148,7 +148,7 @@ PanelWindow {
                         onMenuPedido: menu.abrir(this, [
                             abierta ? { texto: Idioma.t("Ir a {nombre}", { nombre: modelData.nombre }), icono: "carpeta", hacer: () => Estado.irA(modelData.id, v.modelData.name) }
                                     : { texto: Idioma.t("Abrir {nombre}", { nombre: modelData.nombre }), icono: "carpeta", hacer: () => Estado.irA(modelData.id, v.modelData.name) },
-                            { texto: Idioma.t("Ver su tarjeta"), icono: "hoja", hacer: () => Estado.tarjeta = { id: modelData.id, pantalla: v.modelData.name } },
+                            { texto: Idioma.t("Ver su tarjeta"), icono: "ojo", hacer: () => Estado.tarjeta = { id: modelData.id, pantalla: v.modelData.name } },
                             ...(modelData.carpeta ? [{ texto: Idioma.t("Abrir su carpeta"), icono: "carpeta", hacer: () => Estado.orden(["elemento", "carpeta", modelData.id]) }] : []),
                             ...(activa ? [{ texto: Idioma.t("Escritorio nuevo"), icono: "mas", hacer: () => Estado.hypr("AUNORI.escritorios.nuevo()") }] : []),
                             ...(abierta ? [{ texto: Idioma.t("Cerrar {nombre} y sus ventanas…", { nombre: modelData.nombre }), icono: "cerrar",

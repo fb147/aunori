@@ -78,6 +78,16 @@ Singleton {
         printErrors: false
     }
 
+    // lo que le falte a un idioma sale en inglés, no en español
+    readonly property bool _conIngles: codigo !== "es" && codigo !== "en"
+    FileView {
+        id: fIngles
+        path: idi._conIngles ? Quickshell.shellDir + "/../idiomas/en.json" : ""
+        blockLoading: true
+        printErrors: false
+    }
+    readonly property var _ingles: _conIngles ? (_json(fIngles) || ({})) : ({})
+
     readonly property var _dic: codigo === "es" ? ({}) : (_json(fDic) || ({}))
     property int rev: 0
     onCodigoChanged: rev++
@@ -106,13 +116,12 @@ Singleton {
 
     function t(texto, vars) {
         void rev
-        const s = (codigo !== "es" && _dic && typeof _dic[texto] === "string") ? _dic[texto] : texto
-        return _sustituir(s, vars)
+        return _sustituir(typeof _dic[texto] === "string" ? _dic[texto] : typeof _ingles[texto] === "string" ? _ingles[texto] : texto, vars)
     }
 
-    function _indicePlural(cant) {
+    function _indicePlural(cant, ruso) {
         const k = Math.abs(Math.floor(Number(cant) || 0))
-        if (codigo === "ru") {
+        if (ruso) {
             const m10 = k % 10, m100 = k % 100
             if (m10 === 1 && m100 !== 11) return 0
             if (m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14)) return 1
@@ -123,13 +132,8 @@ Singleton {
 
     function n(cant, singular, plural, vars) {
         void rev
-        const idx = _indicePlural(cant)
-        let s = (Math.abs(Math.floor(Number(cant) || 0)) === 1) ? singular : plural
-        if (codigo !== "es" && _dic && Array.isArray(_dic[plural]) && idx < _dic[plural].length) {
-            s = _dic[plural][idx]
-        }
-        const todos = Object.assign({ n: cant }, vars || {})
-        return _sustituir(s, todos)
+        const propio = Array.isArray(_dic[plural]), formas = propio ? _dic[plural] : _ingles[plural] || [singular, plural]
+        return _sustituir(formas[_indicePlural(cant, propio && codigo === "ru")] || plural, Object.assign({ n: cant }, vars || {}))
     }
 
     function meta(clave) {

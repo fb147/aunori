@@ -205,12 +205,14 @@ PanelWindow {
                     Campo { id: cuando; width: 148; pista: Idioma.t("AAAA-MM-DD / hoy")
                             onTextoChanged: if (error) error = ""
                             onAceptado: agregar.pulsado() }
-                    Boton { id: agregar; mini: true; texto: "+"; enabled: nuevo.texto.trim() !== ""
-                            onPulsado: {
-                                if (!nuevo.texto.trim()) return
-                                Estado.ordenLuego(["tareas", "agregar", nuevo.texto.trim(), cuando.texto.trim() || "-", t.el.id],
-                                    (ok, msg) => { if (ok) { nuevo.texto = ""; cuando.texto = ""; nuevo.error = ""; cuando.error = "" } else cuando.error = msg })
-                            } }
+                    JuntoACampo {
+                        Boton { id: agregar; mini: true; texto: "+"; enabled: nuevo.texto.trim() !== ""
+                                onPulsado: {
+                                    if (!nuevo.texto.trim()) return
+                                    Estado.ordenLuego(["tareas", "agregar", nuevo.texto.trim(), cuando.texto.trim() || "-", t.el.id],
+                                        (ok, msg) => { if (ok) { nuevo.texto = ""; cuando.texto = ""; nuevo.error = ""; cuando.error = "" } else cuando.error = msg })
+                                } }
+                    }
                 }
 
                 // ── Archivos ──

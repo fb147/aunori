@@ -21,6 +21,7 @@ Pagina {
     readonly property bool enMarcha: !!va.fase
     readonly property var carpetas: r.carpetas || []
     readonly property bool puede: !!r.abierto && !!r.conectado
+    readonly property bool conRestic: r.restic === true          // sin él, solo la fila que lo instala
     function nombre(x) { return (r.nombres || {})[x] || x.split("/").pop() }
     function leer() { if (!estado.pedir(["respaldo", "estado"])) _relee = true }
     property bool _relee: false
@@ -36,14 +37,13 @@ Pagina {
     Connections {
         target: p.aj; ignoreUnknownSignals: true
         function onEstChanged() { p.leer() }              // al volver a la ventana, y tras cada cambio
-        function onHecha(fila, ok) { if (fila === "respaldo" && ok && !p.r.activo) p._recien = true }
     }
-    // recién encendido: la primera copia empieza a la vista, si se puede
-    property bool _recien: false
-    onRChanged: if (_recien && r.activo) { _recien = false; if (r.toca && !r.espera) p.copiar() }
     function copiar() { errorAhora = ""; ahora.pedir(["respaldo", "ahora"]) }
     Pedido { id: ahora; onRespuesta: (ok, mensaje) => { p.errorAhora = ok ? "" : mensaje } }
-    Pedido { id: detener; onRespuesta: p.leer() }
+    property bool parando: false         // pedido: restic termina de escribir lo que tiene abierto y suelta el disco
+    Pedido { id: detener; onRespuesta: ok => { if (!ok) p.parando = false; p.leer() } }
+    onEnMarchaChanged: parando = false
+    function parar() { parando = true; detener.pedir(["respaldo", "detener"]) }
 
     FileView {
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/aunori/respaldo.json"
@@ -75,10 +75,12 @@ Pagina {
     }
     readonly property string fase: {
         void Idioma.rev
+        if (parando) return Idioma.t("Deteniendo…")
         switch (va.fase || "") {
         case "contando": return Idioma.t("Contando archivos: {n}", { n: Idioma.num(va.archivos || 0, 0) })
-        case "copiando": return Idioma.t("Copiando · {n} %", { n: Math.floor((va.parte || 0) * 100) })
+        case "copiando": return va.parte >= 1 ? Idioma.t("Terminando de guardar…") : Idioma.t("Copiando · {n} %", { n: Math.floor((va.parte || 0) * 100) })
         case "recuperando": return Idioma.t("Recuperando · {n} %", { n: Math.floor((va.parte || 0) * 100) })
+        case "liberando": return Idioma.t("Falta espacio: quitando lo que dejaron las copias cortadas…")
         case "ordenando": return Idioma.t("La copia ya está. Ordenando las versiones…")
         case "comprobando": return Idioma.t("La copia ya está. Comprobando que se puede leer…")
         default: return Idioma.t("Empezando…")
@@ -106,7 +108,7 @@ Pagina {
     Grupo {
         Fila {
             aj: p.aj; clave: "respaldo"; titulo: Idioma.t("Respaldo")
-            disponible: p.r.restic !== false; preparar: "respaldo"; motivo: Idioma.t("falta restic")
+            disponible: p.conRestic || p.r.restic === undefined; preparar: "respaldo"; motivo: Idioma.t("falta restic")
             detalle: !p.r.activo ? (p.carpetas.length && p.r.destino ? Idioma.t("Apagado. Ya puedes encenderlo") : Idioma.t("Apagado. Elige qué copiar y dónde, y enciéndelo"))
                    : !p.r.ultimo_ok ? Idioma.t("Encendido, aún sin copias")
                    : Idioma.t("Última copia: {cuando}", { cuando: p.hace(p.r.ultimo_ok) })
@@ -114,32 +116,18 @@ Pagina {
             Interruptor { encendido: !!p.r.activo; onCambiado: x => p.hacer(["respaldo", "activar", x ? "sí" : "no"], "respaldo") }
         }
         Nota { visible: !!p.r.danado; color: Tema.error; text: Idioma.t("La copia tiene partes dañadas: conviene empezar una nueva en otro disco.") }
-        Column {
-            visible: p.enMarcha
-            x: 14; width: parent.width - 28; spacing: 8; bottomPadding: 12
-            Item {
-                width: parent.width; height: Math.max(tFase.implicitHeight, bDetener.height)
-                Texto { id: tFase; width: parent.width - bDetener.width - 12; anchors.verticalCenter: parent.verticalCenter
-                        wrapMode: Text.WordWrap; estilo: "control"; tabular: true; color: Tema.textoFuerte; text: p.fase }
-                Boton { id: bDetener; mini: true; tipo: "secundario"; texto: Idioma.t("Detener"); enabled: !detener.ocupado
-                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                        onPulsado: detener.pedir(["respaldo", "detener"]) }
-            }
-            BarraDatos { width: parent.width; barre: false; visible: p.va.total > 0 && !!p.va.parte; valor: Math.min(1, p.va.parte || 0) }
-            Texto { visible: p.va.total > 0 && !!p.va.parte; width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; tabular: true; color: Tema.textoSecundario
-                    text: Idioma.t("{hechos} de {total}", { hechos: p.tam(p.va.hechos), total: p.tam(p.va.total) })
-                          + (p.va.faltan > 0 ? " · " + Idioma.t("faltan {tiempo}", { tiempo: p.falta(p.va.faltan) }) : "") }
-            Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoTenue; text: Idioma.t("Puedes cerrar esta ventana: sigue hasta terminar.") }
-        }
-        Fila { aj: p.aj; clave: "r-ahora"; titulo: Idioma.t("Respaldar ahora"); detalle: p.enMarcha ? "" : p.siguiente
+        MarchaRespaldo { pag: p; visible: p.enMarcha && p.va.fase !== "recuperando" }
+        FilaLlavero { pag: p; cerrado: p.conRestic && !!p.r.llavero_cerrado }
+        Fila { visible: p.conRestic; aj: p.aj; clave: "r-ahora"; titulo: Idioma.t("Respaldar ahora"); detalle: p.enMarcha ? "" : p.siguiente
             Boton { mini: true; texto: Idioma.t("Respaldar"); enabled: !!p.r.activo && !p.enMarcha && !ahora.ocupado; onPulsado: p.copiar() } }
         Nota { visible: !p.enMarcha && text !== ""; color: Tema.error
-               text: p.errorAhora || (p.r.activo && p.r.ultimo_error ? Idioma.t("La última vez no se pudo ({cuando}): {error}", { cuando: p.hace(p.r.ultimo_intento), error: p.r.ultimo_error }) : "") }
+               text: p.errorAhora || (p.r.activo && p.r.ultimo_error ? Idioma.t("La última vez no se pudo ({cuando}): {error}", { cuando: p.hace(p.r.error_hora), error: p.r.ultimo_error }) : "") }
         Nota { visible: !p.enMarcha && !p.r.ultimo_error && (p.r.peros || []).length > 0; color: Tema.aviso
                text: Idioma.t("En la última copia, {peros}.", { peros: (p.r.peros || []).join("; ") }) + ((p.r.no_leidos || []).length ? "\n" + p.r.no_leidos.slice(0, 5).join("\n") : "") }
     }
 
     Grupo {
+        visible: p.conRestic
         Fila { aj: p.aj; clave: "r-que"; titulo: Idioma.t("Qué respaldar"); detalle: p.carpetas.length ? p.carpetas.map(p.nombre).join(", ") : Idioma.t("Elige una o más") }
         Flow {
             x: 14; width: parent.width - 28; spacing: 8; bottomPadding: 10
@@ -154,7 +142,7 @@ Pagina {
                     onPulsado: p.hacer(["respaldo", "carpetas", (elegida ? p.carpetas.filter(x => x !== modelData) : p.carpetas.concat([modelData])).join(",")], "r-que")
                 }
             }
-            Boton { mini: true; tipo: "secundario"; icono: "carpeta"; texto: Idioma.t("Otra carpeta…"); enabled: !elige.ocupado; onPulsado: elige.abrir("carpeta") }
+            Chip { icono: "carpeta"; texto: Idioma.t("Otra carpeta…"); enabled: !elige.ocupado; onPulsado: elige.abrir("carpeta") }
         }
         Nota { text: Idioma.t("No se copian las cachés, los temporales, node_modules ni lo que esté montado de la red.") }
     }
@@ -162,15 +150,12 @@ Pagina {
     Pedido {
         id: elige
         property string que: ""
-        function abrir(x) { que = x; pedir(["respaldo", "elegir", x]) }
-        onRespuesta: (ok, mensaje, datos) => {
-            if (!ok) { const er = Object.assign({}, p.aj.errores); er[que === "carpeta" ? "r-que" : "r-donde"] = mensaje; p.aj.errores = er }
-            else if (!datos.ruta) return
-            else if (que === "destino") p.hacer(["respaldo", "destino", datos.ruta], "r-donde")
-            else if (p.carpetas.indexOf(datos.ruta) < 0) p.hacer(["respaldo", "carpetas", p.carpetas.concat([datos.ruta]).join(",")], "r-que")
-        }
+        readonly property string fila: que === "carpeta" ? "r-que" : "r-donde"
+        function abrir(x) { que = x; p.ponerError(fila, ""); pedir(["respaldo", "elegir", x]) }
+        onRespuesta: (ok, mensaje) => { p.ponerError(fila, ok ? "" : mensaje); p.leer() }
     }
     Grupo {
+        visible: p.conRestic
         Fila { aj: p.aj; clave: "r-donde"; titulo: Idioma.t("Dónde")
                detalle: !p.r.destino ? Idioma.t("Un disco externo, una carpeta de la red o Drive")
                       : p.r.destino === "drive" ? Idioma.t("Google Drive (carpeta «Aunori-Respaldo»)")
@@ -185,7 +170,7 @@ Pagina {
                        elegido: p.r.destino === modelData; enabled: !p.enMarcha
                        onPulsado: if (!elegido) p.hacer(["respaldo", "destino", modelData], "r-donde") }
             }
-            Boton { mini: true; tipo: "secundario"; icono: "carpeta"; texto: Idioma.t("Elegir carpeta…"); enabled: !elige.ocupado && !p.enMarcha; onPulsado: elige.abrir("destino") }
+            Chip { icono: "carpeta"; texto: Idioma.t("Elegir carpeta…"); enabled: !elige.ocupado && !p.enMarcha; onPulsado: elige.abrir("destino") }
         }
         Nota { visible: !!p.r.mismo_disco; color: Tema.aviso; text: Idioma.t("Está en el mismo disco que tus archivos: si falla, se pierden los dos. Mejor otro disco o Drive.") }
         Column {
@@ -196,7 +181,10 @@ Pagina {
             Flow {
                 width: parent.width; spacing: 8
                 Campo { id: suClave; secreto: true; width: Math.min(320, parent.width); pista: Idioma.t("Clave del respaldo"); onAceptado: abre.click() }
-                Boton { id: bAbre; mini: true; texto: abre.ocupado ? Idioma.t("Abriendo…") : Idioma.t("Abrir"); enabled: suClave.texto.trim() !== "" && !abre.ocupado; onPulsado: abre.click() }
+                JuntoACampo {
+                    Boton { id: bAbre; mini: true; texto: abre.ocupado ? Idioma.t("Abriendo…") : Idioma.t("Abrir")
+                            enabled: suClave.texto.trim() !== "" && !abre.ocupado; onPulsado: abre.click() }
+                }
             }
             Texto { visible: p.errorClave !== ""; width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.error; text: p.errorClave }
         }
@@ -208,13 +196,14 @@ Pagina {
     }
 
     Grupo {
+        visible: p.conRestic
         Fila { aj: p.aj; clave: "r-cuando"; titulo: Idioma.t("Cuándo"); detalle: Idioma.t("Sola, con el equipo enchufado, el disco conectado y sin estorbar")
             Segmentado { opciones: [Idioma.t("A mano"), Idioma.t("Diario"), Idioma.t("Semanal")]; actual: Math.max(0, ["manual", "diario", "semanal"].indexOf(p.r.cuando || "manual"))
                          onElegido: i => p.hacer(["respaldo", "cuando", ["manual", "diario", "semanal"][i]], "r-cuando") } }
-        Fila { aj: p.aj; clave: "r-clave"; titulo: Idioma.t("Clave del respaldo"); disponible: !!p.r.abierto; motivo: Idioma.t("se crea al encenderlo")
+        Fila { aj: p.aj; clave: "r-clave"; titulo: Idioma.t("Clave del respaldo"); disponible: !!p.r.abierto; motivo: p.r.pide_clave ? Idioma.t("falta escribir la clave de ese respaldo, en «Dónde»") : Idioma.t("se crea al encenderlo")
                detalle: p.r.clave_guardada === false ? Idioma.t("Guárdala fuera de este equipo, en tu teléfono o en papel: si el equipo se pierde, sin ella las copias no se abren")
                                                      : Idioma.t("Sin ella no se recupera nada. Está en el llavero de este equipo")
-            Boton { mini: true; tipo: p.r.clave_guardada === false ? "principal" : "secundario"; texto: p.claveVista ? Idioma.t("Ocultar") : Idioma.t("Ver la clave"); enabled: !verClave.ocupado
+            Boton { mini: true; tipo: p.r.clave_guardada === false && !p.claveVista ? "principal" : "secundario"; texto: p.claveVista ? Idioma.t("Ocultar") : Idioma.t("Ver la clave"); enabled: !verClave.ocupado
                     onPulsado: if (p.claveVista) p.claveVista = ""; else verClave.pedir(["respaldo", "clave"]) } }
         Pedido { id: verClave; onRespuesta: (ok, mensaje, datos) => { p.copiada = false; p.claveVista = datos.clave || ""; if (!ok) Estado.aviso(mensaje) } }
         Pedido { id: copiaClave; onRespuesta: (ok, mensaje) => { p.copiada = ok; if (!ok) Estado.aviso(mensaje) } }
@@ -231,5 +220,5 @@ Pagina {
         }
     }
 
-    GrupoRecuperar { pag: p }
+    GrupoRecuperar { visible: p.conRestic; pag: p }
 }

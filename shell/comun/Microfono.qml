@@ -13,13 +13,14 @@ Singleton {
     readonly property var entradas: Pipewire.nodes.values.filter(n => n && n.audio && !n.isStream && !n.isSink)
     // sin una elegida (pasa en equipos nuevos), la primera que haya: la misma que silencia el motor
     readonly property var entrada: Pipewire.defaultAudioSource || entradas[0] || null
-    readonly property bool hay: !!(entrada && entrada.audio)
-    readonly property bool mudo: hay && entrada.audio.muted
-    readonly property int volumen: hay ? Math.round(entrada.audio.volume * 100) : 0
+    readonly property var audio: entrada ? entrada.audio : null
+    readonly property bool hay: !!audio
+    readonly property bool mudo: !!audio && audio.muted
+    readonly property int volumen: audio ? Math.round(audio.volume * 100) : 0
     // por el motor: queda en el registro, se puede deshacer y vale también sin una entrada elegida
     function alternar() { Estado.orden(["sonido", "microfono", mudo ? "no" : "sí"]) }
     function callar() {   // la tecla: al momento (07 §5)
-        if (hay) entrada.audio.muted = !entrada.audio.muted
+        if (audio) audio.muted = !audio.muted
         else Estado.pildora(Idioma.t("No hay ningún micrófono conectado"))
     }
 

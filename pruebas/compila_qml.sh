@@ -19,8 +19,9 @@ ShellRoot {
             if (c.status === Component.Error) { malas++; console.log("MAL " + c.errorString()) }
         }
         console.log("COMPILA " + (fs.length - malas) + " de " + fs.length)
-        Qt.quit()
+        sale.start()
     }
+    Timer { id: sale; interval: 1; onTriggered: Qt.quit() }     // desde onCompleted no hay quien lo oiga: esperaba los 90 s
 }
 QML
 } > "$arnes"

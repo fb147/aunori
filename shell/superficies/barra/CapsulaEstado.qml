@@ -6,7 +6,6 @@
 // Clic: Centro de control. Rueda del ratón: volumen. Clic medio: silenciar.
 import QtQuick
 import Quickshell
-import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Networking
 import qs.comun
@@ -31,10 +30,8 @@ Item {
     Keys.onUpPressed: Estado.atajo("subir-vol")
     Keys.onDownPressed: Estado.atajo("bajar-vol")
 
-    readonly property var salida: Pipewire.defaultAudioSink
-    PwObjectTracker { objects: [c.salida] }
-    readonly property bool mudo: !!(salida && salida.audio && salida.audio.muted)
-    readonly property int volumen: salida && salida.audio ? Math.round(salida.audio.volume * 100) : 0
+    readonly property bool mudo: Sonido.mudo
+    readonly property int volumen: Sonido.volumen
 
     readonly property var bateria: UPower.displayDevice
     readonly property bool hayBateria: !!(bateria && bateria.isLaptopBattery)

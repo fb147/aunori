@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -923,7 +924,7 @@ def vpns() -> list[dict[str, Any]]:
                 continue
             nombre, tipo = l.rsplit(":", 1)
             if tipo in ("vpn", "wireguard"):
-                out.append({"nombre": nombre, "tipo": tipo, "activa": nombre in activas})
+                out.append({"nombre": re.sub(r"\\(.)", r"\1", nombre), "tipo": tipo, "activa": nombre in activas})
         return out
     except (OSError, subprocess.TimeoutExpired):
         return []
@@ -985,21 +986,42 @@ def _val_vpn_importar(args):
     tipo = {".ovpn": "openvpn", ".conf": "wireguard"}.get(f.suffix.lower())
     if not tipo:
         raise ValueError(idioma.t("Ese archivo no parece de VPN: usa el .ovpn (OpenVPN) o el .conf (WireGuard) de tu proveedor."))
-    return {"tipo": tipo, "archivo": str(f), "antes": [x["nombre"] for x in vpns()]}
+    if any(x["nombre"] == f.stem for x in vpns()):
+        raise ValueError(idioma.t("Ya hay una VPN «{nombre}»: quítala primero, o cambia el nombre del archivo.", nombre=f.stem))
+    return {"tipo": tipo, "archivo": str(f)}
+
+
+def _importar_vpn(v: dict[str, Any]) -> None:
+    """Queda lista y apagada: NetworkManager conecta las de WireGuard en cuanto llegan, y en cada inicio de sesión."""
+    f = Path(v["archivo"])
+    with tempfile.TemporaryDirectory(prefix="aunori-vpn-") as d:
+        origen = f
+        if v["tipo"] == "wireguard" and not re.fullmatch(r"[A-Za-z0-9_=+.-]{1,15}", f.stem):
+            # el nombre del archivo pasa a ser el de la red: 15 letras y sin espacios («proton-mx-gratis-12» no entraba)
+            origen = Path(d) / f"{re.sub(r'[^A-Za-z0-9_-]+', '', f.stem)[:15] or 'wg'}.conf"
+            origen.write_bytes(f.read_bytes())
+        orden = ["nmcli", "connection", "import", "type", v["tipo"], "file", str(origen)]
+        salida = _correr(orden, "importar la VPN", timeout=20)
+    uuid = re.search(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", salida)
+    if uuid:
+        _correr(["nmcli", "connection", "modify", "uuid", uuid[0], "connection.id", f.stem, "connection.autoconnect", "no"], "importar la VPN")
+        ejecutar(["nmcli", "connection", "down", "uuid", uuid[0]], timeout=20)      # si no llegó a conectarse, se queja y no importa
 
 
 def _verificar_vpn_importar(v: Any) -> bool:
-    actuales = [x["nombre"] for x in vpns()]
-    if not actuales:
-        return False
-    antes = set(v.get("antes", [])) if isinstance(v, dict) else set()
-    stem = Path(v["archivo"]).stem if isinstance(v, dict) else ""
-    return any(n not in antes for n in actuales) or (bool(stem) and stem in actuales)
+    return any(x["nombre"] == Path(v["archivo"]).stem for x in vpns())
+
+
+def vpn_elegir(args: list[str]) -> Resultado:
+    """El archivo de la VPN, con el selector; elegido, se importa."""
+    from . import acciones, selector
+    ruta = selector.elegir(idioma.t("Archivo de tu VPN"), inicio=Path.home(), filtro=("VPN", ("*.ovpn", "*.conf")))
+    return acciones.ejecutar(acciones.CATALOGO["red.vpn_importar"], [ruta], origen="shell") if ruta else Resultado(True, idioma.t("Sin cambios."))
 
 
 accion(id="red.vpn_importar", area="red", orden="vpn-importar", resumen="Importar una VPN", uso="<archivo .ovpn|.conf>",
        validar=_val_vpn_importar, leer=lambda: None,
-       aplicar=lambda v: _correr(["nmcli", "connection", "import", "type", v["tipo"], "file", v["archivo"]], "importar la VPN", timeout=20),
+       aplicar=_importar_vpn,
        deshacible=False, inocua=True, verificar=_verificar_vpn_importar, describir=lambda v: Path(v["archivo"]).name if isinstance(v, dict) else str(v))
 
 
@@ -1518,4 +1540,4 @@ def videos(args: list[str]) -> Resultado:
 _AUDIO = {".mp3", ".flac", ".ogg", ".opus", ".m4a", ".wav", ".aac", ".wma"}
 
 
-LECTURAS = {"estado": estado, "zonas": zonas, "impresoras": impresoras, "videos": videos}
+LECTURAS = {"estado": estado, "zonas": zonas, "impresoras": impresoras, "videos": videos, "vpn-elegir": vpn_elegir}

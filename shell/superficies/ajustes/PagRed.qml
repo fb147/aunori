@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Ajustes › Red: Wi-Fi, cable, modo avión, redes (RedesWifi) y VPN.
 import QtQuick
-import Quickshell.Io
 import Quickshell.Networking
 import qs.comun
 import qs.controles
@@ -16,14 +15,6 @@ Pagina {
     readonly property int nRedes: wifi && wifi.networks ? wifi.networks.values.length : 0
     readonly property var vpns: p.est.vpns || (p.est.vpn ? [{ nombre: p.est.vpn, tipo: "vpn", activa: !!p.est.vpn_activa }] : [])
     readonly property bool hayRadios: p.est.hay_radios !== undefined ? !!p.est.hay_radios : (!!p.wifi || Estado.hayWifi || !!p.est.avion)
-
-    function ponerErrorVpn(msg) {
-        if (!p.aj) return
-        const er = Object.assign({}, p.aj.errores)
-        if (msg) er.vpn = msg
-        else delete er.vpn
-        p.aj.errores = er
-    }
 
     Grupo {
         Fila { aj: p.aj; clave: "wifi"; titulo: "Wi-Fi"; detalle: Networking.wifiEnabled ? Idioma.t("Encendido") : Idioma.t("Apagado")
@@ -47,9 +38,8 @@ Pagina {
                detalle: p.vpns.length === 0 ? Idioma.t("Ninguna todavía: importa el archivo .ovpn o .conf de tu proveedor")
                       : (p.vpns.some(v => v.activa) ? Idioma.t("Conectada: {lista}", { lista: p.vpns.filter(v => v.activa).map(v => v.nombre).join(", ") })
                                                     : Idioma.n(p.vpns.length, "1 configurada", "{n} configuradas"))
-            // el archivo se elige con el selector de la distribución (zenity o kdialog) y lo importa el motor
-            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Importar…")
-                    onPulsado: { p.ponerErrorVpn(""); if (!elegirVpn.running) elegirVpn.running = true } } }
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Importar…"); enabled: !elegirVpn.ocupado
+                    onPulsado: { p.ponerError("vpn", ""); elegirVpn.pedir(["red", "vpn-elegir"]) } } }
         Repeater {
             model: p.vpns
             Fila {
@@ -64,24 +54,6 @@ Pagina {
                 }
             }
         }
-        Process {
-            id: elegirVpn
-            property string _out: ""
-            property string _err: ""
-            property int _streams: 0
-            property bool _salio: false
-            property int _code: 0
-            function _fin() {
-                if (!_salio || _streams < 2) return
-                const f = _out.trim()
-                if (_code === 0 && f) p.hacer(["red", "vpn-importar", f], "vpn")
-                else if (_code !== 0 && _err.trim() !== "") p.ponerErrorVpn(_err.trim().split("\n").pop())
-            }
-            command: ["sh", "-c", 'if command -v zenity >/dev/null; then exec zenity --file-selection --title="$1" --file-filter="VPN | *.ovpn *.conf"; elif command -v kdialog >/dev/null; then exec kdialog --getopenfilename "$HOME" "*.ovpn *.conf|VPN (*.ovpn *.conf)"; else echo "$2" >&2; exit 127; fi', "_", Idioma.t("Archivo de tu VPN"), Idioma.t("Instala zenity o kdialog para elegir el archivo.")]
-            stdout: StdioCollector { onStreamFinished: { elegirVpn._out = text; elegirVpn._streams++; elegirVpn._fin() } }
-            stderr: StdioCollector { onStreamFinished: { elegirVpn._err = text; elegirVpn._streams++; elegirVpn._fin() } }
-            onRunningChanged: if (running) { _streams = 0; _salio = false; _out = ""; _err = "" }
-            onExited: code => { _code = code; _salio = true; _fin() }
-        }
+        Pedido { id: elegirVpn; onRespuesta: (ok, mensaje) => { p.ponerError("vpn", ok ? "" : mensaje); if (p.aj) p.aj.leer() } }
     }
 }

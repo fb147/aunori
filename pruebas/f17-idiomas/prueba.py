@@ -4,7 +4,7 @@
 
 Comprueba:
 1. Cada clave de cada JSON existe en el código o plantillas.
-2. Cada t("…") y n(…, "…", "…") del código tiene traducción en los 4 JSON.
+2. Cada t("…") y n(…, "…", "…") del código tiene traducción al inglés (pt, it y ru están en pausa).
 3. Las variables con nombre {x} coinciden entre el español y cada traducción.
 4. El número de formas plurales es correcto (2 en en/pt/it, 3 en ru) y las reglas de plural funcionan.
 5. No hay textos visibles sin Idioma.t() en el QML, salvo la lista explícita de excepciones.
@@ -31,6 +31,7 @@ sys.path.insert(0, str(REPO / "motor"))
 
 RE_VAR = re.compile(r"\{([A-Za-z0-9_]+)\}")
 OTROS = ("en", "pt", "it", "ru")
+AL_DIA = ("en",)      # los demás están en pausa: lo que tengan ha de estar bien escrito, y lo que les falte sale en inglés
 
 # Excepciones explícitas de literales QML que no se traducen (marcas, símbolos, unidades, nombres propios)
 EXCEPCIONES_QML = {
@@ -367,8 +368,9 @@ def main() -> int:
         claves_json = set(d.keys()) - {"_meta"}
         faltan = sorted(esperadas - claves_json)
         sobran = sorted(claves_json - esperadas)
-        es(f"{cod}: 0 claves faltantes", not faltan, f"{len(faltan)}: {faltan[:5]}")
-        es(f"{cod}: 0 claves sobrantes", not sobran, f"{len(sobran)}: {sobran[:5]}")
+        if cod in AL_DIA:
+            es(f"{cod}: 0 claves faltantes", not faltan, f"{len(faltan)}: {faltan[:5]}")
+            es(f"{cod}: 0 claves sobrantes", not sobran, f"{len(sobran)}: {sobran[:5]}")
         mal_vars, mal_plur = [], []
         formas = 3 if cod == "ru" else 2
         for k in sing & claves_json:
@@ -406,6 +408,14 @@ def main() -> int:
         [idioma.indice_plural(k, "ru") for k in (0, 1, 2, 3, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111)]
         == [2, 0, 1, 1, 1, 2, 2, 2, 2, 0, 1, 2, 0, 2]
     ))
+
+    # 5b. Lo que le falta a un idioma sale en inglés, con el plural inglés
+    antes_ = (idioma.activo, idioma.catalogo)
+    idioma.activo = lambda: "ru"
+    idioma.catalogo = lambda cod=None: {"ru": {"Uno": "Один"}, "en": {"Uno": "One", "Dos": "Two", "{n} cosas": ["1 thing", "{n} things"]}}.get(cod or "ru", {})
+    es("lo que falta en un idioma sale en inglés", (idioma.t("Uno"), idioma.t("Dos"), idioma.t("Tres")) == ("Один", "Two", "Tres")
+       and [idioma.n(k, "1 cosa", "{n} cosas") for k in (1, 2, 5, 21)] == ["1 thing", "2 things", "5 things", "21 things"])
+    idioma.activo, idioma.catalogo = antes_
 
     # 6. Motor en XDG temporales: acción ajustes idioma, Deshacer, datos.lua, entornos y bloqueo
     T = Path(tempfile.mkdtemp(prefix="aunori-f17-"))

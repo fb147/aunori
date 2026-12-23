@@ -34,6 +34,21 @@ FloatingWindow {
         const p = it.mapToItem(hoja.contentItem, 0, 0)
         hoja.contentY = Math.max(0, Math.min(hoja.contentHeight - hoja.height, p.y - 60))
     }
+    // lo que se despliega bajo el borde (las copias, una guía) sube a la vista; si no cabe entero, desde su principio
+    function asomar(it) { asoma.it = it; asoma.restart() }
+    Timer {
+        id: asoma
+        property Item it: null
+        interval: 40                          // ya acomodado: las columnas miden al dibujar
+        onTriggered: {
+            if (!it) return
+            const y = it.mapToItem(hoja.contentItem, 0, 0).y, abajo = y + it.height
+            if (y >= hoja.contentY && abajo <= hoja.contentY + hoja.height) return
+            sube.to = Math.max(0, Math.min(hoja.contentHeight - hoja.height, y - 10, Math.max(abajo + 10 - hoja.height, y < hoja.contentY ? 0 : hoja.contentY)))
+            sube.restart()
+        }
+    }
+    NumberAnimation { id: sube; target: hoja; property: "contentY"; duration: Tema.tiempo("contenido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
     function llegar() {
         if (!abierto) return
         pagina = Estado.ajustesVentana.pagina || pagina

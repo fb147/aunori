@@ -3,12 +3,13 @@
 # Pruebas de F11 (Ajustes).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-bien=0; total=0
-correr() { total=$((total + 1)); if "$@"; then bien=$((bien + 1)); fi; }
-correr python3 -I pruebas/f11-ajustes/prueba.py
-correr python3 -I pruebas/f11-ajustes/prueba_bluetooth.py
-correr bash pruebas/colores.sh
-correr python3 -I pruebas/f10-personalizacion/prueba_motor.py
+bien=0; pids=()
+for p in "python3 -I pruebas/f11-ajustes/prueba.py" "python3 -I pruebas/f11-ajustes/prueba_bluetooth.py" "python3 -I pruebas/f11-ajustes/prueba_vpn.py" \
+         "bash pruebas/colores.sh" "python3 -I pruebas/f10-personalizacion/prueba_motor.py"; do
+    $p & pids+=($!)          # a la vez: no se tocan entre sí
+done
+total=${#pids[@]}
+for p in "${pids[@]}"; do wait "$p" && bien=$((bien + 1)); done
 echo
 echo "F11: $bien de $total en verde."
 [ "$bien" -eq "$total" ]
