@@ -797,7 +797,7 @@ Los trabajos largos («revisa mi informe y corrige la ortografía»), el código
 
 ### 13.1 Encenderlo, apagarlo y quitarlo
 
-Es opcional: el instalador lo pregunta con «no» de fábrica (`10` §7). Quien ya lo tiene lo apaga con el interruptor de arriba en Ajustes › Asistente, y lo quita con «Quitar del equipo…», al final de la página.
+Es opcional: el instalador lo pregunta con «no» de fábrica (`10` §7) y ahí mismo dice que la voz se reconoce en el equipo y que lo pedido va, como texto, a la IA que se tenga. `PRIVACY.md` lo cuenta completo (qué escucha, qué se queda, qué se envía y a quién) y **se actualiza en el mismo cambio que §5.1**: si a la IA le llega un dato nuevo, se dice ahí. Quien ya lo tiene lo apaga con el interruptor de arriba en Ajustes › Asistente, y lo quita con «Quitar del equipo…», al final de la página.
 
 | | Apagado · `aunori asistente encendido no` | Quitado · `modulos/asistente/quitar` |
 |---|---|---|

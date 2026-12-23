@@ -44,6 +44,7 @@ Cada idioma vive en un solo archivo JSON al estilo de gettext en [`idiomas/`](id
 - **Modo lite.** Lo mínimo para la gráfica, para cualquier PC modesta, sin perder el aspecto de Aunori: el vidrio esmerilado ya viene dibujado, los paneles se abren en unos pocos cuadros y el fondo está quieto. Se enciende solo con batería baja, en Ahorro de batería y en equipos con menos de 6 GB de memoria o 4 hilos o menos.
 - **El juego primero.** En pantalla completa el juego va directo a la pantalla sin que el escritorio lo componga; lo que aparece encima sale al instante y sin efectos, y el trabajo pesado de Aunori espera a que cierres el juego.
 - **Respaldo opcional** con `restic`: cifrado, con versiones, hacia un disco externo o Drive.
+- **Asistente con IA, opcional.** Solo si lo pides: en el instalador la respuesta de fábrica es no. Háblale o escríbele (`Super + Espacio`) para cambiar ajustes, abrir apps, dictar o pensar un proyecto. Tu voz se reconoce en tu computadora y no sale de ella; lo que le pides va, como texto, al programa de IA que elijas entre los que ya tengas (Claude Code, opencode o Antigravity). Se apaga o se quita entero desde Ajustes. Qué escucha, qué se queda y qué se envía: [PRIVACY.md](PRIVACY.md#el-asistente-con-ia-opcional).
 - **Bienvenida y recorrido.** Bienvenida de 7 pasos (empieza eligiendo el idioma) y recorrido interactivo de 10 pasos para dejar todo listo en dos minutos.
 
 ---
@@ -67,7 +68,7 @@ git clone https://github.com/fb147/aunori.git ~/aunori && ~/aunori/instalar
 
 3. Elige tu idioma (el detectado viene marcado; Intro lo acepta), escribe tu contraseña cuando la pida y responde las preguntas (Intro acepta la opción recomendada). Al terminar, reinicia y elige la sesión **Hyprland** en la pantalla de inicio de sesión: esa es Aunori.
 
-Durante la instalación, el script detecta tu hardware, genera los locales del sistema para los cinco idiomas y pregunta qué **módulos** y **programas opcionales** quieres instalar (todos aceptan «sí» con pulsar Intro):
+Durante la instalación, el script detecta tu hardware, genera los locales del sistema para los cinco idiomas y pregunta qué **módulos** y **programas opcionales** quieres instalar (Intro acepta lo sugerido: sí a todos, menos al asistente con IA):
 
 - **Steam y Epic** se preguntan como módulo `juegos`.
 - **Programas (`--programas`):**
@@ -133,11 +134,13 @@ Lo propio de cada equipo vive en `modulos/`:
 |---|---|---|
 | `raiz` *(recomendado)* | Siempre | Instala `aunori-raiz` y su regla de `polkit` para energía, tapa, entrada e instantáneas en sesión local |
 | `arranque` | Siempre | Instala el tema de Plymouth y la pantalla de entrada SDDM de Aunori (con raíz cifrada LUKS, entrada directa a Hyprland) |
+| `niri` *(recomendado)* | Siempre | La sesión de respaldo: un escritorio sencillo y aparte, con Wi-Fi, archivos y «Reparar Aunori», que entra solo si Aunori no abre dos veces seguidas (unos 56 MB) |
 | `juegos` | Siempre | Instala Steam (habilita `multilib` si hace falta) y Epic Games Launcher (`epic-games-launcher-bin`) |
 | `nvidia` | Si hay GPU NVIDIA | Aceleración de video, GLX en Hyprland y servicios de reposo del controlador |
 | `hibernacion` | En portátiles con swap real | Hibernar en modo `platform` y transición suspender → hibernar |
 | `reposo` | En portátiles | Gestión de tapa, botón de encendido, batería al 5 %, USB e inactividad |
 | `guardian` | En portátiles | Guardián de funda cerrada y diario de reposo en `/var/log/aunori/reposo.jsonl` |
+| `asistente` | Siempre, con «no» de fábrica | El asistente con IA: reconocer la voz en tu equipo y el servicio que atiende `Super + Espacio` (unos 500 MB) |
 
 ---
 

@@ -4252,7 +4252,6 @@
   "está apagado en Ajustes, pero su servicio sigue en marcha": "it's off in Settings, but its service is still running",
   "las voces que se bajen": "the voices you download",
   "las voces naturales y el modelo que reconoce su nombre, si se bajan": "the natural voices and the model that recognizes its name, if downloaded",
-  "¿Instalar «asistente»? Es opcional y usa IA: hablarle al equipo con Super + Espacio, y dictar. La voz se reconoce en el equipo (unos 500 MB).": "Install “asistente”? It's optional and uses AI: talk to your computer with Super + Space, and dictate. Speech is recognized on the computer (about 500 MB).",
   "Animaciones de unos pocos cuadros, vidrio ya dibujado y el fondo quieto: lo mínimo para la gráfica, para equipos modestos. Con batería baja o en Ahorro de batería se enciende solo": "Animations of just a few frames, pre-drawn glass and a still wallpaper: the least work for the graphics card, for modest computers. It turns on by itself with a low battery or in Battery Saver",
   "Con el Modo lite encendido, solo cambia cuánto se ve a través del vidrio": "With Lite mode on, it only changes how much you can see through the glass",
   "Al encender, entrar a": "At startup, open",
@@ -4309,5 +4308,8 @@
   "sus programas están": "its programs are there",
   "«Reparar Aunori» desde una consola de texto": "\"Repair Aunori\" from a text console",
   "¿Instalar «niri» (recomendado): una sesión de respaldo sencilla, por si un día Aunori no abre (unos 56 MB)?": "Install \"niri\" (recommended): a simple fallback session, in case Aunori fails to open one day (about 56 MB)?",
-  "no salí de Aunori: {apps} sigue abierta (quizá quiere que guardes algo)": "didn't leave Aunori: {apps} is still open (it may have unsaved work)"
+  "no salí de Aunori: {apps} sigue abierta (quizá quiere que guardes algo)": "didn't leave Aunori: {apps} is still open (it may have unsaved work)",
+  "Recibe como texto, con tu cuenta, lo que le pides; tu voz no sale del equipo.": "It gets what you ask as text, with your account; your voice never leaves the computer.",
+  "También los que llegan de Google": "Including the ones that come from Google",
+  "¿Instalar «asistente»? Es opcional y usa IA: hablarle al equipo con Super + Espacio, y dictar. La voz se reconoce en el equipo (unos 500 MB); lo que le pides va, como texto, a la IA que ya tengas (detalles en PRIVACY.md).": "Install “asistente”? It's optional and uses AI: talk to your computer with Super + Space, and dictate. Speech is recognized on the computer (about 500 MB); what you ask goes, as text, to the AI you already have (details in PRIVACY.md)."
 }

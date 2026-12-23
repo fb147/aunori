@@ -198,6 +198,16 @@ def elige(m, tecla):
 
 es("el instalador solo lo pone si la persona dice que sí", elige("asistente", "\n") == "" and elige("asistente", "s\n") == "asistente" and elige("raiz", "\n") == "raiz")
 
+# ── La política de privacidad nombra cada interruptor de lo que se envía (13 §13.1) ──
+privacidad = (REPO / "PRIVACY.md").read_text(encoding="utf-8")
+ingles = json.loads((REPO / "idiomas/en.json").read_text(encoding="utf-8"))
+pagina = (REPO / "shell/superficies/ajustes/PagAsistente.qml").read_text(encoding="utf-8")
+interruptores = {c: m[1] if (m := re.search(rf'clave: "ast-{c}"; titulo: Idioma\.t\("([^"]+)"\)', pagina)) else "" for c in ("cosas", "equipo", "ventana", "leer", "capturas", "bitacora")}
+es("PRIVACY.md dice cómo se apaga cada dato, en los dos idiomas",
+   all(t and f"**{t}**" in privacidad and f"**{ingles[t]}**" in privacidad for t in interruptores.values()), interruptores)
+de_fabrica = json.loads((REPO / "plantillas/asistente/ajustes.json").read_text(encoding="utf-8"))["datos"]
+es("no hay un dato nuevo sin su interruptor ahí", set(de_fabrica) == {"ventana_activa", "aunori", "equipo", "leer_archivos", "capturas", "capturas_nunca"}, sorted(de_fabrica))
+
 print(f"Asistente, apagarlo y quitarlo: {bien} de {total}.")
 if bien != total:
     print(f"  carpetas de la prueba: {T}")

@@ -176,8 +176,9 @@ Pagina {
         Fila { aj: p.aj; clave: "ast-ia"; titulo: Idioma.t("IA preferida")
                detalle: {
                    const no = p.ias.filter(c => !c.instalado).map(c => p.nombreIa(c.nombre))
-                   return no.length ? Idioma.t("Si no responde, prueba la siguiente. No instaladas: {lista}.", { lista: no.join(", ") })
-                                    : Idioma.t("Si no responde, prueba la siguiente.")
+                   return Idioma.t("Recibe como texto, con tu cuenta, lo que le pides; tu voz no sale del equipo.") + " "
+                        + (no.length ? Idioma.t("Si no responde, prueba la siguiente. No instaladas: {lista}.", { lista: no.join(", ") })
+                                     : Idioma.t("Si no responde, prueba la siguiente."))
                }
             Fluye { maximo: Math.min(440, p.width - 60)
                 Repeater { model: p.ias      // las que no están instaladas, atenuadas y sin elegir
@@ -188,6 +189,7 @@ Pagina {
                            onPulsado: if (!elegido) p.hacer(["asistente", "cerebros", modelData.nombre], "ast-ia") } } } }
         Fila { aj: p.aj; clave: "ast-cosas"; titulo: Idioma.t("Conocer tu agenda y tus tareas")
                detalle: Idioma.t("Le da a la IA tus lugares, eventos, tareas y notas, para que pueda cambiarlos cuando se lo pidas")
+                        + (Estado.googleConectada ? ". " + Idioma.t("También los que llegan de Google") : "")
             Interruptor { encendido: (p.cfg.datos || {}).aunori !== false
                           onCambiado: x => p.hacer(["asistente", "cosas", x ? "sí" : "no"], "ast-cosas") } }
         Fila { aj: p.aj; clave: "ast-equipo"; titulo: Idioma.t("Conocer tu equipo")
