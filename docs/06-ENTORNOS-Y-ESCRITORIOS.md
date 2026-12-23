@@ -52,7 +52,7 @@ Cada plantilla (menos Vacía) trae en su Inicio un widget que **propone, nunca h
 | Plantilla | Ejemplos de sugerencias |
 |---|---|
 | Personal | «Agrega tu primer elemento» · «Conecta Google para ver tu agenda en el teléfono» · «Elige el paisaje del día» |
-| Escuela | «Agrega tus materias con su horario» · «Organiza cada materia en Apuntes, Tareas, Exámenes y Recursos» · «Instala Obsidian para tus apuntes» · «Vincula cada materia con una lista de Google Tasks» |
+| Escuela | «Agrega tus materias con su horario» · «Organiza cada materia en Apuntes, Tareas, Exámenes y Recursos» · «Instala Obsidian para tus apuntes» · «Conecta Google para ver tus pendientes en el teléfono» (sin Google) |
 | Trabajo | «Agrega un proyecto desde una carpeta o repositorio» · «Instala VS Code» · «Vincula una carpeta de Drive para compartir entregables» |
 | Medios | «Agrega tus colecciones (Videos, Fotos, Música)» · «Instala mpv para videos» · «Fija Spotify en el muelle» |
 | Juegos | «Instala Steam» · «Agrega tu biblioteca de juegos» · «Activa el perfil Juego automático» |

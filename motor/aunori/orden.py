@@ -26,7 +26,7 @@ class MalEscrita(ValueError):
 
 
 # Lecturas que cambian algo o muestran un secreto: respetan --simular y quedan en el registro
-LECTURAS_ANOTADAS = {("respaldo", x) for x in ("clave", "usar-clave", "ahora", "recuperar")}
+LECTURAS_ANOTADAS = {("respaldo", x) for x in ("clave", "usar-clave", "ahora", "recuperar")} | {("red", "unirse")}
 
 
 def _opciones(argv: list[str]) -> tuple[list[str], dict]:

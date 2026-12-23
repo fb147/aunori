@@ -475,7 +475,7 @@ cuenta() {
     # (motor/bin, ~/.config/hypr, el shell y los servicios).
     paso "$(t "5. Respaldo (en ~/.local/state/aunori/antes-de-aunori/)")"
     motor_aunori instalacion respaldar "$FECHA" "${SIM[@]}" \
-        --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$BIN/aunori-asistente" "$BIN/aunori-bloquear" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$UNIDADES/aunori-bloqueo.service" "$UNIDADES/aunori-bloqueo-respaldo.service" "$CFG/hypr" "$CFG/quickshell/aunori" \
+        --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$BIN/aunori-asistente" "$BIN/aunori-bloquear" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$UNIDADES/aunori-bloqueo.service" "$UNIDADES/aunori-bloqueo-respaldo.service" "$UNIDADES/aunori-apps.target" "$CFG/hypr" "$CFG/quickshell/aunori" \
         --copiar "$CFG/environment.d/90-aunori.conf" "$CFG/environment.d/90-aunori-path.conf" "$CFG/fish/conf.d/90-aunori-path.fish" \
         "$CFG/kitty/kitty.conf" "$CFG/kitty/aunori-colores.conf" "$CFG/gtk-3.0/gtk.css" "$CFG/gtk-4.0/gtk.css" \
         "$CFG/kdeglobals" "$DATOS/color-schemes/Aunori.colors" "$HOME/.icons/default/index.theme" | sed 's/^/  /'
@@ -550,6 +550,7 @@ cuenta() {
     paso "$(t "9. Servicios")"
     # Cuelgan de hyprland-session.target (02 §5): Plasma no los arranca.
     for u in aunori-sesion aunori-shell aunori-portapapeles aunori-sincronizar aunori-bloqueo aunori-bloqueo-respaldo; do enlazar "$AUNORI_DIR/systemd/$u.service" "$UNIDADES/$u.service"; done
+    enlazar "$AUNORI_DIR/systemd/aunori-apps.target" "$UNIDADES/aunori-apps.target"      # las apps del inicio: la arranca Hyprland al entrar
     hacer systemctl --user daemon-reload
     hacer systemctl --user enable aunori-sesion.service aunori-shell.service aunori-portapapeles.service
     if systemctl --user is-active -q hyprland-session.target; then

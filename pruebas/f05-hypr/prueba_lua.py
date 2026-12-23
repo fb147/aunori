@@ -1124,7 +1124,7 @@ estado.execs = {}
 for _, fn in ipairs(estado.subs["hyprland.start"] or {}) do fn() end
 local ex_arr = table.concat(estado.execs, "\n")
 es("09-arranque: import-env y dbus-update encadenados antes de autostart",
-   ex_arr:find("import%-environment.*dbus%-update%-activation%-environment.*xdg%-desktop%-autostart%.target") ~= nil)
+   ex_arr:find("import%-environment.*dbus%-update%-activation%-environment.*aunori apps al%-entrar") ~= nil)
 
 print(string.format("Lua F5: %d de %d.", bien, total))
 os.exit(bien == total and 0 or 1)

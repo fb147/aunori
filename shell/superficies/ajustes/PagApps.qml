@@ -70,13 +70,13 @@ Pagina {
     Grupo {
         titulo: Idioma.t("Abrir al iniciar sesión")
         Fila { aj: p.aj; clave: "inicio"; titulo: Idioma.t("Abrir al iniciar sesión")
-               detalle: (p.est.al_iniciar || []).length ? (p.est.al_iniciar || []).map(x => p.inicioItem(x).nombre).join(", ") : Idioma.t("Ninguna") }
+               detalle: (p.est.al_iniciar || []).length ? Idioma.t("Se abren solas cuando entras") : Idioma.t("Ninguna") }
         Repeater {
             model: p.est.al_iniciar || []
             Fila {
                 required property var modelData
                 readonly property var item: p.inicioItem(modelData)
-                aj: p.aj; clave: "ini-" + item.id; titulo: "· " + item.nombre
+                aj: p.aj; clave: "ini-" + item.id; titulo: "· " + item.nombre; detalle: modelData.detalle || ""
                 Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Quitar"); onPulsado: p.hacer(["apps", "inicio", item.id, "no"], "ini-" + item.id) }
             }
         }

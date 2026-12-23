@@ -80,7 +80,7 @@ _INTERPRETES = {
     "node", "electron", "ruby", "perl", "java", "env",
 }
 
-_RE_CAMPO_DESKTOP = re.compile(r"\s+%[fFuUdDnNickvm]")
+_RE_CAMPO_DESKTOP = re.compile(r"\s+(?:%[fFuUdDnNickvm]|@@u?)(?=\s|$)")      # «@@u %U @@»: Flatpak
 
 
 def ruta() -> Path:
@@ -479,8 +479,10 @@ def _cmd_con_entorno(v: dict[str, Any], ent: dict[str, Any] | None, elem: dict[s
     return f"{prefijo} {v['cmd']}"
 
 
-def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int], int], foto: dict[str, Any] | None = None) -> tuple[str, int]:
-    """Construye el bloque Lua que prepara escritorios y relanza cada app en su lugar exacto.
+def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int], int], foto: dict[str, Any] | None = None,
+                          abiertas: list[dict[str, Any]] | None = None) -> tuple[str, int]:
+    """Construye el bloque Lua que prepara escritorios y relanza cada app en su lugar exacto. Las que ya se abrieron solas
+    al entrar («abiertas») no se abren otra vez: su ventana va al lugar que le toca.
     «pantallas»: el número de cada una y el de la principal, como los da _pantallas_ahora."""
     ahora, principal = pantallas
     salidas = {int(p.get("k", 0)): p.get("salida") for p in snap.get("pantallas") or []}
@@ -527,6 +529,11 @@ def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int],
 
     # 3) Plan de lanzamiento por ventana
     lanzamientos: list[tuple[int, str]] = []
+    movidas: list[int] = []
+    por_clase: dict[str, list[str]] = {}
+    for c in abiertas or []:
+        if not _es_ignorable(c):
+            por_clase.setdefault((c.get("class") or c.get("initialClass") or "").strip().lower(), []).append(str(c.get("address") or ""))
     for v in snap.get("ventanas") or []:
         cmd = (v.get("cmd") or "").strip()
         if not cmd:
@@ -547,6 +554,11 @@ def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int],
             lineas.append(f"E.asegurar({ws_id})")
         if tipo == "grupo":
             lineas.append(f'E.abiertos["{k}:{e}:{pos}"] = true')
+        clase = str(v.get("clase") or "").lower()
+        if por_clase.get(clase) and clase not in _TERMINALES and clase not in _ARCHIVOS and clase not in _EDITORES:
+            lineas.append(f'hl.dispatch(hl.dsp.window.move({{ window = "address:{por_clase[clase].pop(0)}", workspace = {ws_id}, follow = false }}))')
+            movidas.append(ws_id)
+            continue
         lanzamientos.append((ws_id, _cmd_con_entorno(v, ent, elem)))
 
     # 4) Llevar la vista al lugar con foco guardado
@@ -557,7 +569,7 @@ def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int],
     fp = foco.get("p")
     fn = int(foco.get("n", 1) or 1)
     if ftipo == "grupo" and (fe, fp) not in elems_por_ep:
-        ftipo = "libre" if lanzamientos else "inicio"
+        ftipo = "libre" if lanzamientos or movidas else "inicio"
     if ftipo == "libre":
         ws_foco = id_espacio(0, 0, 0, fn, "libre")
         lineas.append(f"E.ir({ws_foco})")
@@ -567,8 +579,8 @@ def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int],
     elif fe in ents_por_num:
         ws_foco = id_espacio(fk, fe, None, 0, "inicio")
         lineas.append(f"do local mf = AUNORI.pantallas.por_indice({fk}); if mf then E.entorno[mf.name] = {fe} end; E.ir({ws_foco}, mf) end")
-    elif lanzamientos:
-        lineas.append(f"E.ir({lanzamientos[0][0]})")
+    elif lanzamientos or movidas:
+        lineas.append(f"E.ir({(lanzamientos[0][0] if lanzamientos else movidas[0])})")
 
     lineas.append("E.recordar(); E.exportar()")
 
@@ -581,7 +593,7 @@ def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int],
         else:
             lineas.append(f"hl.timer(function() pcall(hl.exec_cmd, {cmd_lua}, {regla}) end, {{ timeout = {i * 120}, type = \"oneshot\" }})")
 
-    return "; ".join(lineas), len(lanzamientos)
+    return "; ".join(lineas), len(lanzamientos) + len(movidas)
 
 
 def retomar() -> Resultado:
@@ -602,7 +614,7 @@ def retomar() -> Resultado:
     if not ventanas:
         return Resultado(True, idioma.t("No había ventanas guardadas para retomar."))
 
-    codigo, total = construir_lua_retomar(snap, _pantallas_ahora())
+    codigo, total = construir_lua_retomar(snap, _pantallas_ahora(), abiertas=_leer_clientes())
     if total == 0:
         return Resultado(True, idioma.t("No había ventanas guardadas para retomar."))
 

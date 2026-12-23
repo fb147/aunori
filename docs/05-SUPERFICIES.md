@@ -153,6 +153,7 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
   - **Si falla, su fila dice por qué y qué hacer:** no responde, no aceptó, el código no coincidió, ya no reconoce este equipo…
   - **Nada entra sin que se pida:** el equipo solo es vinculable mientras se vincula algo o con «Dejar que otros lo vean» (Ajustes; se quita solo en 3 minutos), y lo que empieza otro siempre se pregunta.
   - `aunori bt emparejar` (terminal y asistente) pasa por el mismo agente. Sin shell se hace directo, y solo sirve con lo que no pide código.
+- **Redes Wi-Fi** (`RedesWifi.qml`, la misma lista aquí, en Ajustes › Red y en la bienvenida): lo que pide la red se escribe en una tarjeta encima de la lista (`TarjetaWifi.qml`), y la lista sigue ahí, quieta. Las de una escuela o empresa (802.1X, como eduroam) piden usuario y contraseña; en «Más opciones», el dominio del servidor (así se comprueba su certificado antes de dar la contraseña) y el método. «Otra red…» es para una que no se ve. Si no entra, la tarjeta dice por qué y conserva lo escrito; una red que no conectó no se guarda (`motor/aunori/wifi.py`).
 - Apagar el Wi-Fi o el Bluetooth desde aquí en las pruebas siempre lleva temporizador de vuelta (`11`).
 
 ---

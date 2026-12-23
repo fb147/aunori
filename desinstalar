@@ -57,7 +57,7 @@ done
 echo "$(t "2. Servicios")"
 # Los que instaló Aunori (aunori-*.service); el archivo lo manda a la papelera el paso 3.
 hay_servicios=0
-for f in "$CFG"/systemd/user/aunori-*.timer "$CFG"/systemd/user/aunori-*.service; do   # los temporizadores primero
+for f in "$CFG"/systemd/user/aunori-*.timer "$CFG"/systemd/user/aunori-*.target "$CFG"/systemd/user/aunori-*.service; do   # los temporizadores primero
     [ -e "$f" ] || continue
     hay_servicios=1
     # primero se detiene (si nunca arrancó, como sincronizar sin Google, no pasa nada) y luego se

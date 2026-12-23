@@ -25,11 +25,23 @@ Item {
         let s = 0
         for (let i = 0; i < rep.count; i++) {
             const it = rep.itemAt(i)
-            if (it) s += it.width + (i > 0 ? fila.spacing : 0)
+            if (it) s += it.natural + (i > 0 ? fila.spacing : 0)
         }
         return s
     }
-    implicitWidth: Math.min(Math.max(150, _anchoNatural), maxAncho) + 18
+    // si no caben en una fila, todas del ancho de la mayor: las columnas quedan derechas
+    readonly property real _parejo: {
+        if (_anchoNatural <= maxAncho) return 0
+        let s = 0
+        for (let i = 0; i < rep.count; i++) s = Math.max(s, rep.itemAt(i) ? rep.itemAt(i).natural : 0)
+        return Math.min(s, maxAncho)
+    }
+    readonly property real _ancho: {
+        if (!_parejo) return Math.max(150, _anchoNatural)
+        const paso = _parejo + fila.spacing, n = Math.min(rep.count, Math.floor((maxAncho + fila.spacing) / paso))
+        return n * paso - fila.spacing
+    }
+    implicitWidth: _ancho + 18
     implicitHeight: fila.implicitHeight + 18
     opacity: abierto ? 1 : 0
     visible: opacity > 0.01
@@ -54,7 +66,7 @@ Item {
     Flow {
         id: fila
         x: 9; y: 9
-        width: Math.min(Math.max(150, m._anchoNatural), m.maxAncho)
+        width: m._ancho + 1               // el redondeo no baja la última a otra fila
         spacing: 8
         Repeater {
             id: rep
@@ -64,7 +76,8 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool foco: m.fo === index
-                width: Math.max(150, cont.implicitWidth + 22); height: cont.implicitHeight + 18
+                readonly property real natural: Math.max(150, cont.implicitWidth + 22)
+                width: m._parejo || natural; height: cont.implicitHeight + 18
                 property real aparecer: 0
                 opacity: aparecer
                 transform: [

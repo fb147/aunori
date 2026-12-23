@@ -43,6 +43,7 @@ La de `02` §4.1. Además:
 | Shell | `~/.config/quickshell/aunori` → `$AUNORI_DIR/shell` | Enlace |
 | Órdenes | `~/.local/bin/aunori` y los servicios | Enlaces a `$AUNORI_DIR/motor/bin/` |
 | Servicios de usuario | `~/.config/systemd/user/aunori-*.service` | Generados con la ruta real |
+| Apps al iniciar sesión | `~/.config/autostart` y `/etc/xdg/autostart` | La norma de freedesktop, como en cualquier escritorio (`motor/aunori/al_entrar.py`). Al entrar se espera a la bandeja y se abren; las que repetirían lo de Aunori (blueman, nm-applet, la bienvenida de CachyOS) se apartan solo en esta sesión. Quitar una del sistema en Ajustes › Apps la calla solo en Hyprland |
 | Variables de Wayland | `hypr/environment.d/90-aunori.conf` (más las de módulos) | Solo dentro de Hyprland: las lee `hyprland.lua`, las pasa a systemd al arrancar y las quita al salir. Plasma no hereda nada |
 | Idioma de las apps | `LANG` y `LANGUAGE` en `hypr/datos.lua` | Como las variables de Wayland: solo dentro de Hyprland. Si el sistema está en otro de los cinco idiomas, el elegido en Aunori (es_MX y Aunori en ruso → `ru_RU.UTF-8`); si no, el `LANG` del sistema tal cual, para respetar la región (es_ES, pt_PT) o un idioma que Aunori no tiene |
 | Datos, estado, caché, sonidos | `02` §4.2 | — |
@@ -127,7 +128,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | 6. Enlaces y archivos | §3, con `AUNORI_DIR`, y guarda `idioma.codigo` en `ajustes.json` antes de generar `hypr/datos.lua` |
 | 7. Detección | `hardware.json`, `pantallas.json` |
 | 8. Generadores | Paletas por hora, GTK, Qt/KDE, kitty, el respaldo del bloqueo (`hyprlock`), íconos coloreados, cursor, fondos para cada pantalla y paisaje, sonidos, datos de Hyprland (`hypr/datos.lua`, también antes del enlace del paso 6, para que Hyprland nunca cargue sin ellos) y con ellos `atajos.json` |
-| 9. Servicios | `aunori-shell`, `aunori-sesion`, `aunori-portapapeles` y los de los módulos |
+| 9. Servicios | `aunori-shell`, `aunori-sesion`, `aunori-portapapeles`, `aunori-apps.target` (las apps del inicio) y los de los módulos |
 | 10. Módulos de sistema | Uno por uno |
 | 11. Registro | `instalacion.json`: versión, ruta, módulos y archivos de sistema creados |
 | 12. Verificación | `Hyprland --verify-config`, el `probar` de cada módulo y, si el repositorio tiene cambios propios, `pruebas/portabilidad.sh` |

@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 bien=0; pids=()
-for p in "python3 -I pruebas/f11-ajustes/prueba.py" "python3 -I pruebas/f11-ajustes/prueba_bluetooth.py" "python3 -I pruebas/f11-ajustes/prueba_vpn.py" \
+for p in "python3 -I pruebas/f11-ajustes/prueba.py" "python3 -I pruebas/f11-ajustes/prueba_bluetooth.py" "python3 -I pruebas/f11-ajustes/prueba_vpn.py" "python3 -I pruebas/f11-ajustes/prueba_al_entrar.py" "python3 -I pruebas/f11-ajustes/prueba_discos.py" "python3 -I pruebas/f11-ajustes/prueba_wifi.py" \
          "bash pruebas/colores.sh" "python3 -I pruebas/f10-personalizacion/prueba_motor.py"; do
     $p & pids+=($!)          # a la vez: no se tocan entre sí
 done

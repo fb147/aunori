@@ -25,7 +25,7 @@ local function al_entrar()
     if c.tema then AUNORI_CURSOR = c.tema .. " " .. (c.tamano or 24); hl.exec_cmd("hyprctl setcursor " .. AUNORI_CURSOR) end
     -- Pantallas detectadas en cada arranque (10 §4) y los colores de esta hora
     hl.exec_cmd("aunori hypr pantallas --origen sesion; aunori hypr generar --origen sesion")
-    -- Variables a systemd --user y D-Bus antes de arrancar las apps de autostart (~/.config/autostart)
+    -- Variables a systemd --user y D-Bus antes de abrir las apps del inicio (motor/aunori/al_entrar.py)
     local vars = {}
     if falta_bin then vars[#vars + 1] = "PATH" end
     for _, n in ipairs(nombres) do vars[#vars + 1] = n end
@@ -33,9 +33,9 @@ local function al_entrar()
     if #lista > 0 then
         hl.exec_cmd("systemctl --user import-environment " .. lista
             .. "; dbus-update-activation-environment --systemd " .. lista
-            .. "; systemctl --user start xdg-desktop-autostart.target")
+            .. "; aunori apps al-entrar --origen sesion")
     else
-        hl.exec_cmd("systemctl --user start xdg-desktop-autostart.target")
+        hl.exec_cmd("aunori apps al-entrar --origen sesion")
     end
 end
 

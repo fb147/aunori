@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import __version__, accesos, datos, idioma
+from . import __version__, accesos, al_entrar, datos, idioma, wifi
 from .acciones import accion
 from .base import Resultado, cache_dir, config_dir, ejecutar
 
@@ -624,19 +624,16 @@ def predeterminada(tipo: str) -> str:
     return accesos.abre_con(CATEGORIAS[tipo][0])
 
 
-def _resolver_app_info(app_id: str, vistas: dict[str, dict[str, str]], visibles_id: dict[str, str],
-                       extra_dir: Path | None = None) -> dict[str, str]:
+def _resolver_app_info(app_id: str, vistas: dict[str, dict[str, str]], visibles_id: dict[str, str]) -> dict[str, str]:
     if not app_id:
         return {"id": "", "nombre": ""}
-    c = accesos.leer(extra_dir / app_id) if extra_dir and (extra_dir / app_id).exists() else {}
-    if not c:
-        c = vistas.get(app_id) or {}
+    c = vistas.get(app_id) or {}
     if not c:
         p = accesos.buscar(app_id)
         if p:
             c = accesos.leer(p)
     nombre = accesos.nombre(c, app_id.removesuffix(".desktop"))
-    id_out = visibles_id[nombre] if extra_dir is None and c.get("NoDisplay") == "true" and nombre in visibles_id else app_id
+    id_out = visibles_id[nombre] if c.get("NoDisplay") == "true" and nombre in visibles_id else app_id
     return {"id": id_out, "nombre": nombre}
 
 
@@ -673,65 +670,6 @@ accion(id="apps.predeterminada", area="apps", orden="predeterminada", resumen="A
        describir=lambda v: f"{v['tipo']}: {v['app']}" if isinstance(v, dict) else idioma.t("como estaba"))
 
 
-def _autostart() -> Path:
-    return config_dir().parent / "autostart"
-
-
-def _oculto(p: Path) -> bool:
-    return bool(re.search(r"(?m)^Hidden\s*=\s*true\s*$", p.read_text(encoding="utf-8", errors="replace")))
-
-
-def al_iniciar() -> list[str]:
-    d = _autostart()
-    return sorted(p.name for p in d.glob("*.desktop") if not _oculto(p)) if d.is_dir() else []
-
-
-def _val_inicio(args):
-    if len(args) < 2:
-        raise ValueError(idioma.t("Uso: aunori apps inicio <app> <sí|no>."))
-    si, dicha = _si(args[-1]), " ".join(args[:-1])
-    nombre = dicha if dicha.endswith(".desktop") else dicha + ".desktop"
-    if not accesos.buscar(nombre) and not (_autostart() / nombre).exists():
-        from . import dispositivos
-        nombre = dispositivos.app(dicha)
-    origen = accesos.buscar(nombre)
-    en_autostart = (_autostart() / nombre).exists()
-    if not origen and not (not si and en_autostart):
-        raise ValueError(idioma.t("No encuentro la app «{app}».", app=args[0]))
-    l = set(al_iniciar())
-    (l.add if si else l.discard)(origen.name if origen else nombre)
-    return sorted(l)
-
-
-def _poner_inicio(v):
-    """Las que copió Aunori (X-Aunori=true) se quitan; las que puso la persona solo se apagan con Hidden=true,
-    la manera de freedesktop, para no perder lo que ella escribió."""
-    d = _autostart()
-    d.mkdir(parents=True, exist_ok=True)
-    for n in set(al_iniciar()) - set(v):
-        f = d / n
-        t = f.read_text(encoding="utf-8", errors="replace")
-        if "X-Aunori=true" in t:
-            f.unlink(missing_ok=True)
-        else:
-            t = re.sub(r"(?m)^Hidden\s*=.*\n?", "", t)
-            f.write_text(re.sub(r"(?m)^(\[Desktop Entry\][^\n]*\n)", r"\1Hidden=true\n", t, count=1), encoding="utf-8")
-    for n in set(v) - set(al_iniciar()):
-        f = d / n
-        if f.exists():   # apagada antes con Hidden: se vuelve a encender
-            f.write_text(re.sub(r"(?m)^Hidden\s*=.*\n?", "", f.read_text(encoding="utf-8", errors="replace")), encoding="utf-8")
-            continue
-        o = accesos.buscar(n)
-        if o:
-            t = o.read_text(encoding="utf-8", errors="replace")
-            f.write_text(re.sub(r"(?m)^(\[Desktop Entry\][^\n]*\n)", r"\1X-Aunori=true\n", t, count=1), encoding="utf-8")
-
-
-accion(id="apps.inicio", area="apps", orden="inicio", resumen="Abrir al iniciar sesión",
-       uso='"<app>" <sí|no>', validar=_val_inicio, leer=al_iniciar, aplicar=_poner_inicio,
-       verificar=lambda v: al_iniciar() == v, describir=lambda v: ", ".join(v) or idioma.t("ninguna"))
-
-
 def _silenciar(s, args):
     if len(args) < 2:
         raise ValueError(idioma.t("Uso: aunori apps avisos <app> <sí|no> (sí: muestra sus avisos)."))
@@ -748,43 +686,103 @@ _cambio_seccion("apps.avisos", "apps", "avisos", "Avisos de la app", '"<app>" <s
 
 # ── Almacenamiento ───────────────────────────────────────────────────────────────────────
 
-def discos() -> list[dict[str, Any]]:
+# Un disco con algo de esto montado es el del sistema, aunque esté en un USB
+DEL_SISTEMA = {"/", "/boot", "/boot/efi", "/efi", "/home", "/usr", "/var", "/var/log", "/nix"}
+
+
+def _arbol() -> list[dict[str, Any]]:
+    """Los discos con lo que tienen dentro (particiones y lo cifrado que está abierto), como los da lsblk."""
     try:
         d = json.loads(ejecutar(["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,FSUSED,FSSIZE,MOUNTPOINTS,LABEL,RM,HOTPLUG,TYPE,TRAN"],
                                 timeout=5).stdout)
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return []
+    return d.get("blockdevices") or []
+
+
+def _montajes(n: dict[str, Any]) -> list[str]:
+    return [mp for mp in (n.get("mountpoints") or ([n["mountpoint"]] if n.get("mountpoint") else [])) if mp and mp != "[SWAP]"]
+
+
+def _dentro(n: dict[str, Any]) -> list[dict[str, Any]]:
+    """Él y todo lo que cuelga de él, de fuera hacia dentro."""
+    return [n, *(x for h in n.get("children") or [] for x in _dentro(h))]
+
+
+def _del_sistema(n: dict[str, Any]) -> bool:
+    return any(DEL_SISTEMA & set(_montajes(x)) for x in _dentro(n))
+
+
+def discos() -> list[dict[str, Any]]:
     salida = []
-    def recorrer(n, quitable):
+    def recorrer(n, quitable, sistema):
         q = quitable or n.get("rm") or n.get("hotplug") or n.get("tran") == "usb"
-        mps = [mp for mp in (n.get("mountpoints") or ([n["mountpoint"]] if n.get("mountpoint") else [])) if mp and mp != "[SWAP]"]
+        mps = _montajes(n)
         # sin el intercambio (zram, swap): no es un disco que la persona use
         if mps and n.get("type") in ("part", "disk", "crypt", "lvm"):
             montado = "/" if "/" in mps else mps[0]
             salida.append({"ruta": n["path"], "montado": montado, "etiqueta": n.get("label") or "",
-                           "usado": n.get("fsused") or 0, "total": n.get("fssize") or n.get("size") or 0, "quitable": bool(q)})
+                           "usado": n.get("fsused") or 0, "total": n.get("fssize") or n.get("size") or 0, "quitable": bool(q) and not sistema})
         for h in n.get("children") or []:
-            recorrer(h, q)
-    for n in d.get("blockdevices", []):
-        recorrer(n, False)
+            recorrer(h, q, sistema)
+    for n in _arbol():
+        recorrer(n, False, _del_sistema(n))
     return salida
 
 
 def _val_expulsar(args):
     from . import dispositivos
-    return dispositivos.memoria(" ".join(args))["id"]
+    x = dispositivos.memoria(" ".join(args))
+    return {"ruta": x["id"], "nombre": x["nombre"]}
 
 
-def _expulsar(ruta):
-    _correr(["udisksctl", "unmount", "-b", ruta], "desmontar")
-    padre = ejecutar(["lsblk", "-no", "PKNAME", ruta], timeout=5).stdout.strip()
-    if padre:
-        ejecutar(["udisksctl", "power-off", "-b", "/dev/" + padre], timeout=20)
+def _quien_usa(carpetas: list[str]) -> list[str]:
+    """Los programas con algo abierto ahí, por el nombre de su ventana si la tienen (la terminal, y no su «fish»)."""
+    from . import reabrir
+    dentro = lambda r: any(r == c or r.startswith(c.rstrip("/") + "/") for c in carpetas)  # noqa: E731
+    ventanas = {int(c.get("pid") or 0): c.get("class") or c.get("initialClass") or "" for c in reabrir._leer_clientes()}
+    out: list[str] = []
+    for p in Path("/proc").glob("[0-9]*"):
+        try:
+            if not any(dentro(os.readlink(x)) for x in (p / "cwd", p / "exe", *(p / "fd").iterdir())):
+                continue
+            nombre, pid = (p / "comm").read_text(encoding="utf-8", errors="replace").strip(), int(p.name)
+            while pid > 1:
+                if ventanas.get(pid):
+                    nombre = reabrir._buscar_desktop(ventanas[pid])[1] or ventanas[pid]
+                    break
+                pid = int((Path("/proc") / str(pid) / "stat").read_text().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):      # de otra cuenta, o terminó mientras se miraba
+            continue
+        if nombre not in out:
+            out.append(nombre)
+    return out
+
+
+def _expulsar(v):
+    """El disco entero: todas sus particiones desmontadas, lo cifrado cerrado y sin corriente. Así se puede desconectar."""
+    disco = next((n for n in _arbol() if any(x.get("path") == v["ruta"] for x in _dentro(n))), None)
+    if not disco:
+        return
+    for n in reversed(_dentro(disco)):
+        for _ in _montajes(n):
+            r = ejecutar(["udisksctl", "unmount", "-b", n["path"]], timeout=60)     # escribe lo que falte: en una memoria lenta tarda
+            if r.returncode == 0:
+                continue
+            error = (r.stderr or r.stdout).strip()
+            usan = _quien_usa(_montajes(n)) if re.search(r"busy|en uso|ocupad", error, re.I) else []
+            raise RuntimeError(idioma.t("«{nombre}» está en uso por {apps}: ciérralo e inténtalo otra vez.", nombre=n.get("label") or v["nombre"], apps=", ".join(usan[:3]))
+                               if usan else idioma.t("No se pudo {que}: {error}", que=idioma.t("desmontar"), error=error[:200]))
+        for h in n.get("children") or []:
+            if h.get("type") == "crypt":
+                _correr(["udisksctl", "lock", "-b", n["path"]], "cerrar lo cifrado")
+    ejecutar(["udisksctl", "power-off", "-b", disco["path"]], timeout=20)           # un lector de tarjetas no se deja: ya está desmontado
 
 
 accion(id="alm.expulsar", area="alm", orden="expulsar", resumen="Expulsado", uso='["<memoria o disco externo>"]',
-       validar=_val_expulsar, leer=lambda: None, aplicar=lambda v: _expulsar(v) if v else None,
-       verificar=lambda v: v is None or not any(x["ruta"] == v for x in discos()), describir=lambda v: str(v or ""))
+       validar=_val_expulsar, leer=lambda: None, aplicar=_expulsar, deshacible=False, inocua=True,
+       verificar=lambda v: not any(x["ruta"] == v["ruta"] for x in discos()),
+       describir=lambda v: idioma.t("{nombre} (ya puedes desconectarlo)", nombre=v["nombre"]) if v else "")
 
 
 def _tam(p: Path) -> int:
@@ -803,12 +801,25 @@ def _tam(p: Path) -> int:
 LIMPIABLE = {"miniaturas": Path.home() / ".cache/thumbnails", "papelera": Path.home() / ".local/share/Trash"}
 
 
+def _borrar(p: Path) -> None:
+    def con_permiso(hacer, ruta, _error):              # una carpeta de solo lectura no deja borrar lo de dentro: se le da permiso
+        os.chmod(os.path.dirname(ruta), 0o700)
+        if hacer is not os.unlink:                     # abrirla o listarla: de nuevo, entera
+            os.chmod(ruta, 0o700)
+            shutil.rmtree(ruta)
+        else:
+            hacer(ruta)
+    if p.is_dir() and not p.is_symlink():
+        shutil.rmtree(p, onexc=con_permiso)
+    else:
+        p.unlink()
+
+
 def _limpiar(v):
     for k in v:
-        p = LIMPIABLE[k]
-        if p.is_dir():
-            for h in p.iterdir():
-                (shutil.rmtree if h.is_dir() else Path.unlink)(h)
+        if LIMPIABLE[k].is_dir():
+            for h in LIMPIABLE[k].iterdir():
+                _borrar(h)
 
 
 accion(id="alm.limpiar", area="alm", orden="limpiar", resumen="Espacio liberado", uso="<miniaturas|papelera>…",
@@ -899,12 +910,14 @@ def _conectar(v):
     if not equipo._wifi():
         ejecutar(["nmcli", "radio", "wifi", "on"], timeout=5)
         equipo._esperar(lambda: any(x["cerca"] and x["id"] == v["red"] for x in dispositivos.redes()), 10)
-    # la clave por la entrada de nmcli (--ask), no en sus argumentos: ps los muestra a cualquiera
-    cmd = ["nmcli", "--ask", "--wait", "25", "device", "wifi", "connect", v["red"]]
-    r = subprocess.run(cmd, input=(v["clave"] or "") + "\n", capture_output=True, text=True, timeout=30)
+    if v["clave"]:                           # con la clave dicha: nueva, o cambió. Si no se ve, puede ser oculta
+        cerca = any(x["cerca"] and x["id"] == v["red"] for x in dispositivos.redes(buscar=True))
+        wifi.unir(wifi.leer(json.dumps({"red": v["red"], "clave": v["clave"], "seguridad": "clave", "oculta": not cerca})))
+        return
+    r = subprocess.run(["nmcli", "--wait", "25", "device", "wifi", "connect", v["red"]], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
         msg = (r.stderr or r.stdout).lower()
-        raise RuntimeError(idioma.t("La contraseña no es correcta: escríbela otra vez.") if "secret" in msg or "password" in msg
+        raise RuntimeError(idioma.t("La contraseña de «{red}» cambió: conéctate en Ajustes › Red.", red=v["red"]) if "secret" in msg or "password" in msg
                            else idioma.t("No pude conectar a «{red}»: {error}",
                                          red=v["red"], error=(r.stderr or r.stdout).strip()[:160]))
 
@@ -1448,7 +1461,7 @@ def estado(args: list[str]) -> Resultado:
             c = ""
         return f"{__version__} ({c})" if c else __version__
 
-    tareas = {"td": _timedate, "so": _so, "aunori_v": version, "vpns": vpns, "al_iniciar": al_iniciar, "discos": discos,
+    tareas = {"td": _timedate, "so": _so, "aunori_v": version, "vpns": vpns, "al_iniciar": al_entrar.lista, "discos": discos,
               "equipo": _equipo, "radios": _radios_estado, "vistas": _vistas_desktop, "candidatas": candidatas,
               "cortafuegos": _cortafuegos_activo, "cups": _cups_activo, "idioma": _idioma_sistema,
               "reposo_config": _reposo_config, "reposo_diario": _reposo_diario,
@@ -1461,7 +1474,6 @@ def estado(args: list[str]) -> Resultado:
     td, so = r["td"], r["so"]
     vistas, visibles_id = r["vistas"]
     pred = {t: _resolver_app_info(app_id, vistas, visibles_id) for t, app_id in pred_raw.items()}
-    inicio_info = [_resolver_app_info(n, vistas, visibles_id, _autostart()) for n in r["al_iniciar"]]
     lista_vpns = r["vpns"]
     activa_vpn = next((x for x in lista_vpns if x["activa"]), lista_vpns[0] if lista_vpns else None)
     hay_radios, avion = r["radios"]
@@ -1471,7 +1483,7 @@ def estado(args: list[str]) -> Resultado:
     d.update({
         "zona": td.get("Timezone", ""), "ntp": td.get("NTP") == "yes", "ntp_sincronizado": td.get("NTPSynchronized") == "yes",
         "idioma": idioma_sis, "idioma_nombre": idioma_nombre, "idioma_codigo": idioma_cod,
-        "predeterminadas": pred, "candidatas": r["candidatas"], "al_iniciar": inicio_info,
+        "predeterminadas": pred, "candidatas": r["candidatas"], "al_iniciar": r["al_iniciar"],
         "cortafuegos": r["cortafuegos"], "cortafuegos_instalado": _cortafuegos_instalado(),
         "raiz_disponible": AUNORI_RAIZ.exists(), "tiene_tapa": _tiene_tapa(),
         "reposo_config": r["reposo_config"], "reposo_diario": r["reposo_diario"],
@@ -1562,4 +1574,4 @@ def videos(args: list[str]) -> Resultado:
 _AUDIO = {".mp3", ".flac", ".ogg", ".opus", ".m4a", ".wav", ".aac", ".wma"}
 
 
-LECTURAS = {"estado": estado, "zonas": zonas, "impresoras": impresoras, "videos": videos, "vpn-elegir": vpn_elegir}
+LECTURAS = {"estado": estado, "zonas": zonas, "impresoras": impresoras, "videos": videos, "vpn-elegir": vpn_elegir, "al-entrar": al_entrar.abrir, "unirse": wifi.unirse}

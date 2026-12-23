@@ -15,7 +15,7 @@ Column {
     // fuera lo ya hecho: descartadas, «agrega» con elementos, y las apps que ya están instaladas
     readonly property var lista: (Estado.sugerencias[ent.plantilla] || []).filter(x =>
         (ent.descartadas || []).indexOf(x.id) < 0 && !(x.abrir === "elemento-nuevo" && conElementos)
-        && !(x.app && Estado.entrada(x.app)) && !(x.si === "sin-google" && Estado.googleConectada))
+        && !(x.app && Estado.entrada(x.app)) && !(x.si === "sin-google" && Estado.googleConectada) && !(x.si === "con-google" && !Estado.googleConectada))
     spacing: 8
 
     function hacer(x) {

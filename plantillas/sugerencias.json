@@ -42,9 +42,10 @@
   },
   {
    "id": "tasks",
-   "texto": "Vincula cada materia con una lista de Google Tasks",
-   "boton": "Vincular",
-   "abrir": "cuentas"
+   "texto": "Conecta Google para ver tus pendientes en el teléfono",
+   "boton": "Conectar",
+   "abrir": "cuentas",
+   "si": "sin-google"
   }
  ],
  "trabajo": [
@@ -64,7 +65,8 @@
    "id": "drive",
    "texto": "Vincula una carpeta de Drive para compartir entregables",
    "boton": "Vincular",
-   "abrir": "cuentas"
+   "abrir": "cuentas",
+   "si": "con-google"
   }
  ],
  "medios": [

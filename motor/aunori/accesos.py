@@ -74,11 +74,20 @@ def buscar(id_: str) -> Path | None:
     return next((d / nombre for d in carpetas() if (d / nombre).exists()), None)
 
 
+def _en_idioma(c: dict[str, str], campo: str) -> str:
+    cod = idioma.activo()
+    claves = (f"{campo}[pt_BR]", f"{campo}[pt]", campo) if cod == "pt" else (campo,) if cod == "en" else (f"{campo}[{cod}]", campo)
+    return next((c[k] for k in claves if c.get(k)), "")
+
+
 def nombre(c: dict[str, str], respaldo: str) -> str:
     """Cómo se llama en el idioma elegido."""
-    cod = idioma.activo()
-    claves = ("Name[pt_BR]", "Name[pt]", "Name") if cod == "pt" else ("Name",) if cod == "en" else (f"Name[{cod}]", "Name")
-    return next((c[k] for k in claves if c.get(k)), respaldo)
+    return _en_idioma(c, "Name") or respaldo
+
+
+def describe(c: dict[str, str]) -> str:
+    """Para qué sirve, según su acceso; vacío si no lo dice."""
+    return _en_idioma(c, "Comment")
 
 
 def oculta(c: dict[str, str]) -> bool:

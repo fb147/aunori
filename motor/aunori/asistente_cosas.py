@@ -8,7 +8,7 @@ import datetime as dt
 import json
 from typing import Any
 
-from . import agenda, base, entornos, juegos, notas, tareas
+from . import agenda, base, datos, entornos, juegos, notas, tareas
 
 DIAS, MAX_EVENTOS, MAX_TAREAS, MAX_MISIONES, MAX_NOTA = 14, 20, 20, 12, 600
 
@@ -66,9 +66,10 @@ def _sugerencias(f: dict[str, Any], e: dict[str, Any] | None) -> str:
         todas = json.loads((base.ruta_repo() / "plantillas" / "sugerencias.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ""
-    con = bool(entornos.de_entorno(f, e))
+    con, google = bool(entornos.de_entorno(f, e)), bool((datos.cargar("cuentas")[0].get("google") or {}).get("conectada"))
     lista = [s for s in todas.get(e.get("plantilla") or e["id"]) or []
-             if s["id"] not in (e.get("descartadas") or []) and not (s.get("abrir") == "elemento-nuevo" and con)]
+             if s["id"] not in (e.get("descartadas") or []) and not (s.get("abrir") == "elemento-nuevo" and con)
+             and s.get("si") != ("sin-google" if google else "con-google")]
     lin = [f"- {s['id']} · {s['texto']}" + (f" · la cumple: aunori {s['orden'].replace('{entorno}', e['id'])}" if s.get("orden") else "")
            for s in lista]
     return f"Sugerencias a la vista en {e['nombre']} (id · qué):\n" + "\n".join(lin) if lin else ""
