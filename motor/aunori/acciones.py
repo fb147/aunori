@@ -103,6 +103,11 @@ class Lectura:
 
 
 HACEN: dict[tuple[str, str], Lectura] = {}
+# De las órdenes sin contrato, las que hacen algo: con --simular no se corren. Las demás solo leen
+CON_EFECTO = {"al-entrar", "unirse", "vpn-elegir", "carpeta", "contexto", "app", "tarjeta", "elegir-carpeta", "archivos", "terminal",
+              "editor", "retomar", "descartar", "conservar", "regresar", "actualizar", "recuperar", "usar-clave"}
+SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "medios", "aparatos", "brillos", "listar", "aqui", "dia", "proximo", "proximos",
+             "choca", "versiones", "clave", "clave-guardada", "conectadas"}
 
 
 def lectura(**kw: Any) -> Lectura:

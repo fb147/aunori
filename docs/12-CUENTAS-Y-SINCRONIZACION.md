@@ -65,7 +65,7 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 - **Correspondencia:** evento de Aunori (`titulo`, `fecha`, `hora`, `fin`, `hasta`, `elemento`, `recordar`) ↔ evento de Google (título, inicio con zona horaria, 1 h por omisión, día completo si no tiene hora; el elemento va en una marca al final de la descripción). Un `fin` anterior a `hora` es del día siguiente (22:00 a 02:00); `hasta` es el último día de lo que dura más de uno.
 - **A Google va solo lo que cambió.** Cambiar el título de un viaje no le quita la descripción, el lugar, el enlace de la reunión ni sus días.
 - **Recordatorios:** `recordar` son los minutos de los recordatorios de aviso del evento (`reminders.overrides` con `popup`; los de correo no). Se conservan en los dos sentidos. Un evento con «los de siempre» (`useDefault`) no lleva `recordar`, y Aunori usa los de su calendario, que Google manda con cada lista de eventos (`defaultReminders`). Se guardan en el estado de la sincronización (`avisos_cal`). Lo que Aunori crea sin `recordar` toma en Google los de siempre del calendario, igual que en el teléfono. Los avisos los da Aunori (`05` §5).
-- **Horario de clases (opcional):** se publica en un calendario aparte, «Aunori · Clases», como eventos que se repiten cada semana del periodo. Es de un solo sentido (Aunori → Google): las clases se editan en Aunori.
+- **Horario de clases (opcional, por hacer):** se publica en un calendario aparte, «Aunori · Clases», como eventos que se repiten cada semana del periodo. Es de un solo sentido (Aunori → Google): las clases se editan en Aunori.
 - **Calendarios ajenos** de solo lectura (familia, trabajo) se ven con su color y no se editan.
 
 ---
@@ -162,5 +162,5 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 - **Cliente propio de Google**, con el asistente guiado.
 - **Permiso completo de Drive;** Aunori solo toca las carpetas vinculadas.
 - **Gmail solo con metadatos:** nunca se lee un correo; solo «Abrir».
-- **Horario de clases en Google:** opcional, de un solo sentido, en su propio calendario.
+- **Horario de clases en Google:** por hacer; opcional, de un solo sentido, en su propio calendario.
 - **Fotos desde el teléfono:** el aviso con **Ver**.

@@ -78,6 +78,9 @@ def _area_accion(orden: str, args: list[str], o: dict) -> Resultado:
 
 def _correr_lectura(area: str, orden: str, f, args: list[str], o: dict) -> Resultado:
     hace = acciones.HACEN.get((area, orden))        # las que hacen algo se prueban sin hacerse (13 §5.10)
+    hace_algo = orden in acciones.CON_EFECTO and (area, orden) != ("respaldo", "archivos")   # aquella abre una ventana; esta, lista
+    if o["simular"] and hace_algo and not hace:
+        return Resultado(True, idioma.t("Haría: {area} {orden}.", area=area, orden=orden), {"accion": f"{area}.{orden}", "simulado": True})
     if (area, orden) not in LECTURAS_ANOTADAS and not (hace and (o["simular"] or o["origen"] == "asistente")):
         return f(args)
     id_ = f"{area}.{orden}"

@@ -86,6 +86,18 @@ class Contrato(unittest.TestCase):
         r, _ = correr("prueba", "libre", "99", "--simular")
         self.assertTrue(r.ok); self.assertTrue(r.datos["simulado"]); self.assertEqual(_ESTADO["v"], 10)
 
+    def test_simular_no_hace_nada_en_ninguna_orden(self):
+        """«apps al-entrar --simular» abría las apps de verdad."""
+        from unittest import mock
+        acciones.cargar_todo()
+        corridas = []
+        with mock.patch.dict(sys.modules["aunori.preferencias"].LECTURAS, {"al-entrar": corridas.append}):
+            r, _ = correr("apps", "al-entrar", "--simular")
+        self.assertTrue(r.ok and r.datos.get("simulado"), r.mensaje); self.assertEqual(corridas, [])
+        ordenes = {o for m in list(sys.modules.values()) if (m.__name__ if m else "").startswith("aunori.") for o in (getattr(m, "LECTURAS", None) or {})}
+        con_contrato = {o for _, o in acciones.HACEN}
+        self.assertEqual(sorted(ordenes - acciones.CON_EFECTO - acciones.SOLO_LEEN - con_contrato), [], "di si hace algo (CON_EFECTO) o solo lee (SOLO_LEEN)")
+
     def test_origen_desconocido_mal_escrito(self):
         r, c = correr("prueba", "libre", "5", "--origen", "otro")
         self.assertFalse(r.ok); self.assertEqual(c, 2); self.assertEqual(_ESTADO["v"], 10)

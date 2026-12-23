@@ -519,7 +519,7 @@ Se apagan en Ajustes › Apariencia y callan con No molestar. Las pruebas nunca 
 
 ## 11. Cambiar de tema
 
-Desde Editar Inicio › Tema y fondo, Ajustes › Apariencia, el cambio automático o `aunori apariencia tema <id> [--variante 0|1|2]`. Todas llaman a la misma acción.
+Desde Editar Inicio › Tema y fondo, Ajustes › Apariencia, el cambio automático o `aunori apariencia paisaje <id>` y `aunori apariencia variante <0|1|2>`. Todas llaman a la misma acción.
 
 **Cambio automático** (Ajustes › Apariencia › Cambio automático, clave `ritmo`):
 
