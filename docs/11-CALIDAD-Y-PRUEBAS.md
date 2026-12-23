@@ -15,7 +15,7 @@ diseño en docs → prototipo (si es visual) → código → prueba automática
 
 1. **Diseño:** la pieza está en estos documentos, sin dudas abiertas que la afecten.
 2. **Prototipo visual** (superficies nuevas): una captura o un QML suelto para ver medidas y colores antes de integrarlo.
-3. **Código:** archivos chicos (QML de menos de ~400 líneas; un componente por archivo).
+3. **Código:** archivos chicos (QML de menos de ~400 líneas; un componente por archivo). La interfaz no se recarga al guardar: se reinicia `aunori-shell`, o se pide con `AUNORI_EN_VIVO=1` en el entorno del servicio (`systemctl --user edit --runtime aunori-shell`). De fábrica va apagado para que una actualización a medias no cargue una mezcla.
 4. **Prueba automática** de la pieza (§3).
 5. **Revisión en vivo:** cada criterio de su ficha, uno por uno, en el equipo, con ratón y con teclado, en una y dos pantallas.
 6. **Commit**, con lo que se hizo y lo que se probó.
@@ -59,14 +59,14 @@ Las pruebas viven en `pruebas/`, una carpeta por área (`pruebas/f05-hypr/…`),
 | Qué | Límite |
 |---|---|
 | CPU del shell en reposo (60 s sin tocar, efectos `fuerte`) | < 1 % |
-| Memoria del shell | < 500 MB |
+| Memoria del shell | < 500 MB (con el reparto de `MALLOC_CONF` del servicio, unos 270 propios) |
 | Transiciones | 60 cuadros por segundo en la pantalla interna y la externa a la vez |
 | Acción libre, del clic al cambio visible | < 150 ms |
 | Abrir un panel (primer cuadro) | < 50 ms |
 | Entrada al escritorio completa | < 1.3 s |
 | Arranque del shell (de cero a barras visibles) | < 1 s |
 | Errores QML en el diario | 0 |
-| Consultas periódicas | Ninguna, salvo el widget Sistema mientras se ve y el reloj |
+| Consultas periódicas | Ninguna, salvo el widget Sistema mientras se ve y el reloj. En los servicios, solo baratas: `powerprofilesctl` y otros programas de Python cuestan 70 ms cada vez; por el bus son 2 |
 
 Se miden con un guion (`pruebas/rendimiento.sh`) que deja un informe con fecha.
 

@@ -448,6 +448,17 @@ es("aprender el nombre: 5 muestras; una frase larga o una distinta no cuentan",
    and max(m[0][0] for m in guardado["muestras"]) < 1.3 * 2 * F)
 es("solo para la persona, y sin audio", stat.S_IMODE(P.archivo().stat().st_mode) == 0o600 and P.archivo().stat().st_size < 4000)
 es("cambiar el nombre deja sin efecto lo aprendido", P.aprendido({"nombre": "Asistente"}) and P.aprendido({"nombre": "Viernes"}) is None)
+# el modelo grande (más de 1 GB) solo se queda en memoria si hace falta para reconocer el nombre, o si se pidió
+carga = []
+sv = type("Sv", (), {"aj": {"oido": {"cargado": "al usar"}}, "oido": type("O", (), {"siempre": False})(), "calentar_oido": lambda self: carga.append(1)})()
+def a_mano(activa, sabe, cargado="al usar"):
+    sv.aj["oido"]["cargado"] = cargado
+    S.Servicio._oido_a_mano(sv, activa, sabe)
+    time.sleep(0.05)
+    return sv.oido.siempre
+es("con el nombre aprendido el modelo grande se suelta; sin él, o si se pide, se queda",
+   [a_mano(True, {"muestras": [1]}), a_mano(True, None), a_mano(True, {"muestras": [1]}), a_mano(False, None), a_mano(False, None, "siempre")] == [False, True, False, False, True])
+es("y se carga solo al empezar a hacer falta", len(carga) == 2)
 s, r = aprender(di * 2 + silencio(2))
 es("si faltan muestras no guarda nada, y lo dice", not P.archivo().exists() and "no guardé nada" in s.estado["aviso"])
 s = S.Servicio(fuente_audio=lambda: Fuente(silencio(30), real=True))
@@ -491,14 +502,18 @@ es("con audífonos, lo demás sigue pausando", P.pausada({}, {**suena(True), "ah
    and P.pausada({}, {**suena(True), "bluetooth": lambda: True}) == "bluetooth")
 # el ahorro cuida la batería: enchufada, no hay nada que cuidar y su nombre se sigue escuchando
 import subprocess as _sp  # noqa: E402
-_con, _run, _which = O.con_corriente, _sp.run, P.shutil.which
-P.shutil.which = lambda x: "/usr/bin/" + x
-_sp.run = lambda *a, **k: _sp.CompletedProcess(a, 0, "power-saver\n", "")
+_con, _run = O.con_corriente, _sp.run
+POR_BUS = '{"type":"s","data":"power-saver"}\n{"type":"aa{sv}","data":[{"Profile":{"type":"s","data":"power-saver"}},{"Profile":{"type":"s","data":"balanced"}}]}\n'
+_sp.run = lambda a, **k: _sp.CompletedProcess(a, 0, POR_BUS if a[0] == "busctl" else "", "")
 O.con_corriente = lambda: True
 enchufada = P.ahorrando()
 O.con_corriente = lambda: False
 con_bateria = P.ahorrando()
-O.con_corriente, _sp.run, P.shutil.which = _con, _run, _which
+por_bus = P.base.perfiles_energia()
+_sp.run = lambda a, **k: _sp.CompletedProcess(a, 0, "" if a[0] == "busctl" else "  performance:\n    CpuDriver:\tx\n* power-saver:\n", "")
+por_orden = P.base.perfiles_energia()             # un servicio más viejo, sin ese nombre en el bus
+O.con_corriente, _sp.run = _con, _run
+es("el perfil se lee del bus y, si no está ahí, de su orden", (por_bus, por_orden) == (("power-saver", ["power-saver", "balanced"]), ("power-saver", ["performance", "power-saver"])))
 es("en ahorro escucha su nombre si está enchufada, y con batería no", (enchufada, con_bateria) == (False, True))
 s = S.Servicio()
 dichos = []

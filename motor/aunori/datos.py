@@ -18,11 +18,12 @@ import datetime as dt
 import json
 import re
 import shutil
+import time
 from pathlib import Path
 from typing import Any, Callable
 
 from . import idioma
-from .base import avisar, config_dir, escribir_json, ruta_repo, state_dir
+from .base import avisar, cache_dir, config_dir, escribir_json, ruta_repo, state_dir
 
 # nombre → {versión de origen: función que la lleva a la siguiente}
 MIGRACIONES: dict[str, dict[int, Callable[[dict[str, Any]], dict[str, Any]]]] = {}
@@ -52,6 +53,12 @@ def _entornos_2(v: dict[str, Any]) -> dict[str, Any]:
 
 
 MIGRACIONES["entornos"] = {1: _entornos_1, 2: _entornos_2}
+
+
+GUARDA_COPIAS = 5                                        # de cada tipo, en copias/
+A_MEDIAS = re.compile(r"\.[\w-]+(\.[\w-]+)*\.(json|conf|lua|ini|css|txt)\.[a-z0-9_]{8}")   # los de base.escribir_atomico
+COPIA = re.compile(r"([\w-]+\.)(\d{8}-\d{6})(\.(?:danado|antes-de-migrar)\.json)")          # las de _copia
+DE_FECHA = re.compile(r"\d{4}-\d\d-\d\d_\d{6}")                                         # las del instalador (10 §8)
 
 
 class DatosInvalidos(ValueError):
@@ -149,6 +156,30 @@ def _copia(nombre: str, motivo: str) -> Path | None:
     dest = d / f"{nombre}.{dt.datetime.now():%Y%m%d-%H%M%S}.{motivo}.json"
     shutil.copy2(p, dest)
     return dest
+
+
+def limpiar() -> list[str]:
+    """Al entrar a la sesión: lo que solo ocupa sitio. Los archivos a medio escribir de Aunori con más de una hora (un apagón
+    justo entre escribir y renombrar) y, en copias/, lo que pase de las GUARDA_COPIAS más nuevas de cada tipo."""
+    quitados: list[str] = []
+    for d in {state_dir(), state_dir() / "asistente", config_dir(), config_dir() / "personal", cache_dir()}:
+        for f in d.glob(".*") if d.is_dir() else ():
+            try:
+                if A_MEDIAS.fullmatch(f.name) and f.is_file() and not f.is_symlink() and time.time() - f.stat().st_mtime > 3600:
+                    f.unlink()
+                    quitados.append(f.name)
+            except OSError:
+                continue
+    grupos: dict[str, list[Path]] = {}
+    for f in dir_copias().iterdir() if dir_copias().is_dir() else ():
+        tipo = "" if DE_FECHA.fullmatch(f.name) and f.is_dir() else m[1] + m[3] if (m := COPIA.fullmatch(f.name)) else None
+        if tipo is not None and not f.is_symlink():
+            grupos.setdefault(tipo, []).append(f)
+    for fs in grupos.values():
+        for f in sorted(fs, key=lambda x: re.sub(r"\D", "", x.name))[:-GUARDA_COPIAS]:
+            shutil.rmtree(f, ignore_errors=True) if f.is_dir() else f.unlink(missing_ok=True)
+            quitados.append(f.name)
+    return quitados
 
 
 class VersionNueva(DatosInvalidos):

@@ -564,7 +564,7 @@ Cada conversación queda en Markdown, en un archivo por día. **La escribe Aunor
 
 Despertarlo diciendo su nombre, sin tecla (`palabra.activa`):
 - **Qué palabra:** `palabra.palabra`; vacía, su nombre (`nombre`). Así funciona en cualquier idioma y con cualquier nombre, sin entrenar nada.
-- **Cómo escucha:** el micrófono queda abierto. El detector de voz (§10.1) corta lo que se dice en trozos, y solo el principio de los trozos con voz pasa por el modelo del oído, que se queda cargado mientras esté encendida. Un nombre dura poco: cuenta desde 0,2 s de voz.
+- **Cómo escucha:** el micrófono queda abierto. El detector de voz (§10.1) corta lo que se dice en trozos, y solo el principio de los trozos con voz pasa por el modelo del oído, que se queda cargado mientras esté encendida (con el nombre aprendido no hace falta: ver abajo). Un nombre dura poco: cuenta desde 0,2 s de voz.
   - **No espera a que termine la frase:** pregunta si es su nombre al primer respiro (0,2 s) o al segundo de voz, lo que llegue antes, mientras sigue grabando. Si aún no lo es, lo intenta una vez más a los 1,9 s («oye, este… Celia»).
   - **Al reconocerlo, la señal sale en ese momento** (§10.10) y **la misma grabación sigue**: no se cierra ni se vuelve a abrir el micrófono, así que no se pierde lo que se diga enseguida.
   - **Medido** (procesador, con un juego abierto; 27 frases con 3 voces sintéticas): 0,45 s en decidir; 18 de 18 con su nombre, 0 de 9 ajenas. Del final de «Celia» a la señal pasan unos 0,7 s; antes eran más de 2, y sin ninguna señal.
@@ -591,7 +591,7 @@ Despertarlo diciendo su nombre, sin tecla (`palabra.activa`):
 - **Qué cuesta** (medido en el equipo real, con openai-whisper `small` en CPU y voz de piper; sin micrófono):
   - En silencio, casi nada: el detector gasta 0,05 % de un núcleo; `pw-record` aparte.
   - Cada vez que alguien habla cerca, una transcripción de 1,4 a 1,7 s de procesador. Un trozo corto (2,5 s o menos) se transcribe de una vez; uno largo, primero su principio (1,8 s), y todo solo si trae la palabra.
-  - El modelo, cargado en memoria mientras esté encendida.
+  - El modelo, cargado en memoria mientras esté encendida (Parakeet, 1,1 a 1,3 GB). **Con el nombre aprendido, no:** lo reconoce el modelo pequeño (125 MB) y el grande se suelta tras `oido.descargar_tras`. Al despertar carga en 1,3 s, mientras la persona habla. Quien prefiera tenerlo listo pone `oido.cargado: siempre`.
   - «Asistente» solo responde unos 2 s después de callar; «Asistente, baja el volumen a la mitad» tarda unos 3,8 s antes de pensar la orden. Con whisper-cpp, `base` o la GPU tarda menos.
 - **Privacidad:** el indicador de micrófono de la barra (`05`) queda encendido todo el tiempo. El audio no se guarda ni sale del equipo; solo el texto de un trozo con la palabra sigue adelante.
 - **Lo que no se puede deshacer se confirma con tecla o clic, nunca solo con la voz** (§10.8).

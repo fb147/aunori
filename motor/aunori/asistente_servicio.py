@@ -1169,8 +1169,7 @@ class Servicio:
     def vigilar(self) -> None:
         """Arranca o detiene la escucha de la palabra clave según los ajustes."""
         activa = (self.aj.get("palabra") or {}).get("activa") is True
-        if activa:
-            self.oido.siempre = True              # mientras escucha, el modelo se queda cargado
+        self._oido_a_mano(activa, palabra.aprendido(self.aj) if activa else None)
         corre = self.vigilia is not None and self.vigilia.is_alive()
         if activa and not corre:
             self.parar_vigilia.clear()
@@ -1179,6 +1178,13 @@ class Servicio:
         elif not activa and corre:
             self.parar_vigilia.set()
         self.publicar(vigilia=activa, **({} if activa else {"pausa": "", "motivo": ""}))
+
+    def _oido_a_mano(self, activa: bool, sabe: dict[str, Any] | None) -> None:
+        """¿El modelo del oído se queda en memoria (más de 1 GB)? Sin el nombre aprendido hace falta para cada frase;
+        con él lo despierta un modelo pequeño, y el grande carga en poco más de un segundo, mientras la persona habla."""
+        antes, self.oido.siempre = self.oido.siempre, (self.aj.get("oido") or {}).get("cargado") == "siempre" or activa and sabe is None
+        if self.oido.siempre and not antes:
+            threading.Thread(target=self.calentar_oido, daemon=True).start()
 
     def _motivo(self, pausa: str) -> str:
         if pausa == "oido":
@@ -1233,6 +1239,7 @@ class Servicio:
                 if time.monotonic() - revisado > 3:  # las pausas se revisan cada 3 s, no a cada cuadro
                     revisado = time.monotonic()
                     sabe = palabra.aprendido(self.aj)
+                    self._oido_a_mano(True, sabe)
                     pausa = "" if self.fuente_vigilia else palabra.pausada(self.aj, con_nombre=sabe is not None)
                     pausa = pausa or self._sin_oido(probado)
                     self._en_pausa(pausa)
@@ -1376,7 +1383,7 @@ def servir(fuente_audio=None) -> int:
     threading.Thread(target=s.cuidar, daemon=True).start()
     threading.Thread(target=cerebros.borrar_pendientes, daemon=True).start()
     s.vigilar()
-    if (s.aj.get("oido") or {}).get("cargado") == "siempre" or s.oido.siempre:
+    if s.oido.siempre or (s.aj.get("palabra") or {}).get("activa") is True:      # aunque luego se suelte: así se sabe si arranca
         threading.Thread(target=s.calentar_oido, daemon=True).start()
     print(f"asistente: escuchando órdenes en {sock} (oído: {s.oido.motor or 'ninguno'}; voz: "
           f"{s.voz.motor if s.voz.activa() else 'ninguna'})", flush=True)

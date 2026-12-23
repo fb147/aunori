@@ -123,6 +123,7 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
 
 - **Solo el motor escribe** en `~/.config/aunori/` (`02` §4.3), siempre de forma atómica y con `version`.
 - **Migraciones:** al leer una versión anterior, el motor la migra, deja copia en `~/.local/state/aunori/copias/` y lo anota.
+- **Limpieza:** al entrar a la sesión se quitan los archivos a medio escribir de Aunori con más de una hora y, en `copias/`, lo que pase de las 5 más nuevas de cada tipo (`datos.limpiar`).
 - **Archivos de estado** para el shell (en `$XDG_RUNTIME_DIR/aunori/`): `energia.json` (perfil y motivo), `sesion.json` (entorno por pantalla, grupos), `cuentas.json` (sincronización). El shell los vigila; nunca pregunta en bucle.
 - **Validación:** cada archivo tiene su esquema (`plantillas/esquemas/`). Un archivo dañado no rompe el escritorio: se usa la última copia buena y se avisa con «Restaurar» o «Ver detalle».
 

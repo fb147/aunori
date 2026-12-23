@@ -425,6 +425,33 @@ class Modulos(unittest.TestCase):
         self.assertIn(subprocess.run([RAIZ / "modulos/reposo/hay-corriente"], timeout=10).returncode, (0, 3))
 
 
+class Limpieza(unittest.TestCase):
+    def test_quita_lo_a_medias_y_las_copias_de_mas(self):
+        from aunori.base import state_dir
+        est, cop = state_dir(), datos.dir_copias()
+        shutil.rmtree(cop, ignore_errors=True)
+        cop.mkdir(parents=True)
+        viejo, nuevo, ajeno = est / ".arbitro.json.9slegm54", est / ".clima.json.abcd1234", est / ".paletas-de"
+        for f in (viejo, nuevo, ajeno):
+            f.write_text("{}")
+        for f in (viejo, ajeno):
+            os.utime(f, (time.time() - 7200,) * 2)
+        for n in range(8):
+            (cop / f"ajustes.2026121{n}-101010.danado.json").write_text("{}")
+            (cop / f"2026-12-1{n}_101010").mkdir()
+            (cop / f"2026-12-1{n}_101010" / "ajustes.json").write_text("{}")
+        otros = [cop / "entornos.20250101-101010.danado.json", cop / "ajustes.bueno.json", cop / "ajustes.danado-visto", cop / "cosa mía.json"]
+        for f in otros:
+            f.write_text("{}")
+        self.assertEqual(len(datos.limpiar()), 1 + 3 + 3)
+        self.assertFalse(viejo.exists())
+        self.assertTrue(nuevo.exists() and ajeno.exists() and all(f.exists() for f in otros))
+        self.assertEqual(sorted(f.name[8:16] for f in cop.glob("ajustes.2*")), [f"2026121{n}" for n in range(3, 8)])
+        self.assertEqual(len(list(cop.glob("2026-*"))), 5)
+        self.assertEqual(datos.limpiar(), [])
+        shutil.rmtree(cop)
+
+
 class Volumen(unittest.TestCase):
     """La acción de ejemplo de F4, de verdad: cinco pasos, Deshacer y menos de 150 ms."""
 

@@ -226,6 +226,11 @@ def main() -> int:
         print("ajustes.json estaba dañado: se usó la última copia buena.", flush=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print("aunori-sesion: en marcha.", flush=True)
+    try:
+        if n := len(datos.limpiar()):
+            print(f"limpieza: {n} archivo(s) que ya no servían", flush=True)
+    except OSError as ex:
+        print(f"limpieza: {ex}", file=sys.stderr, flush=True)
     from . import camara
     camara.en_segundo_plano()   # quién tiene abierta la cámara, para la barra (05 §2.3)
     _carpetas_en_dolphin()

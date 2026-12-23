@@ -27,7 +27,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from . import idioma
+from . import base, idioma
 from .base import AUNORI_RAIZ, avisar, ejecutar, escribir_json, hay_nvidia, llamar_raiz, runtime_dir, state_dir
 
 LIMITE_CPU = 95.0
@@ -191,12 +191,11 @@ def es_juego(clase: str, titulo: str) -> bool:
 def juego() -> str:
     """El juego abierto (por la clase de su ventana o, si no, por su título), o «»."""
     try:
-        r = ejecutar(["hyprctl", "clients", "-j"], timeout=3)
-        for c in json.loads(r.stdout or "[]"):
+        for c in json.loads(base.hyprland("j/clients") or "[]"):
             clase = c.get("class") or c.get("initialClass") or ""
             if es_juego(clase, c.get("title") or ""):
                 return c.get("title") or clase
-    except (OSError, ValueError, subprocess.TimeoutExpired):
+    except (ValueError, TypeError, AttributeError):
         pass
     return ""
 
@@ -397,10 +396,7 @@ _PERFIL: dict[str, Any] = {"puesto": "", "t": 0.0, "plan": None, "hypr_juego": N
 def perfiles_equipo() -> tuple[str, list[str]]:
     """(el que está, los que hay) según power-profiles-daemon. «performance» solo existe si la CPU o la placa tienen
     un controlador que lo ofrezca; ("", []) si el servicio no responde."""
-    if not shutil.which("powerprofilesctl"):
-        return "", []
-    filas = re.findall(r"^([* ]) ([a-z-]+):", ejecutar(["powerprofilesctl", "list"], timeout=3).stdout or "", re.M)
-    return next((n for m, n in filas if m == "*"), ""), [n for _, n in filas]
+    return base.perfiles_energia() if shutil.which("powerprofilesctl") else ("", [])
 
 
 def _aplicar_hardware(perfil: str, bat: dict[str, Any] | None, *, juego_abierto: bool = False) -> dict[str, Any]:

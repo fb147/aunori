@@ -35,6 +35,7 @@ import Quickshell.Services.Polkit
 
 ShellRoot {
     id: raiz
+    settings.watchFiles: Quickshell.env("AUNORI_EN_VIVO") === "1"   // solo al desarrollar (11 §1): a media actualización cargaría una mezcla
     // el juego en primer plano y el latido sensorial (cargador, USB, sonido de llegada) viven desde el arranque
     readonly property string juegoEnFrente: Jugando.id
     readonly property bool _latido: Latido.activo

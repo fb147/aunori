@@ -9,13 +9,12 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 import time
 from pathlib import Path
 from typing import Any, Callable
 
-from . import asistente, idioma, sonando as medios
+from . import asistente, base, idioma, sonando as medios
 from .base import escribir_atomico, xdg_dir
 
 SALUDOS = ("oye", "oya", "oiga", "hoy", "oy", "hola", "hey", "ey", "ok", "okay", "hi")   # «oye, Asistente…» también despierta (Whisper oye «hoy»)
@@ -128,15 +127,7 @@ def sonando() -> bool:
 def ahorrando() -> bool:
     """¿Hay que cuidar la batería? El perfil de ahorro con la laptop enchufada no cuenta."""
     from . import oido
-    if oido.con_corriente():
-        return False
-    if not shutil.which("powerprofilesctl"):
-        return False
-    try:
-        r = subprocess.run(["powerprofilesctl", "get"], capture_output=True, text=True, timeout=2)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return r.stdout.strip() == "power-saver"
+    return not oido.con_corriente() and base.perfiles_energia()[0] == "power-saver"
 
 
 _JUEGOS: dict[str, Any] = {"hasta": 0.0, "lista": []}

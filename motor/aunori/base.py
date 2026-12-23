@@ -182,6 +182,23 @@ def hyprland(pedido: str, espera: float = 1.0) -> str:
         return ""
 
 
+def perfiles_energia() -> tuple[str, list[str]]:
+    """(el perfil puesto, los que hay) según power-profiles-daemon; ("", []) si no responde. Se le pregunta por el bus
+    (2 ms): su orden, powerprofilesctl, es un programa de Python que tarda 70, y esto se consulta cada pocos segundos."""
+    try:
+        r = ejecutar(["busctl", "--json=short", "get-property", "org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
+                      "org.freedesktop.UPower.PowerProfiles", "ActiveProfile", "Profiles"], timeout=3)
+        actual, hay = (json.loads(x)["data"] for x in r.stdout.splitlines())
+        return str(actual), [p["Profile"]["data"] for p in hay]
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        pass                                     # uno más viejo, con otro nombre en el bus
+    try:
+        filas = re.findall(r"^([* ]) ([a-z-]+):", ejecutar(["powerprofilesctl", "list"], timeout=3).stdout or "", re.M)
+    except (OSError, subprocess.TimeoutExpired):
+        return "", []
+    return next((n for m, n in filas if m == "*"), ""), [n for _, n in filas]
+
+
 def interfaz(*args: str | int) -> None:
     """Un mensaje para la interfaz, sin esperar respuesta (02 §2, canal 3): destino, función y lo que lleve. Lo entrega
     Hyprland al momento y en orden (AUNORI.base.shell); si no contesta, por «qs ipc call». En las pruebas no sale nada."""
