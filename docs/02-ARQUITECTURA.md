@@ -162,15 +162,17 @@ Con el módulo `niri` (`10` §6), SDDM no abre Hyprland directamente: abre `/usr
 
 | Pieza | Con qué |
 |---|---|
-| Barra: apps, terminal, archivos, reloj, red, sonido, batería, «Reparar Aunori», «Volver a Aunori» y salir | `waybar` |
+| Barra: apps, terminal, archivos, navegador, reloj, red, sonido, batería, «Reparar Aunori», «Volver a Aunori» y salir | `waybar` |
 | Lanzador (`Super + Espacio`) y menú de salir | `fuzzel` |
 | Terminal, archivos | `kitty`, `dolphin` (los que ya hay) |
 | Wi-Fi | `nmtui` en la terminal |
 | Bloqueo al suspender y a los 10 min | `swaylock` y `swayidle` |
 
+El teclado es el elegido en Aunori y las capturas van a la carpeta de imágenes: `entrar` escribe las dos cosas en `$XDG_RUNTIME_DIR/aunori-entrada/niri.kdl`, que incluye la configuración de fábrica, y lo valida; si niri no lo acepta, abre con la de fábrica sola.
+
 Los atajos son los de siempre donde existe lo mismo: `Super + Q` cierra, `Super + F` pantalla completa, `Super + L` bloquea, `Super + 1–9` escritorios, `Super + Esc` salir. La barra habla en palabras, no con dibujos: quien llega ahí no la conoce. En español si Aunori está en español; en inglés con los demás idiomas.
 
-**«Reparar Aunori»** (`/usr/lib/aunori/reparar`; también con `aunori-reparar` desde una consola de texto, `Ctrl + Alt + F3`): revisa y dice en palabras qué falla (disco lleno, núcleo recién actualizado, bibliotecas que no cuadran, enlaces rotos, archivos cambiados, datos dañados) y recomienda **una** de estas, que solo corren si la persona las elige: liberar espacio, actualizar el sistema, reinstalar los programas de Aunori, volver a aplicar Aunori, regresar a la versión anterior de Aunori. Cómo volver a una instantánea del sistema solo lo explica.
+**«Reparar Aunori»** (`/usr/lib/aunori/reparar`; también con `aunori-reparar` desde una consola de texto, `Ctrl + Alt + F3`): revisa y dice en palabras qué falla (disco lleno, núcleo recién actualizado, bibliotecas que no cuadran, enlaces rotos, archivos cambiados, datos dañados) y recomienda **una** de estas, que solo corren si la persona las elige: liberar espacio, reiniciar, actualizar el sistema, reinstalar los programas de Aunori, volver a aplicar Aunori, buscar una versión más nueva y regresar a la anterior. Revisar no cambia nada. Si hay archivos de Aunori cambiados por la persona, lo dice; antes de volver a aplicar ofrece guardarlos aparte (`git stash`), y sin un sí no los toca. Los detalles técnicos se abren aparte. Cómo volver a una instantánea del sistema solo lo explica.
 
 ---
 

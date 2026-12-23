@@ -98,7 +98,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | `hibernacion` | Portátil con swap suficiente | Modo `platform`, suspender → hibernar; comprueba que el equipo puede hibernar (`08` §5.6) | Existe |
 | `guardian` | Es portátil | Guardián de la funda, diario del reposo y comprobación al volver (`08` §5.6) | Existe |
 | `arranque` | Se pregunta (recomendado) | Temas de SDDM (sobre Wayland) y Plymouth generados desde la paleta, con su gancho del initramfs (`04` §6.1); **entrada directa** tras la contraseña del disco (inicio automático de SDDM). La pantalla de entrada trae su propio respaldo si Hyprland no abre (`04` §6.2) | Existe |
-| `niri` (recomendado) | Se pregunta | La **sesión de respaldo** (`02` §5.1): `niri` con barra, lanzador, Wi-Fi, archivos y «Reparar Aunori», sin nada de Aunori por debajo. Si Aunori no abre dos veces seguidas, entra sola. Unos 45 MB. Con él ya no hace falta otro escritorio instalado; **no quita ni toca Plasma** ni ningún otro que haya | Existe |
+| `niri` (recomendado) | Se pregunta | La **sesión de respaldo** (`02` §5.1): `niri` con barra, lanzador, Wi-Fi, archivos y «Reparar Aunori», sin nada de Aunori por debajo. Si Aunori no abre dos veces seguidas, entra sola. Unos 56 MB. Con él ya no hace falta otro escritorio instalado; **no quita ni toca Plasma** ni ningún otro que haya | Existe |
 | `juegos` | Se pregunta | Steam y Epic Games Launcher para el entorno Juegos: cada tienda aparece en su barra lateral y sus juegos en el muelle (`06`) | Existe |
 | `teclado-rgb` | Hay un teclado MSI MysticLight | Regla udev con `uaccess` (solo quien está sentado en el equipo) para que el color del teclado siga al tema; su brillo está en Ajustes › Teclado (`08` §1) | Existe |
 | `asistente` | Se pregunta, con «no» de fábrica | El asistente por voz, con IA (`13`): `whisper-cpp`, su modelo (`small` por omisión; `AUNORI_ASISTENTE_MODELO=base` para uno más chico) y el servicio `aunori-asistente` que escucha con `Super + Espacio`. Sin `whisper-cpp` oye con openai-whisper si está. Sin el módulo, el asistente sigue disponible por texto con `aunori-asistente`. Si ya está Parakeet, no baja otro reconocedor; los modelos se comprueban con su SHA-256. Se apaga o se quita en Ajustes › Asistente (`13` §13.1): si la persona lo apagó, `instalar` pone lo nuevo sin encenderlo ni bajar nada | Existe |
@@ -133,7 +133,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | 10. Módulos de sistema | Uno por uno |
 | 11. Registro | `instalacion.json`: versión, ruta, módulos y archivos de sistema creados |
 | 12. Verificación | `Hyprland --verify-config`, el `probar` de cada módulo y, si el repositorio tiene cambios propios, `pruebas/portabilidad.sh` |
-| Listo | Fuera de Hyprland: «Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Hyprland». Al entrar verás la bienvenida.» |
+| Listo | Fuera de Hyprland: «Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Aunori» (sin el módulo `niri`, «Hyprland»). Al entrar verás la bienvenida.» |
 
 - **`--simular`:** dice cada paso sin hacerlo.
 - **Fallos:** se detiene, dice qué paso falló y cómo reintentar. Nunca deja el sistema a medias sin decirlo.
