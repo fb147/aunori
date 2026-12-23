@@ -24,7 +24,8 @@ terminal() {      # <título> [orden…]
     if hay kitty; then
         exec kitty --config NONE --title "$titulo" --class aunori-respaldo -o font_family="JetBrainsMono Nerd Font" -o font_size=12 \
             -o background=#1c1611 -o foreground=#f7efe3 -o cursor=#daaa40 -o selection_background=#c96a35 -o window_padding_width=14 \
-            -o color4=#daaa40 -o color12=#f2c25a -o update_check_interval=0 -o enable_audio_bell=no -o remember_window_size=no -o confirm_os_window_close=0 "$@"
+            -o color0=#1c1611 -o color1=#e0684e -o color2=#9fc46a -o color3=#daaa40 -o color4=#daaa40 -o color8=#a8957c -o color9=#f07a5f \
+            -o color10=#b7da82 -o color11=#f2c25a -o color12=#f2c25a -o update_check_interval=0 -o enable_audio_bell=no -o remember_window_size=no -o confirm_os_window_close=0 "$@"
     fi
     for x in foot alacritty konsole gnome-terminal xterm; do
         hay "$x" || continue

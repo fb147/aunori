@@ -86,9 +86,11 @@ case "${1:-}" in
         fi
         nmcli radio wifi on 2>/dev/null
         nmcli device wifi rescan >/dev/null 2>&1 &
-        export NEWT_COLORS='root=white,black window=white,black border=yellow,black title=yellow,black button=black,yellow actbutton=black,brightyellow
-            compactbutton=white,black listbox=white,black actlistbox=yellow,black sellistbox=black,yellow actsellistbox=black,brightyellow
-            entry=white,black label=white,black textbox=white,black helpline=white,black roottext=white,black'
+        # «brown» y «yellow» son los dos amarillos de la terminal, que en comun.sh son los del tema
+        export NEWT_COLORS='root=white,black window=white,black border=brown,black title=yellow,black button=black,brown actbutton=black,yellow
+            compactbutton=white,black listbox=white,black actlistbox=yellow,black sellistbox=yellow,black actsellistbox=black,yellow
+            entry=yellow,black disentry=gray,black label=white,black textbox=white,black acttextbox=yellow,black checkbox=white,black
+            actcheckbox=black,yellow helpline=white,black roottext=white,black shadow=black,black'
         exec nmtui connect
         ;;
     bloquear)

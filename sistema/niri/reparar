@@ -12,10 +12,12 @@ REPO="$(dirname "${SHELL_AUNORI:-/}")"
 [ -x "$REPO/instalar" ] || REPO="$HOME/aunori"
 [ -x "$REPO/instalar" ] || REPO=""
 
+# Lo largo se parte entre palabras y sigue alineado, a tantas columnas del borde como diga $1
+parrafo() { fold -s -w $((ANCHO - $1 - 2)) | sed "2,\$s/^/$(printf '%*s' "$1" '')/"; }
 N=$'\e[0m' B=$'\e[1m' G=$'\e[2m' VERDE=$'\e[32m' ROJO=$'\e[31m' AMAR=$'\e[33m'
 bien() { printf '  %s%-5s%s %s%s%s\n' "$VERDE" "$(t "bien")" "$N" "$G" "$1" "$N"; }
-mal() { printf '  %s%-5s%s %s\n' "$ROJO$B" "$(t "falla")" "$N" "$1"; MALES=$((MALES + 1)); }
-ojo() { printf '  %s%-5s%s %s\n' "$AMAR$B" "$(t "ojo")" "$N" "$1"; }
+mal() { printf '  %s%-5s%s %s\n' "$ROJO$B" "$(t "falla")" "$N" "$(parrafo 8 <<<"$1")"; MALES=$((MALES + 1)); }
+ojo() { printf '  %s%-5s%s %s\n' "$AMAR$B" "$(t "ojo")" "$N" "$(parrafo 8 <<<"$1")"; }
 linea() { tr -s ' \n' '  ' | cut -c1-"${1:-160}"; }
 recomendar() { [ -n "$RECOMIENDA" ] || RECOMIENDA="$1"; }      # la primera que se encuentra es la que manda
 
@@ -126,9 +128,12 @@ programas() {    # los que faltan, los que tienen archivos dañados, y Hyprland 
 }
 aplicar() {
     if [ "$CAMBIADOS" -gt 0 ]; then
-        printf '\n  %s' "$(t "Antes, guardar aparte los archivos cambiados ({n}) y dejar los de Aunori como venían (vuelven con «git stash pop»). ¿Lo hago? [s/N] " n="$CAMBIADOS")"
+        printf '\n  %s' "$(t "Antes, guardar aparte los archivos cambiados ({n}) y dejar los de Aunori como venían (vuelven con «git stash pop»). ¿Lo hago? [s/N] " n="$CAMBIADOS" | parrafo 2)"
         local r; read -r r || r=""
-        case "$r" in [sSyY]*) correr git -C "$REPO" stash push -m "aunori-reparar" || return 1 ;; esac
+        case "$r" in [sSyY]*)
+            correr git -C "$REPO" stash push -m "aunori-reparar" || return 1
+            [ -z "$ANTERIOR" ] || git -C "$REPO" update-ref ORIG_HEAD "$ANTERIOR" ;;      # stash lo pisa, y ahí está la versión anterior
+        esac
     fi
     correr "$REPO/instalar" --actualizar
 }
@@ -136,10 +141,10 @@ nueva() { correr "$REPO/actualizar"; }
 anterior() {
     local a
     a="$(git -C "$REPO" describe --tags --always "$ANTERIOR")"
-    printf '\n  %s\n' "$(t "Aunori pasa de {de} a {a}. Tus datos no se tocan. Si después usas «Actualizar Aunori», vuelve la versión nueva." de="$VERSION" a="$a")"
+    printf '\n  %s\n' "$(t "Aunori pasa de {de} a {a}. Tus datos no se tocan. Si después usas «Actualizar Aunori», vuelve la versión nueva." de="$VERSION" a="$a" | parrafo 2)"
     seguir || return 1
     if ! git -C "$REPO" reset --keep "$ANTERIOR" >/dev/null 2>&1; then
-        printf '\n  %s\n' "$(t "Hay cambios propios en los archivos de Aunori: no se regresó para no perderlos.")"
+        printf '\n  %s\n' "$(t "Hay cambios propios en los archivos de Aunori: no se regresó para no perderlos." | parrafo 2)"
         return 1
     fi
     correr "$REPO/instalar" --actualizar
@@ -147,9 +152,9 @@ anterior() {
 instantanea() {
     echo
     if ! hay snapper || [ ! -e /etc/snapper/configs/root ]; then printf '  %s\n' "$(t "Este sistema no toma instantáneas.")"; return 1; fi
-    printf '  %s\n\n  %s\n  %s\n  %s\n' "$(t "Una instantánea devuelve todo el sistema a como estaba un día; tus documentos no cambian.")" \
+    printf '  %s\n\n  %s\n  %s\n  %s\n' "$(t "Una instantánea devuelve todo el sistema a como estaba un día; tus documentos no cambian." | parrafo 2)" \
         "$(t "1. Reinicia y, en el menú de arranque, abre «Snapshots».")" "$(t "2. Elige una de antes de que fallara y entra.")" \
-        "$(t "3. Si ahí todo funciona, acepta restaurarla cuando lo pregunte (o corre «limine-snapper-restore»).")"
+        "$(t "3. Si ahí todo funciona, acepta restaurarla cuando lo pregunte (o corre «limine-snapper-restore»)." | parrafo 5)"
     return 1
 }
 detalle() {
@@ -174,10 +179,11 @@ reiniciar() { if en_respaldo; then fuera reiniciar; else correr systemctl reboot
 # ── La pantalla ───────────────────────────────────────────────────────────────────────
 opcion() { OPCIONES+=("$1"); TEXTOS+=("$2"); }
 while :; do
+    ANCHO="${COLUMNS:-$(tput cols 2>/dev/null || echo 90)}"
     clear 2>/dev/null
     printf '\n  %s%s%s\n\n' "$B" "$(t "Reparar Aunori")" "$N"
     if [ "$AL_ENTRAR" = 1 ]; then
-        printf '  %s\n' "$(t "Aunori no abrió dos veces seguidas. Esta es la sesión de respaldo: aquí puedes repararlo y seguir trabajando.")" | fold -s -w $((${COLUMNS:-$(tput cols 2>/dev/null || echo 90)} - 4))
+        printf '  %s\n' "$(t "Aunori no abrió dos veces seguidas. Esta es la sesión de respaldo: aquí puedes repararlo y seguir trabajando." | parrafo 2)"
         x="$(motivo)"
         [ -z "$x" ] || printf '  %s\n' "$(t "Lo que pasó: {que} ({cuando})." que="$x" cuando="$(sed -n 's/^cuando=\(.*\)T\(.....\).*/\1 \2/p' "$EST/entrada/estado")")"
         echo

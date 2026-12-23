@@ -168,6 +168,7 @@ def cambios_propios_no_se_pierden():
     assert (a.r / "shell/shell.qml").read_text() == "mío\n" and "no se regresó para no perderlos" in a.dice, a.dice
     a.elige("Volver a aplicar Aunori", "s")
     assert (a.r / "shell/shell.qml").read_text() == "2\n" and "mío" in git(a.r, "stash", "show", "-p"), "se perdió lo suyo"
+    assert "Regresar a la versión anterior de Aunori (v1)" in a.corre().dice, "guardar aparte hizo olvidar cuál era la anterior"
 
 
 def enlace_roto():
