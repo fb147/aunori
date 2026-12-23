@@ -735,6 +735,7 @@ Los trabajos largos («revisa mi informe y corrige la ortografía»), el código
 4. Aunori arma la propuesta: `propuesta/` (los archivos como quedarían), `antes/` (como estaban) y `encargo.md` (el resumen, las correcciones y las diferencias). **No toca la carpeta del lugar.**
 5. Al terminar, un aviso con el nombre del asistente. Si se guardó: «Ver cambios» (abre `encargo.md`) y «Deshacer». Si quedó como propuesta: «Ver cambios», «Aplicar» y «Descartar». La bitácora guarda el resumen.
 6. **Aplicar** es una acción con Deshacer (`aunori encargo aplicar <id>`). Copia `propuesta/` (que la persona pudo editar) sobre la carpeta, solo si los archivos siguen como cuando se propuso; si alguno cambió, no aplica nada y lo dice. Deshacer regresa `antes/`, salvo que se hayan editado después.
+   Si un archivo no se pudo copiar, no se queda ninguno. **Descartar** uno que todavía trabaja lo detiene; el que murió sin terminar (se apagó el equipo) se da por fallido y no bloquea la carpeta. El texto sacado de los Word y PDF se borra al terminar, y el encargo entero a los 30 días.
 7. Al chalán le llegan los encargos del lugar y su estado: «aplica lo del encargo» también funciona por voz.
 
 ---

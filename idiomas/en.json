@@ -4222,5 +4222,8 @@
   "{tam} · cifrado": "{tam} · encrypted",
   "«{nombre}» está cifrado: escribe su contraseña.": "“{nombre}” is encrypted: type its password.",
   "«{nombre}» tiene errores: no se expulsó bien la última vez. Repárala en el equipo donde la usaste.": "“{nombre}” has errors: it wasn't ejected properly last time. Repair it on the computer where you used it.",
-  "Ya puedes desconectarlo": "You can unplug it now"
+  "Ya puedes desconectarlo": "You can unplug it now",
+  "se cortó la conexión": "the connection dropped",
+  "la dirección no da un calendario": "that address does not return a calendar",
+  "el calendario llegó incompleto": "the calendar arrived incomplete"
 }

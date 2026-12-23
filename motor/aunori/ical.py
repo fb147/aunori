@@ -11,6 +11,8 @@ import re
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from . import idioma
+
 DIAS = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
 TOPE = 20000                                        # vueltas de una repetición: una regla rota no se queda aquí para siempre
 
@@ -121,6 +123,16 @@ def _fechas(ini: dt.date | dt.datetime, regla: dict[str, str], hasta: dt.date) -
             if cuantas and len(out) >= cuantas:
                 return out
     return out
+
+
+def entero(texto: str) -> str:
+    """El mismo texto, si es un calendario completo. Una descarga cortada, o la página de «inicia sesión» que algunos
+    servidores dan en su lugar, no lo es: tomarla por buena quitaría de la agenda los eventos que faltan."""
+    if not re.search(r"^BEGIN:VCALENDAR\s*$", texto, re.M):
+        raise ValueError(idioma.t("la dirección no da un calendario"))
+    if not re.search(r"^END:VCALENDAR\s*\Z", texto, re.M):
+        raise ValueError(idioma.t("el calendario llegó incompleto"))
+    return texto
 
 
 def leer(texto: str, atras: int = 30, adelante: int = 365, hoy: dt.date | None = None) -> list[dict[str, Any]]:

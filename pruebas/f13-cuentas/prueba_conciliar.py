@@ -318,6 +318,52 @@ class ICal(unittest.TestCase):
         self.assertEqual({x["summary"] for x in v}, {"Clase"})
         self.assertEqual(len({x["id"] for x in v}), 7)
 
+    def test_a_medias_no_quita_nada(self):
+        """Una descarga cortada o una página de «inicia sesión» no borran los eventos del calendario (12 §2.4)."""
+        import http.server
+        import threading
+        from aunori import cuentas, datos, sincronizar
+        dia = (dt.date.today() + dt.timedelta(days=3)).strftime("%Y%m%d")
+        uno = "BEGIN:VEVENT\r\nUID:{0}\r\nSUMMARY:{0}\r\nDTSTART:" + dia + "T100000\r\nEND:VEVENT\r\n"
+        bueno = "BEGIN:VCALENDAR\r\n" + uno.format("Uno") + uno.format("Dos") + "END:VCALENDAR\r\n"
+        da = {"cuerpo": bueno, "largo": 0, "codigo": 200}
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                b = da["cuerpo"].encode()
+                self.send_response(da["codigo"])
+                self.send_header("Content-Length", str(da["largo"] or len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+
+            def log_message(self, *_):
+                pass
+        s = http.server.HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{s.server_port}/a.ics"
+        cuentas._poner_ical([url])
+
+        def hay():
+            sincronizar.vuelta(solo=("ical",))
+            return sorted(e["titulo"] for e in datos.cargar("agenda")[0]["eventos"] if str(e.get("google", "")).startswith("ical:"))
+        errores = lambda: cuentas.estado_cuentas()["google"]["errores"].get("ical", "")      # noqa: E731
+        try:
+            self.assertEqual((hay(), errores()), (["Dos", "Uno"], ""))
+            da.update(cuerpo=bueno[:bueno.index("UID:Dos")], largo=len(bueno))
+            self.assertEqual(hay(), ["Dos", "Uno"], "se cortó")
+            self.assertIn("incompleto", errores())
+            da.update(cuerpo="<html>Inicia sesión</html>", largo=0)
+            self.assertEqual(hay(), ["Dos", "Uno"], "no es un calendario")
+            da.update(cuerpo="BEGIN:VCALENDAR\r\n" + uno.format("Uno") + "END:VCALENDAR\r\n")
+            self.assertEqual((hay(), errores()), (["Uno"], ""), "uno borrado de verdad sí se va")
+            s.shutdown()
+            s.server_close()
+            antes = cuentas.estado_cuentas()["google"]["fallos"].get("ical", 0)
+            self.assertEqual(hay(), ["Uno"])
+            self.assertEqual(cuentas.estado_cuentas()["google"]["fallos"].get("ical", 0), antes, "sin internet no es un fallo")
+        finally:
+            cuentas._poner_ical([])
+
     def test_reglas(self):
         for regla, dias in (("FREQ=MONTHLY;BYDAY=-1FR", ["27", "25", "29", "26"]), ("FREQ=MONTHLY;BYDAY=2TU;COUNT=13", ["08", "12"]),
                             ("FREQ=MONTHLY;BYMONTHDAY=15,-1;UNTIL=20270116", ["30", "15", "31", "15"]), ("FREQ=DAILY;INTERVAL=20;UNTIL=20270115", ["22", "12", "01"])):

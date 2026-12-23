@@ -22,6 +22,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -407,17 +408,19 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
         claves = {hashlib.sha1(u.encode()).hexdigest()[:10]: u for u in c["ical"]}
         if not solo and sorted(claves) == st.get("ical_cuales") and time.time() - st.get("ical_hora", 0) < 870:
             return
-        listas, fallos = {}, []
+        listas, fallos, sin_red = {}, [], None
         for k, url in claves.items():
             try:
                 with urllib.request.urlopen(re.sub(r"^webcal://", "https://", url), timeout=30) as r:
-                    listas[k] = ical.leer(r.read(TOPE_ICAL).decode("utf-8", "replace"), conciliar.DIAS_ATRAS, conciliar.DIAS_ADELANTE)
+                    listas[k] = ical.leer(ical.entero(r.read(TOPE_ICAL).decode("utf-8-sig", "replace")), conciliar.DIAS_ATRAS, conciliar.DIAS_ADELANTE)
             except (OSError, ValueError) as e:
+                if isinstance(e, OSError) and not isinstance(e, urllib.error.HTTPError):
+                    sin_red = e
                 fallos.append(str(e)[:80])
         ajenos("ical:", listas, list(claves))
         st.update(ical_cuales=sorted(claves), ical_hora=0 if fallos else time.time())
         if fallos:
-            raise RuntimeError("; ".join(fallos))
+            raise RuntimeError("; ".join(fallos)) from (sin_red if not listas else None)      # sin internet no es un fallo
 
     def f_gmail():
         if time.time() - st.get("gmail_hora", 0) < 290 and not solo:

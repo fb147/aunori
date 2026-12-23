@@ -153,6 +153,7 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 - Desconectar deja todo lo local y no toca Google.
 - Ningún token, secreto ni correo en el repositorio ni en archivos sin cifrar (`pruebas/portabilidad.sh` y revisión de `~/.config/aunori`).
 - Con la dirección iCal secreta, nada intenta escribir.
+- Un calendario iCal que llega cortado, o una página en su lugar, no quita ningún evento: se dice en Ajustes › Cuentas y se intenta en la vuelta siguiente.
 
 ---
 

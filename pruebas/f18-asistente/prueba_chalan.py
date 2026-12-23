@@ -235,7 +235,10 @@ es("la propuesta queda aparte, con lo de antes, y lo inválido se descarta y se 
    and sorted(info.get("archivos", {})) == ["nuevo.md", "tarea.md"])
 es("encargo.md trae el resumen, las correcciones y las diferencias",
    "Corregí una falta." in md and "«Haiga» → «Haya»" in md and "-ola mundo" in md and "+hola mundo" in md)
-es("el texto de los Word del lugar queda para el agente", (E / "textos/informe.docx.txt").read_text().startswith("Haiga"))
+v = motor(f"from aunori import encargos as E; e = E.nuevo('x', {str(C)!r}, 'leer', 'simulado'); d = E._textos(e); "
+          "t = (d / 'informe.docx.txt').read_text(); E._poner_estado({'id': e['id'], 'estado': 'fallo'}); print(json.dumps(t))")
+es("el agente recibe el texto de los Word del lugar", v and v.startswith("Haiga"))
+es("y esas copias no se quedan al terminar", (E / "encargo.json").is_file() and not (E / "textos").exists())
 es("la bitácora del lugar guarda el resumen del encargo",
    any("Corregí una falta." in p.read_text() for p in (C / "Conversaciones").glob("*.md")))
 v = motor("from aunori import asistente as A; print(json.dumps(A.armar_mensaje('x', A.lugar('matematicas'), 'chalan', A.ajustes(), [], [])))")
@@ -292,6 +295,40 @@ v = motor(f"import os; from aunori import encargos as E, asistente as A; e = E.n
           "e['pid'] = os.getpid(); E.guardar(e); r = A.atender('revisa mi tarea', elemento='matematicas', confirmar=lambda p: True); "
           "print(json.dumps([r.get('encargo'), ' '.join(r['avisos'])]))")
 es("uno a la vez por carpeta: el segundo espera", v and v[0] is None and "Ya hay un encargo" in v[1])
+
+# Lo que puede pasarle a un encargo largo
+v = motor(f"""import datetime as dt, subprocess, sys, time
+from pathlib import Path
+from aunori import encargos as E
+def nuevo(**k):
+    e = E.nuevo('x', {str(H / "Largos")!r}, 'algo', 'simulado'); e.update(k); E.guardar(e); return e['id']
+viejo = (dt.datetime.now() - dt.timedelta(minutes=5)).isoformat()
+r = [E.leer(nuevo())['estado']]
+E._poner_estado({{'id': E.todos()[0]['id'], 'estado': 'descartado'}})
+i = nuevo(creado=viejo); r.append(next(e for e in E.todos() if e['id'] == i)['estado'])            # nunca arrancó
+i = nuevo(pid=1); r.append(next(e for e in E.todos() if e['id'] == i)['estado'])                   # ese número ya es de otro
+i = nuevo(); p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)', i])
+E.guardar({{**E.leer(i), 'pid': p.pid}}); time.sleep(0.3); r.append(next(e for e in E.todos() if e['id'] == i)['estado'])
+r.append(E._validar_descartar([i])['estado']); E._poner_estado({{'id': i, 'estado': 'descartado'}}); r.append(p.wait(5) != 0)
+E._poner_estado({{'id': i, 'estado': 'trabajando'}}); r.append(E.leer(i)['estado'])                  # deshacer no lo revive
+E.guardar({{**E.leer(i), 'terminado': (dt.datetime.now() - dt.timedelta(days=40)).isoformat()}}); E._limpiar(); r.append((E.carpeta() / i).exists())
+print(json.dumps(r))""")
+es("uno que no arrancó o que murió no bloquea la carpeta; descartar detiene al que trabaja, y los viejos se borran",
+   v == ["trabajando", "fallo", "fallo", "trabajando", "descartado", True, "fallo", False])
+v = motor(f"""from pathlib import Path
+from aunori import encargos as E
+b = Path({str(H / "Medias")!r}); b.mkdir(); (b / 'a.md').write_text('uno')
+e = E.nuevo('x', str(b), 'algo', 'simulado')
+E.armar(e, {{'resumen': 'r', 'cambios': [{{'archivo': 'a.md', 'antes': 'uno', 'despues': 'dos', 'motivo': ''}}, {{'archivo': 'z.md', 'antes': '', 'despues': 'tres', 'motivo': ''}}]}})
+e['estado'] = 'listo'; E.guardar(e); real = E.shutil.copy2
+def falla(o, d):
+    if str(d).endswith('z.md'): raise OSError(28, 'lleno')
+    return real(o, d)
+E.shutil.copy2 = falla
+try: E._aplicar({{'id': e['id'], 'aplicado': True}}); r = 'aplicó'
+except OSError: r = (b / 'a.md').read_text()
+print(json.dumps([r, (b / 'z.md').exists(), E.leer(e['id'])['estado']]))""")
+es("si no caben todos los archivos, no se queda ninguno a medias", v == ["uno", False, "listo"])
 
 v = motor(f"from aunori import encargos as E; from pathlib import Path; vistos = {{}}; "
           "R = type('R', (), {'returncode': 0, 'stderr': '', 'stdout': json.dumps({'structured_output': {'resumen': 'r', 'cambios': [], 'correcciones': []}})}); "

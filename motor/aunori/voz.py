@@ -108,9 +108,15 @@ def descargar(voz: str) -> dict[str, Any]:
             continue
         tmp = destino.with_suffix(destino.suffix + ".parcial")
         url = f"{BASE_DESCARGA}/{DESCARGABLES[voz]}/{voz}{ext}?download=true"
-        with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:  # noqa: S310 — dirección fija
-            shutil.copyfileobj(r, f, 1 << 20)
-        tmp.replace(destino)
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:  # noqa: S310 — dirección fija
+                shutil.copyfileobj(r, f, 1 << 20)
+                peso = int(r.headers.get("Content-Length") or 0)
+            if peso and tmp.stat().st_size != peso:             # se cortó: Python no lo dice, y quedaría rota para siempre
+                raise RuntimeError(idioma.t("No se pudo bajar: {motivo}", motivo=idioma.t("se cortó la conexión")))
+            tmp.replace(destino)
+        finally:
+            tmp.unlink(missing_ok=True)
     return _info(d / f"{voz}.onnx", "propia")
 
 

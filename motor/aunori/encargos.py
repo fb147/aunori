@@ -5,7 +5,7 @@ El agente propone; Aunori arma la propuesta fuera de la carpeta del lugar y avis
 acción con Deshacer; descartarla, también.
 
   aunori encargo aplicar <id>      copia la propuesta sobre la carpeta (si nada cambió desde entonces)
-  aunori encargo descartar <id>
+  aunori encargo descartar <id>    si todavía está trabajando, lo detiene
 
 Cada encargo vive en $XDG_STATE_HOME/aunori/asistente/encargos/<id>/:
   encargo.json   qué se pidió, dónde, su estado y las huellas de cada archivo
@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -37,6 +38,8 @@ ESTADOS = ("trabajando", "listo", "fallo", "aplicado", "descartado")
 def estado_txt(e: str) -> str:
     return {"trabajando": idioma.t("trabajando"), "listo": idioma.t("listo"), "fallo": idioma.t("falló"),
             "aplicado": idioma.t("aplicado"), "descartado": idioma.t("descartado")}.get(e, e)
+ARRANCA_EN = 90                    # segundos para que el agente anote su proceso
+SE_GUARDAN = 30                    # días que se queda uno terminado, con sus copias para Deshacer
 MAX_TEXTOS = 12
 MAX_TEXTO_DOC = 200_000
 TEXTO = (".md", ".txt", ".markdown", ".rst", ".tex", ".csv", ".json", ".yaml", ".yml", ".toml", ".ini", ".html", ".css",
@@ -98,15 +101,36 @@ def guardar(e: dict[str, Any]) -> None:
 
 def _vivo(e: dict[str, Any]) -> bool:
     pid = int(e.get("pid") or 0)
-    if not pid:
-        return True   # aún no arranca
-    try:
-        os.kill(pid, 0)
+    if not pid:                                  # aún no arranca, o nunca arrancó
+        try:
+            return (dt.datetime.now() - dt.datetime.fromisoformat(e["creado"])).total_seconds() < ARRANCA_EN
+        except (KeyError, ValueError):
+            return False
+    if pid == os.getpid():
         return True
-    except ProcessLookupError:
+    try:                                         # por su orden, no por el número: tras reiniciar puede ser de otro programa
+        return e["id"].encode() in Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
         return False
-    except PermissionError:
-        return True
+
+
+def _detener(e: dict[str, Any]) -> None:
+    """Al agente y a lo que haya abierto."""
+    if os.environ.get("AUNORI_SIN_SISTEMA") != "1" and shutil.which("systemctl"):
+        subprocess.run(["systemctl", "--user", "stop", f"aunori-encargo-{e['id']}.service"], capture_output=True, timeout=20)
+    if int(e.get("pid") or 0) and _vivo(e) and e["pid"] != os.getpid():
+        os.kill(int(e["pid"]), signal.SIGTERM)
+
+
+def _limpiar() -> None:
+    """Los terminados hace más de un mes: guardan copias de archivos de la persona."""
+    limite = dt.datetime.now() - dt.timedelta(days=SE_GUARDAN)
+    for e in todos():
+        try:
+            if e["estado"] not in ("trabajando", "listo") and dt.datetime.fromisoformat(e.get("terminado") or e["creado"]) < limite:
+                shutil.rmtree(_ruta(e["id"]), ignore_errors=True)
+        except (KeyError, ValueError):
+            continue
 
 
 def todos(lugar_carpeta: str = "") -> list[dict[str, Any]]:
@@ -138,6 +162,7 @@ def nuevo(lugar: str, lugar_carpeta: str, instruccion: str, cerebro: str = "clau
     otro = trabajando_en(lugar_carpeta)
     if otro:
         raise ValueError(idioma.t("Ya hay un encargo trabajando en esta carpeta: «{pedido}».", pedido=otro["instruccion"][:80]))
+    _limpiar()
     id_ = secrets.token_hex(4)
     e = {"id": id_, "lugar": lugar, "carpeta": lugar_carpeta, "instruccion": instruccion, "cerebro": cerebro,
          "minutos": minutos, "nombre": nombre, "solo": solo, "registro": "", "estado": "trabajando", "creado": dt.datetime.now().isoformat(timespec="seconds"),
@@ -381,6 +406,9 @@ def correr(id_: str) -> dict[str, Any]:
         e.update(estado="fallo", error=idioma.t("Tardó más de {n} minutos.", n=e.get("minutos")))
     except (RuntimeError, OSError, ValueError) as ex:
         e.update(estado="fallo", error=str(ex)[:300])
+    shutil.rmtree(_ruta(id_) / "textos", ignore_errors=True)       # copias de los documentos: ya no hacen falta
+    if leer(id_)["estado"] != "trabajando":                        # lo descartaron mientras terminaba
+        return leer(id_)
     e["terminado"] = dt.datetime.now().isoformat(timespec="seconds")
     guardar(e)
     if e["estado"] == "listo" and e.get("solo") and e["archivos"]:
@@ -474,30 +502,41 @@ def _aplicar(v: dict[str, Any]) -> None:
         for rel, h in e["archivos"].items():
             if _huella(base / rel) != h["antes"]:
                 raise ValueError(idioma.t("«{archivo}» cambió desde el encargo: no apliqué nada.", archivo=rel))
-        for rel in e["archivos"]:
-            dest = base / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(dir_ / "propuesta" / rel, dest)
-            e["archivos"][rel]["aplicado"] = _huella(dest)
+        hechos: list[str] = []
+        try:
+            for rel in e["archivos"]:
+                dest = base / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                hechos.append(rel)
+                shutil.copy2(dir_ / "propuesta" / rel, dest)
+                e["archivos"][rel]["aplicado"] = _huella(dest)
+        except OSError:                          # disco lleno, sin permiso…: o todos o ninguno
+            for rel in hechos:
+                _regresar(base, dir_, rel, e["archivos"][rel]["antes"])
+            raise
         e["estado"] = "aplicado"
     else:
         for rel, h in e["archivos"].items():
             if _huella(base / rel) != h.get("aplicado"):
                 raise ValueError(idioma.t("«{archivo}» cambió después de aplicar: no deshice nada.", archivo=rel))
         for rel, h in e["archivos"].items():
-            if h["antes"] is None:
-                (base / rel).unlink(missing_ok=True)
-            else:
-                shutil.copy2(dir_ / "antes" / rel, base / rel)
+            _regresar(base, dir_, rel, h["antes"])
         e["estado"] = "listo"
     guardar(e)
+
+
+def _regresar(base: Path, dir_: Path, rel: str, antes: str | None) -> None:
+    if antes is None:
+        (base / rel).unlink(missing_ok=True)
+    elif _huella(base / rel) != antes:
+        shutil.copy2(dir_ / "antes" / rel, base / rel)
 
 
 def _validar_descartar(args: list[str]) -> dict[str, Any]:
     if len(args) != 1:
         raise ValueError(idioma.t("Uso: aunori encargo descartar <id>."))
     e = leer(args[0])
-    if e["estado"] not in ("listo", "fallo"):
+    if e["estado"] not in ("trabajando", "listo", "fallo"):
         raise ValueError(idioma.t("Ese encargo está «{estado}»: no se descarta.", estado=estado_txt(e["estado"])))
     return {"id": e["id"], "estado": "descartado"}
 
@@ -508,8 +547,14 @@ def _leer_estado(v: dict[str, Any]) -> dict[str, Any]:
 
 def _poner_estado(v: dict[str, Any]) -> None:
     e = leer(v["id"])
-    e["estado"] = v["estado"]
+    if v["estado"] == "trabajando":              # deshacer: lo que se detuvo no sigue solo
+        e.update(estado="fallo", error=idioma.t("El agente se detuvo sin terminar."))
+        return guardar(e)
+    era, e["estado"] = e["estado"], v["estado"]
     guardar(e)
+    if era == "trabajando":
+        _detener(e)
+        shutil.rmtree(_ruta(e["id"]) / "textos", ignore_errors=True)
 
 
 accion(id="encargo.aplicar", area="encargo", orden="aplicar", resumen="Encargo aplicado", uso="<id>",
@@ -519,5 +564,5 @@ accion(id="encargo.aplicar", area="encargo", orden="aplicar", resumen="Encargo a
        if isinstance(v, dict) else "")
 accion(id="encargo.descartar", area="encargo", orden="descartar", resumen="Encargo descartado", uso="<id>",
        validar=_validar_descartar, leer=lambda: None, leer_de=_leer_estado, aplicar=_poner_estado,
-       verificar=lambda v: _leer_estado(v)["estado"] == v["estado"],
+       verificar=lambda v: _leer_estado(v)["estado"] == ("fallo" if v["estado"] == "trabajando" else v["estado"]),
        describir=lambda v: estado_txt(v["estado"]) if isinstance(v, dict) else "")
