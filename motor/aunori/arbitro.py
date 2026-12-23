@@ -434,7 +434,7 @@ def _aplicar_hardware(perfil: str, bat: dict[str, Any] | None, *, juego_abierto:
             if cambio and not _gpu_dormida():
                 llamar_raiz("gpu-relojes", plan["gpu_relojes"])
 
-    # 3. Compositor Hyprland (modo juego real: sin blur/sombras/animaciones y foco fijo)
+    # 3. Compositor Hyprland (modo juego: sin sombras ni animaciones, y foco fijo)
     if _PERFIL["hypr_juego"] is not plan["modo_juego_hypr"]:
         _aplicar_hypr_modo_juego(plan["modo_juego_hypr"])
         _PERFIL["hypr_juego"] = plan["modo_juego_hypr"]

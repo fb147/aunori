@@ -137,7 +137,8 @@ PanelWindow {
     function colocar() {
         if (abierto < 0) return
         const r = rectDe(abierto), w = menu.implicitWidth, hh = menu.implicitHeight, cx = r.x + r.width / 2
-        const izq = Math.max(16, Math.min(width - w - 16, cx - w / 2))
+        // bajo su tarjeta; el que ocupa casi toda la pantalla, al centro: pegado a una orilla se veía ladeado
+        const izq = w > width * 0.8 ? (width - w) / 2 : Math.max(16, Math.min(width - w - 16, cx - w / 2))
         const abajo = r.y + r.height + 14 + hh <= height - 12
         menu.arriba = !abajo
         menu.x = izq; menu.y = abajo ? r.y + r.height + 14 : Math.max(12, r.y - 18 - hh)

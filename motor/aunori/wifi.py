@@ -10,6 +10,7 @@ Lo que se escribe llega en JSON por la entrada estándar, nunca en la orden, que
 from __future__ import annotations
 
 import json
+import os
 import re
 import signal
 import sys
@@ -85,6 +86,8 @@ class _Red:
     """Lo que se le pide a NetworkManager."""
 
     def __init__(self) -> None:
+        if os.environ.get("AUNORI_SIN_SISTEMA") == "1":          # las pruebas no tocan las redes de nadie
+            raise RuntimeError("sin sistema")
         from gi.repository import Gio, GLib
         self.Gio, self.GLib = Gio, GLib
         self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)

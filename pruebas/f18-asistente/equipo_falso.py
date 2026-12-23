@@ -114,15 +114,18 @@ def correr(yo, a, e):
             for n, s, clave in e["cerca"] if e["wifi"] else []:
                 d = {"ACTIVE": "yes" if n == e["conectada"] else "no", "SIGNAL": str(s), "SECURITY": clave, "SSID": n.replace(":", "\\:")}
                 print(":".join(d[c] for c in campos.split(",")))
+        elif campos == "802-11-wireless.ssid":
+            for u in a[a.index("show") + 1:]:
+                print(campos + ":" + bytes.fromhex(u).decode().replace(":", "\\:"))
         elif "connection show" in t:
             for n, tipo in todas:
                 if "--active" not in a or e["vpns"].get(n) or n == e["conectada"]:
-                    print({"TYPE,NAME": f"{tipo}:{n}", "NAME,TYPE": f"{n}:{tipo}", "NAME": n}[campos])
+                    print({"TYPE,NAME": f"{tipo}:{n}", "TYPE,UUID,NAME": f"{tipo}:{n.encode().hex()}:perfil de {n}", "NAME,TYPE": f"{n}:{tipo}", "NAME": n}[campos])
         elif a[:2] in (["connection", "up"], ["connection", "down"]):
             e["vpns"][a[-1]] = a[1] == "up"
         elif a[:2] == ["connection", "delete"]:
             e["vpns"].pop(a[-1], None)
-            e["guardadas"] = [n for n in e["guardadas"] if n != a[-1]]
+            e["guardadas"] = [n for n in e["guardadas"] if n != a[-1] and n.encode().hex() not in a[3:]]
         elif a[-1] == "general":
             print(e["internet"])
         elif a[-1] == "device":

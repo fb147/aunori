@@ -939,13 +939,19 @@ def _olvidable(args):
     return dispositivos.red(" ".join(args), guardada=True)["id"]
 
 
+def _olvidar_red(red: str) -> None:
+    from . import dispositivos
+    suyas = dispositivos.redes_guardadas().get(red, [])
+    _correr(["nmcli", "connection", "delete", "uuid"] + suyas, "olvidar la red")
+
+
 accion(id="red.conectar", area="red", orden="conectar", resumen="Wi-Fi", uso='"<red>" ["<contraseña>"]',
        validar=_val_conectar, leer=lambda: None, leer_de=lambda v: {"id": "wifi", "red": _red_actual(), "clave": ""}, aplicar=_conectar,
        verificar=lambda v: v is None or _red_actual() == v["red"],
        describir=lambda v: (idioma.t("conectado a {red}", red=v["red"]) if v["red"] else idioma.t("sin conectar")) if v else "")
 accion(id="red.olvidar", area="red", orden="olvidar", resumen="Red olvidada", uso='"<red>"',
        validar=lambda a: _olvidable(a),
-       leer=lambda: None, aplicar=lambda v: _correr(["nmcli", "connection", "delete", "id", v], "olvidar la red") if v else None,
+       leer=lambda: None, aplicar=lambda v: _olvidar_red(v) if v else None,
        deshacible=False, verificar=lambda v: True, describir=str)
 
 

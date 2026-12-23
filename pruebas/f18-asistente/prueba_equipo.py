@@ -187,6 +187,9 @@ m = error(D.red, "la del vecino feliz")
 es("una red que no hay no enseña las de los vecinos", "Las tuyas: Casa Río, Escuela, Oficina" in m and "VECINO" not in m, m)
 es("conectarse a una con contraseña desconocida manda a Ajustes; una guardada que no está a la vista, lo dice",
    "conéctate la primera vez" in hace("red", "conectar", "VECINO-5G", simular=True).mensaje and "no está a la vista" in hace("red", "conectar", "oficina", simular=True).mensaje)
+es("olvidar una red quita lo guardado de esa red, aunque se llame distinto («perfil de Escuela»)",
+   hace("red", "olvidar", "escuela").ok and "Escuela" not in D.redes_guardadas() and "Oficina" in D.redes_guardadas())
+fabrica()
 es("VPN y memorias, igual", D.vpn("trabajo")["nombre"] == "Trabajo" and D.memoria("la usb")["id"] == "/dev/sdb1" and D.memoria("fotos")["id"] == "/dev/sdb1" and "externos" in error(D.memoria, "/dev/sda1"))
 
 # ── La escala ────────────────────────────────────────────────────────────────────────────

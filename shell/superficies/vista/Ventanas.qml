@@ -38,7 +38,7 @@ PanelWindow {
     function asegurarVisible() {
         const idx = lista.findIndex(t => v.plano(Estado.ventanaElegida) === v.plano(t.address))
         if (idx < 0 || fl.width <= 0) return
-        const ix = idx * (v.ancho + 12), fin = ix + v.ancho
+        const ix = idx * (v.ancho + 12), fin = ix + v.ancho + 16
         if (ix < fl.contentX) fl.contentX = ix
         else if (fin > fl.contentX + fl.width) fl.contentX = Math.max(0, Math.min(fl.contentWidth - fl.width, fin - fl.width))
     }
@@ -67,13 +67,14 @@ PanelWindow {
             MouseArea { anchors.fill: parent }
             Flickable {
                 id: fl
-                anchors { fill: parent; margins: 16 }
-                contentWidth: fila.implicitWidth
+                anchors { fill: parent; margins: 8 }      // la marcada crece un poco: que no se corte
+                contentWidth: fila.implicitWidth + 16
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 Behavior on contentX { Mov { clave: "hover"; curvaNombre: "entra" } }
                 Row {
                     id: fila
+                    x: 8; y: 8
                     spacing: 12
                     Repeater {
                         model: v.lista

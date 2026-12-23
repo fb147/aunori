@@ -347,15 +347,26 @@ def _campos(linea: str, n: int) -> list[str]:
     return [c.replace("\\:", ":").replace("\\\\", "\\") for c in re.split(r"(?<!\\):", linea, maxsplit=n - 1)]
 
 
+def redes_guardadas() -> dict[str, list[str]]:
+    """Red → los UUID de lo guardado. Lo guardado puede llamarse distinto («Casa» para «INFINITUM1234»): manda la red."""
+    lista = ejecutar(["nmcli", "-t", "-f", "TYPE,UUID,NAME", "connection", "show"], timeout=4).stdout or ""
+    filas = [c[1:] for c in (_campos(l, 3) for l in lista.splitlines()) if len(c) == 3 and c[0] == "802-11-wireless"]
+    ssid = ejecutar(["nmcli", "-t", "-f", "802-11-wireless.ssid", "connection", "show", *(u for u, _ in filas)], timeout=4).stdout or "" if filas else ""
+    nombres = [_campos(l, 2)[1] for l in ssid.splitlines() if ":" in l]
+    out: dict[str, list[str]] = {}
+    for i, (uuid, nombre) in enumerate(filas):
+        out.setdefault(nombres[i] if len(nombres) == len(filas) else nombre, []).append(uuid)
+    return out
+
+
 def redes(buscar: bool = False) -> list[dict[str, Any]]:
     """Las Wi-Fi a la vista y las guardadas: {id, nombre, conectada, guardada, cerca, clave}."""
     try:
         vistas = ejecutar(["nmcli", "-t", "-f", "ACTIVE,SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "yes" if buscar else "no"],
                           timeout=20 if buscar else 4).stdout or ""
-        guardadas = ejecutar(["nmcli", "-t", "-f", "TYPE,NAME", "connection", "show"], timeout=4).stdout or ""
+        suyas = list(redes_guardadas())
     except (OSError, subprocess.TimeoutExpired):
         return []
-    suyas = [c[1] for c in (_campos(l, 2) for l in guardadas.splitlines()) if len(c) == 2 and c[0] == "802-11-wireless"]
     out: dict[str, dict[str, Any]] = {}
     for c in (_campos(l, 4) for l in vistas.splitlines()):
         if len(c) == 4 and c[3] and (c[3] not in out or c[0] == "yes"):
