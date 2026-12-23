@@ -134,13 +134,43 @@ Cada superficie es una carpeta con su archivo principal y sus partes, y los cont
 ## 5. Arranque de una sesión
 
 1. **Encendido.** Contraseña del disco (LUKS2) en todas las pantallas conectadas, con Plymouth y los colores que tocan a esa hora (`04` §6.1).
-2. **SDDM** con el tema de Aunori, generado desde la paleta activa, sobre un Hyprland mínimo (sin Xorg): solo aparece al cerrar sesión o sin entrada directa. **Hyprland** está elegido de antemano; un selector en la misma pantalla permite entrar a **Plasma** como respaldo. La pantalla de entrada tiene su propia animación de entrada y de salida hacia el escritorio (`05`).
+2. **SDDM** con el tema de Aunori, generado desde la paleta activa, sobre un Hyprland mínimo (sin Xorg): solo aparece al cerrar sesión o sin entrada directa. **Aunori** está elegido de antemano; un selector en la misma pantalla permite entrar a la **sesión de respaldo** (§5.1) o a otra que haya instalada. La pantalla de entrada tiene su propia animación de entrada y de salida hacia el escritorio (`05`).
 3. **Hyprland** carga `~/.config/hypr/hyprland.lua` (enlace al repositorio). Lee las variables de Wayland y del cursor de `hypr/environment.d/90-aunori.conf`, más las de los módulos instalados.
 4. **Al arrancar** (`hypr/lua/09-arranque.lua`): pasa esas variables a `systemd --user` y D-Bus, y abre las apps marcadas para el inicio (`aunori apps al-entrar`, `10` §3).
 5. **Servicios** que cuelgan de ese objetivo: `aunori-shell` (Quickshell), `aunori-sesion`, `aunori-portapapeles` y `aunori-sincronizar` (si hay cuentas). Cada unidad lee también el archivo de variables, así que no depende del orden de arranque. `aunori-apps.target` abre las apps del inicio: systemd no deja arrancar `xdg-desktop-autostart.target` a mano, solo si otra unidad la pide. `aunori-bloqueo` no arranca con la sesión: lo abre `aunori-bloquear` (`08` §5.6).
 6. **El shell** entra con el fondo en 680 ms y la cascada de Inicio (`04`).
 7. **Al apagar, reiniciar o cerrar sesión** el shell hace su animación de salida (`04`, `05`) antes de pedirlo al sistema; nunca la retrasa más de 600 ms.
-8. **Al salir** de Hyprland se detiene el objetivo y se quitan las variables de `systemd --user`: Plasma u otra sesión no heredan nada.
+8. **Al salir** de Hyprland se detiene el objetivo y se quitan las variables de `systemd --user`: la sesión de respaldo, Plasma u otra no heredan nada.
+
+### 5.1 Si Aunori no abre: la sesión de respaldo
+
+Con el módulo `niri` (`10` §6), SDDM no abre Hyprland directamente: abre `/usr/lib/aunori/entrar`, un guion de bash de root que **no usa nada de Aunori** (ni su motor, ni su interfaz, ni su repositorio). Si lo que falla es Aunori, eso sigue en pie.
+
+- **Dos sesiones** en `/usr/share/wayland-sessions/`: «Aunori» (`aunori.desktop`) y «Sesión de respaldo» (`aunori-respaldo.desktop`). Las que ponen los paquetes (Hyprland, niri, Plasma) no se tocan: son la salida si `entrar` fallara.
+- **Qué es abrir bien:** Hyprland responde y `aunori-shell` lleva 10 s seguidos en pie. A partir de ahí `entrar` solo espera a que la sesión termine: no vigila nada más, no gasta procesador y nunca vuelve a intervenir.
+- **Qué es fallar:** Hyprland no llega a abrir; se cae al abrir (`start-hyprland` lo levanta en modo seguro); o la interfaz se rinde (`failed`) o no arranca en 60 s.
+- **La segunda vez va sola:** si falló Hyprland, se vuelve a abrir; si falló la interfaz, solo se levanta la interfaz, sin cerrar nada. **A la segunda falla seguida entra la sesión de respaldo**, en la misma entrada y sin volver a pedir la contraseña.
+- **Nunca cierra a la fuerza:** para pasar al respaldo pide a cada ventana que se cierre, como con su ×. Si alguna sigue abierta (quiere guardar), se queda donde está y lo dice; el respaldo entra cuando la persona cierre la sesión.
+- **Si el equipo se congela** al abrir y se apaga a la fuerza, también cuenta: la falla se anota **antes** de abrir y se borra al abrir bien. Apagar o salir con normalidad no cuenta.
+- **Cuándo se vuelve a intentar con Aunori:** al pedirlo («Volver a Aunori»), después de reparar, o al siguiente encendido si desde entonces cambiaron los paquetes del sistema. Mientras no pase nada de eso, se entra al respaldo: repetir una falla que congela el equipo no ayuda.
+- **De una a otra sin salir:** `$XDG_RUNTIME_DIR/aunori-entrada/siguiente` dice qué abrir cuando termine la sesión de ahora (`respaldo` o `aunori`). Lo escriben el menú de apagado y la sesión de respaldo; se usa una vez y se borra.
+- **Limpieza entre las dos:** se quitan de `systemd --user` las variables que no estaban al entrar y se detienen los servicios de Aunori.
+- **Si el respaldo tampoco abre** (niri necesita aceleración gráfica; sin ella se queda en negro, y por eso se comprueba que haya pantallas), se vuelve a Aunori si de ahí se venía, o a la pantalla de entrada.
+- **Lo que recuerda:** `~/.local/state/aunori/entrada/estado` (cuántas fallas seguidas, cuál y cuándo) y `registro.log`, las últimas 200 líneas.
+
+**Qué trae la sesión de respaldo.** niri con su propia configuración (`/usr/share/aunori/respaldo/`; no lee ni escribe `~/.config/niri`), y nada que dependa de Quickshell, de Python ni de Hyprland:
+
+| Pieza | Con qué |
+|---|---|
+| Barra: apps, terminal, archivos, reloj, red, sonido, batería, «Reparar Aunori», «Volver a Aunori» y salir | `waybar` |
+| Lanzador (`Super + Espacio`) y menú de salir | `fuzzel` |
+| Terminal, archivos | `kitty`, `dolphin` (los que ya hay) |
+| Wi-Fi | `nmtui` en la terminal |
+| Bloqueo al suspender y a los 10 min | `swaylock` y `swayidle` |
+
+Los atajos son los de siempre donde existe lo mismo: `Super + Q` cierra, `Super + F` pantalla completa, `Super + L` bloquea, `Super + 1–9` escritorios, `Super + Esc` salir. La barra habla en palabras, no con dibujos: quien llega ahí no la conoce. En español si Aunori está en español; en inglés con los demás idiomas.
+
+**«Reparar Aunori»** (`/usr/lib/aunori/reparar`; también con `aunori-reparar` desde una consola de texto, `Ctrl + Alt + F3`): revisa y dice en palabras qué falla (disco lleno, núcleo recién actualizado, bibliotecas que no cuadran, enlaces rotos, archivos cambiados, datos dañados) y recomienda **una** de estas, que solo corren si la persona las elige: liberar espacio, actualizar el sistema, reinstalar los programas de Aunori, volver a aplicar Aunori, regresar a la versión anterior de Aunori. Cómo volver a una instantánea del sistema solo lo explica.
 
 ---
 

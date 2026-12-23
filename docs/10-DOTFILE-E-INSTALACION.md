@@ -44,7 +44,7 @@ La de `02` §4.1. Además:
 | Órdenes | `~/.local/bin/aunori` y los servicios | Enlaces a `$AUNORI_DIR/motor/bin/` |
 | Servicios de usuario | `~/.config/systemd/user/aunori-*.service` | Generados con la ruta real |
 | Apps al iniciar sesión | `~/.config/autostart` y `/etc/xdg/autostart` | La norma de freedesktop, como en cualquier escritorio (`motor/aunori/al_entrar.py`). Al entrar se espera a la bandeja y se abren; las que repetirían lo de Aunori (blueman, nm-applet, la bienvenida de CachyOS) se apartan solo en esta sesión. Quitar una del sistema en Ajustes › Apps la calla solo en Hyprland |
-| Variables de Wayland | `hypr/environment.d/90-aunori.conf` (más las de módulos) | Solo dentro de Hyprland: las lee `hyprland.lua`, las pasa a systemd al arrancar y las quita al salir. Plasma no hereda nada |
+| Variables de Wayland | `hypr/environment.d/90-aunori.conf` (más las de módulos) | Solo dentro de Hyprland: las lee `hyprland.lua`, las pasa a systemd al arrancar y las quita al salir. La sesión de respaldo y Plasma no heredan nada |
 | Idioma de las apps | `LANG` y `LANGUAGE` en `hypr/datos.lua` | Como las variables de Wayland: solo dentro de Hyprland. Si el sistema está en otro de los cinco idiomas, el elegido en Aunori (es_MX y Aunori en ruso → `ru_RU.UTF-8`); si no, el `LANG` del sistema tal cual, para respetar la región (es_ES, pt_PT) o un idioma que Aunori no tiene |
 | Datos, estado, caché, sonidos | `02` §4.2 | — |
 | Piezas de sistema | `/usr/lib/aunori/`, polkit, `tmpfiles`, temas de SDDM y Plymouth | `sudo`, por módulo |
@@ -97,7 +97,8 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | `reposo` | Siempre | Cuándo se atenúa, se bloquea y se apaga la pantalla (`hypridle`); en una portátil, además, `logind`, la batería al 5 % y el USB sin despertar (`08` §5.6) | Existe |
 | `hibernacion` | Portátil con swap suficiente | Modo `platform`, suspender → hibernar; comprueba que el equipo puede hibernar (`08` §5.6) | Existe |
 | `guardian` | Es portátil | Guardián de la funda, diario del reposo y comprobación al volver (`08` §5.6) | Existe |
-| `arranque` | Se pregunta (recomendado) | Temas de SDDM (sobre Wayland) y Plymouth generados desde la paleta, con su gancho del initramfs (`04` §6.1); **entrada directa a Hyprland** tras la contraseña del disco (inicio automático de SDDM); Plasma queda en el selector al cerrar sesión | Existe |
+| `arranque` | Se pregunta (recomendado) | Temas de SDDM (sobre Wayland) y Plymouth generados desde la paleta, con su gancho del initramfs (`04` §6.1); **entrada directa** tras la contraseña del disco (inicio automático de SDDM). La pantalla de entrada trae su propio respaldo si Hyprland no abre (`04` §6.2) | Existe |
+| `niri` (recomendado) | Se pregunta | La **sesión de respaldo** (`02` §5.1): `niri` con barra, lanzador, Wi-Fi, archivos y «Reparar Aunori», sin nada de Aunori por debajo. Si Aunori no abre dos veces seguidas, entra sola. Unos 45 MB. Con él ya no hace falta otro escritorio instalado; **no quita ni toca Plasma** ni ningún otro que haya | Existe |
 | `juegos` | Se pregunta | Steam y Epic Games Launcher para el entorno Juegos: cada tienda aparece en su barra lateral y sus juegos en el muelle (`06`) | Existe |
 | `teclado-rgb` | Hay un teclado MSI MysticLight | Regla udev con `uaccess` (solo quien está sentado en el equipo) para que el color del teclado siga al tema; su brillo está en Ajustes › Teclado (`08` §1) | Existe |
 | `asistente` | Se pregunta, con «no» de fábrica | El asistente por voz, con IA (`13`): `whisper-cpp`, su modelo (`small` por omisión; `AUNORI_ASISTENTE_MODELO=base` para uno más chico) y el servicio `aunori-asistente` que escucha con `Super + Espacio`. Sin `whisper-cpp` oye con openai-whisper si está. Sin el módulo, el asistente sigue disponible por texto con `aunori-asistente`. Si ya está Parakeet, no baja otro reconocedor; los modelos se comprueban con su SHA-256. Se apaga o se quita en Ajustes › Asistente (`13` §13.1): si la persona lo apagó, `instalar` pone lo nuevo sin encenderlo ni bajar nada | Existe |
@@ -189,7 +190,8 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 - Instalar dos veces seguidas: la segunda no cambia nada.
 - `--simular` no cambia nada.
 - Desinstalar deja `~/.config/hypr` y lo demás como estaban antes.
-- En Plasma no hay ninguna variable ni servicio de Aunori.
+- En la sesión de respaldo y en Plasma no hay ninguna variable ni servicio de Aunori.
+- Sin Quickshell o sin Hyprland (desinstalados a propósito), al segundo intento se entra a la sesión de respaldo y «Reparar Aunori» dice qué falta.
 - Portabilidad en verde.
 
 ---

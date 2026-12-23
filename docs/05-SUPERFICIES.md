@@ -333,6 +333,7 @@ Panel que abre la cápsula de rendimiento de la barra (§2.3), en la familia «b
 - El elegido sube 5 px, crece a 1.06 con un rebote medido, se tiñe de su tono al 0.34 y lleva aura. ←/→ eligen, Intro ejecuta, Esc cancela. Al elegir apagar, reiniciar o cerrar sesión, la orden sale en cuanto los demás botones se recogen (`desvanecer`), sin esperas de más.
 - Debajo del elegido, una línea que explica qué hará («Guarda todo y apaga del todo; vuelve como estaba»).
 - **«Volver a abrir las ventanas al volver a entrar»:** una casilla debajo de los botones (encendida de fábrica; la tecla `R` la cambia). Con Cerrar sesión, Reiniciar o Apagar, Aunori anota qué apps había y en qué grupo y escritorio vivían antes de pedirles cerrarse (`~/.local/state/aunori/sesion-guardada.json`; nunca diálogos, portales ni juegos). Al volver, «¿Qué haremos hoy?» ofrece la tarjeta **Retomar sesión** (§19), o la sesión vuelve sola si esa pantalla está apagada. La sesión guardada se reemplaza en la siguiente salida.
+- **«Entrar a la sesión de respaldo»** (`02` §5.1): una píldora discreta bajo la casilla, que también se alcanza con ↓. Cierra las apps con cuidado, como Cerrar sesión, y abre la sesión de respaldo en el acto, **una sola vez** y sin volver a pedir la contraseña; al salir de ella con «Volver a Aunori» se está otra vez aquí. Solo aparece si la sesión se abrió como «Aunori».
 - **Animación de salida** de `04` §6.6.
 
 **Criterios:**
@@ -376,7 +377,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
   6. lo que el equipo no soporta dice «No disponible» con el motivo;
   7. si solo falta algo que se puede instalar o encender, la fila trae el botón que lo hace: nadie tiene que copiar una orden. «Instalar…» pone el módulo (`modulo`, `10` §6) o el programa (`preparar`: impresoras, cortafuegos, respaldo, Drive y el núcleo de Easy Anti-Cheat) en una terminal que dice qué corre y cómo terminó; «Encender» arranca el servicio que se detuvo (`detenido`).
 - **Respaldo** (`08` §9): encenderlo, qué, dónde, cuándo, su clave, cómo va la copia y recuperar. Lo que se despliega bajo el borde (las copias, una guía) sube solo a la vista.
-- **Sistema:** además del equipo y el historial, tiene «Actualizar el sistema», «Actualizar Aunori» (con la versión puesta) y **Módulos**: los que sirven en este equipo, con lo que da cada uno y si están (`10` §6 y §8).
+- **Sistema:** además del equipo y el historial, tiene «Actualizar el sistema», «Actualizar Aunori» (con la versión puesta) y **Módulos**: los que sirven en este equipo, con lo que da cada uno y si están (`10` §6 y §8). Con el módulo `niri`, el grupo **Sesión de respaldo** (`02` §5.1): qué es, con «Entrar ahora» (una sola vez), y **«Al encender, entrar a»** Aunori o la sesión de respaldo; con entrada directa se abre esa, y sin ella viene elegida en la pantalla de entrada.
 - **Asistente** (`13` §13.1): sin su módulo solo se ve cómo instalarlo. Con él, arriba está «Usar el asistente» y al final «Quitar del equipo…», con lo que libera. Apagado, la página se queda en esas dos filas y el buscador no ofrece las demás; si el servicio se detuvo solo, dice cómo encenderlo.
 - **Teclado y atajos:** si hay un teclado RGB compatible, la fila **Luz del teclado** cambia su brillo (0 la apaga); el color lo da el tema. Sin el permiso del módulo `teclado-rgb`, la fila lo instala.
 - **Fecha e idioma:** reloj de 12 o 24 horas (también en agenda, avisos y horarios), en qué día empieza la semana y temperatura en °C o °F; selector en vivo de los cinco idiomas (`English`, `Español`, `Português`, `Italiano`, `Русский`) mediante `aunori ajustes idioma <código>`, con botón **Cerrar sesión ahora** para aplicar `LANG`/`LANGUAGE` a las apps en la siguiente sesión (nunca cierra la sesión sola). Al día se mantienen español e inglés; los otros tres están en pausa y lo que les falte sale en inglés.
@@ -388,7 +389,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 
 ## 17. Pantalla de entrada y bloqueo
 
-- **Entrada (SDDM):** `04` §6.2. Tarjeta de vidrio, selector de sesión Hyprland / Plasma (respaldo), tema generado desde la paleta.
+- **Entrada (SDDM):** `04` §6.2. Tarjeta de vidrio, selector de sesión Aunori / Sesión de respaldo, tema generado desde la paleta y su propio respaldo si Hyprland no abre.
 - **Bloqueo:** `04` §6.3; cómo está hecho, `08` §5.6.
 - **Estilos del bloqueo**, a elegir en Apariencia con la miniatura de cada uno (la pantalla de verdad, con el fondo y la hora de ahora, quieta):
   1. **Clásico:** el reloj arriba y la tarjeta al centro.
@@ -431,7 +432,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
   - **Juegos:** una tienda abre su lanzador (Steam, Epic); otro elemento entra solo a su escritorio.
   - **Escritorio libre:** entra directo, sin menú.
 - **Teclado y puntero:** `←`/`→` eligen, `Enter` abre o entra (dos veces seguidas entra al último), `1`–`9` abren directo, `Esc` o `↑` cierran el menú. Con el puntero, las tarjetas y opciones responden con lupa como el muelle e inclinación suave; las chispas del fondo se apartan y rodean la tarjeta elegida en su color, y el fondo tiene paralaje leve solo mientras se elige.
-- **Plasma:** si Plasma está instalado, un botón discreto abajo a la derecha cierra la sesión para elegirlo en la pantalla de entrada (en la vista previa solo muestra un aviso).
+- **Respaldo:** un botón discreto abajo a la derecha abre la sesión de respaldo (`02` §5.1). Sin el módulo `niri`, si Plasma está instalado, dice «Plasma» y cierra la sesión para elegirlo en la pantalla de entrada. En la vista previa solo muestra un aviso.
 - **Movimiento reducido / efectos `ninguno` / perfil de ahorro:** sin chispas, lupa ni paralaje; solo fundidos breves de 150 ms.
 - **Modo lite** (`03` §6.6): sin ninguna animación; todo aparece y se va en un cuadro, y quieta no dibuja nada.
 

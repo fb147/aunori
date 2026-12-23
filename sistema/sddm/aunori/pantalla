@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# pantalla — lo que hay detrás de la pantalla de entrada, con su propio respaldo (04 §6.2). SDDM lo corre como compositor.
+# SDDM 0.21 solo cae a Xorg si el programa no existe: si se cierra con error se queda en negro para siempre, y si no
+# contesta lo repite cada 15 s. Aquí se prueba uno tras otro (Hyprland, niri, KWin), cada uno en una carpeta aparte, y
+# SDDM solo ve el enchufe («wayland-1») del que ya contesta: nunca se le entrega uno que no sirve.
+set -u
+
+T="$(dirname "$(readlink -f "$0")")"
+CORRE="${XDG_RUNTIME_DIR:?}"
+CAIDAS="${HOME:-/var/lib/sddm}/.aunori-caidas"      # cuándo se cayó cada uno estando ya abierto
+p="" fin=0 dir="" enchufe=""
+trap 'if [ -z "$p" ] || kill -0 "$p" 2>/dev/null; then fin=1; [ -z "$p" ] || kill -TERM "$p"; fi' TERM INT HUP
+
+recoger() {
+    [ -z "$enchufe" ] || rm -f "$enchufe" "$enchufe.lock"
+    [ -z "$dir" ] || rm -rf "$dir"
+    enchufe="" dir=""
+}
+cerrar() {      # uno que no contestó
+    [ -z "$p" ] || { kill -TERM "$p" 2>/dev/null; sleep 0.3; kill -KILL "$p" 2>/dev/null; wait "$p" 2>/dev/null; }
+    p=""; recoger
+}
+
+contesta() {
+    case "$1" in
+        hyprland) XDG_RUNTIME_DIR="$dir" hyprctl -i 0 version >/dev/null 2>&1 ;;
+        niri)       # sin aceleración gráfica se queda abierto con la pantalla en negro: que diga alguna pantalla
+            local s
+            s="$(compgen -G "$dir/niri.*.sock" | head -n 1)"
+            [ -n "$s" ] && { NIRI_SOCKET="$s" niri msg outputs 2>/dev/null | grep -q '^Output' || ! grep -qsx connected /sys/class/drm/*/status; } ;;
+        kwin) [ -n "$(compgen -G "$dir/wayland-?")" ] && sleep 0.5 && kill -0 "$p" 2>/dev/null ;;
+    esac
+}
+publicar() {    # el enchufe pasa a donde SDDM lo busca, con su candado para que nadie más tome ese nombre
+    local s f n
+    s="$(compgen -G "$dir/wayland-?" | head -n 1)"
+    [ -S "$s" ] || return 1
+    for f in "$CORRE"/wayland-?; do                  # un enchufe de otra vez, sin dueño: SDDM tomaría ese
+        [ -S "$f" ] && flock -n "$f.lock" true 2>/dev/null && rm -f "$f" "$f.lock"
+    done
+    for n in 1 2 3 4 5 6 7 8 9; do [ -e "$CORRE/wayland-$n" ] || break; done
+    [ ! -e "$s.lock" ] || mv -f "$s.lock" "$CORRE/wayland-$n.lock"
+    mv -f "$s" "$CORRE/wayland-$n" && enchufe="$CORRE/wayland-$n"
+}
+probar() {      # <nombre> <segundos> <orden…>
+    local nombre="$1" i vueltas=$(($2 * 20)); shift 2
+    dir="$CORRE/.a${nombre:0:1}"       # corto: la ruta de un enchufe no puede pasar de 107 letras, y el de Hyprland lleva 81
+    rm -rf "$dir"; mkdir -m 700 "$dir" || return 1
+    echo "Aunori: pantalla de entrada sobre $nombre"
+    XDG_RUNTIME_DIR="$dir" "$@" & p=$!
+    for ((i = 0; i < vueltas && fin == 0; i++)); do
+        kill -0 "$p" 2>/dev/null || break
+        contesta "$nombre" && publicar && return 0
+        sleep 0.05
+    done
+    [ "$fin" = 1 ] || echo "Aunori: $nombre no abrió la pantalla de entrada" >&2
+    cerrar
+    return 1
+}
+
+se_cayo() {     # estaba abierto y se murió: SDDM no vuelve a poner la pantalla de entrada, así que se reinicia
+    local ahora n
+    trap '' TERM INT HUP
+    ahora="$(date +%s)"
+    echo "Aunori: $1 se cayó con la pantalla de entrada abierta" >&2
+    { tail -n 9 "$CAIDAS" 2>/dev/null; echo "$ahora $1"; } >"$CAIDAS.nuevo" && mv -f "$CAIDAS.nuevo" "$CAIDAS"
+    n="$(awk -v a="$ahora" '$1 > a - 120' "$CAIDAS" | wc -l)"
+    [ "$n" -le 3 ] || return                                   # algo peor pasa: no se insiste
+    alguien && return                                          # reiniciar SDDM le cerraría la sesión
+    systemctl --no-block --no-ask-password restart sddm.service
+}
+alguien() {     # ¿hay una sesión de alguien frente al equipo? (por SSH no cuenta: no es de SDDM)
+    local id _
+    while read -r id _; do
+        loginctl show-session "$id" -p Class -p Seat 2>/dev/null | tr '\n' ' ' | grep -q 'Class=user.*Seat=seat\|Seat=seat.*Class=user' && return 0
+    done < <(loginctl --no-legend list-sessions 2>/dev/null)
+    return 1
+}
+
+# Los que hay, en orden; los que se cayeron hace menos de 10 min, al final
+candidatos=() cojos=()
+hace_poco="$(awk -v a="$(date +%s)" '$1 > a - 600 {print $2}' "$CAIDAS" 2>/dev/null)"
+for c in hyprland:Hyprland niri:niri kwin:kwin_wayland; do
+    command -v "${c#*:}" >/dev/null || continue
+    if grep -qx "${c%:*}" <<<"$hace_poco"; then cojos+=("${c%:*}"); else candidatos+=("${c%:*}"); fi
+done
+candidatos+=("${cojos[@]}")
+paciencia=8; [ ${#candidatos[@]} -gt 1 ] || paciencia=14       # SDDM espera 15 s en total
+
+for c in "${candidatos[@]}"; do
+    [ "$fin" = 0 ] || break
+    case "$c" in
+        hyprland) probar "$c" "$paciencia" Hyprland --config "$T/hyprland.lua" ;;
+        niri) probar "$c" 3 niri --config "$T/niri.kdl" ;;
+        kwin) probar "$c" 3 kwin_wayland --drm --no-lockscreen --no-global-shortcuts --no-kactivities --locale1 ;;
+    esac || continue
+    while kill -0 "$p" 2>/dev/null; do wait "$p" 2>/dev/null; done
+    [ "$fin" = 1 ] || se_cayo "$c"
+    recoger
+    exit 0
+done
+# Ninguno: se espera a que SDDM lo note y lo vuelva a intentar (al encender, la gráfica puede tardar en estar lista)
+[ "$fin" = 1 ] || { sleep 20 & wait $!; }
+exit 0

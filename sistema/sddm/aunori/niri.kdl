@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// El niri que hay detrás de la pantalla de entrada cuando Hyprland no abre (04 §6.2; lo elige «pantalla»). Como el otro:
+// sin atajos ni programas, solo las pantallas y el teclado. El teclado sale del sistema (localed), el mismo de la
+// contraseña del disco; con la tapa cerrada y otra pantalla, niri apaga solo la de la laptop.
+input {
+    keyboard {
+        xkb {}
+        numlock
+    }
+    touchpad {
+        tap
+    }
+    disable-power-key-handling
+}
+layout {
+    gaps 0
+    background-color "#18130f"
+    focus-ring {
+        off
+    }
+    border {
+        off
+    }
+}
+animations {
+    off
+}
+hotkey-overlay {
+    skip-at-startup
+}
+xwayland-satellite {
+    off
+}
+prefer-no-csd
+window-rule {
+    open-fullscreen true
+}

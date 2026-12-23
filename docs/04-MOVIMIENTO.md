@@ -275,12 +275,15 @@ Toda la cadena comparte **el mismo color de fondo** (`fondo` del paisaje y la ho
 
 ### 6.2 Pantalla de entrada (SDDM)
 
-Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`). Es un tema QML propio, generado desde la paleta activa, y corre sobre un Hyprland sin atajos ni aplicaciones (`sistema/sddm/aunori/hyprland.lua`); si ese Hyprland no pudiera arrancar, SDDM cae solo a Xorg.
+Solo aparece al cerrar la sesión o si el inicio automático está apagado (`08`). Es un tema QML propio, generado desde la paleta activa, y corre sobre un Hyprland sin atajos ni aplicaciones (`sistema/sddm/aunori/hyprland.lua`).
+
+- **Tiene su propio respaldo** (`sistema/sddm/aunori/pantalla`, lo que SDDM corre como compositor). SDDM 0.21 solo cae a Xorg si el programa no existe: si se cierra con error se queda en negro para siempre, y si no contesta lo repite cada 15 s. Por eso `pantalla` prueba uno tras otro: **Hyprland**, **niri** si está el módulo `niri` y **KWin** si está Plasma. Cada uno arranca en una carpeta aparte y SDDM no se entera de él hasta que contesta (y, en niri, hasta que tiene una pantalla): nunca se le entrega uno que no sirve. Con Hyprland sano no se nota ni tarda más.
+- **Si se cae ya abierto** (al conectar un monitor, por ejemplo), `pantalla` lo anota y pide reiniciar `sddm.service`: vuelve en un par de segundos con el siguiente de la lista, durante 10 min. Solo si nadie tiene una sesión abierta, y no más de tres veces en dos minutos. Se lo permite una regla de polkit que solo vale para la cuenta `sddm`, esa unidad y ese verbo.
 
 - **En varias pantallas:** cada una a su tamaño. La tarjeta está en la principal y en la que tenga el teclado; las demás muestran el fondo y el reloj. Si se desconecta una, el teclado pasa a la que queda.
 
-- **Composición:** el fondo actual (`fondo-actual.png`) desenfocado; reloj grande arriba (Nunito 700, 92 px); al centro, una tarjeta de vidrio con la foto o inicial de la cuenta, el nombre, el campo de contraseña y el **selector de sesión**: una píldora «Hyprland ▾» bajo el campo. Abajo, a la derecha, apagar y reiniciar.
-- **Selector de sesión:** Hyprland viene elegido. Al abrir la píldora baja una lista corta: **Hyprland** (Aunori) y **Plasma** (respaldo). SDDM recuerda la última, pero si la última fue Plasma, la píldora se marca en `aviso` con la leyenda «Respaldo» para que no se quede ahí sin querer.
+- **Composición:** el fondo actual (`fondo-actual.png`) desenfocado; reloj grande arriba (Nunito 700, 92 px); al centro, una tarjeta de vidrio con la foto o inicial de la cuenta, el nombre, el campo de contraseña y el **selector de sesión**: una píldora «Aunori ▾» bajo el campo. Abajo, a la derecha, apagar y reiniciar.
+- **Selector de sesión:** viene elegida la última que se usó, o la que diga Ajustes › Sistema › «Al encender, entrar a» (`05` §16). Al abrir la píldora baja una lista corta: primero **Aunori** y **Sesión de respaldo** (`02` §5.1); debajo, atenuadas, las demás que haya instaladas. Sin el módulo `niri` son **Hyprland** (que es Aunori) y, si está, **Plasma** como respaldo. Con un respaldo elegido, la píldora se marca en `aviso` con la leyenda «Respaldo», para que no se quede ahí sin querer.
 - **Al aparecer:** el fondo entra de `fondo` a la imagen en 680 ms; reloj, tarjeta y botones entran en cascada (60 ms, 480 ms, desde 16 px abajo).
 - **Contraseña rechazada:** el mismo desplazamiento de §6.1, el borde del campo pasa a `error` y aparece la línea «Contraseña incorrecta». Bloq Mayús se avisa en la tarjeta.
 - **Al aceptar:** la tarjeta baja a escala 0.96 y se desvanece en 300 ms; el desenfoque del fondo baja a 0 en el mismo tiempo, y un velo `fondo` cubre todo en 200 ms. El escritorio arranca desde ese mismo velo (§6.4).
@@ -393,7 +396,8 @@ Ver `03` §6.3 y §6.5.
 - Cambiar de entorno es un fundido de 300 ms y el siguiente cambio de escritorio vuelve a deslizar.
 - Ninguna curva fuera de las tres (más `Linear` y `InOutQuad` donde se dijo); ningún tiempo escrito a mano fuera de `tema.json`.
 - Encender → contraseña del disco → escritorio: sin un solo destello de otro color (grabado en video y revisado cuadro a cuadro).
-- Cerrar sesión → SDDM → Plasma → cerrar → SDDM → Hyprland: el selector funciona y marca el respaldo.
+- Cerrar sesión → SDDM → sesión de respaldo → cerrar → SDDM → Aunori: el selector funciona y marca el respaldo.
+- La pantalla de entrada sale aunque Hyprland no exista, se cierre con error, no conteste o se caiga ya abierto (`pruebas/f18-respaldo/`).
 - Apagar desde el menú: menos de 600 ms hasta la orden; el emblema se mantiene hasta que se apaga.
 - Con movimiento reducido: solo fundidos de 150 ms, en Hyprland, el shell, el bloqueo y SDDM. Las animaciones que no terminan (barras de lo que suena, avisos que laten) se quedan quietas.
 - Con efectos `fuerte` y sin tocar nada 60 s: CPU del shell menor al 1 %.
@@ -403,7 +407,7 @@ Ver `03` §6.3 y §6.5.
 
 ## 10. En resumen
 
-- **Al encender, entrada directa a Hyprland** tras la contraseña del disco (una sola contraseña). SDDM, con el selector de Plasma, aparece al cerrar sesión.
+- **Al encender, entrada directa** tras la contraseña del disco (una sola contraseña). SDDM, con el selector de sesión, aparece al cerrar sesión.
 - **Emblema de Aunori:** un sol sobre dos olas (`shell/iconos/emblema.svg`), en los colores del paisaje.
 - **Gestos en los avisos:** derecha descarta, arriba guarda.
 - **Cascada en las listas** de los paneles: solo las primeras 8 filas.

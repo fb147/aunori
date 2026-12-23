@@ -37,6 +37,7 @@ Lo que Aunori hace con el equipo: root, energía, gráficos, reposo, cifrado, in
 | `entrada-idioma`, `teclado-arranque` | El idioma de la entrada y del arranque; la distribución con la que se escribe la contraseña del disco | Existe |
 | `arranque-tema` | El tema de Plymouth al día con la sesión: idioma, teclado, paletas y tabla del ritmo, en JSON por la entrada estándar (máximo 32 KB). Lo valida y lo dibuja la copia de root del generador (`/usr/lib/aunori/plymouth/`, nunca código de quien llama). Si algo cambió, o la vez anterior no se pudo, el initramfs se rehace en un servicio aparte, de uno en uno, y al apagar se le espera | Existe |
 | `cortafuegos-activar` | Activa ufw; nunca lo apaga | Existe |
+| `al-encender` | A qué sesión se entra al encender: `aunori` o `respaldo` (`02` §5.1). Cambia `Session=` de la entrada directa, si la hay, y la que viene elegida en la pantalla de entrada. Solo si el módulo `niri` está puesto | Existe |
 | `arranque` | Qué arranca primero, el núcleo de los juegos o el de siempre (`06`) | Existe |
 
 ---
@@ -233,7 +234,8 @@ Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, pantalla externa y GP
 - La contraseña del disco con ñ y @ se escribe bien; la llave de recuperación abre el disco.
 - Batería al 5 % (simulada): hiberna.
 - El árbitro: abrir Steam → Juego con su motivo; cerrar Steam → vuelve; elegir Ahorro a mano y cambiar de entorno → sigue en Ahorro.
-- En Plasma no aparece ninguna variable de Aunori ni de NVIDIA de Hyprland.
+- En la sesión de respaldo y en Plasma no aparece ninguna variable de Aunori ni de NVIDIA de Hyprland.
+- La sesión de respaldo se bloquea al suspender y a los 10 min sin usarse.
 
 ---
 

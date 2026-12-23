@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# entrar — lo que abre la pantalla de entrada en las sesiones «Aunori» y «Sesión de respaldo» (02 §5.1).
+#   entrar            Aunori; si falla dos veces seguidas, la sesión de respaldo
+#   entrar respaldo   la sesión de respaldo
+# No usa nada de Aunori (ni su motor, ni su interfaz, ni su repositorio): si eso es lo que falla, esto sigue en pie.
+# Lo instala el módulo «niri» en /usr/lib/aunori/.
+set -u
+
+D=/usr/share/aunori/respaldo
+CORRE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+EST="${XDG_STATE_HOME:-$HOME/.local/state}/aunori/entrada"
+RUN="$CORRE/aunori-entrada"
+INTERFAZ=aunori-shell.service
+PASO="${AUNORI_PASO:-1}"      # cada cuánto se mira, en segundos (las pruebas lo acortan)
+DRM="${AUNORI_DRM:-/sys/class/drm}"
+SANO=10                       # pasos seguidos con la interfaz en pie: abrió bien
+LIMITE=60                     # pasos sin que la interfaz arranque: no abrió
+MUDO=45                       # pasos sin que Hyprland conteste: no abrió
+
+modo=aunori por=eleccion
+[ "${1:-}" = respaldo ] && modo=respaldo
+hijo="" firma="" motivo="" aviso="" apagando=0 venia=""
+
+mkdir -p "$EST" "$RUN" && chmod 700 "$RUN"
+echo $$ >"$RUN/pid"
+rm -f "$RUN/siguiente"
+trap 'rm -rf "$RUN"' EXIT
+trap 'apagando=1; [ -z "$hijo" ] || kill -TERM "$hijo" 2>/dev/null' TERM INT HUP
+
+# ── Lo que se recuerda de una vez a otra ──────────────────────────────────────────────
+anotar() { printf '%(%Y-%m-%d %H:%M:%S)T  %s\n' -1 "$*" >>"$EST/registro.log" 2>/dev/null; }
+leer() { sed -n "s/^$1=//p" "$EST/estado" 2>/dev/null | head -n 1; }
+huella() { stat -c %Y /var/lib/pacman/local 2>/dev/null || echo 0; }      # cambia con cada paquete que entra o sale
+guardar() {      # cuántas fallas seguidas van, y cuál fue la última
+    printf 'fallas=%s\nmotivo=%s\ncuando=%(%Y-%m-%dT%H:%M:%S)T\nhuella=%s\n' "$1" "${2:-}" -1 "$(huella)" >"$EST/estado.nuevo" 2>/dev/null &&
+        mv -f "$EST/estado.nuevo" "$EST/estado"
+    sync "$EST/estado" 2>/dev/null &                                      # si el equipo se congela, que ya esté en el disco
+}
+fallas="$(leer fallas)"; [[ "$fallas" =~ ^[0-9]$ ]] || fallas=0
+if [ "$(wc -l 2>/dev/null <"$EST/registro.log" || echo 0)" -gt 400 ]; then
+    tail -n 200 "$EST/registro.log" >"$EST/registro.nuevo" && mv -f "$EST/registro.nuevo" "$EST/registro.log"
+fi
+
+# ── Textos: español si Aunori está en español; si no, inglés ──────────────────────────
+codigo="$(sed -n 's/.*"codigo"[: ]*"\([a-z]*\)".*/\1/p' "${XDG_CONFIG_HOME:-$HOME/.config}/aunori/ajustes.json" 2>/dev/null | head -n 1)"
+t() { if [ "${codigo:-${LANG:0:2}}" = es ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
+# ── Entre una sesión y otra ───────────────────────────────────────────────────────────
+systemctl --user show-environment >"$RUN/variables" 2>/dev/null &         # con qué variables se entró
+limpiar() {      # la que sigue no hereda nada de la anterior
+    local n sobra=()
+    systemctl --user stop hyprland-session.target 2>/dev/null
+    [ -s "$RUN/variables" ] && while IFS='=' read -r n _; do
+        [[ "$n" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        grep -q "^$n=" "$RUN/variables" || sobra+=("$n")
+    done < <(systemctl --user show-environment 2>/dev/null)
+    [ ${#sobra[@]} -eq 0 ] || systemctl --user unset-environment "${sobra[@]}" 2>/dev/null
+    # los portales eligen su parte según el escritorio al arrancar: vuelven solos cuando alguien los pida
+    systemctl --user stop xdg-desktop-portal.service xdg-desktop-portal-hyprland.service xdg-desktop-portal-gtk.service 2>/dev/null
+}
+siguiente() {    # lo que pidió la persona para después de esta sesión; se usa una vez
+    local s
+    s="$(cat "$RUN/siguiente" 2>/dev/null)"
+    rm -f "$RUN/siguiente"
+    printf '%s' "$s"
+}
+esperar() {      # hasta que termine; una señal interrumpe «wait», así que se vuelve a esperar
+    while kill -0 "$hijo" 2>/dev/null; do wait "$hijo" 2>/dev/null; done
+    hijo=""
+}
+termina_en() {   # ¿terminó solo en esos pasos?
+    local i
+    for ((i = 0; i < $1; i++)); do kill -0 "$hijo" 2>/dev/null || return 0; sleep "$PASO"; done
+    ! kill -0 "$hijo" 2>/dev/null
+}
+
+# ── Aunori ────────────────────────────────────────────────────────────────────────────
+hypr() { hyprctl -i "$firma" "$@" 2>/dev/null; }
+decir() { hypr notify 0 "${2:-9000}" 0 "$1" >/dev/null; }                 # avisos del propio Hyprland: sin la interfaz de Aunori
+ventanas() { hypr clients | sed -n 's/^Window \([0-9a-f]*\) -> .*/\1/p'; }
+buscar_firma() {
+    local f
+    for f in "$CORRE"/hypr/*/hyprland.lock; do
+        [ "$(head -n 1 "$f" 2>/dev/null)" = "$1" ] && { f="${f%/*}"; firma="${f##*/}"; return 0; }
+    done
+    return 1
+}
+cerrar_ventanas() {      # como con su ×; si alguna quiere guardar, se queda y aquí no se fuerza nada
+    local w i
+    for w in $(ventanas); do hypr eval "hl.dispatch(hl.dsp.window.close({ window = 'address:0x$w' }))" >/dev/null; done
+    for ((i = 0; i < 6; i++)); do [ -n "$(ventanas)" ] || return 0; sleep "$PASO"; done
+    return 1
+}
+cerrar_hyprland() {
+    [ -z "$firma" ] || hypr dispatch 'hl.dsp.exit()' >/dev/null
+    termina_en 5 || { kill -TERM "$hijo" 2>/dev/null; termina_en 5; } || kill -KILL "$hijo" 2>/dev/null
+    esperar
+}
+interfaz() {     # bien · espera · rendida. Cuenta aquí los pasos que lleva en pie, sin mirar relojes
+    local k v carga="" estado="" vez=""
+    while IFS='=' read -r k v; do
+        case "$k" in LoadState) carga="$v" ;; ActiveState) estado="$v" ;; InvocationID) vez="$v" ;; esac
+    done < <(systemctl --user show "$INTERFAZ" -p LoadState -p ActiveState -p InvocationID 2>/dev/null)
+    if [ "$estado" = active ] && [ "$vez" = "$vez_de_antes" ]; then seguidos=$((seguidos + 1)); else seguidos=0; fi
+    vez_de_antes="$vez"
+    como=espera
+    case "$carga" in not-found | masked | "") estado=active ;; esac       # la persona no la usa: basta con Hyprland
+    if [ "$estado" = failed ] || { [ "$estado" != active ] && [ "$pasos" -ge "$LIMITE" ]; }; then como=rendida
+    elif [ "$seguidos" -ge "$SANO" ]; then como=bien; fi
+}
+fallo() {        # se vio una falla: cuenta, y se dice en el registro
+    motivo="$1"; fallas=$((fallas + 1))
+    guardar "$fallas" "$motivo"
+    anotar "falla $fallas: $motivo"
+}
+
+abrir_aunori() {     # al volver, $motivo dice por qué falló (vacío: abrió, o la persona salió)
+    local hy="" ahora="" mudo=0 antes
+    antes="$(leer motivo)"
+    pasos=0 seguidos=0 vez_de_antes="" como=""
+    firma="" motivo=""
+    guardar $((fallas + 1)) congelado        # si el equipo se congela, el siguiente encendido ya lo sabe
+    anotar "abre Aunori"
+    XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland start-hyprland & hijo=$!
+    while kill -0 "$hijo" 2>/dev/null; do
+        sleep "$PASO"
+        [ "$apagando" = 0 ] || break
+        ahora="$(pgrep -P "$hijo" -x Hyprland | head -n 1)"
+        [ -n "$hy" ] || hy="$ahora"
+        if [ -n "$ahora" ] && [ "$ahora" != "$hy" ]; then      # se cayó al abrir y «start-hyprland» lo levantó en modo seguro
+            firma=""; fallo hyprland-se-cae; cerrar_hyprland; return
+        fi
+        if [ -z "$firma" ]; then
+            [ -z "$hy" ] || buscar_firma "$hy"
+            [ -n "$firma" ] && continue
+            mudo=$((mudo + 1))
+            [ "$mudo" -lt "$MUDO" ] || { fallo hyprland-mudo; cerrar_hyprland; return; }
+            continue
+        fi
+        pasos=$((pasos + 1))
+        interfaz
+        case "$como" in
+            bien)
+                fallas=0 motivo=""; guardar 0; anotar "Aunori abrió bien"
+                [ -z "$aviso" ] || { decir "$aviso" 12000; aviso=""; }
+                esperar
+                return ;;
+            rendida)
+                fallo interfaz
+                if [ "$fallas" -lt 2 ]; then
+                    decir "$(t "La interfaz de Aunori no abrió. Se intenta otra vez…" "Aunori's interface did not open. Trying again…")"
+                    guardar $((fallas + 1)) congelado
+                    systemctl --user reset-failed "$INTERFAZ" 2>/dev/null
+                    systemctl --user start "$INTERFAZ" 2>/dev/null
+                    pasos=0 seguidos=0 vez_de_antes=""
+                    continue
+                fi
+                decir "$(t "La interfaz de Aunori no abre. Pasando a la sesión de respaldo…" "Aunori's interface does not open. Switching to the fallback session…")"
+                sleep "$PASO"; sleep "$PASO"
+                if cerrar_ventanas; then cerrar_hyprland; return; fi
+                anotar "hay ventanas que quieren guardar: se espera"
+                decir "$(t "Guarda lo que tienes abierto y cierra la sesión con Super + Shift + Q: entrarás a la sesión de respaldo." \
+                    "Save what you have open and sign out with Super + Shift + Q: you will enter the fallback session.")" 60000
+                esperar
+                return ;;
+        esac
+    done
+    esperar
+    # Terminó antes de los 10 s. Un Hyprland que se cierra bien quita su candado; si no llegó a ponerlo o lo dejó, falló
+    if [ "$apagando" = 0 ] && [ -z "$motivo" ] && { [ -z "$firma" ] || [ -e "$CORRE/hypr/$firma/hyprland.lock" ]; }; then fallo hyprland-no-abre
+    else guardar "$fallas" "${motivo:-$antes}"; fi              # la persona salió: ni bien ni mal, todo se queda como estaba
+}
+
+# ── La sesión de respaldo ─────────────────────────────────────────────────────────────
+dibuja() {       # sin aceleración gráfica niri se queda abierto con la pantalla en negro: que diga alguna pantalla
+    local s
+    s="$(compgen -G "$CORRE/niri.*.$hijo.sock" | head -n 1)"
+    [ -n "$s" ] || return 1
+    NIRI_SOCKET="$s" niri msg outputs 2>/dev/null | grep -q '^Output' && return 0
+    ! grep -qsx connected "$DRM"/*/status      # sin ningún monitor conectado no hay nada que esperar
+}
+abrir_respaldo() {       # 0: se salió · 1: no abre en este equipo
+    local i
+    if ! command -v niri >/dev/null; then anotar "niri no está instalado"; return 1; fi
+    limpiar
+    anotar "abre la sesión de respaldo ($por)"
+    AUNORI_ENTRADA="$por" XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=niri niri --session --config "$D/niri.kdl" >"$EST/niri.log" 2>&1 & hijo=$!
+    for ((i = 0; i < 12; i++)); do
+        sleep "$PASO"
+        kill -0 "$hijo" 2>/dev/null || break
+        dibuja && { esperar; return 0; }
+    done
+    [ "$apagando" = 1 ] || [ -e "$RUN/siguiente" ] || anotar "la sesión de respaldo no abre"
+    kill -TERM "$hijo" 2>/dev/null; termina_en 5 || kill -KILL "$hijo" 2>/dev/null
+    esperar
+    [ "$apagando" = 1 ] || [ -e "$RUN/siguiente" ]
+}
+
+# ── Una detrás de otra, hasta que la persona salga ────────────────────────────────────
+while [ "$apagando" = 0 ]; do
+    if [ "$modo" = aunori ]; then
+        if [ "$fallas" -ge 2 ]; then
+            if [ "$(leer huella)" = "$(huella)" ]; then modo=respaldo por=falla; continue; fi
+            anotar "cambiaron los paquetes: se vuelve a intentar"; fallas=0
+        fi
+        abrir_aunori
+        [ "$apagando" = 0 ] || break
+        pide="$(siguiente)"
+        if [ "$pide" = respaldo ]; then venia=aunori modo=respaldo por=eleccion
+        elif [ -z "$motivo" ]; then break
+        elif [ "$fallas" -ge 2 ]; then venia="" modo=respaldo por=falla
+        elif [ "$motivo" = interfaz ]; then break                          # falló una vez y la persona salió
+        else limpiar; sleep "$PASO"; sleep "$PASO"; fi
+    else
+        abrir_respaldo; r=$?
+        [ "$apagando" = 0 ] || break
+        pide="$(siguiente)"
+        if [ "$pide" = aunori ]; then
+            fallas=0; guardar 0; venia=respaldo; modo=aunori; limpiar
+        elif [ "$r" = 0 ]; then break
+        elif [ "$venia" = aunori ]; then                                   # Aunori sí abre: de vuelta, y se dice
+            aviso="$(t "La sesión de respaldo no abre en este equipo: necesita aceleración gráfica." "The fallback session does not open on this computer: it needs graphics acceleration.")"
+            venia="" modo=aunori; limpiar
+        else
+            [ "$fallas" -lt 2 ] || guardar 1 "$(leer motivo)"              # la próxima vez se intenta con Aunori, no solo con esto
+            exit 1
+        fi
+    fi
+done
+exit 0
