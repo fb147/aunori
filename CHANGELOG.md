@@ -2,6 +2,27 @@
 
 ## Sin publicar
 
+- **La contraseña del disco, en todas las pantallas:** la del portátil y los monitores conectados, cada una a su escala, con la paleta de la hora y diciendo con qué teclado se escribe. Avisa de Bloq Mayús y de una contraseña incorrecta, y tras tres fallos se vuelve a pedir en seguida (antes el equipo se quedaba ahí). El núcleo LTS queda de respaldo sin el controlador de video temprano, por si algo saliera mal.
+- **Arranque y apagado más limpios:** la pantalla de entrada ya no usa Xorg, no hay destello negro antes del escritorio, y el arranque solo se rehace cuando cambia algo (antes, cinco veces al día).
+- **Dormir y volver:** 5 segundos menos al dormir y de 2 a 3 menos al volver. Tras actualizar el núcleo no se hiberna hasta reiniciar, para no perder la sesión, y se dice por qué.
+- **Pantalla de bloqueo propia:** a la escala de cada monitor, con el paisaje, la agenda, la música y tres estilos. Tapa en 0.4 s y, aunque algo falle, la sesión nunca queda a la vista. Tras varios fallos dice cuánto hay que esperar.
+- **Pantallas:** al desconectar una, sus ventanas pasan a la principal y vuelven a su lugar al conectarla. Tapa cerrada con otra pantalla, giro, frecuencia más alta y «solo externa» sin quedarse nunca a oscuras. Brillo de cada monitor por su cable, si lo permite.
+- **La barra se reparte sola:** a cualquier ancho y con todo encendido, nada se encima; lo que no cabe va en «Más» o «+N». El muelle y la barra lateral también caben siempre.
+- **Micrófono, cámara y sonido en un solo lugar:** qué app usa cada cosa, medidor en vivo, con cuál escuchar, por dónde suena y el volumen de cada app.
+- **Bluetooth que vincula de verdad:** compara, escribe o confirma el código, y si algo falla dice el motivo y qué hacer.
+- **Wi-Fi de escuela y redes ocultas:** las que piden usuario y contraseña (eduroam) ya conectan, y «Otra red…» para las que no se anuncian.
+- **Memorias USB:** la isla ofrece abrirlas al conectarlas; las cifradas piden su contraseña. Expulsar suelta el disco entero y, si algo lo usa, dice qué app.
+- **Teclas que siempre contestan:** volumen, brillo, música, touchpad y luz del teclado al momento; la que no puede hacer nada dice por qué. Alt + Tab y Super + Tab avanzan con cada Tab.
+- **Inicio nuevo:** los widgets se acomodan sin huecos, clima por horas, y Mes, Archivos recientes, Sonando y Concentración.
+- **Horario de la semana:** una ventana para ponerlo arrastrando. Eventos, pendientes, entregas y exámenes se cambian desde donde se ven. Vacaciones: sin clases ni avisos hasta el día en que se vuelve.
+- **Google sin sustos:** allá solo se borra lo que se borró aquí a propósito, solo viaja lo que cambió, y una vuelta cortada sigue donde iba. iCal con repeticiones y zonas horarias; otros calendarios de la cuenta.
+- **Respaldo cifrado nuevo**, con su página en Ajustes: empieza solo cuando toca, se detiene bien y recupera lo que se elija.
+- **Ajustes instala lo que falta:** módulos, programas y la actualización de Aunori, con botones.
+- **Grabar la pantalla:** la isla dice la verdad (tiempo, caídas), hay vista previa y, si se corta, se conserva lo grabado. Lo que se abre ya no se cierra cuando la interfaz se reinicia.
+- **Se lee sobre cualquier ventana:** los paneles, menús y avisos toman cuerpo solo si detrás hay algo claro; sobre lo oscuro, el vidrio de siempre.
+- **Asistente por voz y texto** (módulo opcional): si un reconocedor de voz deja de funcionar entra el siguiente y lo dice; los encargos se pueden detener y se aplican enteros o nada.
+- **Más ligero:** la interfaz usa 110 MB menos y el asistente suelta más de 1 GB cuando no escucha. Dos cambios a la vez ya no se pisan.
+- **Apps al iniciar sesión:** «Abrir al iniciar sesión» no abría nada; ahora sí.
 - **Libre en dos pantallas, cada una con el suyo:** al volver a Libre desde una pantalla (la cápsula «Li», Super + Alt + ←/→ o una app abierta desde Inicio) regresa al escritorio de Libre que tenía, sin quitarle a la otra pantalla el que está mostrando. Antes se llevaba el de la otra pantalla y esa quedaba en un escritorio nuevo y vacío. Super + Shift + 0 manda la ventana al Libre de su pantalla.
 - **Política de privacidad** ([PRIVACY.md](PRIVACY.md)), en inglés y español; el paso 3 del asistente de Google ahora dice los dos enlaces y el dominio que Google pide para publicar la app.
 - **Plasma de respaldo:** Super+Shift+Q cierra la sesión aunque el escritorio no cargue, y en la pantalla de entrada la lista de sesiones se abre hacia arriba si abajo no cabe (antes, en pantallas bajas, no se podía elegir Plasma).
