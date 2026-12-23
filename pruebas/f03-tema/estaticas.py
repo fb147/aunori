@@ -60,6 +60,17 @@ for t in tokens:
     if f'property color {camel(t)}: _c("{t}")' not in tema or f"Behavior on {camel(t)} " not in tema:
         fallos.append(f"Tema.qml: falta el token {t} o su fundido")
 
+# Un texto que se ve y tiene traducción, escrito sin Idioma.t: en inglés salía en español («Libre»)
+ingles = json.loads((RAIZ / "idiomas/en.json").read_text(encoding="utf-8"))
+for p in qml:
+    if p.parent.name == "galeria" or p.name.startswith("galeria"):
+        continue
+    for n, l in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+        if m := re.search(r"\b(?:text|texto|titulo|detalle|pista|ayuda|subtitulo|etiqueta)\s*:\s*(.+)$", l):
+            for c in re.findall(r'(?:^|[?:+]|\|\|)\s*"([A-ZÁÉÍÓÚÑ¿¡][^"\\]+)"', re.sub(r'Idioma\.t\([^()"]*"[^"]*"\)', "", m[1])):
+                if ingles.get(c, c) != c:
+                    fallos.append(f"{p.relative_to(RAIZ)}:{n}: «{c}» se ve sin traducir (Idioma.t)")
+
 for f in fallos:
     print("  " + f)
 print(f"Estáticas del tema: {len(fallos)} fallos ({len(qml)} archivos QML, {len(tokens)} tokens).")

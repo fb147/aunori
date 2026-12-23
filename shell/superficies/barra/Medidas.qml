@@ -70,7 +70,8 @@ Singleton {
         return v
     }
     function esActivo(lugar, g) { return !!lugar && lugar.tipo !== "inicio" && lugar.posicion === g.posicion }
-    function sigla(g, d) { return (g.posicion === 0 ? "Li" : String(g.sigla || "").toUpperCase()).slice(0, d.letras) }
+    readonly property string libre: Idioma.t("Libre").slice(0, 2)
+    function sigla(g, d) { return (g.posicion === 0 ? libre : String(g.sigla || "").toUpperCase()).slice(0, d.letras) }
     function conApps(d, aLaVista) { return d.apps === "todos" || d.apps === "activo" || (d.apps === "escritorio" && aLaVista) }
     function conNuevo(g, d) { return d.nuevo && lista(g.escritorios).filter(n => n > 0).length < 9 }
     function base(g, d, activo) {             // la sigla con su aire; inactivo, también las apps que tiene abiertas

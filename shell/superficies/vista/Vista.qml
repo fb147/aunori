@@ -114,11 +114,11 @@ PanelWindow {
                                     GradientStop { position: 0; color: Tema.mezcla(sello.c, Tema.blanco, 0.3 * Tema.luz) }
                                     GradientStop { position: 1; color: Tema.mezcla(sello.c, Tema.fondo, 0.25) }
                                 }
-                                Texto { anchors.centerIn: parent; text: tarjeta.el ? tarjeta.el.sigla.slice(0, 2) : "Li"
+                                Texto { anchors.centerIn: parent; text: tarjeta.el ? tarjeta.el.sigla.slice(0, 2) : Idioma.t("Libre").slice(0, 2)
                                         estilo: "meta"; font.weight: 700; color: Tema.blanco }
                             }
                             Texto { anchors.verticalCenter: parent.verticalCenter; estilo: "control"; font.weight: 700; color: Tema.textoFuerte
-                                    text: tarjeta.el ? tarjeta.el.nombre : "Libre" }
+                                    text: tarjeta.el ? tarjeta.el.nombre : Idioma.t("Libre") }
                         }
                         Rectangle {   // × cierra el grupo (2 clics para confirmar)
                             width: tarjeta.confirmarCerrar ? txCerrar.implicitWidth + 16 : 28; height: 28; radius: 14

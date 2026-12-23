@@ -276,7 +276,7 @@ PanelWindow {
             id: et
             anchors.centerIn: parent
             estilo: "control"; color: Tema.textoSecundario
-            text: Idioma.t("Escritorio {n} de {nombre}", { n: v.lugar.escritorio || 1, nombre: parent.el ? parent.el.nombre : "Libre" })
+            text: Idioma.t("Escritorio {n} de {nombre}", { n: v.lugar.escritorio || 1, nombre: parent.el ? parent.el.nombre : Idioma.t("Libre") })
         }
     }
 }
