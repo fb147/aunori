@@ -50,7 +50,7 @@ def _elementos() -> dict[str, dict[str, Any]]:
     f = entornos.foto()
     ents = {e["id"]: e for e in f["entornos"]["entornos"]}
     return {x["id"]: {**x, "entorno_nombre": ents.get(x.get("entorno"), {}).get("nombre", "")}
-            for x in f["elementos"]["elementos"]}
+            for x in entornos.en_uso(f)}
 
 
 def _minutos_google(ev: dict[str, Any], avisos_cal: dict[str, list[int]]) -> list[int] | None:

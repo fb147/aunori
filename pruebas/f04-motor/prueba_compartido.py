@@ -20,7 +20,7 @@ os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
 (T / "run").mkdir()
 sys.path.insert(0, str(REPO / "motor"))
 
-from aunori import compartido, cuentas, datos, sincronizar  # noqa: E402
+from aunori import compartido, conciliar, cuentas, datos, sincronizar  # noqa: E402
 
 AUNORI = str(REPO / "motor/bin/aunori")
 
@@ -46,12 +46,37 @@ class Juntar(unittest.TestCase):
     def test_listas(self):
         j, x = compartido.juntar, lambda i, **k: {"id": i, **k}
         base = [x("a", t=1), x("b", t=1), x("c", t=1)]
-        self.assertEqual(j(base, base + [x("d")], base + [x("e")]), [*base, x("e"), x("d")])
+        self.assertEqual(j(base, base + [x("d")], base + [x("e")]), [*base, x("d"), x("e")])
         self.assertEqual(j(base, base[1:], [x("a", t=1), x("b", t=2), x("c", t=1)]), [x("b", t=2), x("c", t=1)])
         self.assertEqual(j(base, [x("c", t=1), x("b", t=1), x("a", t=1)], [x("a", t=9), *base[1:]]), [x("c", t=1), x("b", t=1), x("a", t=9)], "mi orden, su cambio")
         self.assertEqual(j(base, [x("a", t=9), *base[1:]], [x("c", t=1), x("b", t=1), x("a", t=1)]), [x("c", t=1), x("b", t=1), x("a", t=9)], "su orden, mi cambio")
         self.assertEqual(j(["a", "b"], ["a", "b", "c"], ["b"]), ["b", "c"])
         self.assertEqual(j([1, 1], [1, 1, 2], [1]), [1, 1, 2], "con repetidos queda lo mío")
+
+
+class Deshacer(unittest.TestCase):
+    """El registro guarda solo lo que cambió, y Deshacer toca solo eso."""
+    def test_diferencia(self):
+        x = lambda i, **k: {"id": i, **k}  # noqa: E731
+        antes = {"v": 1, "l": [x("a"), x("b", n=1), x("c"), x("d")]}
+        for ahora in ({"v": 1, "l": [x("a"), x("b", n=2), x("c"), x("d")]}, {"v": 1, "l": [x("a"), x("b", n=1), x("d")]}, {"v": 1, "l": []},
+                      {"v": 2, "l": [x("a"), x("b", n=1), x("z"), x("c"), x("d")]}, {"v": 1, "l": [x("d"), x("c"), x("b", n=1), x("a")]}, {"l": antes["l"]}):
+            a, b = compartido.diferencia(antes, ahora)
+            self.assertEqual(compartido.juntar(b, a, ahora), antes, ahora)
+            self.assertFalse(compartido.chocan(b, a, ahora))
+        a, b = compartido.diferencia(antes, {"v": 1, "l": [x("a"), x("b", n=1), x("d")]})
+        self.assertEqual((a, b), ({"l": [x("b", n=1), x("c")]}, {"l": [x("b", n=1)]}), "lo que se fue y su vecino")
+        self.assertEqual(compartido.juntar(b, a, {"v": 1, "l": [x("n"), x("b", n=5), x("d"), x("e")]})["l"], [x("n"), x("b", n=5), x("c"), x("d"), x("e")])
+
+    def test_una_de_en_medio(self):
+        con_tareas("a", "b", "c")
+        r = [a_la_vez(o)[0] for o in (("tareas", "borrar", "aaaa"), ("tareas", "editar", "bbbb", "texto", "otra"), ("tareas", "agregar", "nueva"))]
+        self.assertLess(len(json.dumps(r[0]["datos"])), 700)
+        self.assertTrue(a_la_vez(("accion", "deshacer", r[0]["datos"]["registro"]))[0]["ok"])
+        self.assertEqual(sorted(x["texto"] for x in datos.cargar("tareas")[0]["tareas"]), ["a", "c", "nueva", "otra"])
+        a_la_vez(("tareas", "editar", "bbbb", "texto", "y otra"))
+        r = a_la_vez(("accion", "deshacer", r[1]["datos"]["registro"]))[0]
+        self.assertFalse(r["ok"], "eso mismo ya cambió después")
 
 
 class ALaVez(unittest.TestCase):
@@ -102,23 +127,22 @@ class Google(unittest.TestCase):
         f = T / "config/aunori/cuentas.json"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps({"version": 1, "google": {"conectada": True, "servicios": {"tasks": True, "drive": True}}, "ical": []}))
-        self.antes = (sincronizar.conciliar_tareas, sincronizar.GoogleTareas, sincronizar.drive, sincronizar.preparar_rclone, sincronizar._avisar)
+        self.antes = (conciliar.conciliar_tareas, sincronizar.GoogleTareas, sincronizar._avisar)
         sincronizar.GoogleTareas = lambda: None
-        sincronizar.preparar_rclone = lambda: None
         sincronizar._avisar = lambda *a, **k: None
 
     def tearDown(self):
-        sincronizar.conciliar_tareas, sincronizar.GoogleTareas, sincronizar.drive, sincronizar.preparar_rclone, sincronizar._avisar = self.antes
+        conciliar.conciliar_tareas, sincronizar.GoogleTareas, sincronizar._avisar = self.antes
 
     def vuelta(self, entre_tanto):
-        def concilia(local, base, remoto, nombres, subir_nuevas):
+        def concilia(local, base, remoto, nombres, subir_nuevas, borradas):
             nuevo = json.loads(json.dumps(local))
             for x in nuevo["tareas"]:
                 x["google"] = "g-" + x["id"]
             nuevo["tareas"].append({"id": "deltelefono", "texto": "desde el teléfono", "hecha": False, "fecha": "", "google": "g9"})
             entre_tanto()
-            return nuevo, {"hay": "base"}, {"conflictos": 0, "pendientes_subir": 0}
-        sincronizar.conciliar_tareas = concilia
+            return nuevo, {"hay": "base"}, {"conflictos": 0, "pendientes_subir": 0, "devueltas": 0}
+        conciliar.conciliar_tareas = concilia
         return sincronizar.vuelta(solo=("tasks",))
 
     def test_lo_que_cambia_a_media_vuelta(self):

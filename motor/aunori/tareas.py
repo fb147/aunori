@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from . import datos, idioma
+from . import compartido, datos, idioma
 from .acciones import accion
 from .agenda import _fecha, _plano, cual
 
@@ -105,7 +105,9 @@ def _borrar(args: list[str]) -> dict[str, Any]:
 
 
 def _poner(v: dict[str, Any]) -> None:
+    antes = _leer()["tareas"]
     datos.guardar("tareas", {k: x for k, x in v.items() if not k.startswith("_")})
+    compartido.anotar("tareas", antes, v["tareas"])
 
 
 def _igual(v: dict[str, Any]) -> bool:
@@ -120,4 +122,4 @@ for _o, _f, _r, _u in (("agregar", _agregar, "Tarea nueva", '"texto" [fecha] [el
                        ("editar", _editar, "Tarea cambiada", "<tarea> <texto|fecha|elemento> <valor>"),
                        ("hecha", _hecha, "Tarea", "<tarea> [sí|no]"), ("borrar", _borrar, "Tarea", "<tarea>")):
     accion(id=f"tar.{_o}", area="tareas", orden=_o, resumen=_r, uso=_u, validar=_f,
-           leer=_leer, aplicar=_poner, verificar=_igual, describir=_que)
+           leer=_leer, aplicar=_poner, verificar=_igual, describir=_que, entero=True)

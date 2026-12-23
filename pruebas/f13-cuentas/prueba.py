@@ -11,7 +11,7 @@ REPO = Path(__file__).resolve().parents[2]
 T = Path(tempfile.mkdtemp(prefix="aunori-f13-"))
 os.environ.update({"XDG_STATE_HOME": str(T / "state"), "XDG_CONFIG_HOME": str(T / "config"), "XDG_RUNTIME_DIR": str(T / "run")})
 sys.path.insert(0, str(REPO / "motor"))
-from aunori import sincronizar as s  # noqa: E402
+from aunori import conciliar as s, ical  # noqa: E402
 
 bien = total = 0
 reloj = itertools.count(1)
@@ -38,6 +38,13 @@ class FalsoTasks:
         self.l[titulo] = i
         self.t[i] = {}
         return i
+
+    def renombrar_lista(self, lista, titulo):
+        self.l = {**{t: i for t, i in self.l.items() if i != lista}, titulo: lista}
+
+    def mover(self, lista, gid, a):
+        self.t[a][gid] = {**self.t[lista].pop(gid), "updated": str(next(reloj))}
+        return self.t[a][gid]
 
     def tareas(self, lista):
         return [dict(x) for x in self.t.get(lista, {}).values()]
@@ -99,7 +106,7 @@ es("nueva del teléfono llega con su elemento", nueva and nueva.get("elemento") 
 # borrar aquí → se borra allá; borrar allá → se borra aquí
 l6["tareas"] = [x for x in l6["tareas"] if x["id"] != "a2"]
 gid2 = next(g for g, b in b6.items() if g not in (gid, "gx"))
-l7, b7, i7 = s.conciliar_tareas(l6, b6, G, nombres)
+l7, b7, i7 = s.conciliar_tareas(l6, b6, G, nombres, borradas=[gid2])
 es("borrada aquí, borrada en Google", G.t["L0"][gid2].get("deleted"))
 G.borrar(lid, "gx")
 l8, b8, i8 = s.conciliar_tareas(l7, b7, G, nombres)
@@ -107,7 +114,10 @@ es("borrada en Google, borrada aquí", not any(x.get("google") == "gx" for x in 
 
 
 class FalsoCal:
+    zona = "America/Mexico_City"
+
     def __init__(self):
+        self.enviado = []
         self.e = {}
         self.cambios = []
 
@@ -116,13 +126,20 @@ class FalsoCal:
         return ([dict(self.e[i]) for i in c] if token else [dict(x) for x in self.e.values()]), "tok"
 
     def crear(self, cal, e):
-        g = {**s._a_google_e(e, "America/Mexico_City"), "id": f"e{next(reloj)}", "updated": str(next(reloj))}
+        g = {**e, "id": f"e{next(reloj)}", "updated": str(next(reloj))}
         self.e[g["id"]] = g
         return g
 
     def cambiar(self, cal, gid, e):
-        self.e[gid].update(s._a_google_e(e, "America/Mexico_City"), updated=str(next(reloj)))
-        return self.e[gid]
+        self.enviado.append(e)
+        g = self.e[gid]                             # como PATCH: junta los campos de adentro, y null los quita
+        for k, v in e.items():
+            g[k] = {a: b for a, b in {**(g.get(k) or {}), **v}.items() if b is not None} if isinstance(v, dict) else v
+        g["updated"] = str(next(reloj))
+        return dict(g)
+
+    def uno(self, cal, gid):
+        return dict(self.e[gid]) if gid in self.e else None
 
     def borrar(self, cal, gid):
         self.e[gid]["status"] = "cancelled"
@@ -163,13 +180,13 @@ a6, cb6, tok, j6 = s.conciliar_agenda(a5, cb5, C, "primary", tok)
 es("y no rebotan", j6["subidas"] == 0 and j6["bajadas"] == 0)
 x["recordar"] = [5]
 a7, cb7, tok, j7 = s.conciliar_agenda(a5, cb6, C, "primary", tok)
-es("cambiados aquí suben", j7["subidas"] == 1 and C.e[g1]["reminders"] == {"useDefault": False, "overrides": [{"method": "popup", "minutes": 5}]})
+es("cambiados aquí suben", j7["subidas"] == 1 and C.e[g1]["reminders"] == {"useDefault": False, "overrides": [{"method": "popup", "minutes": 5}, {"method": "email", "minutes": 1440}]})
 C.telefono(g1, reminders={"useDefault": True})
 a8, cb8, tok, j8 = s.conciliar_agenda(a7, cb7, C, "primary", tok)
 es("«los de siempre» en el teléfono: aquí sin «recordar»", "recordar" not in next(x for x in a8["eventos"] if x["id"] == "e1"))
 sin = {"id": "q", "titulo": "Q", "fecha": "2026-12-01", "hora": "", "fin": ""}
-es("la huella de los eventos de antes no cambia", s._huella_e(sin) == s._huella(sin, s.CAMPOS_E))
-es("sin «recordar» no se mandan recordatorios", "reminders" not in s._a_google_e(sin, "UTC"))
+es("la huella de los eventos de antes no cambia", s.huella_e(sin) == s.huella(sin, s.CAMPOS_E))
+es("sin «recordar» no se mandan recordatorios", "reminders" not in s.a_google_e(sin, "UTC"))
 # la primera vuelta completa trae los que ya estaban en Google, sin contarlos como cambios ni subir nada
 C.e[g1]["reminders"] = {"useDefault": False, "overrides": [{"method": "popup", "minutes": 15}]}
 a9, cb9, _, j9 = s.conciliar_agenda(a8, cb8, C, "primary", "")
@@ -179,7 +196,7 @@ es("ajenos con los suyos", s.calendarios_ajenos(a9, "f", [{"id": "k", "summary":
 
 ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x1\r\nSUMMARY:Clase\\, aula 3\r\nDTSTART:%sT150000Z\r\nDTEND:%sT160000Z\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:x2\r\nSUMMARY:Feriado\r\nDTSTART;VALUE=DATE:%s\r\nEND:VEVENT\r\nEND:VCALENDAR" % (
     *(("20261216",) * 2), "20261225")
-ev = s.leer_ical(ics)
+ev = ical.leer(ics)
 es("iCal: dos eventos", len(ev) == 2 and ev[0]["summary"] == "Clase, aula 3" and ev[1]["start"] == {"date": "2026-12-25"})
 
 # Ningún secreto en archivos: cuentas.json no tiene campos de llave
@@ -187,7 +204,7 @@ from aunori import cuentas  # noqa: E402
 cuentas.guardar_cuentas(cuentas.estado_cuentas())
 txt = (T / "config/aunori/cuentas.json").read_text()
 es("cuentas.json sin llaves", not any(k in txt for k in ("token", "secreto", "refresh", "client_secret")))
-cod = (REPO / "motor/aunori/cuentas.py").read_text() + (REPO / "motor/aunori/sincronizar.py").read_text()
+cod = (REPO / "motor/aunori/cuentas.py").read_text() + (REPO / "motor/aunori/sincronizar.py").read_text() + (REPO / "motor/aunori/conciliar.py").read_text()
 es("sin claves en el código", "apps.googleusercontent.com\"" not in cod.replace('endswith(".apps.googleusercontent.com")', ""))
 
 print(f"F13: {bien} de {total} bien.")

@@ -54,7 +54,7 @@ Solo se piden los de los servicios encendidos.
 
 ### 2.4 Sin cuenta de Google Cloud
 
-Opción de **solo lectura** para el calendario: la «dirección secreta en formato iCal» de cada calendario. Se ve en Aunori, pero nada se crea en Google. Tasks, Drive y Gmail necesitan el cliente.
+Opción de **solo lectura** para el calendario: la «dirección secreta en formato iCal» de cada calendario. Se ve en Aunori, pero nada se crea en Google. Tasks, Drive y Gmail necesitan el cliente. Sirve cualquier `.ics` (`ical.py`): con su zona horaria, sus repeticiones, sus excepciones y varios días. Se baja cada 15 min; si uno falla, lo suyo se queda como estaba.
 
 ---
 
@@ -62,7 +62,8 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 
 - **Calendarios:** se eligen con casillas; cada uno conserva su color. Uno recibe lo que se crea en Aunori (se recomienda crear «Aunori» en Google).
 - **Rango:** de 30 días atrás a 365 adelante.
-- **Correspondencia:** evento de Aunori (`titulo`, `fecha`, `hora`, `elemento`, `recordar`) ↔ evento de Google (título, inicio con zona horaria, 1 h por omisión, día completo si no tiene hora; el elemento va en una marca dentro de la descripción).
+- **Correspondencia:** evento de Aunori (`titulo`, `fecha`, `hora`, `fin`, `hasta`, `elemento`, `recordar`) ↔ evento de Google (título, inicio con zona horaria, 1 h por omisión, día completo si no tiene hora; el elemento va en una marca al final de la descripción). Un `fin` anterior a `hora` es del día siguiente (22:00 a 02:00); `hasta` es el último día de lo que dura más de uno.
+- **A Google va solo lo que cambió.** Cambiar el título de un viaje no le quita la descripción, el lugar, el enlace de la reunión ni sus días.
 - **Recordatorios:** `recordar` son los minutos de los recordatorios de aviso del evento (`reminders.overrides` con `popup`; los de correo no). Se conservan en los dos sentidos. Un evento con «los de siempre» (`useDefault`) no lleva `recordar`, y Aunori usa los de su calendario, que Google manda con cada lista de eventos (`defaultReminders`). Se guardan en el estado de la sincronización (`avisos_cal`). Lo que Aunori crea sin `recordar` toma en Google los de siempre del calendario, igual que en el teléfono. Los avisos los da Aunori (`05` §5).
 - **Horario de clases (opcional):** se publica en un calendario aparte, «Aunori · Clases», como eventos que se repiten cada semana del periodo. Es de un solo sentido (Aunori → Google): las clases se editan en Aunori.
 - **Calendarios ajenos** de solo lectura (familia, trabajo) se ven con su color y no se editan.
@@ -73,6 +74,7 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 
 - **Una lista por elemento:** al agregar un elemento se ofrece «Crear la lista «Álgebra» en Google Tasks» o elegir una existente (`09` §3.2). Los pendientes sin elemento van a la lista «Aunori».
 - **Correspondencia:** pendiente de Aunori (`titulo`, `notas`, `vence`, `hecho`, `tipo`: tarea o entrega) ↔ tarea de Google (título, notas, fecha, completada). Google solo guarda la **fecha** de vencimiento, sin hora: si un pendiente tiene hora, va en las notas.
+- Marcar o cambiar una tarea no toca sus notas. Si pasa a otro elemento, pasa a su lista; si el elemento cambia de nombre, su lista también.
 - **Entregas** son pendientes de tipo «entrega»; en Google se ven como tareas normales con «Entrega ·» al inicio del título.
 - Una tarea creada en el teléfono en la lista de Álgebra aparece en la tarjeta de Álgebra y en su globo.
 
@@ -110,6 +112,9 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
   2. baja los cambios remotos;
   3. aplica a `agenda.json` y `tareas.json` por su identificador;
   4. **si algo cambió en los dos lados, gana la versión de Google**; la local se guarda en `~/.local/state/aunori/conflictos/` y se avisa «Cambió en los dos lados; quedó la del teléfono» con **Ver la mía**.
+  5. **en Google solo se borra lo que la persona borró aquí**: cada orden que borra algo que está en Google lo anota en `~/.local/state/aunori/borradas.json`. Lo que falta por otra razón (un archivo dañado, un respaldo viejo) vuelve de Google y se avisa;
+  6. si algo falla a la mitad, lo que sí se hizo queda guardado: la vuelta siguiente sigue desde ahí y nada se duplica.
+- **Las carpetas de Drive van aparte**, en su propio hilo: pueden tardar minutos y lo demás no las espera.
 - **Cuándo** (Calendar y Tasks): 10 s después de un cambio local, cada 15 min, al volver la red, al despertar y con «Sincronizar ahora».
 - **Sin red:** todo se hace en local y queda pendiente; al volver, sube solo.
 - **Primera conexión:** baja todo el rango y **pregunta antes de subir** lo que solo estaba en Aunori («¿Subir 12 pendientes y 3 eventos?»).
@@ -131,7 +136,7 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 - **Desconectar Google** borra la llave del llavero y deja de sincronizar.
 - **Lo local se queda:** eventos, pendientes y archivos siguen en el equipo.
 - Opción, apagada de fábrica: «Quitar también lo que solo vino de Google» (va a la papelera).
-- **Nunca** se borra nada en Google al desconectar.
+- **Nunca** se borra nada en Google al desconectar. Al volver a conectar se compara todo de nuevo: lo que se quitó aquí entre tanto vuelve.
 - Lo que la persona cambia durante una vuelta (una tarea, un servicio, desconectar) se respeta: se junta con lo que llegó y sube en la vuelta siguiente, 10 s después; si se desconectó, de esa vuelta no se guarda nada.
 
 ---

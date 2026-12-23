@@ -273,7 +273,7 @@ def resolver_lugar(dicho: str) -> dict[str, Any] | None:
         x = suyos[0]
     if x is None:
         raise ValueError(idioma.t("No encuentro el lugar «{lugar}».", lugar=dicho))
-    return {"tipo": "grupo", "e": activos[x["entorno"]]["numero"], "p": x["posicion"], "nombre": x["nombre"]}
+    return {"tipo": "grupo", "e": activos[x["entorno"]]["numero"], "p": x["posicion"], "nombre": x["nombre"], "id": x["id"]}
 
 
 def _navegador(dicho: str) -> bool:

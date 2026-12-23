@@ -113,8 +113,8 @@ def _listas(base: list[Any], mio: list[Any], suyo: list[Any]) -> list[Any]:
     b, m, s = ({_clave(x): x for x in l} for l in (base, mio, suyo))
     if len(m) != len(mio) or len(s) != len(suyo):        # con repetidos no hay cómo saber cuál es cuál
         return mio
-    # el orden es el de quien lo cambió; lo que agregó el otro va detrás de su vecino
-    guia, otra = (s, m) if list(m) == [k for k in b if k in m] and list(s) != [k for k in b if k in s] else (m, s)
+    # el orden es el de quien lo cambió (si nadie, el que hay ahora); lo que agregó el otro va detrás de su vecino
+    guia, otra = (s, m) if [k for k in m if k in b] == [k for k in b if k in m] else (m, s)
     orden = list(guia)
     antes = None
     for k in otra:
@@ -127,6 +127,43 @@ def _listas(base: list[Any], mio: list[Any], suyo: list[Any]) -> list[Any]:
         if v is not _NADA:
             out.append(v)
     return out
+
+
+def chocan(base: Any, mio: Any, suyo: Any) -> bool:
+    """¿Los dos cambiaron lo mismo, y de otra manera?"""
+    if mio == suyo or suyo == base or mio == base:
+        return False
+    if isinstance(mio, dict) and isinstance(suyo, dict) and isinstance(base, dict):
+        return any(chocan(base.get(k, _NADA), mio.get(k, _NADA), suyo.get(k, _NADA)) for k in {**mio, **suyo, **base})
+    if isinstance(mio, list) and isinstance(suyo, list) and isinstance(base, list):
+        b, m, s = ({_clave(x): x for x in l} for l in (base, mio, suyo))
+        return len(m) != len(mio) or len(s) != len(suyo) or any(chocan(b.get(k, _NADA), m.get(k, _NADA), s.get(k, _NADA)) for k in {**m, **s, **b})
+    return True
+
+
+def diferencia(antes: Any, ahora: Any) -> tuple[Any, Any]:
+    """Lo que cambió, y nada más: «juntar(ahora', antes', lo de hoy)» lo deshace sin tocar lo demás. De una lista con
+    «id», los que cambiaron, y el vecino de atrás de los que aparecen o se van (dice dónde iban)."""
+    if isinstance(antes, dict) and isinstance(ahora, dict):
+        a, b = {}, {}
+        for k in {**antes, **ahora}:
+            if antes.get(k, _NADA) != ahora.get(k, _NADA):
+                x, y = diferencia(antes.get(k, _NADA), ahora.get(k, _NADA))
+                a.update({k: x} if x is not _NADA else {})
+                b.update({k: y} if y is not _NADA else {})
+        return a, b
+    if isinstance(antes, list) and isinstance(ahora, list):
+        a, b = {_clave(x): x for x in antes}, {_clave(x): x for x in ahora}
+        if len(a) == len(antes) and len(b) == len(ahora) and [k for k in a if k in b] == [k for k in b if k in a]:
+            van = {k for k in {**a, **b} if a.get(k, _NADA) != b.get(k, _NADA)}
+            for l, o in ((a, b), (b, a)):
+                atras = None
+                for k in l:
+                    if k not in o and atras is not None:
+                        van.add(atras)
+                    atras = k
+            return [x for k, x in a.items() if k in van], [x for k, x in b.items() if k in van]
+    return antes, ahora
 
 
 # ── Guardar ────────────────────────────────────────────────────────────────────────────
@@ -158,3 +195,39 @@ def guardar(ruta: Path, v: dict[str, Any], leido: str | None = None, *, completa
     if isinstance(v, Leido):
         v.texto = mio                  # si lo sigue cambiando, lo suyo parte de aquí (no de lo que agregó el otro)
     return final
+
+
+# ── Lo que la persona borró ────────────────────────────────────────────────────────────
+# La sincronización solo borra en Google lo que está en esta lista: que algo falte en el archivo no basta (puede estar
+# dañado, o venir de un respaldo viejo).
+
+def _lista_borradas() -> dict[str, list[str]]:
+    try:
+        d = json.loads((state_dir() / "borradas.json").read_text(encoding="utf-8"))
+        return {k: [str(x) for x in v] for k, v in d.items() if isinstance(v, list)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def borradas(nombre: str) -> list[str]:
+    return _lista_borradas().get(nombre, [])
+
+
+def anotar(nombre: str, antes: list[dict[str, Any]], ahora: list[dict[str, Any]]) -> None:
+    """Después de una orden: lo que estaba en Google y ya no está aquí se anota; lo que volvió (Deshacer) se tacha."""
+    a, b = ({x["google"] for x in l if x.get("google")} for l in (antes, ahora))
+    if a != b:
+        _cambiar_borradas(nombre, a - b, b - a)
+
+
+def olvidar_borradas(nombre: str, gids: list[str]) -> None:
+    if gids:
+        _cambiar_borradas(nombre, set(), set(gids))
+
+
+def _cambiar_borradas(nombre: str, mas: set[str], menos: set[str]) -> None:
+    with cerrado("borradas.lock", ESPERA):
+        d = _lista_borradas()
+        l = [x for x in d.get(nombre, []) if x not in menos and x not in mas] + sorted(mas)
+        if l != d.get(nombre, []):
+            escribir_atomico(state_dir() / "borradas.json", json.dumps({**d, nombre: l[-2000:]}) + "\n")

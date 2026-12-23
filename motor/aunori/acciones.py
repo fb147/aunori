@@ -56,6 +56,7 @@ class Accion:
     inocua: bool | Callable[[Any], bool] = False    # no se deshace, pero no se pierde nada (abrir una app): no se confirma; puede depender del valor
     pedir_si: Callable[[Any], bool] | None = None   # se confirma según el valor: cerrar una ventana no; cinco, sí
     avisar: Callable[[Any, str], str] | None = None   # (valor, origen) → lo que hay que saber además del resultado
+    entero: bool = False                      # su valor es el archivo entero (tareas, agenda, entornos): se anota lo que cambió, y Deshacer toca solo eso
     nota: str = ""                            # aclara la orden a quien la lee en el catálogo («sí lo silencia»)
 
     def ficha(self) -> dict[str, Any]:
@@ -193,10 +194,12 @@ def _ejecutar(a: Accion, args: list[str], origen: str, simular: bool, arrastre: 
 
     if simular:
         desc_v, aviso = a.describir(valor), a.aviso(valor, origen)
+        antes = a.describir(anterior) if anterior is not None else ""
+        valor, anterior = _para_anotar(a, valor, anterior)
         sin_valor = not desc_v   # acciones sin valor (sesión): «Haría: apagando.»
         mensaje = (idioma.t("Haría: {resumen}.", resumen=res_min) if sin_valor else
                    (idioma.t("Cambiaría {resumen}: {anterior} → {valor}.",
-                             resumen=res_min, anterior=a.describir(anterior), valor=desc_v) if anterior is not None
+                             resumen=res_min, anterior=antes, valor=desc_v) if anterior is not None
                     else idioma.t("Haría: {resumen} ({valor}).", resumen=res_min, valor=desc_v)))
         return Resultado(True, f"{mensaje} {aviso}".strip(),
                          {"accion": a.id, "valor": _tapar(valor), "anterior": _tapar(anterior), "simulado": True, "texto": desc_v,
@@ -232,9 +235,18 @@ def _ejecutar(a: Accion, args: list[str], origen: str, simular: bool, arrastre: 
     return _anotar(a, valor, anterior, origen, ok, mensaje, deshace, {"ms": ms, **({"aviso": aviso} if aviso else {})})
 
 
+def _para_anotar(a: Accion, valor: Any, anterior: Any) -> tuple[Any, Any]:
+    """Una agenda con 1800 eventos no se copia dos veces por cada cambio: solo lo que cambió, y su frase («_que»)."""
+    if not a.entero or not isinstance(valor, dict) or not isinstance(anterior, dict):
+        return valor, anterior
+    antes, ahora = compartido.diferencia(anterior, {k: x for k, x in valor.items() if not k.startswith("_")})
+    return {**ahora, **({"_que": valor["_que"]} if valor.get("_que") else {})}, antes
+
+
 def _anotar(a: Accion, valor: Any, anterior: Any, origen: str, ok: bool, mensaje: str,
             deshace: str, extra: dict[str, Any] | None = None) -> Resultado:
     extra = extra or {}
+    valor, anterior = _para_anotar(a, valor, anterior)
     linea = {"accion": a.id, "valor": _tapar(valor), "anterior": _tapar(anterior), "origen": origen, "ok": ok,
              "mensaje": mensaje, "deshacible": a.deshacible and ok and anterior is not None}
     if deshace:
@@ -300,9 +312,16 @@ def deshacer(id_: str = "", origen: str = "cli", simular: bool = False) -> Resul
     a = cargar_todo().get(linea["accion"])
     if not a:
         return Resultado(False, idioma.t("La acción «{accion}» ya no existe.", accion=linea["accion"]))
-    # Los datos que se guardan enteros (entornos, tareas, agenda, atajos, secciones de ajustes): si después
-    # de esa línea hubo otro cambio de los mismos datos, volver a su foto lo borraría. Primero lo más reciente.
-    if isinstance(linea.get("anterior"), dict):
+    valor = linea["anterior"]
+    if a.entero and isinstance(valor, dict) and isinstance(linea.get("valor"), dict):
+        with compartido.turno():                    # solo lo que cambió esa línea; lo demás se queda como está ahora
+            hoy, puesto = a.leer(), {k: x for k, x in linea["valor"].items() if not k.startswith("_")}
+            if compartido.chocan(puesto, valor, hoy):
+                return Resultado(False, _cambio_despues())
+            return _deshecho(ejecutar(a, [], origen=origen, simular=simular, deshace=linea["id"], valor=compartido.juntar(puesto, valor, hoy)), simular)
+    # Los demás datos que se guardan enteros (atajos, secciones de ajustes): si después de esa línea hubo otro
+    # cambio de lo mismo, volver a su foto lo borraría. Primero lo más reciente.
+    if isinstance(valor, dict):
         grupo = _grupo_datos(linea["accion"])
         for l in reversed(todas):
             if l.get("id") == linea["id"]:
@@ -310,8 +329,15 @@ def deshacer(id_: str = "", origen: str = "cli", simular: bool = False) -> Resul
             if (l.get("ok") and l.get("deshacible") and not l.get("deshace") and l.get("accion") not in NAVEGAR
                     and _grupo_datos(l.get("accion", "")) == grupo and _mismo_lugar(l, linea)
                     and l.get("id") not in deshechas):
-                return Resultado(False, idioma.t("Eso ya cambió después. Deshaz primero lo más reciente (Ajustes › Sistema › Registro)."))
-    r = ejecutar(a, [], origen=origen, simular=simular, deshace=linea["id"], valor=linea["anterior"])
+                return Resultado(False, _cambio_despues())
+    return _deshecho(ejecutar(a, [], origen=origen, simular=simular, deshace=linea["id"], valor=valor), simular)
+
+
+def _cambio_despues() -> str:
+    return idioma.t("Eso ya cambió después. Deshaz primero lo más reciente (Ajustes › Sistema › Registro).")
+
+
+def _deshecho(r: Resultado, simular: bool) -> Resultado:
     if r.ok and not simular:
         r.mensaje = idioma.t("Deshecho. {mensaje}", mensaje=r.mensaje)
     return r

@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../.."
 bien=0; total=0
 correr() { total=$((total + 1)); if "$@"; then bien=$((bien + 1)); fi; }
 correr python3 -I pruebas/f13-cuentas/prueba.py
+correr python3 -I pruebas/f13-cuentas/prueba_conciliar.py
 correr python3 -I pruebas/f13-cuentas/recordatorios.py
 correr python3 -I pruebas/f11-ajustes/prueba.py
 correr bash pruebas/portabilidad.sh

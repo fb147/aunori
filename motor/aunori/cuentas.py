@@ -25,7 +25,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from . import compartido, idioma
+from . import compartido, conciliar, idioma
 from .acciones import accion, lectura
 from .base import Resultado, abrir, config_dir, ejecutar, state_dir
 
@@ -192,15 +192,21 @@ def api(metodo: str, url: str, cuerpo: Any = None, params: dict[str, Any] | None
         url += "?" + urllib.parse.urlencode({k: v for k, v in params.items() if v is not None}, doseq=True)
     req = urllib.request.Request(url, method=metodo, data=json.dumps(cuerpo).encode() if cuerpo is not None else None,
                                  headers={"Authorization": "Bearer " + token_acceso(), "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            b = r.read()
-            return json.loads(b) if b else {}
-    except urllib.error.HTTPError as e:
-        cuerpo_e = e.read().decode(errors="replace")
-        if e.code == 410:
-            raise LookupError("desfasado") from None
-        raise RuntimeError(idioma.t("Google {codigo}: {cuerpo}", codigo=e.code, cuerpo=cuerpo_e[:160])) from None
+    for espera in (1, 3, 8, 0):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                b = r.read()
+                return json.loads(b) if b else {}
+        except urllib.error.HTTPError as e:
+            cuerpo_e = e.read().decode(errors="replace")
+            if e.code in (404, 410):
+                raise conciliar.NoEsta(idioma.t("Google {codigo}: {cuerpo}", codigo=e.code, cuerpo=cuerpo_e[:160])) from None
+            # «vas muy rápido» o un tropiezo suyo: otra vez en un momento (crear algo, solo si es seguro que no se creó)
+            rapido = e.code == 429 or e.code == 403 and "rateLimit" in cuerpo_e.replace("userRate", "rate")
+            if not espera or not (rapido or e.code >= 500 and metodo != "POST"):
+                raise RuntimeError(idioma.t("Google {codigo}: {cuerpo}", codigo=e.code, cuerpo=cuerpo_e[:160])) from None
+        time.sleep(espera)
+    return {}
 
 
 def _conectar(_v: Any) -> None:
@@ -363,9 +369,10 @@ def _desconectar(v: dict[str, Any]) -> None:
     guardar_cuentas(d)
     if not d["ical"]:
         _sincronizar_servicio(False)
+    from . import sincronizar
     if v.get("locales"):   # «Quitar también lo que solo vino de Google» (a la papelera de Aunori)
-        from . import sincronizar
         sincronizar.quitar_de_google()
+    sincronizar.olvidar()
 
 
 accion(id="cuentas.desconectar", area="cuentas", orden="desconectar", resumen="Google desconectado", uso="[--locales]",
@@ -459,6 +466,8 @@ def sincronizar_ya(args: list[str]) -> Resultado:
     d = estado_cuentas()
     if not d["google"]["conectada"] and not d["ical"]:
         return Resultado(False, idioma.t("No hay cuentas conectadas: Ajustes › Cuentas."), {})
+    if d["google"]["servicios"].get("drive") and d["google"].get("drive"):
+        (state_dir() / "drive.ahora").touch()       # las carpetas pueden tardar: las lleva el servicio, aparte
     return sincronizar.vuelta(subir_primera="--subir" in args)
 
 
@@ -484,6 +493,7 @@ def _poner_drive(v: dict[str, str]) -> None:
     d = estado_cuentas()
     d["google"]["drive"] = v
     guardar_cuentas(d)
+    (state_dir() / "drive.ahora").touch()
 
 
 accion(id="cuentas.vincular", area="cuentas", orden="vincular", resumen="Carpetas en Drive", uso="<elemento> [carpeta en Drive|quitar]",
@@ -491,6 +501,31 @@ accion(id="cuentas.vincular", area="cuentas", orden="vincular", resumen="Carpeta
        verificar=lambda v: (estado_cuentas()["google"].get("drive") or {}) == v,
        describir=lambda v: idioma.n(len(v), "1 vinculada", "{n} vinculadas") if isinstance(v, dict) else str(v))
 
+
+def _val_calendario(args: list[str]) -> list[str]:
+    """aunori cuentas calendario <id o nombre> <sí|no>: otro calendario de la misma cuenta, de solo lectura (12 §2.3)."""
+    g = estado_cuentas()["google"]
+    lista = g.get("lista") or []
+    if len(args) != 2:
+        raise ValueError(idioma.t("Uso: aunori cuentas calendario <nombre> <sí|no>. Hay: {lista}.", lista=", ".join(x["nombre"] for x in lista) or "—"))
+    c = next((x for x in lista if args[0] == x["id"]), None) or next((x for x in lista if args[0].lower() == x["nombre"].lower()), None)
+    if not c or c.get("destino"):
+        raise ValueError(idioma.t("No hay un calendario «{nombre}» que agregar.", nombre=args[0]))
+    otros = [x for x in g.get("calendarios") or [] if x != c["id"]]
+    return otros + ([c["id"]] if args[1].lower() in ("sí", "si", "yes", "y") else [])
+
+
+def _poner_calendarios(l: list[str]) -> None:
+    d = estado_cuentas()
+    d["google"]["calendarios"] = l
+    guardar_cuentas(d)
+    (state_dir() / "sincronizar.ahora").touch()
+
+
+accion(id="cuentas.calendario", area="cuentas", orden="calendario", resumen="Otros calendarios de Google", uso="<nombre> <sí|no>",
+       validar=_val_calendario, leer=lambda: estado_cuentas()["google"].get("calendarios") or [], aplicar=_poner_calendarios,
+       verificar=lambda v: (estado_cuentas()["google"].get("calendarios") or []) == v,
+       describir=lambda v: idioma.n(len(v), "1 a la vista", "{n} a la vista") if isinstance(v, list) else str(v))
 
 lectura(area="cuentas", orden="sincronizar", resumen="Sincronizar con Google y los calendarios", mientras="Sincronizando: en un momento está.")
 lectura(area="cuentas", orden="llavero", resumen="Abrir el llavero", mientras="Escribe la contraseña en la ventana del llavero.")

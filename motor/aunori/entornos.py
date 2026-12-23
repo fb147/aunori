@@ -11,6 +11,7 @@ Números que no cambian nunca (06 §3.1): el entorno tiene «numero» (la «e» 
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import re
@@ -22,7 +23,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from . import datos, idioma
+from . import agenda, datos, idioma
 from .acciones import accion, lectura
 from .base import Resultado, abrir, ejecutar, lanzar, ruta_repo, runtime_dir
 
@@ -64,9 +65,16 @@ def elemento(f: dict[str, Any], quien: str) -> dict[str, Any]:
         raise ValueError(idioma.t("No hay un elemento «{quien}».", quien=quien))
     if len(iguales) > 1:
         n = lugar().get("entorno")
-        aqui = next((e["id"] for e in f["entornos"]["entornos"] if e["numero"] == n), None)
-        return next((x for x in iguales if x["entorno"] == aqui), iguales[0])
+        es = {e["id"]: e for e in f["entornos"]["entornos"]}
+        iguales.sort(key=lambda x: (es.get(x["entorno"], {}).get("numero") != n, es.get(x["entorno"], {}).get("estado", "activo") != "activo"))
     return iguales[0]
+
+
+def en_uso(f: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Los elementos de los entornos activos: los de uno en pausa o archivado no tienen clases ni avisos."""
+    f = f or foto()
+    activos = {e["id"] for e in f["entornos"]["entornos"] if e.get("estado", "activo") == "activo"}
+    return [x for x in f["elementos"]["elementos"] if x["entorno"] in activos]
 
 
 def de_entorno(f: dict[str, Any], e: dict[str, Any]) -> list[dict[str, Any]]:
@@ -171,6 +179,59 @@ def _papelera_propia(p: Path) -> bool:
         return False
 
 
+def _de_papelera(p: Path) -> bool:
+    """Lo contrario de _a_papelera: trae de vuelta lo último que se borró de ese lugar, si sigue en la papelera."""
+    from urllib.parse import unquote
+    if os.path.lexists(p):
+        return False
+    uid = os.getuid()
+    cestos = [(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "Trash", Path("/"))]
+    cestos += [(a / c, a) for a in p.parents for c in (f".Trash-{uid}", f".Trash/{uid}")]
+    hallados = []
+    for cesto, raiz in cestos:
+        for info in (cesto / "info").glob("*.trashinfo"):
+            try:
+                d = dict(l.split("=", 1) for l in info.read_text(encoding="utf-8").splitlines() if "=" in l)
+            except (OSError, ValueError):
+                continue
+            cosa = cesto / "files" / info.name[:-len(".trashinfo")]
+            if raiz / unquote(d.get("Path", "")) == p and os.path.lexists(cosa):
+                hallados.append((d.get("DeletionDate", ""), cosa, info))
+    if not hallados:
+        return False
+    _, cosa, info = max(hallados, key=lambda x: (x[0], x[1].name))
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        cosa.rename(p)
+        info.unlink(missing_ok=True)
+    except OSError as ex:
+        print(f"papelera: no pude devolver {p}: {ex}", file=sys.stderr, flush=True)
+        return False
+    return True
+
+
+def _solo_de_aunori(c: Path) -> bool:
+    """Una carpeta en la que ya no queda nada de la persona: vacía, o solo con su biografía sin escribir."""
+    try:
+        return all(p.name == ".directory" or p.is_file() and _RE_CONTEXTO.match(p.name) and p.stat().st_size < 200 for p in c.iterdir())
+    except OSError:
+        return False
+
+
+def _carpetas_a_la_papelera(b: dict[str, Any]) -> None:
+    """Antes de guardar: si una no se puede, vuelven las que ya se habían ido y no se borra nada."""
+    idas: list[Path] = []
+    for c in map(Path, b["carpetas"]):
+        if c.exists() and not _a_papelera(c):
+            for x in reversed(idas):
+                _de_papelera(x)
+            raise RuntimeError(idioma.t("no pude mandar {carpeta} a la papelera; no borré nada", carpeta=c))
+        idas.append(c)
+    suya = Path(b["entorno"]) if b.get("entorno") else None
+    if suya and suya.is_dir() and _solo_de_aunori(suya):
+        _a_papelera(suya)
+
+
 def _guardar_borrado(tipo: str, nombre: str, contenido: Any) -> None:
     """Lo borrado va a la papelera del sistema como un .json (06 §6.3: 30 días)."""
     import tempfile
@@ -242,21 +303,23 @@ def _poner(v: dict[str, Any]) -> None:
     b = v.get("_borrar")   # lo borrado va a la papelera solo al aplicar (no al validar ni al simular), y antes de guardar
     if b:
         _guardar_borrado(b["tipo"], b["nombre"], b["contenido"])
+        _carpetas_a_la_papelera(b)
     _mover_carpetas(antes, f)
     _renombrar_contextos(antes, f)
     if f["elementos"] != antes["elementos"]:
         datos.guardar("elementos", f["elementos"])
     if f["entornos"] != antes["entornos"]:
         datos.guardar("entornos", f["entornos"])
-    if b:
-        for c in b["carpetas"]:
-            _a_papelera(Path(c).expanduser())
-    viejos = {e["id"] for e in antes["entornos"]["entornos"]}
+    deshaciendo = "_que" not in v         # una foto de antes: lo que vuelve trae su carpeta de la papelera, con lo que tenía
+    viejos = {x["id"] for x in antes["entornos"]["entornos"] + antes["elementos"]["elementos"]}
     for e in f["entornos"]["entornos"]:   # un entorno nuevo nace con su carpeta en la raíz
-        if e["id"] not in viejos:
+        if e["id"] not in viejos and not (deshaciendo and _de_papelera(carpeta_entorno(e))):
             carpeta_entorno(e).mkdir(parents=True, exist_ok=True)
     for x in f["elementos"]["elementos"]:
-        if x.get("carpeta") and not Path(x["carpeta"]).expanduser().exists():
+        c = Path(x["carpeta"]).expanduser() if x.get("carpeta") else None
+        if c and not c.exists():
+            if deshaciendo and x["id"] not in viejos:
+                _de_papelera(c)
             _preparar_carpeta(x, f)
     _reflejar()
     lugares_sincronizar(f)
@@ -290,7 +353,7 @@ def _cambio(id_: str, area: str, orden: str, resumen: str, uso: str, hacer) -> N
             raise ValueError(idioma.t("No quedaría bien guardado: {problemas}.", problemas="; ".join(problemas[:3])))
         return nueva
     accion(id=id_, area=area, orden=orden, resumen=resumen, uso=uso,
-           validar=validar, leer=foto, aplicar=_poner, verificar=_igual, describir=_que)
+           validar=validar, leer=foto, aplicar=_poner, verificar=_igual, describir=_que, entero=True)
 
 
 def _opcion(args: list[str], nombre: str) -> bool:
@@ -427,11 +490,36 @@ def _borrar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     f["_que"] = (idioma.t("«{nombre}» a la papelera con sus carpetas", nombre=e["nombre"]) if carpetas
                  else idioma.t("«{nombre}» a la papelera", nombre=e["nombre"]))
     f["_borrar"] = {"tipo": "entorno", "nombre": e["nombre"], "contenido": {"entorno": e, "elementos": suyos},
-                    "carpetas": [x["carpeta"] for x in suyos if x.get("carpeta")] if carpetas else []}
+                    "carpetas": _borrables(f, suyos) if carpetas else [], "entorno": str(carpeta_entorno(e)) if carpetas else ""}
     return f
 
 
 # ── Elementos ────────────────────────────────────────────────────────────────────────────
+
+def _ruta_carpeta(valor: str) -> str:
+    """Lo que alguien escribe como carpeta: «~/Tesis», «Documentos/Tesis» (desde la carpeta personal) o la ruta entera."""
+    valor = valor.strip()
+    return str(Path.home() / Path(valor).expanduser()) if valor else ""
+
+
+def _borrables(f: dict[str, Any], suyos: list[dict[str, Any]]) -> list[str]:
+    """Las carpetas de lo que se quita. Nunca la personal ni una que tenga dentro algo que se queda."""
+    cs = [Path(x["carpeta"]).expanduser() for x in suyos if x.get("carpeta")]
+    quedan = [Path.home()] + [Path(x["carpeta"]).expanduser() for x in f["elementos"]["elementos"] if x.get("carpeta")]
+    for c in cs:
+        if any(c == q or c in q.parents for q in quedan):
+            raise ValueError(idioma.t("No mando {carpeta} a la papelera: dentro hay cosas que no son de ahí. Quítalo sin su carpeta.", carpeta=c))
+    return [str(c) for c in cs if not any(o in c.parents for o in cs)]
+
+
+def _repetido(f: dict[str, Any], x: dict[str, Any]) -> None:
+    for o in f["elementos"]["elementos"]:
+        if o is not x and o["entorno"] == x["entorno"]:
+            if _plano(o["nombre"]) == _plano(x["nombre"]):
+                raise ValueError(idioma.t("Ya hay otro «{nombre}» en el mismo entorno.", nombre=o["nombre"]))
+            if o["sigla"] == x["sigla"]:
+                raise ValueError(idioma.t("La sigla {sigla} ya la usa «{nombre}».", sigla=o["sigla"], nombre=o["nombre"]))
+
 
 def _agregar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if len(args) < 2:
@@ -453,7 +541,7 @@ def _nuevo_elemento(f: dict[str, Any], e: dict[str, Any], nombre: str, sigla: st
     siglas = {x["sigla"] for x in suyos}
     sigla = sigla.upper() if sigla and sigla.upper() not in siglas else _sigla(nombre, siglas)
     color = color or _color_libre([x["color"] for x in suyos])
-    carpeta = carpeta or str(carpeta_entorno(e) / _nombre_carpeta(nombre))
+    carpeta = _ruta_carpeta(carpeta) or str(carpeta_entorno(e) / _nombre_carpeta(nombre))
     todos = f["elementos"]["elementos"]
     x = {"id": _id_libre(nombre, {x["id"] for x in todos}), "entorno": e["id"], "nombre": nombre,
          "sigla": sigla, "color": color, "posicion": pos, "carpeta": carpeta,
@@ -483,8 +571,12 @@ def _editar_ele(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
                 raise ValueError(idioma.t("Ya hay una carpeta {destino}: muévela o elige otro nombre.", destino=destino))
             x["carpeta"] = str(destino)
         x["nombre"] = valor
+    elif campo == "carpeta":
+        x["carpeta"] = _ruta_carpeta(valor)
     else:
         x[campo] = valor
+    if campo in ("nombre", "sigla"):
+        _repetido(f, x)
     f["_que"] = idioma.t("«{nombre}»: {campo}", nombre=x["nombre"], campo=idioma.t(campo))
     return f
 
@@ -511,9 +603,13 @@ def _calificar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     if not 0 <= valor <= 100:
         raise ValueError(idioma.t("La calificación va de 0 a 10 (o de 0 a 100)."))
     nombre = args[1].strip()[:60] or idioma.t("Calificación")
+    try:
+        fecha = dt.date.fromisoformat(args[3]).isoformat() if len(args) > 3 and args[3] else time.strftime("%Y-%m-%d")
+    except ValueError:
+        raise ValueError(idioma.t("La fecha va como AAAA-MM-DD.")) from None
     cal = x.setdefault("calificaciones", [])
     cal.append({"id": f"c{len(cal) + 1}-{int(time.time()) % 100000}", "nombre": nombre, "valor": valor,
-                "fecha": args[3] if len(args) > 3 and args[3] else time.strftime("%Y-%m-%d")})
+                "fecha": fecha})
     f["_que"] = f"«{x['nombre']}»: {nombre} {valor:g}"
     return f
 
@@ -531,8 +627,6 @@ def _descalificar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 
 DIAS = {
-    "lun": 1, "mar": 2, "mie": 3, "jue": 4, "vie": 5, "sab": 6, "dom": 7,
-    "mon": 1, "tue": 2, "wed": 3, "thu": 4, "fri": 5, "sat": 6, "sun": 7,
     "seg": 1, "ter": 2, "qua": 3, "qui": 4, "sex": 5,
     "mer": 3, "gio": 4, "ven": 5,
     "пн": 1, "пон": 1, "вт": 2, "вто": 2, "ср": 3, "сре": 3,
@@ -546,14 +640,18 @@ def _horario(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     x = elemento(f, args[0])
     h = []
     for parte in " ".join(args[1:]).split(","):
-        m = re.fullmatch(r"\s*(\w+)\s+(\d\d:\d\d)-(\d\d:\d\d)\s*", _plano_dia(parte))
+        m = re.fullmatch(r"\s*(\w+)\.?\s+([\d:.apmh ]+?)\s*(?:-|–)\s*([\d:.apmh ]+?)\s*", _plano_dia(parte))
         if not parte.strip():
             continue
-        dia_num = (DIAS.get(m.group(1)) or DIAS.get(m.group(1)[:3])) if m else None
+        dia_num = (agenda.dia_de(m[1]) or DIAS.get(m[1]) or DIAS.get(m[1][:3])) if m else None
         if not m or not dia_num:
             raise ValueError(idioma.t("No entendí «{parte}». Escribe como «lun 08:00-09:30».", parte=parte.strip()))
-        h.append({"dia": dia_num, "inicio": m.group(2), "fin": m.group(3)})
-    x["horario"] = h
+        c = {"dia": dia_num, "inicio": agenda._hora(m[2]), "fin": agenda._hora(m[3])}
+        if c["fin"] <= c["inicio"]:
+            raise ValueError(idioma.t("La hora de fin va después de la de inicio."))
+        if c not in h:
+            h.append(c)
+    x["horario"] = sorted(h, key=lambda c: (c["dia"], c["inicio"]))
     f["_que"] = idioma.n(len(h), "«{nombre}» con 1 clase por semana",
                          "«{nombre}» con {n} clases por semana", nombre=x["nombre"])
     return f
@@ -572,7 +670,7 @@ def _quitar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     f["_que"] = (idioma.t("«{nombre}» a la papelera con su carpeta", nombre=x["nombre"]) if carpeta
                  else idioma.t("«{nombre}» a la papelera", nombre=x["nombre"]))
     f["_borrar"] = {"tipo": "elemento", "nombre": x["nombre"], "contenido": x,
-                    "carpetas": [x["carpeta"]] if carpeta and x.get("carpeta") else []}
+                    "carpetas": _borrables(f, [x]) if carpeta else []}
     return f
 
 
@@ -700,10 +798,14 @@ def _validar_entrar(args: list[str]) -> int:
     if not args:
         raise ValueError(idioma.t("Di a qué entorno entrar."))
     e = entorno(foto(), " ".join(args))
+    _exigir_activo(e)
+    return e["numero"]
+
+
+def _exigir_activo(e: dict[str, Any]) -> None:
     if e["estado"] != "activo":
         raise ValueError(idioma.t("«{nombre}» está {estado}. Reactívalo antes en Ajustes › Entornos.",
                                   nombre=e["nombre"], estado=idioma.t(e["estado"])))
-    return e["numero"]
 
 
 def _entrar(n: int) -> None:
@@ -735,8 +837,7 @@ def _otro_lugar(f: dict[str, Any], quien: str) -> dict[str, Any]:
     v = resolver_lugar(quien)
     if v is None:
         raise ValueError(idioma.t("Ya estás aquí."))
-    return v if v["tipo"] == "libre" else _validar_ir([next(
-        x["nombre"] for x in f["elementos"]["elementos"] if x["nombre"] == v["nombre"])])
+    return v if v["tipo"] == "libre" else _validar_ir([v["id"]])
 
 
 def _validar_ir(args: list[str]) -> dict[str, Any]:
@@ -748,6 +849,7 @@ def _validar_ir(args: list[str]) -> dict[str, Any]:
     except ValueError:
         return _otro_lugar(f, " ".join(args))
     e = next(e for e in f["entornos"]["entornos"] if e["id"] == x["entorno"])
+    _exigir_activo(e)
     v = {"e": e["numero"], "p": x["posicion"], "sigla": x["sigla"], "nombre": x["nombre"],
          "arranque": x.get("arranque") or [], "carpeta": x.get("carpeta", "")}
     if e.get("plantilla") == "juegos":   # una tienda: entrar abre su lanzador, o lo trae si ya está abierto

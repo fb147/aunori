@@ -111,6 +111,8 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
 - **Se ve** en Ajustes › Sistema › Registro, con filtros y «Deshacer» en cada línea que se pueda.
 - **Deshacer:**
   - toda acción que se puede deshacer guarda su valor anterior;
+  - tareas, agenda, entornos y elementos se guardan enteros, pero el registro anota **solo lo que cambió**: se puede deshacer algo aunque después haya habido otros cambios, y lo demás no se toca. Si eso mismo cambió después, lo dice;
+  - al deshacer un borrado con carpetas, la carpeta vuelve de la papelera con lo que tenía;
   - `aunori accion deshacer [<id del registro>]` deshace la última (o esa);
   - el aviso de cada cambio hecho a la vista lleva Deshacer durante 10 s; después, queda en el registro;
   - lo que no se puede deshacer (formatear, vaciar la papelera) lo dice antes de hacerse.

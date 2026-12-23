@@ -41,6 +41,10 @@
       "type": "string",
       "pattern": "^(\\d\\d:\\d\\d)?$"
      },
+     "hasta": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+     },
      "elemento": {
       "type": "string"
      },
