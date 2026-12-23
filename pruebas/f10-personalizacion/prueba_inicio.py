@@ -81,6 +81,8 @@ class Encaje(unittest.TestCase):
         r = js('C.rejilla(1120, 342, 16, ["m", "m", "m"])')      # 3 medianas = 4 chicas = 2 grandes
         for cuantas, t in ((3, "m"), (4, "p"), (2, "g")):
             self.assertLessEqual(abs(r[t] * cuantas + 16 * (cuantas - 1) - r["ancho"]), 4, t)
+        r = js('C.rejilla(900, 342, 16, ["m", "g", "p"])')       # un monitor en vertical: la grande llena la fila
+        self.assertEqual((r["columnas"], r["g"], r["p"]), (2, r["ancho"], r["m"]))
 
 
 class Clima(unittest.TestCase):

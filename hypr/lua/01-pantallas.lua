@@ -139,12 +139,13 @@ end
 local function regla(nombre, toca)
     if toca == false then return { output = nombre, disabled = true } end
     local p, interna = guardada(nombre) or {}, P.es_interna(nombre)
+    local giro = math.floor((tonumber(p.giro) or 0) / 90) % 4           -- en vertical, sobre su base (05 §14)
     if type(toca) == "string" then
-        return { output = nombre, disabled = false, mode = "preferred", position = "auto", scale = "auto", mirror = toca }
+        return { output = nombre, disabled = false, mode = "preferred", position = "auto", scale = "auto", mirror = toca, transform = giro }
     end
     -- Hyprland suma cada regla a la anterior de esa salida: sin decir «mirror», un espejo no se quitaba nunca
     return { output = nombre, disabled = false, mirror = "", mode = p.modo or (interna and "highrr" or "preferred"),
-             position = p.posicion or (interna and "0x0" or "auto"), scale = p.escala or "auto" }
+             position = p.posicion or (interna and "0x0" or "auto"), scale = p.escala or "auto", transform = giro }
 end
 local function declarar(r)
     calladas[r.output] = (r.disabled or r.mirror ~= "") and true or nil
@@ -158,7 +159,8 @@ local function igual(r, m)
         and (hz == "" or math.abs((tonumber(hz) or 0) - (m.refresh_rate or 0)) < 0.5))
     local escala_ok = tonumber(r.scale) == nil or math.abs(tonumber(r.scale) - m.scale) < 0.01
     local x, y = tostring(r.position):match("^(-?%d+)x(-?%d+)$")
-    return modo_ok and escala_ok and (not x or (tonumber(x) == m.x and tonumber(y) == m.y))
+    local giro_ok = r.transform == (tonumber(m.transform) or 0) % 4
+    return modo_ok and escala_ok and giro_ok and (not x or (tonumber(x) == m.x and tonumber(y) == m.y))
 end
 local function actual(m)
     return string.format("%dx%d@%.2f", m.width, m.height, m.refresh_rate or 60)

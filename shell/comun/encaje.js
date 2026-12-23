@@ -26,12 +26,13 @@ function encajar(cajas, ancho, hueco) {
 
 // Los anchos de los tres tamaños sobre una misma rejilla: en lo que ocupan 3 medianas caben justo 4 chicas o 2 grandes.
 // disponible: lo que hay; columna: lo que mide una mediana (crece con el texto); tamanos: ["m", "g", …]. Caben 3 columnas
-// en un portátil; en una pantalla ancha hay más, si las tarjetas las llenan. → { ancho, columnas, p, m, g }
+// en un portátil; en una pantalla ancha hay más, si las tarjetas las llenan. Con dos (un monitor en vertical), chica es media
+// fila y grande, entera: si no, siempre sobraría un pedazo. → { ancho, columnas, p, m, g }
 function rejilla(disponible, columna, hueco, tamanos) {
     const partes = { p: 3, m: 4, g: 6 }
     const llenan = Math.ceil(tamanos.reduce((s, t) => s + (partes[t] || 4), 0) / 4)
     const columnas = Math.max(1, Math.min(5, Math.max(3, llenan), Math.floor((disponible + hueco) / (columna + hueco))))
     const ancho = columnas === 1 ? Math.min(disponible, columna * 1.25) : columnas * (columna + hueco) - hueco
     const de = n => Math.min(ancho, Math.floor((ancho + hueco) * n / (columnas * 4)) - hueco)
-    return { ancho: ancho, columnas: columnas, p: columnas === 1 ? ancho : de(3), m: de(4), g: de(6) }
+    return { ancho: ancho, columnas: columnas, p: columnas === 1 ? ancho : de(columnas === 2 ? 4 : 3), m: de(4), g: columnas === 2 ? ancho : de(6) }
 }

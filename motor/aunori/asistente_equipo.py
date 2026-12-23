@@ -57,10 +57,9 @@ def _pantallas(_: str) -> str:
 def _luz(_: str) -> str:
     from . import equipo
     n = equipo._noche()
-    try:
-        brillo = f"brillo {equipo._brillo()} % · "
-    except Exception:  # noqa: BLE001 — una de escritorio no tiene
-        brillo = ""
+    from . import brillo as _brillo
+    hay = _brillo.todas(leer=False)      # una de escritorio puede no tener
+    brillo = (f"brillo {hay[0]['valor']} % · " if len(hay) == 1 else "brillo: " + ", ".join(f"{x['nombre']} {x['valor']} %" for x in hay) + " · ") if hay else ""
     return (f"{brillo}Luz nocturna (cálida): {'encendida' if equipo._luz_nocturna() else 'apagada'}"
             + (f" hasta las {n['apagar'][11:16]}" if n.get("apagar") else "") + f", intensidad {n['intensidad']} %, horario {n['horario']}")
 

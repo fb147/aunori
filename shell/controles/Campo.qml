@@ -17,6 +17,7 @@ Item {
     readonly property bool foco: entrada.activeFocus || simFoco
     signal aceptado()
     function enfocar() { entrada.forceActiveFocus() }
+    function seleccionar() { entrada.selectAll() }
     activeFocusOnTab: true
     onActiveFocusChanged: if (activeFocus) entrada.forceActiveFocus()
     implicitWidth: 260

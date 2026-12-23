@@ -51,6 +51,15 @@
        "arriba",
        "abajo"
       ]
+     },
+     "giro": {
+      "type": "integer",
+      "enum": [
+       0,
+       90,
+       180,
+       270
+      ]
      }
     }
    }

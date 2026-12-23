@@ -10,6 +10,10 @@ Campo {
     readonly property bool bien: texto.trim() === "" || valor !== ""
     property string queja                  // lo que diga quien lo usa («Debe ser después»)
     function poner(h) { texto = h ? Tema.horaDe(h) : "" }
-    error: !bien && !foco ? Idioma.t("Así: {hora}", { hora: Tema.horaDe("18:30") }) : queja
-    onFocoChanged: if (!foco && valor) poner(valor)
+    property bool _probo: false            // Enter con algo que no se entiende: se dice aunque siga ahí
+    error: !bien && (!foco || _probo) ? Idioma.t("Así: {hora}", { hora: Tema.horaDe("18:30") }) : queja
+    onAceptado: _probo = true
+    onTextoChanged: _probo = false
+    // al entrar, lo que tenía queda seleccionado: escribir lo cambia
+    onFocoChanged: if (foco) Qt.callLater(seleccionar); else if (valor) poner(valor)
 }

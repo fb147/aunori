@@ -51,7 +51,7 @@ Column {
                        onPulsado: { d._ratoNm = modelData[1]; d.pedir("nm", ["avisos", "no-molestar"].concat(modelData[1] ? [modelData[0], modelData[1]] : [modelData[0]])) } } } }
         Texto { text: Idioma.t("Cada día"); estilo: "meta"; color: Tema.textoSecundario }
         Flow { width: d.width; spacing: 6
-            Repeater { model: ["no", "22:00-07:00", "23:00-07:00", "00:00-08:00"]
+            Repeater { model: { const l = ["no", "22:00-07:00", "23:00-07:00", "00:00-08:00"]; return d.horarioNm && l.indexOf(d.horarioNm) < 0 ? l.concat([d.horarioNm]) : l }
                 Chip { required property string modelData; texto: modelData === "no" ? Idioma.t("A mano") : Idioma.t("{desde} a {hasta}", { desde: Tema.horaDe(modelData.split("-")[0]), hasta: Tema.horaDe(modelData.split("-")[1]) })
                        elegido: (d.horarioNm || "no") === modelData
                        onPulsado: d.pedir("nm", ["avisos", "no-molestar-horario", modelData]) } } }

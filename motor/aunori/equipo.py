@@ -18,7 +18,7 @@ import subprocess
 import time
 from typing import Any, Iterable
 
-from . import datos, idioma
+from . import brillo, datos, idioma
 from .acciones import accion, lectura
 from .base import Resultado, ejecutar, escribir_json, interfaz, lanzar, ruta_repo, runtime_dir
 
@@ -109,31 +109,47 @@ def medios(args: list[str]) -> Resultado:
 # ── Pantalla ─────────────────────────────────────────────────────────────────────────────
 
 def _brillo() -> int:
-    # solo pantallas: sin «-c», en un equipo sin luz regulable brightnessctl elige lo primero que haya (el LED de Bloq Num)
-    r = ejecutar(["brightnessctl", "-m", "-c", "backlight"], timeout=2)
-    m = re.search(r",(\d+)%,", r.stdout or "")
-    if r.returncode != 0 or not m:
-        raise RuntimeError(idioma.t("esta pantalla no se regula desde aquí; usa sus propios botones"))
-    return int(m.group(1))
+    """El de la pantalla que se usa."""
+    return brillo.cual()["valor"]
 
 
-def _validar_brillo(args: list[str]) -> int:
-    if len(args) != 1 or not re.fullmatch(r"[+-]?\d{1,3}", args[0]):
+def _validar_brillo(args: list[str]) -> dict:
+    a = args[-1].replace("%", "").replace("−", "-").lower() if args else ""
+    a = "+10" if a in MAS else "-10" if a in MENOS else a
+    if not re.fullmatch(r"[+-]?\d{1,3}", a):
         raise ValueError(idioma.t("Di el brillo de 1 a 100, o un cambio como +5 o −5."))
-    v = int(args[0])
-    if args[0][0] in "+-":
-        v = _brillo() + v
-    return max(1, min(100, v))   # nunca 0: la pantalla negra parece apagada
+    x = brillo.cual(" ".join(args[:-1]))
+    v = x["valor"] + int(a) if a[0] in "+-" else int(a)
+    return {"pantalla": "" if x["canal"] is None else x["pantalla"], "nombre": x["nombre"], "valor": max(1, min(100, v))}   # nunca 0: parecería apagada
 
 
-def _poner_brillo(v: int) -> None:
-    _ok(ejecutar(["brightnessctl", "-q", "-c", "backlight", "set", f"{v}%"], timeout=2), "el brillo")
-    interfaz("indicador", "brillo", v)      # la interfaz lo muestra (04 §5.4)
+def _del_brillo(v: Any) -> dict:
+    return v if isinstance(v, dict) else {"pantalla": "", "nombre": "", "valor": int(v)}      # los anotados antes eran solo el número
 
 
-accion(id="pan.brillo", area="pantalla", orden="brillo", resumen="Brillo", uso="<1–100|+N|-N>",
-       validar=_validar_brillo, leer=_brillo, aplicar=_poner_brillo,
-       verificar=lambda v: abs(_brillo() - v) <= 2, describir=idioma.pct)
+def _poner_brillo(v: Any) -> None:
+    v = _del_brillo(v)
+    _ok(brillo.poner(v["pantalla"], v["valor"]), "el brillo")
+    interfaz("indicador", "brillo", v["pantalla"], v["valor"])      # la interfaz lo muestra (04 §5.4)
+
+
+def _desc_brillo(v: Any) -> str:
+    v = _del_brillo(v)
+    varias = v["nombre"] and sum(not m.get("disabled") for m in _monitores()) > 1
+    return f"{v['nombre']}: {idioma.pct(v['valor'])}" if varias else idioma.pct(v["valor"])
+
+
+accion(id="pan.brillo", area="pantalla", orden="brillo", resumen="Brillo", uso="[\"<pantalla>\"] <1–100|+N|-N>",
+       validar=_validar_brillo, leer=lambda: None, leer_de=lambda v: {**v, "valor": brillo.leer(v["pantalla"])}, aplicar=_poner_brillo,
+       verificar=lambda v: _esperar(lambda: abs(brillo.leer(_del_brillo(v)["pantalla"]) - _del_brillo(v)["valor"]) <= 2),
+       describir=_desc_brillo, nota="sin nombrar la pantalla, la que tiene el foco")
+
+
+def _brillos(args: list[str]) -> Resultado:
+    tercos: list[dict] = []
+    hay = brillo.todas(probar=args[:1] == ["probar"], tercos=tercos)
+    return Resultado(True, ", ".join(f"{x['nombre']}: {idioma.pct(x['valor'])}" for x in hay) or idioma.t("Ninguna pantalla deja cambiar su brillo desde aquí."),
+                     {"brillos": hay, "tercos": tercos})
 
 
 # La luz del teclado (09 §5.6). La de un color la regula el núcleo (*::kbd_backlight); la RGB toma el color del tema y
@@ -458,6 +474,8 @@ def _ajuste_actual(nombre: str, que: str) -> str:
     m = next((m for m in _monitores() if m["name"] == nombre), None)
     if que == "lado":
         return _lado_actual(nombre)
+    if que == "giro":
+        return str((m or {}).get("transform", 0) % 4 * 90)
     g = _guardado(nombre)
     if que == "modo":
         if RE_INTERNA.match(nombre) and g.get("modo"):
@@ -559,8 +577,25 @@ def _leer_modo(que: str, dicho: str, m: dict, actual: str, nombre: str) -> tuple
     return x[3], aviso
 
 
+def _leer_giro(dicho: str, m: dict) -> str:
+    from .abrir import plano
+    t = plano(dicho).replace("°", "")
+    t = re.sub(r"\s*(?:grados|degrees)$", "", t)
+    ahora = m.get("transform", 0) % 4 * 90
+    v = {"horizontal": 0, "normal": 0, "landscape": 0, "vertical": 90, "portrait": 90, "vertical al reves": 270, "horizontal al reves": 180,
+         "al reves": (ahora + 180) % 360, "de cabeza": 180, "upside down": 180}.get(t, (ahora + 90) % 360 if t in MAS or t in ("girar", "rotate") else None)
+    v = int(t) if t in ("0", "90", "180", "270") else v
+    if v is None:
+        raise ValueError(idioma.t("Di cómo va la pantalla: horizontal, vertical, o los grados (0, 90, 180 o 270)."))
+    return str(v)
+
+
+def _nombre_giro(v: str) -> str:
+    return {"0": idioma.t("Horizontal"), "90": idioma.t("Vertical"), "180": idioma.t("Horizontal al revés"), "270": idioma.t("Vertical al revés")}.get(v, v)
+
+
 _QUE = {"modo": "modo", "resolucion": "resolucion", "resolución": "resolucion", "hz": "hz", "frecuencia": "hz", "refresco": "hz", "escala": "escala",
-        "lado": "lado", "posicion": "lado", "posición": "lado"}
+        "lado": "lado", "posicion": "lado", "posición": "lado", "giro": "giro", "orientacion": "giro", "orientación": "giro"}
 
 
 def _validar_ajuste(args: list[str]) -> dict:
@@ -570,7 +605,7 @@ def _validar_ajuste(args: list[str]) -> dict:
     args = [a for a in args if a not in opciones]
     i = next((i for i, a in enumerate(args) if a.lower() in _QUE), None)
     if i is None or i + 1 >= len(args):
-        raise ValueError(idioma.t("Uso: aunori pantalla ajustar [pantalla] escala <1–2|mas|menos> | resolucion <ancho>x<alto> | hz <n> | lado <izquierda|derecha|arriba|abajo>."))
+        raise ValueError(idioma.t("Uso: aunori pantalla ajustar [pantalla] escala <1–2|mas|menos> | resolucion <ancho>x<alto> | hz <n> | lado <izquierda|derecha|arriba|abajo> | giro <horizontal|vertical|0|90|180|270>."))
     p = dispositivos.pantalla(" ".join(args[:i]))
     que, valor, aviso = _QUE[args[i].lower()], " ".join(args[i + 1:]), ""
     if que == "lado":
@@ -589,6 +624,8 @@ def _validar_ajuste(args: list[str]) -> dict:
         valor = lado
     elif que == "escala":
         valor, aviso = _leer_escala(valor, p["m"], p["nombre"])
+    elif que == "giro":
+        valor = _leer_giro(valor, p["m"])
     else:
         valor, aviso = _leer_modo(que, valor, p["m"], _ajuste_actual(p["id"], "modo"), p["nombre"])
         que = "modo"
@@ -611,6 +648,7 @@ def _aplicar_ajuste(v: dict) -> None:
     g = _guardado(nombre)
     modo = g.get("modo") or _modo_texto(m)
     escala = g.get("escala") or m["scale"]
+    giro = int(valor) if que == "giro" else m.get("transform", 0) % 4 * 90
     anterior = _ajuste_actual(nombre, que)
     if que == "modo":
         modo = valor
@@ -621,22 +659,22 @@ def _aplicar_ajuste(v: dict) -> None:
     aqui = _partes(todas)[0][:1]
     if lado and aqui:
         # la posición se recalcula con el tamaño nuevo: cambiar modo o escala no deja hueco entre pantallas
-        x, y = _posicion(lado, aqui[0], _como_quedara(m, modo, escala), _las_otras(todas, nombre))
-    _guardar_pantalla(nombre, modo=modo, escala=escala, posicion=f"{x}x{y}", **({"lado": lado} if lado else {}))
-    if v["interna"] and que != "escala":
+        x, y = _posicion(lado, aqui[0], _como_quedara(m, modo, escala, giro), _las_otras(todas, nombre))
+    _guardar_pantalla(nombre, modo=modo, escala=escala, giro=giro, posicion=f"{x}x{y}", **({"lado": lado} if lado else {}))
+    if v["interna"] and que == "modo":
         _al_dia()
         return   # modo y Hz: al entrar de nuevo (01-pantallas.lua lee pantallas.json en la primera carga)
     if v["interna"]:
-        modo = _modo_texto(m)     # la escala sí en caliente: con el modo que ya está puesto, sin tocar resolución ni Hz
-    reglas = [_regla(nombre, modo, f"{x}x{y}", escala)]
+        modo = _modo_texto(m)     # la escala y el giro sí en caliente: con el modo que ya está puesto, sin tocar resolución ni Hz
+    reglas = [_regla(nombre, modo, f"{x}x{y}", escala, giro)]
     if aqui and aqui[0]["name"] == nombre:
-        nueva = {**_como_quedara(m, modo, escala), "x": x, "y": y}
+        nueva = {**_como_quedara(m, modo, escala, giro), "x": x, "y": y}
         vecinas = _recolocar(nueva, todas)      # si crece, primero se apartan las otras; si encoge, se acercan después
         reglas = vecinas + reglas if _logico(nueva) > _logico(m) else reglas + vecinas
     _al_dia()
     _ok(ejecutar(["hyprctl", "eval", " ".join(reglas)], timeout=5), "la pantalla")
     if v["confirmar"] and anterior and anterior != valor:
-        etiqueta = idioma.t("escala {pct} %", pct=round(float(anterior) * 100)) if que == "escala" else idioma.t(anterior)
+        etiqueta = idioma.t("escala {pct} %", pct=round(float(anterior) * 100)) if que == "escala" else _nombre_giro(anterior) if que == "giro" else idioma.t(anterior)
         if not _vuelve_sola(["ajustar", nombre, que, anterior], etiqueta, int(v["confirmar"])) and que == "modo":
             _aplicar_ajuste({**v, "valor": anterior, "confirmar": 0})   # podría quedar negra y sin salida
             raise RuntimeError(idioma.t("no pude programar la vuelta automática; dejé el modo como estaba"))
@@ -646,13 +684,14 @@ def _modo_texto(m: dict) -> str:
     return f"{m['width']}x{m['height']}@{m['refreshRate']:.2f}"
 
 
-def _regla(nombre: str, modo: str, posicion: str, escala: Any) -> str:
-    return f"hl.monitor({{ output = '{nombre}', disabled = false, mode = '{modo}', position = '{posicion}', scale = '{escala}' }})"
+def _regla(nombre: str, modo: str, posicion: str, escala: Any, giro: int) -> str:
+    return (f"hl.monitor({{ output = '{nombre}', disabled = false, mode = '{modo}', position = '{posicion}', scale = '{escala}', "
+            f"transform = {giro // 90} }})")
 
 
-def _como_quedara(m: dict, modo: str, escala: Any) -> dict:
+def _como_quedara(m: dict, modo: str, escala: Any, giro: int) -> dict:
     r = re.match(r"(\d+)x(\d+)", str(modo))
-    return {**m, **({"width": int(r[1]), "height": int(r[2])} if r else {}), **({"scale": float(escala)} if str(escala) != "auto" else {})}
+    return {**m, "transform": giro // 90, **({"width": int(r[1]), "height": int(r[2])} if r else {}), **({"scale": float(escala)} if str(escala) != "auto" else {})}
 
 
 def _las_otras(todas: list[dict], nombre: str) -> list[dict]:
@@ -679,15 +718,15 @@ def _recolocar(aqui: dict, todas: list[dict]) -> list[str]:
         puestas.append({**o, "x": x, "y": y})
         if (x, y) != (o["x"], o["y"]):
             _guardar_pantalla(o["name"], posicion=f"{x}x{y}", lado=lado)
-            reglas.append(_regla(o["name"], _modo_texto(o), f"{x}x{y}", o["scale"]))
+            reglas.append(_regla(o["name"], _modo_texto(o), f"{x}x{y}", o["scale"], o.get("transform", 0) % 4 * 90))
     return reglas
 
 
 def _verificar_ajuste(v: dict) -> bool:
     if v["interna"] and v["que"] == "modo":
         return str(_guardado(v["id"]).get("modo") or "") == v["valor"]
-    if v["que"] == "lado":
-        return _esperar(lambda: _lado_actual(v["id"]) == v["valor"], 3)
+    if v["que"] in ("lado", "giro"):
+        return _esperar(lambda: _ajuste_actual(v["id"], v["que"]) == v["valor"], 3)
     def ok():
         m = next((m for m in _monitores() if m["name"] == v["id"]), None)
         if not m:
@@ -707,12 +746,14 @@ def _desc_ajuste(v) -> str:
         return idioma.t("{nombre}: {w} × {h} a {hz} Hz", nombre=v["nombre"], w=r[1], h=r[2], hz=round(float(r[3]))) if r else f"{v['nombre']}: {v['valor']}"
     if v["que"] == "escala":
         return idioma.t("{nombre}: escala {valor}", nombre=v["nombre"], valor=_pct(v["valor"]))
+    if v["que"] == "giro":
+        return f"{v['nombre']}: {_nombre_giro(v['valor'])}"
     return idioma.t("{nombre}: a la {valor}", nombre=v["nombre"], valor=idioma.t(v["valor"])) if v["valor"] in ("izquierda", "derecha") \
         else f"{v['nombre']}: {idioma.t(v['valor'])}"
 
 
 accion(id="pan.ajustar", area="pantalla", orden="ajustar", resumen="Ajustar una pantalla",
-       uso="[\"<pantalla>\"] escala <1–2|mas|menos> | resolucion <<ancho>x<alto>|max> | hz <n|max> | lado <izquierda|derecha|arriba|abajo>",
+       uso="[\"<pantalla>\"] escala <1–2|mas|menos> | resolucion <<ancho>x<alto>|max> | hz <n|max> | lado <izquierda|derecha|arriba|abajo> | giro <horizontal|vertical|0|90|180|270>",
        validar=_validar_ajuste, leer=lambda: "", leer_de=_anterior_ajuste, aplicar=_aplicar_ajuste, verificar=_verificar_ajuste,
        describir=_desc_ajuste, nota="la pantalla va como se diga («laptop», «la otra», su marca); sin nombrarla, la que tiene el foco; escala 1.6 es 160 %",
        avisar=lambda v, o: " ".join(x for x in (v.get("aviso", ""), idioma.t("Se aplica al volver a entrar a tu sesión.")
@@ -781,21 +822,38 @@ def _poner_luz(v: bool, *, apagar: str = "") -> None:
         _guardar_noche(apagar=apagar, encendida=v)
 
 
+def _hora(t: str) -> str:
+    from . import agenda
+    h = agenda._hora(t)
+    if not h:
+        raise ValueError(idioma.t("Di la hora, como 18:30."))
+    return h
+
+
+def _de_a(t: str) -> tuple[str, str]:
+    """«23:00-7 am» → («23:00», «07:00»)."""
+    d, h = (_hora(x) for x in t.split("-"))
+    if d == h:
+        raise ValueError(idioma.t("El horario necesita una hora de inicio y otra de final distintas."))
+    return d, h
+
+
 def _hasta(t: str) -> str:
     ahora = dt.datetime.now().replace(second=0, microsecond=0)
     if t.lower() in ("mañana", "manana", "tomorrow", "amanhã", "amanha", "domani", "завтра"):
         fin = ahora.replace(hour=7, minute=0)
         if ahora.hour >= 7:
             fin += dt.timedelta(days=1)
-    elif re.fullmatch(r"\d{1,2}:\d\d", t):
-        h, m = map(int, t.split(":"))
+    elif re.fullmatch(r"[1-9]\d{0,2}(h|min)", t):
+        fin = ahora + (dt.timedelta(hours=int(t[:-1])) if t.endswith("h") else dt.timedelta(minutes=int(t[:-3])))
+    else:
+        try:
+            h, m = map(int, _hora(t).split(":"))
+        except ValueError:
+            raise ValueError(idioma.t("Di una hora como 23:30, una duración como 1h o 30min, o «mañana».")) from None
         fin = ahora.replace(hour=h, minute=m)
         if fin <= ahora:
             fin += dt.timedelta(days=1)
-    elif re.fullmatch(r"\d+(h|min)", t):
-        fin = ahora + (dt.timedelta(hours=int(t[:-1])) if t.endswith("h") else dt.timedelta(minutes=int(t[:-3])))
-    else:
-        raise ValueError(idioma.t("Di una hora como 23:30, una duración como 1h o 30min, o «mañana»."))
     return fin.isoformat(timespec="minutes")
 
 
@@ -851,10 +909,9 @@ def _validar_horario(args: list[str]) -> dict:
     a = args[0] if args else ""
     if a in ("manual", "sol"):
         return {"horario": a}
-    r = re.fullmatch(r"(\d{1,2}:\d\d)-(\d{1,2}:\d\d)", a)
-    if r:
-        return {"horario": "fijo", "desde": r.group(1).zfill(5), "hasta": r.group(2).zfill(5)}
-    raise ValueError(idioma.t("Uso: aunori pantalla luz-horario <manual|sol|21:00-07:00>."))
+    if a.count("-") != 1:
+        raise ValueError(idioma.t("Uso: aunori pantalla luz-horario <manual|sol|21:00-07:00>."))
+    return {"horario": "fijo", **dict(zip(("desde", "hasta"), _de_a(a)))}
 
 
 accion(id="pan.luz_horario", area="pantalla", orden="luz-horario", resumen="Horario de la luz nocturna",
@@ -952,13 +1009,9 @@ def _validar_nm_horario(args: list[str]) -> dict:
     a = args[0] if args else ""
     if a in ("no", "nunca", "apagado", ""):
         return {"horario": ""}
-    m = re.fullmatch(r"(\d{1,2}):(\d\d)-(\d{1,2}):(\d\d)", a)
-    if not m or int(m[1]) > 23 or int(m[3]) > 23 or int(m[2]) > 59 or int(m[4]) > 59:
+    if a.count("-") != 1:
         raise ValueError(idioma.t("Di «no» o un horario como 23:00-07:00."))
-    d, h = f"{int(m[1]):02d}:{m[2]}", f"{int(m[3]):02d}:{m[4]}"
-    if d == h:
-        raise ValueError(idioma.t("El horario necesita una hora de inicio y otra de final distintas."))
-    return {"horario": f"{d}-{h}"}
+    return {"horario": "-".join(_de_a(a))}
 
 
 accion(id="not.nm_horario", area="avisos", orden="no-molestar-horario", resumen="Horario de No molestar",
@@ -1303,7 +1356,8 @@ def _descartar(args: list[str]) -> Resultado:
     return reabrir.descartar()
 
 
-LECTURAS = {"medios": medios, "conservar": _conservar, "regresar": _regresar, "retomar": _retomar, "descartar": _descartar}
+LECTURAS = {"medios": medios, "brillos": _brillos, "conservar": _conservar, "regresar": _regresar, "retomar": _retomar, "descartar": _descartar}
+lectura(area="pantalla", orden="brillos", resumen="El brillo de cada pantalla")
 lectura(area="pantalla", orden="conservar", resumen="Dejar las pantallas como quedaron")
 lectura(area="pantalla", orden="regresar", resumen="Regresar las pantallas a como estaban")
 lectura(area="sesion", orden="retomar", resumen="Volver a abrir las ventanas de la vez pasada")

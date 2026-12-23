@@ -201,12 +201,14 @@ Item {
         Row {
             opacity: c.editando ? 0.35 : 1; enabled: !c.editando
             width: parent.width; spacing: 8
-            visible: Brillo.hay
-            Deslizador {
+            visible: Brillo.hay(c.pantalla)
+            Component.onCompleted: Brillo.releer()              // quizá lo movieron con los botones del monitor
+            Deslizador {   // la pantalla donde se abrió
+                readonly property string suya: Brillo.cual(c.pantalla)
                 width: parent.width - 42; tipo: "brillo"
-                valor: Brillo.valor
-                onCambiado: v => { Estado.deslizando(); Brillo.poner(v) }
-                onSoltado: v => Estado.orden(["pantalla", "brillo", String(Math.max(1, Math.round(v)))])
+                valor: Brillo.de(suya)
+                onCambiado: v => { Estado.deslizando(); Brillo.poner(v, suya) }
+                onSoltado: v => Estado.orden(["pantalla", "brillo", suya, String(Math.max(1, Math.round(v)))])
             }
             BotonBarraPanel { anchors.verticalCenter: parent.verticalCenter; icono: "pantalla"; onPulsado: Estado.alternarPanel("pantallas") }
         }

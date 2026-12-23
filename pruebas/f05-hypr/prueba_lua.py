@@ -245,6 +245,17 @@ local antes_log = AUNORI.base.leer(T .. "/state/aunori/hypr.log") or ""
 AUNORI.pantallas.aplicar()
 local despues_log = AUNORI.base.leer(T .. "/state/aunori/hypr.log") or ""
 es("01-pantallas: igual() acepta highrr/auto sin warning", antes_log == despues_log)
+-- Un monitor en vertical: el giro va siempre en su regla (sin él, Hyprland se queda con el de antes)
+do
+    local antes, reglas = AUNORI.datos.pantallas, estado.monitor_rules
+    AUNORI.datos.pantallas = { { nombre = "eDP-9", modo = "highrr" }, { nombre = "DP-9", modo = "1920x1080@60.00", giro = 90 } }
+    estado.monitor_rules = {}
+    AUNORI.pantallas.aplicar()
+    local g = {}
+    for _, r in ipairs(estado.monitor_rules) do g[r.output] = r.transform end
+    es("01-pantallas: cada una con su giro", g["eDP-9"] == 0 and g["DP-9"] == 1)
+    AUNORI.datos.pantallas, estado.monitor_rules = antes, reglas
+end
 
 -- 02-entrada + 03-aspecto
 dofile(REPO .. "/hypr/lua/02-entrada.lua")

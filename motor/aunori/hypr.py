@@ -129,9 +129,8 @@ def pantallas_detectar() -> Resultado:
     lista.sort(key=lambda p: (not p["interna"], p["posicion"]))
     v, _ = datos.cargar("pantallas")
     conocidas = {p["nombre"]: p for p in v.get("pantallas", [])}
-    for p in lista:   # lo que ya se eligió en Ajustes se respeta
-        conocidas[p["nombre"]] = {**p, **{k: conocidas[p["nombre"]][k] for k in ("modo", "escala", "posicion")
-                                          if p["nombre"] in conocidas and k in conocidas[p["nombre"]]}}
+    for p in lista:   # lo que ya se eligió en Ajustes se respeta: modo, escala, giro, lado y cuál es la principal
+        conocidas[p["nombre"]] = {**p, **conocidas.get(p["nombre"], {}), "interna": p["interna"]}
     v["pantallas"] = list(conocidas.values())
     principales = [p["nombre"] for p in v["pantallas"] if p.get("principal")]   # una sola: la elegida en Ajustes o, si no hay, la de la laptop
     for p in v["pantallas"]:

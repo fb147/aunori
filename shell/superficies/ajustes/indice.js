@@ -90,6 +90,7 @@ var FILAS = [
     ["pantallas", "Resolución", "resolución tamaño pantalla monitor píxeles"],
     ["pantallas", "Frecuencia", "hz hercios frecuencia refresco fluido 144 240"],
     ["pantallas", "Escala", "escala tamaño textos zoom hidpi"],
+    ["pantallas", "Orientación", "girar rotar vertical horizontal orientación monitor de lado al revés"],
     ["pantallas", "Dónde está", "posición lado izquierda derecha arriba abajo acomodar monitor"],
     ["apariencia", "Botones rápidos", "centro de control mosaicos botones"],
     ["apariencia", "Tema", "fondo paisaje colores ámbar flor bosque mar cielo"],

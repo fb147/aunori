@@ -45,6 +45,7 @@ Pagina {
     readonly property var guardado: { try { return JSON.parse(fGuardado.text() || "{}").pantallas || [] } catch (e) { return [] } }
     function guardadoDe(n) { return p.guardado.find(x => x.nombre === n) || {} }
 
+    Component.onCompleted: Brillo.releer(true)      // quizá lo movieron con los botones del monitor, o ya obedece
     Connections {
         target: Estado
         function onPantallasConfirmarChanged() {
@@ -54,12 +55,29 @@ Pagina {
     Timer { id: releeConfirmar; interval: 800; onTriggered: if (p.aj) p.aj.leer() }
 
     Grupo {
-        Fila { aj: p.aj; clave: "brillo"; titulo: Idioma.t("Brillo"); disponible: Brillo.hay
-               motivo: Idioma.t("esta pantalla no deja cambiar el brillo desde el equipo")
-            Deslizador { width: 260; tipo: "brillo"; minimo: 1; maximo: 100; paso: 1; conRueda: false
-                         valor: Brillo.valor
-                         onCambiado: v => { Estado.deslizando(); Brillo.poner(v) }
-                         onSoltado: v => p.hacer(["pantalla", "brillo", String(Math.round(v))], "brillo") } }
+        Fila { aj: p.aj; clave: "brillo"; titulo: Idioma.t("Brillo"); visible: Brillo.lista.length === 0 && Brillo.tercos.length === 0; disponible: false
+               motivo: Idioma.t("esta pantalla no deja cambiar el brillo desde el equipo") }
+        // una por pantalla que se deja: la de la laptop y los monitores que contestan por su cable
+        Repeater {
+            model: Brillo.lista
+            Fila {
+                id: fb
+                required property string modelData
+                required property int index
+                aj: p.aj; clave: index ? "brillo-" + modelData : "brillo"
+                titulo: Brillo.lista.length > 1 ? Idioma.t("Brillo · {pantalla}", { pantalla: Monitores.nombre(modelData) }) : Idioma.t("Brillo")
+                Deslizador { width: 260; tipo: "brillo"; minimo: 1; maximo: 100; paso: 1; conRueda: false
+                             valor: Brillo.de(fb.modelData)
+                             onCambiado: v => { Estado.deslizando(); Brillo.poner(v, fb.modelData) }
+                             onSoltado: v => p.hacer(["pantalla", "brillo", fb.modelData, String(Math.round(v))], fb.clave) }
+            }
+        }
+        Repeater {
+            model: Brillo.tercos
+            Fila { required property string modelData
+                   aj: p.aj; clave: "brillo-" + modelData; titulo: Idioma.t("Brillo · {pantalla}", { pantalla: Monitores.nombre(modelData) }); disponible: false
+                   motivo: Idioma.t("contesta, pero no deja cambiarlo: revisa en su menú si DDC/CI está encendido y si el modo de imagen lo bloquea") }
+        }
         Fila { aj: p.aj; clave: "luz"; titulo: Idioma.t("Luz nocturna")
                detalle: p.noche.apagar && p.est.luz ? Idioma.t("Se apaga sola a las {hora}", { hora: Tema.horaDe(p.noche.apagar.slice(11, 16)) }) : Idioma.t("Colores más cálidos que cansan menos la vista")
             Interruptor { encendido: !!p.est.luz; onCambiado: x => p.hacer(["pantalla", "luz-nocturna", x ? "sí" : "no"], "luz") } }
@@ -74,12 +92,8 @@ Pagina {
             Segmentado { opciones: [Idioma.t("A mano"), Idioma.t("Con el sol"), Idioma.t("Horario")]; actual: Math.max(0, ["manual", "sol", "fijo"].indexOf(p.noche.horario))
                          onElegido: i => p.hacer(["pantalla", "luz-horario", ["manual", "sol", p.noche.desde + "-" + p.noche.hasta][i]], "luz-horario") } }
         Fila { aj: p.aj; clave: "luz-horas"; titulo: Idioma.t("Horas"); visible: p.noche.horario === "fijo"
-            Fluye { maximo: Math.min(520, p.width - 60)
-                Repeater { model: ["20:00-06:00", "21:00-07:00", "22:00-07:00", "23:00-08:00"]
-                    Chip { required property string modelData; texto: Idioma.t("{desde} a {hasta}", { desde: Tema.horaDe(modelData.split("-")[0]), hasta: Tema.horaDe(modelData.split("-")[1]) })
-                           elegido: modelData === p.noche.desde + "-" + p.noche.hasta
-                           icono: elegido ? "hecho" : "luna"
-                           onPulsado: p.hacer(["pantalla", "luz-horario", modelData], "luz-horas") } } } }
+            DeHoraAHora { desde: p.noche.desde; hasta: p.noche.hasta
+                          onElegidas: (d, h) => p.hacer(["pantalla", "luz-horario", d + "-" + h], "luz-horas") } }
         Fila { aj: p.aj; clave: "luz-hasta"; titulo: Idioma.t("Encender un rato"); detalle: Idioma.t("Se apaga sola al terminar")
             Fluye { maximo: Math.min(520, p.width - 60)
                 Repeater { model: [["30min", Idioma.t("30 min")], ["1h", Idioma.t("1 hora")], ["2h", Idioma.t("2 horas")], ["mañana", Idioma.t("Hasta mañana")]]
@@ -194,6 +208,17 @@ Pagina {
                     opciones: lista.map(x => Idioma.pct(Math.round(x * 100)))
                     actual: lista.findIndex(x => Math.abs(x - (g.m.scale || 1)) < 0.01)
                     onElegido: i => g.pedir("escala", p.textoEscala(lista[i]))
+                }
+            }
+            Fila { aj: p.aj; clave: "pan-" + g.m.name + "-giro"; titulo: Idioma.t("Orientación"); visible: !g.apagada && g.m.mirrorOf === "none"
+                   detalle: Idioma.t("Para un monitor girado sobre su base. Si no se ve bien, vuelve sola en 15 s")
+                Fluye { maximo: Math.min(520, p.width - 60); spacing: 6
+                    Repeater {
+                        model: [["0", Idioma.t("Horizontal")], ["90", Idioma.t("Vertical")], ["270", Idioma.t("Vertical al revés")], ["180", Idioma.t("Horizontal al revés")]]
+                        Chip { required property var modelData
+                               texto: modelData[1]; elegido: String((g.m.transform || 0) % 4 * 90) === modelData[0]
+                               onPulsado: if (!elegido) g.pedir("giro", modelData[0]) }
+                    }
                 }
             }
             // ── lo pendiente de la interna: en NVIDIA no se cambia su modo en caliente, así que

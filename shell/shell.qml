@@ -114,9 +114,9 @@ ShellRoot {
         function desenfoque(hay: bool): void { Tema.desenfoque = hay }   // lo dice Hyprland (03 §5.1)
         function cerrar(panel: string): void { if (!panel || panel === "pantallas") Estado.pantallasModo = ""; if (!panel || panel === "apagado") Estado.apagado = ""; if (!panel || Estado.modosBuscador.indexOf(panel) >= 0) Estado.buscador = null; if (!panel || panel === "ajustes") Estado.ajustesVentana = null; if (Estado.panel && (!panel || Estado.panel.nombre === panel)) Estado.panel = null }
     }
-    Canal {   // el motor avisa del brillo; el volumen se sigue aquí mismo
+    Canal {   // el motor avisa del brillo (y de cuál pantalla); el volumen se sigue aquí mismo
         target: "indicador"
-        function brillo(valor: int): void { Estado.indicar("brillo", valor) }
+        function brillo(salida: string, valor: int): void { Brillo.dijo(salida, valor); Estado.indicar("brillo", valor) }
         function volumen(valor: int): void { Estado.indicar("volumen", valor) }
         function teclado(valor: int): void { Estado.indicar("teclado", valor) }
     }

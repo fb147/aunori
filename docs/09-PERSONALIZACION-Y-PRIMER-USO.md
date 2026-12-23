@@ -103,7 +103,7 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 | `notas` | Notas rápidas | Libreta del entorno, guardada 500 ms después de dejar de escribir | — |
 | `sistema` | Sistema | CPU, memoria, disco y batería con barras de datos; se actualiza cada 5 s **solo mientras está a la vista** | — |
 
-- **Tamaños:** Automático · Pequeño · Mediano · Grande, sobre una misma rejilla: en el ancho de 3 medianos caben justo 4 pequeños o 2 grandes. Un mediano mide 342 px al 100 % de tamaño de texto y crece con él.
+- **Tamaños:** Automático · Pequeño · Mediano · Grande, sobre una misma rejilla: en el ancho de 3 medianos caben justo 4 pequeños o 2 grandes. Un mediano mide 342 px al 100 % de tamaño de texto y crece con él. Con sitio para dos columnas (un monitor en vertical), el pequeño ocupa media fila y el grande, la fila entera.
 - **Acomodo sin huecos:** en orden, cada widget va en lo más alto donde quepa y, si empata, a la izquierda. Hay 3 columnas en un portátil, 4 o 5 en una pantalla ancha si los widgets las llenan, y 2 o 1 en una angosta. Si uno crece o se va, los demás se corren a su sitio. Si no caben, Inicio se desplaza.
 - **Horas y grados** como los lee la persona: reloj de 12 o 24 horas y °C o °F (Ajustes › Fecha e idioma). En una instalación nueva se toman del país del sistema.
 - **Agregar:** entra al final con 14 partículas. **Quitar:** (−), partículas y aviso «Widget <nombre> quitado · Nada se borró» con Deshacer. **Ordenar:** arrastrando (`04` §7.2).

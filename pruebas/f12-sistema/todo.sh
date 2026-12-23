@@ -7,6 +7,7 @@ bien=0; total=0
 correr() { total=$((total + 1)); if "$@"; then bien=$((bien + 1)); fi; }
 correr python3 -I pruebas/f12-sistema/prueba.py
 correr python3 -I pruebas/f12-sistema/juegos.py
+correr python3 -I pruebas/f12-sistema/prueba_brillo.py
 correr bash -c '[ -f "${XDG_RUNTIME_DIR:-/tmp}/aunori/energia.json" ] && echo "energia.json: bien." || { echo "  aunori-sesion no escribió energia.json"; exit 1; }'
 for m in nvidia reposo; do
     if grep -q "\"$m\"" "${XDG_CONFIG_HOME:-$HOME/.config}/aunori/instalacion.json" 2>/dev/null; then correr bash "modulos/$m/probar"; fi
