@@ -194,7 +194,7 @@ Item {
                 valor: Math.min(100, Sonido.volumen)
                 onBotonPulsado: Sonido.alternar()
                 onCambiado: v => { if (Sonido.audio) Sonido.audio.volume = v / 100 }
-                onSoltado: v => Estado.orden(["sonido", "vol", String(Math.round(v))])
+                onSoltado: (v, a) => Estado.orden(["sonido", "vol", String(Math.round(v)), "--antes=" + Math.round(a)])
             }
             BotonBarraPanel { anchors.verticalCenter: parent.verticalCenter; icono: "adelante"; onPulsado: c.detalle = "sonido" }
         }
@@ -208,7 +208,7 @@ Item {
                 width: parent.width - 42; tipo: "brillo"
                 valor: Brillo.de(suya)
                 onCambiado: v => { Estado.deslizando(); Brillo.poner(v, suya) }
-                onSoltado: v => Estado.orden(["pantalla", "brillo", suya, String(Math.max(1, Math.round(v)))])
+                onSoltado: (v, a) => Estado.orden(["pantalla", "brillo", suya, String(Math.max(1, Math.round(v))), "--antes=" + Math.round(a)])
             }
             BotonBarraPanel { anchors.verticalCenter: parent.verticalCenter; icono: "pantalla"; onPulsado: Estado.alternarPanel("pantallas") }
         }

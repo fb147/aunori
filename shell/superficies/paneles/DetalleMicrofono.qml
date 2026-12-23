@@ -36,7 +36,7 @@ Column {
         valor: Math.min(150, Microfono.volumen)
         onBotonPulsado: Microfono.alternar()
         onCambiado: v => { if (Microfono.audio) Microfono.audio.volume = v / 100 }
-        onSoltado: v => Estado.orden(["sonido", "vol-entrada", String(Math.round(v))])
+        onSoltado: (v, a) => Estado.orden(["sonido", "vol-entrada", String(Math.round(v)), "--antes=" + Math.round(a)])
     }
     Column {
         visible: Sonido.entradas.length > 1; width: d.width; spacing: 6

@@ -69,7 +69,7 @@ Pagina {
                 Deslizador { width: 260; tipo: "brillo"; minimo: 1; maximo: 100; paso: 1; conRueda: false
                              valor: Brillo.de(fb.modelData)
                              onCambiado: v => { Estado.deslizando(); Brillo.poner(v, fb.modelData) }
-                             onSoltado: v => p.hacer(["pantalla", "brillo", fb.modelData, String(Math.round(v))], fb.clave) }
+                             onSoltado: (v, a) => p.hacer(["pantalla", "brillo", fb.modelData, String(Math.round(v)), "--antes=" + Math.round(a)], fb.clave) }
             }
         }
         Repeater {
@@ -86,7 +86,7 @@ Pagina {
             Deslizador { id: slNoche; width: 260; tipo: "brillo"; icono: "sol"; minimo: 10; maximo: 100; paso: 1; conRueda: false
                          valor: p.noche.intensidad
                          onCambiado: v => Estado.ordenArrastre(["pantalla", "luz-intensidad", String(Math.round(v))])
-                         onSoltado: v => p.hacer(["pantalla", "luz-intensidad", String(Math.round(v))], "luz-intensidad") } }
+                         onSoltado: (v, a) => p.hacer(["pantalla", "luz-intensidad", String(Math.round(v)), "--antes=" + Math.round(a)], "luz-intensidad") } }
         Fila { aj: p.aj; clave: "luz-horario"; titulo: Idioma.t("Encender sola")
                detalle: p.noche.horario === "sol" ? Idioma.t("Al ponerse el sol, y se apaga al salir") : p.noche.horario === "fijo" ? Idioma.t("Cada día de {desde} a {hasta}", { desde: Tema.horaDe(p.noche.desde), hasta: Tema.horaDe(p.noche.hasta) }) : Idioma.t("Solo cuando la enciendas")
             Segmentado { opciones: [Idioma.t("A mano"), Idioma.t("Con el sol"), Idioma.t("Horario")]; actual: Math.max(0, ["manual", "sol", "fijo"].indexOf(p.noche.horario))

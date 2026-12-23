@@ -33,7 +33,7 @@ Item {
     property bool conBoton: false         // el ícono es un botón (silenciar): avisa con «botonPulsado»
     signal botonPulsado()
     signal cambiado(real valor)           // como mucho uno cada 30 ms al arrastrar
-    signal soltado(real valor)            // al soltar (o tras la rueda/teclas): el valor final, el que va al registro
+    signal soltado(real valor, real antes)   // al soltar (o tras la rueda/teclas): el valor final, el que va al registro, y de dónde partió (para Deshacer)
     readonly property bool arrastrando: zona.pressed
     implicitWidth: 260; implicitHeight: 38
     activeFocusOnTab: true
@@ -52,6 +52,8 @@ Item {
     readonly property real frac: Math.max(0, Math.min(1, (visto - minimo) / _rango))
     readonly property real punta: Math.max(height, frac * width)
     property bool _pendiente: false
+    property bool _empezado: false        // entre el primer cambio y «soltado»: varios toques seguidos son uno solo
+    property real _antes: 0
     property double _ultimoSonido: 0
     property real luz: 0                  // 0–1: cuánto brilla la punta tras un cambio (se apaga sola)
     function ajustar(v) { const p = paso > 0 ? paso : 1; return Math.max(minimo, Math.min(maximo, minimo + Math.round((v - minimo) / p) * p)) }
@@ -59,6 +61,7 @@ Item {
     readonly property real _salto: Math.max(paso, _rango / 20)
     function fijar(v) {
         Estado.deslizando()
+        if (!_empezado) { _empezado = true; _antes = valor }
         const antes = _local, nuevo = ajustar(v)
         _local = nuevo; retiene.restart()
         if (nuevo !== antes && Tema.conEfectos && !Tema.reducido) encender.restart()
@@ -245,12 +248,13 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         property bool enBoton: false
-        onPressed: m => { enBoton = d.conBoton && m.x < d.height; if (!enBoton) d.fijar(d.desdeX(m.x)) }
+        onPressed: m => { enBoton = d.conBoton && m.x < d.height; if (!enBoton) { final.stop(); d.fijar(d.desdeX(m.x)) } }
+        onCanceled: if (d._empezado) final.restart()
         onPositionChanged: m => { if (pressed && !enBoton) d.fijar(d.desdeX(m.x)) }
         onReleased: m => { if (!enBoton) final.restart(); else if (m.x < d.height) d.botonPulsado() }
         onWheel: w => { if (!d.conRueda) { w.accepted = false; return } d.fijar(d.visto + (w.angleDelta.y > 0 ? d._salto : -d._salto)); final.restart() }
     }
-    Timer { id: final; interval: Tema.tiempo("deslizador_envio") * 6; onTriggered: { d.soltado(d._local); retiene.restart(); d.brillar() } }
+    Timer { id: final; interval: Tema.tiempo("deslizador_envio") * 6; onTriggered: { d._empezado = false; d.soltado(d._local, d._antes); retiene.restart(); d.brillar() } }
     Keys.onLeftPressed: { fijar(visto - _salto); final.restart() }
     Keys.onSpacePressed: ev => { if (conBoton) botonPulsado(); else ev.accepted = false }
     Keys.onReturnPressed: ev => { if (conBoton) botonPulsado(); else ev.accepted = false }

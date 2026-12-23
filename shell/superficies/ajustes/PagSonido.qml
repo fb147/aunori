@@ -27,7 +27,7 @@ Pagina {
             Deslizador { width: 260; tipo: "volumen"; minimo: 0; maximo: 100; paso: 1; conRueda: false
                          valor: Math.min(100, Sonido.volumen)
                          onCambiado: v => { Estado.deslizando(); if (Sonido.hay) p.sal.audio.volume = Math.max(0, Math.min(1, v / 100)) }
-                         onSoltado: v => p.hacer(["sonido", "vol", String(Math.round(v))], "volumen") } }
+                         onSoltado: (v, a) => p.hacer(["sonido", "vol", String(Math.round(v)), "--antes=" + Math.round(a)], "volumen") } }
         Fila { aj: p.aj; clave: "silenciar"; titulo: Idioma.t("Silenciar"); disponible: Sonido.hay; motivo: Idioma.t("no hay salida de sonido")
             Interruptor { encendido: Sonido.mudo; onCambiado: x => p.hacer(["sonido", "silenciar", x ? "sí" : "no"], "silenciar") } }
     }
@@ -48,7 +48,7 @@ Pagina {
             Deslizador { width: 260; tipo: "volumen"; icono: Microfono.mudo ? "microfono-mudo" : "microfono"; minimo: 0; maximo: 150; paso: 1; conRueda: false
                          valor: Math.min(150, Microfono.volumen)
                          onCambiado: v => { Estado.deslizando(); if (Microfono.hay) p.ent.audio.volume = Math.max(0, Math.min(1.5, v / 100)) }
-                         onSoltado: v => p.hacer(["sonido", "vol-entrada", String(Math.round(v))], "vol-entrada") } }
+                         onSoltado: (v, a) => p.hacer(["sonido", "vol-entrada", String(Math.round(v)), "--antes=" + Math.round(a)], "vol-entrada") } }
         Fila { aj: p.aj; clave: "prueba-mic"; titulo: Idioma.t("Prueba el micrófono"); detalle: Idioma.t("Habla y mira si se mueve"); disponible: Microfono.hay && !Microfono.mudo
                motivo: Microfono.hay ? Idioma.t("está silenciado") : Idioma.t("no hay micrófono")
             Vumetro { width: 260; nodo: p.ent; activo: p.visible } }

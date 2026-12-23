@@ -30,7 +30,7 @@ LECTURAS_ANOTADAS = {("respaldo", x) for x in ("clave", "usar-clave", "ahora", "
 
 
 def _opciones(argv: list[str]) -> tuple[list[str], dict]:
-    o = {"json": False, "origen": "cli", "simular": False, "confirmado": False, "arrastre": False}
+    o = {"json": False, "origen": "cli", "simular": False, "confirmado": False, "arrastre": False, "antes": ""}
     resto: list[str] = []
     i = 0
     while i < len(argv):
@@ -45,6 +45,8 @@ def _opciones(argv: list[str]) -> tuple[list[str], dict]:
                 raise MalEscrita(idioma.t("Falta el valor de {opcion}.", opcion=a))
             o[a[2:]] = argv[i + 1]
             i += 1
+        elif a.startswith("--antes="):
+            o["antes"] = a[8:]
         else:
             resto.append(a)
         i += 1
@@ -127,7 +129,7 @@ def _correr(argv: list[str]) -> tuple[Resultado, int, dict]:
                     raise MalEscrita(idioma.t("No conozco «{area} {orden}». Mira «aunori accion catalogo».",
                                               area=area, orden=orden))
             else:
-                r = acciones.ejecutar(a, args, o["origen"], o["simular"], o["arrastre"])
+                r = acciones.ejecutar(a, args, o["origen"], o["simular"], o["arrastre"], antes=o["antes"])
         return r, (0 if r.ok else 3 if r.datos.get("sin_reintento") else 1), o   # 3: falta algo de quien pide; reintentar no sirve
     except MalEscrita as e:
         return Resultado(False, str(e)), 2, o

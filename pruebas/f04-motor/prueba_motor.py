@@ -107,6 +107,22 @@ class Contrato(unittest.TestCase):
         correr("prueba", "libre", "11", "--arrastre")
         self.assertEqual(len(registro.leer()), antes)
 
+    def test_deshacer_un_deslizador_vuelve_a_donde_empezo(self):
+        """Al soltarlo, lo que se ve ya cambió: sin «--antes» se anotaba 84 → 84 y Deshacer no hacía nada."""
+        correr("prueba", "libre", "84", "--arrastre")
+        r, _ = correr("prueba", "libre", "84", "--antes=10", "--origen", "shell")
+        self.assertEqual((r.datos["anterior"], r.datos["valor"]), (10, 84))
+        self.assertTrue(correr("accion", "deshacer", r.datos["registro"])[0].ok); self.assertEqual(_ESTADO["v"], 10)
+
+    def test_todo_deslizador_en_vivo_dice_de_donde_partio(self):
+        faltan = []
+        for f in (RAIZ / "shell" / "superficies").rglob("*.qml"):
+            lineas = f.read_text(encoding="utf-8").split("\n")
+            for i, l in enumerate(lineas):
+                if "onSoltado:" in l and any("onCambiado:" in x for x in lineas[max(0, i - 5):i]) and "--antes=" not in l:
+                    faltan.append(f"{f.relative_to(RAIZ)}:{i + 1}")
+        self.assertEqual(faltan, [])
+
     def test_origen_y_orden_mal_escritos(self):
         self.assertEqual(correr("prueba", "libre", "1", "--origen", "nadie")[1], 2)
         self.assertEqual(correr("nada", "x")[1], 2)

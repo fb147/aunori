@@ -243,8 +243,8 @@ Singleton {
     })
     function tiempo(clave) {
         const t = datos.tiempos_ms || {}
-        // en Modo lite (o encima del juego) nada se anima; el envío del deslizador no es una animación, es su ritmo
-        if (sinMovimiento && clave !== "deslizador_envio") return 0
+        if (clave === "deslizador_envio") return t[clave] || 30   // no es una animación, es su ritmo: el mismo siempre
+        if (sinMovimiento) return 0   // en Modo lite (o encima del juego) nada se anima
         if (reducido && clave !== "fondo") return t.reducido || 150
         if (modoSereno && _tiemposSereno[clave] !== undefined) return _tiemposSereno[clave]
         if (t[clave] !== undefined) return t[clave]

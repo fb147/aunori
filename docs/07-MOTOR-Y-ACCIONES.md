@@ -13,7 +13,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 - **`--json`:** responde `{"ok": bool, "mensaje": str, "datos": {…}}`. El shell siempre la usa.
 - **`--origen`:** quién lo pide; queda en el registro (§5). Por omisión, `cli`.
 - **`--simular`:** valida y dice qué haría, sin cambiar nada; también `accion deshacer`. Lo usan las pruebas, el asistente antes de hacer cada orden (`13` §5.3) y quien quiera ver qué cambiaría.
-- **`--confirmado`:** la persona ya confirmó; sin ella, `aunori respaldo clave` no muestra la clave en una terminal. **`--arrastre`:** un paso intermedio de un deslizador; se aplica y verifica pero no se registra (§5).
+- **`--confirmado`:** la persona ya confirmó; sin ella, `aunori respaldo clave` no muestra la clave en una terminal. **`--arrastre`:** un paso intermedio de un deslizador; se aplica y verifica pero no se registra (§5). **`--antes=<n>`:** dónde estaba el deslizador antes de arrastrarlo; al llegar el valor final, lo que se ve ya cambió, y sin esto Deshacer volvería a lo mismo.
 - **`mensaje`** está en el idioma de Aunori, dice lo que pasó y, si falló, qué hacer: «No encontré la red “Casa”. Revisa el nombre o acércate al router».
 - **Código de salida:** 0 si `ok`, 1 si falló la acción, 2 si la orden está mal escrita.
 - **Lecturas** (`estado`, `listar`) no cambian nada y no se registran. Las que hacen algo sin cambiar el sistema (una captura, abrir la terminal del lugar) se declaran con `lectura(...)`: salen aparte en el catálogo (`lecturas`), respetan `--simular` y, si las pide el asistente, quedan en el registro.

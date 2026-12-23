@@ -15,6 +15,7 @@ Contrato, en este orden:
 from __future__ import annotations
 
 import importlib
+import re
 import time
 from pathlib import Path
 from dataclasses import dataclass
@@ -156,15 +157,16 @@ SIN_TURNO = {"grupo", "ventana", "escritorio", "panel", "temporizador", "bt", "r
 
 def ejecutar(a: Accion, args: list[str], origen: str = "cli", simular: bool = False,
              arrastre: bool = False,
-             deshace: str = "", valor: Any = None) -> Resultado:
-    """Corre la acción con su contrato. «valor» ya validado se usa al deshacer."""
+             deshace: str = "", valor: Any = None, antes: str = "") -> Resultado:
+    """Corre la acción con su contrato. «valor» ya validado se usa al deshacer; «antes», dónde estaba un deslizador
+    que ya cambió las cosas mientras se arrastraba (07 §1)."""
     if simular or a.area in SIN_TURNO or a.id in NAVEGAR:
-        return _ejecutar(a, args, origen, simular, arrastre, deshace, valor)
+        return _ejecutar(a, args, origen, simular, arrastre, deshace, valor, antes)
     with compartido.turno():
-        return _ejecutar(a, args, origen, simular, arrastre, deshace, valor)
+        return _ejecutar(a, args, origen, simular, arrastre, deshace, valor, antes)
 
 
-def _ejecutar(a: Accion, args: list[str], origen: str, simular: bool, arrastre: bool, deshace: str, valor: Any) -> Resultado:
+def _ejecutar(a: Accion, args: list[str], origen: str, simular: bool, arrastre: bool, deshace: str, valor: Any, antes: str = "") -> Resultado:
     t0 = time.monotonic()
     if origen not in ORIGENES:
         return Resultado(False, idioma.t("Origen «{origen}» desconocido. Usa uno de: {lista}.",
@@ -188,6 +190,9 @@ def _ejecutar(a: Accion, args: list[str], origen: str, simular: bool, arrastre: 
         anterior = a.leer_de(valor) if a.leer_de else a.leer()
     except Exception as e:  # noqa: BLE001 — un dispositivo que no responde se explica
         return Resultado(False, idioma.t("No pude leer el estado actual ({error}).", error=e), {"accion": a.id})
+    if re.fullmatch(r"\d{1,3}", antes):   # lo leído ya es lo nuevo: vale lo que había al empezar a arrastrar
+        anterior = {**anterior, "valor": int(antes)} if isinstance(anterior, dict) and "valor" in anterior else \
+            int(antes) if type(anterior) is int else anterior
 
     res = idioma.t(a.resumen)
     res_min = res.lower()

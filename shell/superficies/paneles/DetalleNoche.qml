@@ -28,7 +28,7 @@ Column {
                      valor: d.noche.intensidad
                      formato: v => Idioma.t("{n} % más cálida", { n: Math.round(v) })
                      onCambiado: v => Estado.ordenArrastre(["pantalla", "luz-intensidad", String(Math.round(v))])
-                     onSoltado: v => d.pedir("luz", ["pantalla", "luz-intensidad", String(Math.round(v))]) }
+                     onSoltado: (v, a) => d.pedir("luz", ["pantalla", "luz-intensidad", String(Math.round(v)), "--antes=" + Math.round(a)]) }
         Texto { text: Idioma.t("Encender un rato"); estilo: "meta"; color: Tema.textoSecundario }
         Flow { width: d.width; spacing: 6
             Repeater { model: [["30min", Idioma.t("30 min")], ["1h", Idioma.t("1 hora")], ["2h", Idioma.t("2 horas")], ["mañana", Idioma.t("Hasta mañana")]]
