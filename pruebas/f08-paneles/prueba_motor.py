@@ -13,7 +13,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 T = Path(tempfile.mkdtemp(prefix="aunori-f8-"))
-ENV = {**os.environ, "XDG_CONFIG_HOME": str(T / "config"), "XDG_CACHE_HOME": str(T / "cache"),
+ENV = {**os.environ, "AUNORI_IDIOMA": "es", "XDG_CONFIG_HOME": str(T / "config"), "XDG_CACHE_HOME": str(T / "cache"),
        "XDG_STATE_HOME": str(T / "state"), "XDG_DATA_HOME": str(T / "data"),
        "XDG_RUNTIME_DIR": str(T / "run"), "AUNORI_SIN_SISTEMA": "1"}
 ENV.pop("HYPRLAND_INSTANCE_SIGNATURE", None)

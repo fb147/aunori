@@ -14,7 +14,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.dont_write_bytecode = True
 _t = tempfile.TemporaryDirectory(prefix="aunori-f18-")
-os.environ.update(HOME=_t.name, XDG_CONFIG_HOME=f"{_t.name}/c", XDG_STATE_HOME=f"{_t.name}/s", XDG_CACHE_HOME=f"{_t.name}/k", XDG_RUNTIME_DIR=f"{_t.name}/r")
+os.environ.update(AUNORI_IDIOMA="es", HOME=_t.name, XDG_CONFIG_HOME=f"{_t.name}/c", XDG_STATE_HOME=f"{_t.name}/s", XDG_CACHE_HOME=f"{_t.name}/k", XDG_RUNTIME_DIR=f"{_t.name}/r")
 Path(_t.name, "r").mkdir()
 sys.path.insert(0, str(REPO / "motor"))
 from aunori import base, relevo  # noqa: E402
@@ -22,6 +22,7 @@ from aunori import base, relevo  # noqa: E402
 cargador = importlib.machinery.SourceFileLoader("aunori_raiz", str(REPO / "sistema/aunori-raiz"))
 raiz = importlib.util.module_from_spec(importlib.util.spec_from_loader("aunori_raiz", cargador))
 cargador.exec_module(raiz)
+raiz._tema_cambiar = lambda **partes: False       # el tema del arranque del equipo no se toca
 
 DIRECTA = "# de prueba\n[General]\nDisplayServer=wayland\n\n[Autologin]\nUser=ana\nSession={}\nRelogin=false\n\n[Theme]\nCurrent=aunori\n"
 
@@ -46,7 +47,7 @@ class Relevo(unittest.TestCase):
         raiz.SESIONES = self.t / "sesiones"
         raiz.ENTRAR = relevo.ENTRAR = self.entrar
         self.addCleanup(os.environ.update, PATH=os.environ["PATH"])
-        os.environ["PATH"] = f"{self.t}/bin:/usr/bin"
+        os.environ["PATH"] = f"{self.t}/bin"          # sin el niri de verdad, si lo hay
 
     def test_con_entrada_directa(self):
         self.sddm.write_text(DIRECTA.format("aunori"))

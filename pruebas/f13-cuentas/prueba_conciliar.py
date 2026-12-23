@@ -14,7 +14,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 T = Path(tempfile.mkdtemp(prefix="aunori-f13-conciliar-"))
-os.environ.update({"HOME": str(T), "XDG_CONFIG_HOME": str(T / "config"), "XDG_STATE_HOME": str(T / "state"), "XDG_DATA_HOME": str(T / "data"),
+os.environ.update({"AUNORI_IDIOMA": "es", "HOME": str(T), "XDG_CONFIG_HOME": str(T / "config"), "XDG_STATE_HOME": str(T / "state"), "XDG_DATA_HOME": str(T / "data"),
                    "XDG_RUNTIME_DIR": str(T / "run"), "AUNORI_SIN_SISTEMA": "1", "TZ": "America/Mexico_City"})
 os.environ.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
 sys.path.insert(0, str(REPO / "motor"))

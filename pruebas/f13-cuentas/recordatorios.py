@@ -20,7 +20,7 @@ for nombre, cuerpo in (("notify-send", 'echo "notify-send $*" >> "$LOG"\ncase " 
     f = B / nombre
     f.write_text("#!/bin/sh\n" + cuerpo)
     f.chmod(f.stat().st_mode | stat.S_IEXEC)
-os.environ.update({"XDG_STATE_HOME": str(T / "state"), "XDG_CONFIG_HOME": str(T / "config"), "XDG_RUNTIME_DIR": str(T / "run"),
+os.environ.update({"AUNORI_IDIOMA": "es", "XDG_STATE_HOME": str(T / "state"), "XDG_CONFIG_HOME": str(T / "config"), "XDG_RUNTIME_DIR": str(T / "run"),
                    "PATH": f"{B}:{os.environ['PATH']}", "LOG": str(LOG)})
 sys.path.insert(0, str(REPO / "motor"))
 from aunori import acciones, datos, recordatorios as r  # noqa: E402
