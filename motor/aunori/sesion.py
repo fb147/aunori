@@ -236,6 +236,8 @@ def main() -> int:
     _carpetas_en_dolphin()
     try:
         from . import preferencias
+        if h := preferencias.segun_region():
+            print(f"región: {h}", flush=True)
         for h in preferencias.sensatas():   # PDF, imágenes, texto… sin elegir: una app adecuada
             print(f"apps: {h}", flush=True)
     except Exception as ex:  # noqa: BLE001

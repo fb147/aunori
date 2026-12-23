@@ -41,7 +41,11 @@ Column {
         colecciones: Idioma.t("tus colecciones"),
         biblioteca: Idioma.t("tu biblioteca"),
         "seguir-jugando": Idioma.t("lo último que jugaste"),
-        misiones: Idioma.t("misiones y apuntes")
+        misiones: Idioma.t("misiones y apuntes"),
+        mes: Idioma.t("el mes"),
+        recientes: Idioma.t("tus archivos recientes"),
+        concentracion: Idioma.t("ratos de concentración"),
+        sonando: Idioma.t("lo que suena")
     })
     readonly property string trae: {
         const tarNom = ({ pendiente: Idioma.t("pendientes"), entrega: Idioma.t("entregas"), tarea: Idioma.t("tareas"), "misión": Idioma.t("misiones") })[modelo.tarea] || Idioma.t("pendientes")

@@ -19,7 +19,7 @@ Item {
     readonly property var anchos: Medidas.isla.map(x => {
         const w = [orbeVisible ? 22 : 0, Grabacion.activa ? gr.implicitWidth + 20 : 0,
                    !Medios.hay || !x.medios ? 0 : 18 + (x.controles ? 6 + 10 : 0) + (x.titulo ? 6 + Math.min(titulo.implicitWidth, 150) : 0),
-                   Medios.hay && x.controles ? 44 : 0, Medios.hay && x.medios ? 1 : 0, Estado.temporizador ? cuenta.implicitWidth : 0,
+                   Medios.hay && x.controles ? 44 : 0, Medios.hay && x.medios ? 1 : 0, Cuenta.actual ? cuenta.implicitWidth : 0,
                    x.clima ? 14 + (climaIsla.hay ? 5 + climaTexto.implicitWidth : 0) : 0, x.clima && climaIsla.hay ? 3 : 0, horaIsla.implicitWidth].filter(n => n > 0)
         return w.reduce((a, b) => a + b, 0) + 8 * (w.length - 1) + 28
     })
@@ -159,12 +159,9 @@ Item {
         Rectangle { visible: Medios.hay && i.detalle.medios; width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: Tema.alfa(Tema.textoFuerte, 0.2) }
         Item {   // cuenta atrás («qs ipc call shell temporizador 600 Pomodoro»); clic la cancela
             id: cuentaAtras
-            visible: !!Estado.temporizador
+            visible: !!Cuenta.actual
             width: visible ? cuenta.implicitWidth : 0; height: 22
             anchors.verticalCenter: parent.verticalCenter
-            property int resta: 0
-            Timer { interval: 500; repeat: true; running: !!Estado.temporizador; triggeredOnStart: true
-                    onTriggered: cuentaAtras.resta = Estado.temporizador ? Math.max(0, Math.round((Estado.temporizador.fin - Date.now()) / 1000)) : 0 }
             Row {
                 id: cuenta; spacing: 6; anchors.verticalCenter: parent.verticalCenter
                 Item {
@@ -173,13 +170,13 @@ Item {
                     Rectangle {   // lo que falta, como una barrita que se vacía
                         anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                         width: 6; radius: 3; color: Tema.acento2
-                        height: Estado.temporizador ? 14 * cuentaAtras.resta / Math.max(1, Estado.temporizador.total) : 0
+                        height: 14 * Cuenta.parte
                     }
                 }
-                Texto { text: Math.floor(cuentaAtras.resta / 60) + ":" + String(cuentaAtras.resta % 60).padStart(2, "0")
+                Texto { text: Cuenta.texto
                         estilo: "meta"; tabular: true; font.weight: 700; color: Tema.textoFuerte }
             }
-            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Estado.pildora(Idioma.t("Cuenta atrás cancelada")); Estado.temporizador = null } }
+            MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Estado.pildora(Idioma.t("Cuenta atrás cancelada")); Cuenta.quitar() } }
         }
         Row {   // el clima: el cielo y la temperatura; si cambia, se funde y se asienta
             id: climaIsla

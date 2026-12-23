@@ -74,7 +74,7 @@ ShellRoot {
         running: true
         command: [Quickshell.shellDir + "/../motor/bin/aunori", "agenda", "proximo", "--json"]
         stdout: StdioCollector { onStreamFinished: { let d = null; try { d = JSON.parse(text).datos } catch (e) { }
-            r.proximo = d && d.titulo ? d.hora + " · " + d.titulo : "" } }      // sin nada por delante no se dice nada
+            r.proximo = d && d.titulo ? Tema.horaDe(d.hora) + " · " + d.titulo : "" } }      // sin nada por delante no se dice nada
     }
     Timer { interval: Tema.espera("bloqueo_agenda"); repeat: true; running: !llave.dormida; onTriggered: agenda.running = true }
 }

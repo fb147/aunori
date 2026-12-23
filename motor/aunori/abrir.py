@@ -682,7 +682,7 @@ def _aplicar_volumen(v: dict[str, Any]) -> None:
 
 def _desc_volumen(v: Any) -> str:
     vols = list((v or {}).get("sonidos", {}).values()) if isinstance(v, dict) else []
-    return f"{max(vols)} %" if vols else ""
+    return idioma.pct(max(vols)) if vols else ""
 
 
 accion(id="musica.volumen", area="musica", orden="volumen", resumen="Volumen de la música", uso="<0–100|+N|-N>", validar=_val_volumen,

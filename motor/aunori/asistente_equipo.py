@@ -150,8 +150,15 @@ def _grabando(_: str) -> str:
 def _clima(_: str) -> str:
     from . import clima
     u = clima.ultimo()
-    return f"Clima: {u['clima']}, {round(u['temperatura'])} °C (máx. {round(u['maxima'])}, mín. {round(u['minima'])})" if u.get("temperatura") is not None \
-        and u.get("maxima") is not None and u.get("minima") is not None else ""
+    if any(u.get(x) is None for x in ("temperatura", "maxima", "minima")):
+        return ""
+    g = clima.en_grados
+    ahora = dt.datetime.now().astimezone()
+    moja = next((h for h in u.get("horas") or [] if h["lluvia"] >= 50 and ahora < dt.datetime.fromisoformat(h["hora"]) < ahora + dt.timedelta(hours=12)), None)
+    manana = next((d for d in u.get("dias") or [] if d["fecha"] == (ahora + dt.timedelta(days=1)).date().isoformat()), None)
+    return (f"Clima: {u['clima']}, {g(u['temperatura'])} {clima.unidad()} (máx. {g(u['maxima'])}, mín. {g(u['minima'])})"
+            + (f"; lluvia probable a las {moja['hora'][11:16]} ({moja['lluvia']} %)" if moja else "")
+            + (f"; mañana: {manana['cielo']}, de {g(manana['minima'])} a {g(manana['maxima'])}, lluvia {manana['lluvia']} %" if manana else ""))
 
 
 def _tiempos() -> dict[int, tuple[str, int]]:
@@ -239,7 +246,7 @@ def _d_clima(idioma: Any) -> str:
     cielo = {"despejado": idioma.t("Está despejado"), "parcial": idioma.t("Está algo nublado"), "nublado": idioma.t("Está nublado"),
              "niebla": idioma.t("Hay niebla"), "llovizna": idioma.t("Está lloviznando"), "lluvia": idioma.t("Está lloviendo"),
              "nieve": idioma.t("Está nevando"), "tormenta": idioma.t("Hay tormenta")}.get(u.get("cielo") or u["clima"], idioma.t("Está nublado"))
-    return idioma.t("{cielo}, con {n} grados. Hoy la máxima es de {max} y la mínima de {min}.", cielo=cielo, n=round(u["temperatura"]), max=round(u["maxima"]), min=round(u["minima"]))
+    return idioma.t("{cielo}, con {n} grados. Hoy la máxima es de {max} y la mínima de {min}.", cielo=cielo, n=clima.en_grados(u["temperatura"]), max=clima.en_grados(u["maxima"]), min=clima.en_grados(u["minima"]))
 
 
 def _d_cancion(idioma: Any) -> str:

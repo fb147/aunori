@@ -53,8 +53,8 @@ Pagina {
             Fila { required property var modelData; aj: p.aj; clave: "r-" + modelData.id
                    titulo: "· " + modelData.mensaje
                    detalle: modelData.ya_deshecha
-                       ? Idioma.t("{hora} · {accion} · {origen} · ya deshecha", { hora: modelData.hora.slice(11, 16), accion: modelData.accion, origen: modelData.origen || "" })
-                       : modelData.hora.slice(11, 16) + " · " + modelData.accion + " · " + (modelData.origen || "")
+                       ? Idioma.t("{hora} · {accion} · {origen} · ya deshecha", { hora: Tema.horaDe(modelData.hora.slice(11, 16)), accion: modelData.accion, origen: modelData.origen || "" })
+                       : Tema.horaDe(modelData.hora.slice(11, 16)) + " · " + modelData.accion + " · " + (modelData.origen || "")
                 Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Deshacer")
                         visible: !!modelData.deshacible && modelData.ok && !modelData.ya_deshecha && !modelData.deshace
                         enabled: !(p.aj && p.aj.ocupadas["r-" + modelData.id])

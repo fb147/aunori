@@ -152,7 +152,7 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
     # 1. QML y JS del shell
     re_t = re.compile(r'\bIdioma\.t\(\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')')
     re_n = re.compile(
-        r'\bIdioma\.n\(\s*[^,]+,\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')\s*,\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')'
+        r'\bIdioma\.n\(\s*(?:[^,()]|\((?:[^()]|\([^()]*\))*\))+,\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')\s*,\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')'
     )
     re_prop = re.compile(
         r'\b(text|texto|titulo|detalle|pista|mensaje|etiqueta|explica|motivo|subtitulo|accion|ayuda)\s*:\s*"((?:[^"\\]|\\.)*)"'

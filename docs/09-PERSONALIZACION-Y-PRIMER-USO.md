@@ -73,7 +73,7 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 
 | Pestaña | Contenido |
 |---|---|
-| **Widgets** | Galería de tarjetas de 176 px: ícono, nombre, descripción, «Para <plantilla>» si se recomienda, y «✓ En Inicio» o **+ Agregar** |
+| **Widgets** | Galería de tarjetas de 176 px: ícono, nombre, descripción, «Para <plantilla>» si se recomienda, y **+ Agregar**. Solo salen los que aún no están: los de Inicio se ven a la izquierda, con (−), orden y tamaño |
 | **Muelle** | Fichas de las apps del muelle con (−), ordenables; al final, (+) «Fijar app». Nota: «Muelle de <entorno> · n de 12. (−) la quita del muelle; la app sigue instalada.» |
 | **Barra lateral** | Fichas de los elementos con (−), ordenables; al final, (+) «Agregar <uno>». Nota: «(−) lo quita del entorno; su carpeta y sus archivos se quedan.» |
 | **Barra superior** | «Siempre a la vista» (izquierda, isla, derecha: no se quitan) y «Botones opcionales»: Rendimiento, Atajos, Portapapeles y Menú de apagado (los mismos de Ajustes › Apariencia) |
@@ -85,19 +85,27 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 | Clave | Nombre | Qué muestra | Para |
 |---|---|---|---|
 | `sugerencias` | Sugerencias | Propuestas de apps y de orden para el entorno (`06` §2.1) | Todas menos Vacía |
-| `prox` | Próxima clase | La clase que sigue, dónde y cuánto falta | Escuela |
+| `proxima-clase` | Próxima clase | La clase que sigue, dónde y cuánto falta | Escuela |
 | `hoy` | Hoy | Clases, entregas, eventos y tareas del día | Escuela |
-| `pendientes` | Pendientes | Entregas y tareas de la semana, por elemento; se marcan aquí | Escuela, Trabajo, Personal |
+| `entregas` | Entregas, Tareas o Pendientes, como los llame la plantilla | Los de este entorno, lo más próximo primero; se marcan aquí | Escuela, Trabajo, Personal |
+| `pendientes` | Todos tus pendientes | Los de todos los entornos y los que no son de ninguno | Personal |
+| `examenes` · `promedios` | Próximos exámenes · Promedios | Los exámenes de todas las materias; el promedio general y el de cada materia **que ya tenga calificaciones**, y cuántas faltan | Escuela |
 | `proyectos` | Proyectos | Cada proyecto con sus pendientes | Trabajo |
 | `agenda` | Agenda de hoy | Eventos de hoy, también de Google | Personal, Trabajo |
-| `seguir` | Seguir viendo · Seguir jugando | Lo último que se vio, escuchó o jugó | Medios, Juegos |
-| `elementos` | Elementos (con el plural de la plantilla) | Accesos grandes a los elementos | Personal, Medios, Juegos |
-| `clima` | Clima | Temperatura, cielo y máximas; sin red, el último dato con su hora (hasta un día); sin ciudad, «Elegir ciudad» | — |
+| `mes` | Mes | El mes, con hasta 3 puntos por día en el color de su elemento (sin la rutina diaria); un clic en un día abre el calendario ahí | — |
+| `seguir-viendo` · `seguir-jugando` | Seguir viendo · Seguir jugando | Lo último que se vio, escuchó o jugó | Medios, Juegos |
+| `biblioteca` · `misiones` | Biblioteca · Misiones y notas | Las tiendas y sus juegos; lo que se quiere lograr en cada uno | Juegos |
+| `elementos` · `colecciones` | El plural de la plantilla | Accesos grandes a los elementos | Personal, Medios, Juegos |
+| `recientes` | Archivos recientes | Los 5 últimos archivos tocados en las carpetas del entorno, con miniatura si son imágenes, dónde están y hace cuánto. Clic abre; clic derecho, su carpeta | — |
+| `sonando` | Sonando | Lo que suena en cualquier app: carátula, título, avance y controles; la carátula lleva a su ventana | — |
+| `concentracion` | Concentración | 15, 25 o 50 minutos en la cuenta atrás de la isla, sin avisos mientras tanto (se quitan solos al terminar o cancelar); al acabar ofrece un descanso de 5 o 10 | — |
+| `clima` | Clima | Temperatura, cielo, máxima y mínima; las próximas horas de dos en dos, a qué hora es probable que llueva y mañana (en Grande, los próximos 4 días). Sin red, el último dato con su hora (hasta un día); sin ciudad, «Elegir ciudad» | — |
 | `notas` | Notas rápidas | Libreta del entorno, guardada 500 ms después de dejar de escribir | — |
 | `sistema` | Sistema | CPU, memoria, disco y batería con barras de datos; se actualiza cada 5 s **solo mientras está a la vista** | — |
-| `correo` | Correo importante | Contador y los 3 últimos asuntos importantes de Gmail (`12`) | — |
 
-- **Tamaños** (en el reverso): Automático · Pequeño (250 px) · Mediano (340) · Grande (470). Filas centradas; si no caben, se desplazan.
+- **Tamaños:** Automático · Pequeño · Mediano · Grande, sobre una misma rejilla: en el ancho de 3 medianos caben justo 4 pequeños o 2 grandes. Un mediano mide 342 px al 100 % de tamaño de texto y crece con él.
+- **Acomodo sin huecos:** en orden, cada widget va en lo más alto donde quepa y, si empata, a la izquierda. Hay 3 columnas en un portátil, 4 o 5 en una pantalla ancha si los widgets las llenan, y 2 o 1 en una angosta. Si uno crece o se va, los demás se corren a su sitio. Si no caben, Inicio se desplaza.
+- **Horas y grados** como los lee la persona: reloj de 12 o 24 horas y °C o °F (Ajustes › Fecha e idioma). En una instalación nueva se toman del país del sistema.
 - **Agregar:** entra al final con 14 partículas. **Quitar:** (−), partículas y aviso «Widget <nombre> quitado · Nada se borró» con Deshacer. **Ordenar:** arrastrando (`04` §7.2).
 - **Voltear (⚙):** el reverso tiene tamaño, «← Antes», «Después →», **Quitar** y **Listo**.
 
@@ -422,4 +430,3 @@ Aunori es gratis; quien quiera apoyarlo lo hace en Ko-fi. Se recuerda **sin insi
 
 - Arrastrar una app fuera del muelle la quita (con Deshacer).
 - Atajos del elemento activo: `Super + Shift + E/D/I` y `Super + Ctrl + 1…3`.
-- Widget de correo, solo con Gmail conectado.

@@ -21,7 +21,7 @@ Singleton {
         if (x.tipo === "enlace") {
             if (!_enNavegador()) Estado.pildora(Idioma.t("Abrir {sitio}", { sitio: x.sitio }), { icono: "enlace", dura: dura, hacer: () => _abrir(x.dato) })
         } else if (x.tipo === "fecha") {
-            const d = new Date(x.dato + "T12:00:00"), cuando = Idioma.fechaLarga(d) + (x.hora ? " · " + x.hora : "")
+            const d = new Date(x.dato + "T12:00:00"), cuando = Idioma.fechaLarga(d) + (x.hora ? " · " + Tema.horaDe(x.hora) : "")
             Estado.pildora(Idioma.t("Agendar: {cuando}", { cuando: cuando }), { icono: "calendario", dura: dura, hacer: () => {
                 agendar = x
                 if (!Estado.panel || Estado.panel.nombre !== "calendario") Estado.alternarPanel("calendario")

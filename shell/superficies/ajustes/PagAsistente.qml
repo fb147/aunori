@@ -95,7 +95,7 @@ Pagina {
         Fila { aj: p.aj; clave: "ast-voz"; titulo: Idioma.t("Voz")
                detalle: p.vozActual ? Idioma.t("Responde en voz alta con {voz}", { voz: p.nombreVoz(p.vozActual) })
                                     : Idioma.t("Sin voz: responde solo con la tarjeta")
-            Flow { width: Math.min(440, p.width - 60); spacing: 6
+            Fluye { maximo: Math.min(440, p.width - 60)
                 Chip { texto: Idioma.t("Ninguna"); elegido: p.vozActual === ""; icono: elegido ? "hecho" : "silencio"
                        onPulsado: if (p.vozActual !== "") p.hacer(["asistente", "voz", "ninguna"], "ast-voz") }
                 Repeater { model: p.instaladas
@@ -106,7 +106,7 @@ Pagina {
                detalle: p.errorVoz ? p.errorVoz
                         : p.sonando ? (p.instaladas.indexOf(p.sonando) < 0 ? Idioma.t("Bajando {voz}…", { voz: p.nombreVoz(p.sonando) }) : Idioma.t("Sonando…"))
                         : Idioma.t("Oye cada una antes de elegirla. Las que tienen flecha se bajan primero: Mujer y Hombre, todas juntas, unos 550 MB; las demás, de 60 a 110 MB cada una.")
-            Flow { width: Math.min(440, p.width - 60); spacing: 6
+            Fluye { maximo: Math.min(440, p.width - 60)
                 Repeater { model: p.instaladas.concat(p.a.descargables || [])
                     Chip { required property string modelData; texto: p.nombreVoz(modelData)
                            icono: p.sonando === modelData ? "musica" : (p.instaladas.indexOf(modelData) < 0 ? "descargar" : "reproducir")
@@ -166,7 +166,7 @@ Pagina {
                    return no.length ? Idioma.t("Si no responde, prueba la siguiente. No instaladas: {lista}.", { lista: no.join(", ") })
                                     : Idioma.t("Si no responde, prueba la siguiente.")
                }
-            Flow { width: Math.min(440, p.width - 60); spacing: 6
+            Fluye { maximo: Math.min(440, p.width - 60)
                 Repeater { model: p.ias      // las que no están instaladas, atenuadas y sin elegir
                     Chip { required property var modelData
                            texto: p.nombreIa(modelData.nombre); elegido: modelData.nombre === (p.cfg.cerebros || [])[0]
@@ -241,7 +241,7 @@ Pagina {
                 Column { spacing: 8
                     Campo { id: modelo; width: Math.min(300, p.width - 60); texto: (p.cfg.modelos || {})[mia.ia] || ""; pista: Idioma.t("El que trae puesto")
                             onAceptado: p.hacer(["asistente", "modelo", mia.ia, modelo.texto.trim() || "normal"], mia.clave) }
-                    Flow { width: Math.min(440, p.width - 60); spacing: 6
+                    Fluye { maximo: Math.min(440, p.width - 60)
                         Repeater { model: [["modo", "", Idioma.t("Según el modo")], ["bajo", "low", Idioma.t("Bajo")], ["medio", "medium", Idioma.t("Medio")],
                                            ["alto", "high", Idioma.t("Alto")], ["muy-alto", "xhigh", Idioma.t("Muy alto")], ["máximo", "max", Idioma.t("Máximo")]]
                             Chip { required property var modelData; filtro: true; texto: modelData[2]

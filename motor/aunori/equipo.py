@@ -133,7 +133,7 @@ def _poner_brillo(v: int) -> None:
 
 accion(id="pan.brillo", area="pantalla", orden="brillo", resumen="Brillo", uso="<1–100|+N|-N>",
        validar=_validar_brillo, leer=_brillo, aplicar=_poner_brillo,
-       verificar=lambda v: abs(_brillo() - v) <= 2, describir=lambda v: f"{v} %")
+       verificar=lambda v: abs(_brillo() - v) <= 2, describir=idioma.pct)
 
 
 # La luz del teclado (09 §5.6). La de un color la regula el núcleo (*::kbd_backlight); la RGB toma el color del tema y
@@ -189,7 +189,7 @@ def _quedo_luz_teclado(v: int) -> bool:
 
 accion(id="pan.luz_teclado", area="pantalla", orden="luz-teclado", resumen="Luz del teclado", uso="<0–100|subir|bajar|alternar>",
        validar=_validar_luz_teclado, leer=_luz_teclado, aplicar=_poner_luz_teclado, verificar=_quedo_luz_teclado,
-       describir=lambda v: f"{v} %" if v else idioma.t("apagada"))
+       describir=lambda v: idioma.pct(v) if v else idioma.t("apagada"))
 
 
 # Modos de pantalla (Super + P, 05 §12) con Confirmar (05 §14): al cambiar, un temporizador de
@@ -484,7 +484,7 @@ def _texto_escala(x: float) -> str:
 
 
 def _pct(escala: Any) -> str:
-    return f"{round(float(escala) * 100)} %"
+    return idioma.pct(round(float(escala) * 100))
 
 
 MAS = ("+", "mas", "más", "subir", "mayor", "siguiente", "more", "bigger", "up")
@@ -843,7 +843,7 @@ def _poner_intensidad(i: int) -> None:
 
 accion(id="pan.luz_intensidad", area="pantalla", orden="luz-intensidad", resumen="Intensidad de la luz nocturna",
        uso="<10–100|+N|-N>", validar=_validar_intensidad, leer=lambda: _noche()["intensidad"], aplicar=_poner_intensidad,
-       verificar=lambda v: _noche()["intensidad"] == v, describir=lambda v: f"{v} % ({temperatura(v)} K)",
+       verificar=lambda v: _noche()["intensidad"] == v, describir=lambda v: f"{idioma.pct(v)} ({temperatura(v)} K)",
        nota="más es más cálida; no la enciende")
 
 

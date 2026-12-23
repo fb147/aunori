@@ -25,7 +25,7 @@ Row {
             Rectangle { x: 4.2; y: 7.1; height: 3.8; radius: 1.3; width: Math.max(1.2, 8.3 * a.carga / 100)
                         color: a.cargando ? Tema.exito : a.carga <= 15 ? Tema.error : Tema.mezcla(Tema.acento2, Tema.brilloFin, 0.3) }
         }
-        Texto { text: a.carga + " %"; estilo: "control"; tabular: true; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
+        Texto { text: Idioma.pct(a.carga); estilo: "control"; tabular: true; color: Tema.texto; anchors.verticalCenter: parent.verticalCenter }
         Icono { visible: a.cargando; nombre: "rayo"; lado: 14; anchors.verticalCenter: parent.verticalCenter }
     }
     Row {

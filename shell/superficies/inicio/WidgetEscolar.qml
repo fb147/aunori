@@ -12,8 +12,7 @@ Column {
     property int entorno: 1
     property var elemento: null     // el del Inicio de un elemento; null en el del entorno
     spacing: 8
-    readonly property string tarea: Estado.modelo(Estado.entorno(entorno).plantilla).tarea || "pendiente"
-    readonly property string _tareaSing: ({ pendiente: Idioma.t("Pendiente"), entrega: Idioma.t("Entrega"), tarea: Idioma.t("Tarea"), "misión": Idioma.t("Misión") })[tarea] || Idioma.t("Pendiente")
+    readonly property var modelo: Estado.modelo(Estado.entorno(entorno).plantilla)
     readonly property var _nadaAbajo: ({
         pendiente: Idioma.t("Nada pendiente. Agrega un pendiente abajo."),
         entrega: Idioma.t("Nada pendiente. Agrega una entrega abajo."),
@@ -92,7 +91,7 @@ Column {
             Texto {
                 id: fe
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                text: w.cuando(f.fecha) + (f.modelData.hora ? " · " + f.modelData.hora : "")
+                text: w.cuando(f.fecha) + (f.modelData.hora ? " · " + Tema.horaDe(f.modelData.hora) : "")
                 estilo: "meta"; tabular: true; font.weight: w.urgente(f.fecha) ? 700 : 400
                 color: w.urgente(f.fecha) ? Tema.acento : Tema.textoSecundario
             }
@@ -103,9 +102,9 @@ Column {
         width: w.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
         text: w.tipo === "examenes"
             ? (w.elemento ? Idioma.t("Sin exámenes próximos. Agrégalos abajo y aparecerán con cuánto falta.")
-                          : Idioma.t("Sin exámenes próximos en tus {elementos}.", { elementos: Idioma.t(Estado.modelo(Estado.entorno(w.entorno).plantilla).elementos || "Elementos").toLowerCase() }))
-            : w.elemento ? (w._nadaAbajo[w.tarea] || Idioma.t("Nada pendiente. Agrega un pendiente abajo."))
-                         : Idioma.t("Nada pendiente. Se agregan en el Inicio de cada {elemento}.", { elemento: Idioma.t(Estado.modelo(Estado.entorno(w.entorno).plantilla).elemento || "elemento") })
+                          : Idioma.t("Sin exámenes próximos en tus {elementos}.", { elementos: w.modelo.elementos.toLowerCase() }))
+            : w.elemento ? (w._nadaAbajo[w.modelo.tarea] || Idioma.t("Nada pendiente. Agrega un pendiente abajo."))
+                         : Idioma.t("Nada pendiente. Se agregan en el Inicio de cada {elemento}.", { elemento: w.modelo.elemento })
     }
 
     // ── Promedio de un elemento: el número grande y sus calificaciones ──
@@ -131,19 +130,27 @@ Column {
                     estilo: "meta"; color: Tema.textoSecundario }
         }
     }
-    // ── Promedios del entorno: uno por elemento, con su barra ──
+    // ── Promedios del entorno: el general y uno por elemento que ya tenga calificaciones, con su barra ──
+    readonly property var conNota: tipo === "promedios" ? suyos.filter(x => (x.calificaciones || []).length) : []
+    readonly property int sinNota: tipo === "promedios" ? suyos.length - conNota.length : 0
+    Row {
+        visible: w.conNota.length > 1
+        spacing: 12
+        Texto { id: general; text: w.texto(w.conNota.reduce((s, x) => s + w.promedio(x), 0) / Math.max(1, w.conNota.length)); estilo: "saludo"; tabular: true; color: Tema.textoVivo }
+        Texto { anchors.verticalCenter: general.verticalCenter; text: Idioma.t("promedio general"); estilo: "base"; color: Tema.textoSecundario }
+    }
     Repeater {
-        model: w.tipo === "promedios" ? w.suyos : []
+        model: w.conNota
         Item {
             id: filaProm
             required property var modelData
             readonly property real p: w.promedio(modelData)
             width: w.width; height: 26
-            Texto { id: n; width: 110; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
+            Texto { id: n; width: Math.round(parent.width * 0.4); elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
                     text: modelData.nombre; estilo: "control"; color: Tema.textoFuerte }
             Rectangle {
-                x: 118; anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 118 - 44; height: 8; radius: 4; color: Tema.alfa(Tema.textoFuerte, 0.1)
+                x: n.width + 8; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x - 44; height: 8; radius: 4; color: Tema.alfa(Tema.textoFuerte, 0.1)
                 Rectangle { width: parent.width * Math.max(0, Math.min(1, filaProm.p / w.escalaMax)); height: parent.height; radius: 4
                             color: Tema.elemento(filaProm.modelData.color) }
             }
@@ -151,13 +158,19 @@ Column {
                     text: w.texto(filaProm.p); estilo: "control"; font.weight: 700; tabular: true; color: Tema.textoFuerte }
         }
     }
+    Texto {
+        visible: w.tipo === "promedios" && (w.sinNota > 0 || !w.suyos.length)
+        width: w.width; wrapMode: Text.WordWrap; estilo: w.conNota.length ? "meta" : "base"; color: Tema.textoSecundario
+        text: w.conNota.length ? Idioma.n(w.sinNota, "Falta 1 sin calificaciones.", "Faltan {n} sin calificaciones.")
+                               : Idioma.t("Sin calificaciones todavía. Se agregan en el Inicio de cada {elemento}.", { elemento: w.modelo.elemento })
+    }
 
     // ── Agregar, solo en el Inicio de un elemento ──
     Row {
         visible: !!w.elemento && (w.deTareas || w.tipo === "examenes" || w.tipo === "promedio")
         spacing: 8
         Campo { id: que; width: w.width - 108
-                pista: w.tipo === "promedio" ? Idioma.t("+ Calificación") : w.tipo === "examenes" ? Idioma.t("+ Examen") : Idioma.t("+ {tarea}", { tarea: w._tareaSing })
+                pista: w.tipo === "promedio" ? Idioma.t("+ Calificación") : w.tipo === "examenes" ? Idioma.t("+ Examen") : Idioma.t("+ {tarea}", { tarea: w.modelo.unaTarea })
                 onTextoChanged: if (error) error = ""
                 onAceptado: w.agregar() }
         Campo { id: dato; width: 100; pista: w.tipo === "promedio" ? Idioma.t("Nota") : Idioma.t("Fecha")

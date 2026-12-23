@@ -33,13 +33,13 @@ Pagina {
             } }
         // horario: cada día entra solo y sale solo; apagarlo a mano entre medio se respeta
         Fila { aj: p.aj; clave: "nm-horario"; titulo: Idioma.t("Programar")
-               detalle: p.horario ? Idioma.t("Cada día de {desde} a {hasta}", { desde: p.horario.split("-")[0], hasta: p.horario.split("-")[1] || "" }) : Idioma.t("Solo cuando lo enciendas")
+               detalle: p.horario ? Idioma.t("Cada día de {desde} a {hasta}", { desde: Tema.horaDe(p.horario.split("-")[0]), hasta: Tema.horaDe(p.horario.split("-")[1]) }) : Idioma.t("Solo cuando lo enciendas")
             Segmentado { opciones: [Idioma.t("A mano"), Idioma.t("Cada día")]; actual: p.horario ? 1 : 0
                          onElegido: i => { if ((i === 1) !== (p.horario !== "")) p.hacer(["avisos", "no-molestar-horario", i ? (p.horario || "23:00-07:00") : "no"], "nm-horario") } } }
         Fila { aj: p.aj; clave: "nm-horas"; titulo: Idioma.t("Horas de silencio"); visible: p.horario !== ""
-            Flow { width: Math.min(440, p.width - 60); spacing: 6
+            Fluye { maximo: Math.min(440, p.width - 60)
                 Repeater { model: ["22:00-07:00", "23:00-07:00", "23:00-08:00", "00:00-08:00"]
-                    Chip { required property string modelData; texto: Idioma.t("{desde} a {hasta}", { desde: modelData.split("-")[0], hasta: modelData.split("-")[1] || "" })
+                    Chip { required property string modelData; texto: Idioma.t("{desde} a {hasta}", { desde: Tema.horaDe(modelData.split("-")[0]), hasta: Tema.horaDe(modelData.split("-")[1]) })
                            elegido: modelData === p.horario
                            icono: elegido ? "hecho" : "luna"
                            onPulsado: p.hacer(["avisos", "no-molestar-horario", modelData], "nm-horas") } } } }

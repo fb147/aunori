@@ -150,7 +150,7 @@ Column {
         visible: b.hay && b.p.volumeSupported
         width: b.width; tipo: "volumen"
         valor: b.p ? b.p.volume * 100 : 0
-        formato: v => Medios.nombre(b.p) + " · " + Math.round(v) + " %"
+        formato: v => Medios.nombre(b.p) + " · " + Idioma.pct(Math.round(v))
         onCambiado: v => { if (b.p) b.p.volume = v / 100 }
     }
 

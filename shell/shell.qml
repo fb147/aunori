@@ -93,7 +93,7 @@ ShellRoot {
         // Paneles de la barra; uno que no existe lo dice en vez de quedarse callado
         function bienvenida(): void { Estado.bienvenida = Estado.pantallaFoco }
         // cuenta atrás en la isla, con aviso y sonido al terminar (lo usan los atajos propios y la terminal)
-        function temporizador(segundos: int, titulo: string): void { if (segundos > 0) Estado.temporizar(segundos, titulo); else Estado.temporizador = null }
+        function temporizador(segundos: int, titulo: string): void { if (segundos > 0) Cuenta.poner(segundos, titulo); else Cuenta.quitar() }
         function ofrecerRecorrido(): void { Estado.ofrecerRecorrido = true }
         function recorrido(paso: int): void { if (paso > 0) { Estado.recorrido = paso } else if (paso < 0) Estado.recorrido = 0; else Estado.recorrer() }   // −1 lo cierra
         function alternar(panel: string): void { if (Estado.paneles.indexOf(panel) >= 0) Estado.alternarPanel(panel); else Estado.falta(panel) }

@@ -61,7 +61,7 @@ Pagina {
                          onCambiado: v => { Estado.deslizando(); Brillo.poner(v) }
                          onSoltado: v => p.hacer(["pantalla", "brillo", String(Math.round(v))], "brillo") } }
         Fila { aj: p.aj; clave: "luz"; titulo: Idioma.t("Luz nocturna")
-               detalle: p.noche.apagar && p.est.luz ? Idioma.t("Se apaga sola a las {hora}", { hora: p.noche.apagar.slice(11, 16) }) : Idioma.t("Colores más cálidos que cansan menos la vista")
+               detalle: p.noche.apagar && p.est.luz ? Idioma.t("Se apaga sola a las {hora}", { hora: Tema.horaDe(p.noche.apagar.slice(11, 16)) }) : Idioma.t("Colores más cálidos que cansan menos la vista")
             Interruptor { encendido: !!p.est.luz; onCambiado: x => p.hacer(["pantalla", "luz-nocturna", x ? "sí" : "no"], "luz") } }
         // qué tan cálida, cuándo sola y «apagar en…»
         Fila { aj: p.aj; clave: "luz-intensidad"; titulo: Idioma.t("Intensidad"); detalle: Idioma.t("Más a la derecha, más cálida ({k} K)", { k: p.kelvin(slNoche.visto) })
@@ -70,18 +70,18 @@ Pagina {
                          onCambiado: v => Estado.ordenArrastre(["pantalla", "luz-intensidad", String(Math.round(v))])
                          onSoltado: v => p.hacer(["pantalla", "luz-intensidad", String(Math.round(v))], "luz-intensidad") } }
         Fila { aj: p.aj; clave: "luz-horario"; titulo: Idioma.t("Encender sola")
-               detalle: p.noche.horario === "sol" ? Idioma.t("Al ponerse el sol, y se apaga al salir") : p.noche.horario === "fijo" ? Idioma.t("Cada día de {desde} a {hasta}", { desde: p.noche.desde, hasta: p.noche.hasta }) : Idioma.t("Solo cuando la enciendas")
+               detalle: p.noche.horario === "sol" ? Idioma.t("Al ponerse el sol, y se apaga al salir") : p.noche.horario === "fijo" ? Idioma.t("Cada día de {desde} a {hasta}", { desde: Tema.horaDe(p.noche.desde), hasta: Tema.horaDe(p.noche.hasta) }) : Idioma.t("Solo cuando la enciendas")
             Segmentado { opciones: [Idioma.t("A mano"), Idioma.t("Con el sol"), Idioma.t("Horario")]; actual: Math.max(0, ["manual", "sol", "fijo"].indexOf(p.noche.horario))
                          onElegido: i => p.hacer(["pantalla", "luz-horario", ["manual", "sol", p.noche.desde + "-" + p.noche.hasta][i]], "luz-horario") } }
         Fila { aj: p.aj; clave: "luz-horas"; titulo: Idioma.t("Horas"); visible: p.noche.horario === "fijo"
-            Flow { width: Math.min(520, p.width - 60); spacing: 6
+            Fluye { maximo: Math.min(520, p.width - 60)
                 Repeater { model: ["20:00-06:00", "21:00-07:00", "22:00-07:00", "23:00-08:00"]
-                    Chip { required property string modelData; texto: Idioma.t("{desde} a {hasta}", { desde: modelData.split("-")[0], hasta: modelData.split("-")[1] || "" })
+                    Chip { required property string modelData; texto: Idioma.t("{desde} a {hasta}", { desde: Tema.horaDe(modelData.split("-")[0]), hasta: Tema.horaDe(modelData.split("-")[1]) })
                            elegido: modelData === p.noche.desde + "-" + p.noche.hasta
                            icono: elegido ? "hecho" : "luna"
                            onPulsado: p.hacer(["pantalla", "luz-horario", modelData], "luz-horas") } } } }
         Fila { aj: p.aj; clave: "luz-hasta"; titulo: Idioma.t("Encender un rato"); detalle: Idioma.t("Se apaga sola al terminar")
-            Flow { width: Math.min(520, p.width - 60); spacing: 6
+            Fluye { maximo: Math.min(520, p.width - 60)
                 Repeater { model: [["30min", Idioma.t("30 min")], ["1h", Idioma.t("1 hora")], ["2h", Idioma.t("2 horas")], ["mañana", Idioma.t("Hasta mañana")]]
                     Chip { required property var modelData; texto: modelData[1]; icono: "luna"
                            onPulsado: p.hacer(["pantalla", "luz-nocturna", "hasta", modelData[0]], "luz-hasta") } } } }
@@ -191,7 +191,7 @@ Pagina {
                    detalle: Idioma.t("Tamaño de textos y ventanas. Si no se ve bien, vuelve sola en 15 s")
                 Segmentado {
                     readonly property var lista: p.escalasDe(g.m)
-                    opciones: lista.map(x => Math.round(x * 100) + " %")
+                    opciones: lista.map(x => Idioma.pct(Math.round(x * 100)))
                     actual: lista.findIndex(x => Math.abs(x - (g.m.scale || 1)) < 0.01)
                     onElegido: i => g.pedir("escala", p.textoEscala(lista[i]))
                 }

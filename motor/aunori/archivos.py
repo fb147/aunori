@@ -5,6 +5,7 @@
   aunori archivos carpeta "<nombre>" [en "<carpeta>"]
   aunori archivos mover|copiar "<archivo, carpeta o Descargas/*.pdf>" "<carpeta>"
   aunori archivos renombrar "<archivo o carpeta>" "<nombre nuevo>"
+  aunori archivos recientes [<entorno, elemento o carpeta>] [<cuántos>]
 
 Solo dentro de la carpeta personal y nunca en lo oculto. Lo que se deshace va a la papelera, no se borra.
 """
@@ -18,8 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from . import documentos, entornos, idioma
-from .acciones import accion
-from .base import carpetas_xdg, ruta_repo
+from .acciones import accion, lectura
+from .base import Resultado, carpetas_xdg, ruta_repo
 
 MAX_VARIOS, MAX_CONTENIDO = 200, 100_000
 MAX_COPIA, MAX_COPIA_BYTES = 5000, 2 * 1024 ** 3
@@ -416,3 +417,67 @@ accion(id="arch.mover", orden="mover", resumen="Movido", uso='"<archivo, carpeta
 accion(id="arch.copiar", orden="copiar", resumen="Copiado", uso='"<archivo, carpeta o Descargas/*.pdf>" "<carpeta>"',
        validar=lambda a: _val_pasar(a, "copiar"), **_COMUN)
 accion(id="arch.renombrar", orden="renombrar", resumen="Nombre nuevo", uso='"<archivo o carpeta>" "<nombre nuevo>"', validar=_val_renombrar, **_COMUN)
+
+
+# ── Lo último que se tocó (09 §2.4): para seguir donde se dejó ───────────────────────────
+
+MIRA, MIRA_SEGUNDOS = 6000, 0.4      # cuántos archivos y cuánto tiempo, como mucho: en una carpeta enorme, lo de arriba
+_AJENAS = {"node_modules", "__pycache__", "venv", "env", "build", "dist", "target", "vendor", "site-packages"}
+_A_MEDIAS = (".part", ".crdownload", ".tmp", ".swp", ".lock", ".bak", "~")
+
+
+def _de_quien(dicho: str) -> list[Path]:
+    """Las carpetas de un entorno (la suya y las de sus elementos), de un elemento, o la que se diga."""
+    if not dicho:
+        return [entornos.carpeta_aqui()]
+    if dicho[0] in "/~":
+        return [Path(dicho).expanduser()]
+    f = entornos.foto()
+    e = next((e for e in f["entornos"]["entornos"] if dicho in (e["id"], e["nombre"])), None)
+    if e is None:
+        x = entornos.elemento(f, dicho)
+        return [Path(x["carpeta"]).expanduser()] if x.get("carpeta") else []
+    suyas = [Path(x["carpeta"]).expanduser() for x in f["elementos"]["elementos"] if x["entorno"] == e["id"] and x.get("carpeta")]
+    return [entornos.carpeta_entorno(e), *suyas]
+
+
+def ultimos(carpetas: list[Path], cuantos: int = 5) -> list[dict[str, Any]]:
+    """Los archivos cambiados hace menos, sin lo oculto, lo que generan los programas ni los CONTEXTO. Por niveles: si hay
+    demasiado, queda sin ver lo más hondo."""
+    import time
+    from collections import deque
+    limite, vistos, halla = time.monotonic() + MIRA_SEGUNDOS, 0, {}
+    raices = [c for c in dict.fromkeys(carpetas) if c.is_dir() and not any(p in carpetas for p in c.parents)]
+    cola = deque((c, c) for c in raices)
+    while cola and vistos < MIRA and time.monotonic() < limite:
+        carpeta, raiz = cola.popleft()
+        try:
+            cosas = list(os.scandir(carpeta))
+        except OSError:
+            continue
+        for x in cosas:
+            vistos += 1
+            try:
+                if x.name.startswith(".") or x.is_symlink():
+                    continue
+                if x.is_dir():
+                    if x.name not in _AJENAS:
+                        cola.append((Path(x.path), raiz))
+                elif not x.name.endswith(_A_MEDIAS) and not (x.name.startswith("CONTEXTO") and x.name.endswith(".md")):
+                    halla[x.path] = (x.stat().st_mtime, raiz)
+            except OSError:
+                continue
+    ahora = time.time()
+    orden = sorted(halla.items(), key=lambda k: -min(k[1][0], ahora))[:cuantos]
+    return [{"nombre": Path(r).name, "ruta": r, "cuando": int(min(t, ahora)),
+             "donde": " › ".join(Path(r).parent.relative_to(raiz.parent if len(raices) > 1 else raiz).parts)} for r, (t, raiz) in orden]
+
+
+def recientes(args: list[str]) -> Resultado:
+    n = int(args.pop()) if args and args[-1].isdigit() else 5
+    lista = ultimos(_de_quien(" ".join(args)), max(1, min(n, 30)))
+    return Resultado(True, "\n".join(x["nombre"] for x in lista) or idioma.t("Nada reciente en esa carpeta."), {"archivos": lista})
+
+
+lectura(area="archivos", orden="recientes", resumen="Lo último que se tocó")
+LECTURAS = {"recientes": recientes}

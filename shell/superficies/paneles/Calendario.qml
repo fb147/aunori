@@ -25,52 +25,21 @@ Column {
         titulo.texto = x.titulo; hora.texto = x.hora; fin.texto = ""; agregando = true
         Copiado.agendar = null; enfoca.start()
     }
-    Component.onCompleted: tomar()
+    // el día que se tocó en el widget Mes
+    function mostrar() { if (Fechas.abrir) { elegido = Fechas.abrir; base = new Date(elegido.getFullYear(), elegido.getMonth(), 1); Fechas.abrir = null } }
+    Connections { target: Fechas; function onAbrirChanged() { c.mostrar() } }
+    Component.onCompleted: { mostrar(); tomar() }
     Connections { target: Copiado; function onAgendarChanged() { c.tomar() } }
     Timer { id: enfoca; interval: 80; onTriggered: (titulo.texto === "" ? titulo : hora.texto === "" ? hora : titulo).enfocar() }
 
-    readonly property bool empiezaDomingo: ((Estado.ajustes.fecha || {}).semana || "lunes") === "domingo"
-    readonly property var dias: {
-        const d = Idioma.meta("dias_inicial")
-        return empiezaDomingo ? [d[6], d[0], d[1], d[2], d[3], d[4], d[5]] : d
-    }
-    function mismo(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate() }
-    function inicioSemana(d) { const x = new Date(d); x.setDate(x.getDate() - (c.empiezaDomingo ? x.getDay() : (x.getDay() + 6) % 7)); return x }
-    // Pre-indexa eventos y clases una sola vez (no 42 veces por render)
-    readonly property var indiceDia: {
-        const porFecha = {}, porDia = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] }, cols = {}
-        Estado.elementos.forEach(el => {
-            cols[el.id] = el.color || ""
-            ;(el.horario || []).forEach(h => {
-                if (porDia[h.dia]) porDia[h.dia].push({ tipo: "clase", id: el.id, elemento: el.id, titulo: el.nombre, hora: h.inicio, fin: h.fin, color: el.color || "" })
-            })
-        })
-        Estado.eventos.forEach(ev => {
-            if (!porFecha[ev.fecha]) porFecha[ev.fecha] = []
-            porFecha[ev.fecha].push({ tipo: "evento", id: ev.id, elemento: ev.elemento || "", titulo: ev.titulo, hora: ev.hora || "", fin: ev.fin || "",
-                                     color: ev.elemento ? (cols[ev.elemento] || "") : "" })
-        })
-        return { porFecha: porFecha, porDia: porDia }
-    }
-    function cosasDe(d) {
-        const f = Qt.formatDate(d, "yyyy-MM-dd"), dia = (d.getDay() + 6) % 7 + 1
-        return (indiceDia.porFecha[f] || []).concat(indiceDia.porDia[dia] || [])
-            .sort((a, b) => (a.hora || "") < (b.hora || "") ? -1 : ((a.hora || "") > (b.hora || "") ? 1 : 0))
-    }
     // Las celdas: 42 del mes o 7 de la semana elegida
     readonly property var celdas: {
-        const ini = vista === 0 ? inicioSemana(base) : inicioSemana(elegido), l = []
-        for (let i = 0; i < (vista === 0 ? 42 : 7); i++) { const d = new Date(ini); d.setDate(ini.getDate() + i); l.push(d) }
-        return l
+        return vista === 0 ? Fechas.delMes(base, false) : Fechas.seguidos(Fechas.inicioSemana(elegido), 7)
     }
     function mover(n) {
         if (vista === 0) base = new Date(base.getFullYear(), base.getMonth() + n, 1)
         else { const d = new Date(elegido); d.setDate(d.getDate() + 7 * n); elegido = d; base = new Date(d.getFullYear(), d.getMonth(), 1) }
     }
-    // Rutinas: una serie que se repite casi todos los días (desayuno, cena, dormir) llenaba cada
-    // día de puntos iguales; no se marca en la rejilla (sí sale en la lista del día). Serie: el id de Google
-    // antes de «_»; sin Google, título y hora.
-    readonly property var rutinas: Rutinas.ids   // la rutina diaria no se marca en la rejilla
     // Temporada (05 §9): hojas en otoño, gotas en lluvias, flores en primavera, estrellas en diciembre
     readonly property string adorno: { const m = base.getMonth(); return m === 11 ? "estrella" : m >= 2 && m <= 4 ? "hoja" : m >= 5 && m <= 8 ? "sol" : "hoja" }
 
@@ -102,7 +71,7 @@ Column {
             columns: 7; columnSpacing: 2; rowSpacing: 2
             readonly property real lado: (c.width - 12) / 7
             Repeater {
-                model: c.dias
+                model: Fechas.iniciales
                 Texto { required property string modelData; width: rejilla.lado; horizontalAlignment: Text.AlignHCenter
                         text: modelData; estilo: "meta"; color: Tema.textoTenue; bottomPadding: 4 }
             }
@@ -111,10 +80,10 @@ Column {
                 Rectangle {
                     id: celda
                     required property var modelData
-                    readonly property bool esHoy: c.mismo(modelData, c.hoy)
-                    readonly property bool sel: c.mismo(modelData, c.elegido)
+                    readonly property bool esHoy: Fechas.mismo(modelData, c.hoy)
+                    readonly property bool sel: Fechas.mismo(modelData, c.elegido)
                     readonly property bool fuera: c.vista === 0 && modelData.getMonth() !== c.base.getMonth()
-                    readonly property var cosas: c.cosasDe(modelData).filter(x => x.tipo !== "evento" || !c.rutinas[x.id])
+                    readonly property var cosas: Fechas.marcadas(modelData)
                     width: rejilla.lado; height: c.vista === 0 ? 46 : 64; radius: 12
                     Toque { pulsado: z.pressed; hundir: 0.93 }   // el toque de Aunori: se hunde y sube con un rebote medido (04 §1.8)
                     // el elegido, un fondo suave; hoy, su número en un círculo lleno del acento
@@ -160,7 +129,7 @@ Column {
         Boton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; mini: true; icono: "mas"; texto: Idioma.t("Evento")
                 visible: !c.agregando; onPulsado: { c.agregando = true; titulo.enfocar() } }
     }
-    readonly property var delElegido: c.cosasDe(c.elegido)
+    readonly property var delElegido: Fechas.cosasDe(c.elegido)
     Repeater {
         model: c.delElegido
         Item {
@@ -173,7 +142,7 @@ Column {
                 anchors { left: parent.left; leftMargin: 14; right: btnBorrar.visible ? btnBorrar.left : parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 Texto { width: parent.width; elide: Text.ElideRight; text: fila.modelData.titulo; estilo: "control"; color: Tema.textoFuerte }
                 Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
-                        text: { const h = fila.modelData.hora ? fila.modelData.hora + (fila.modelData.fin ? " – " + fila.modelData.fin : "") : Idioma.t("Todo el día")
+                        text: { const h = fila.modelData.hora ? Tema.horas(fila.modelData.hora, fila.modelData.fin) : Idioma.t("Todo el día")
                                 return fila.modelData.tipo === "clase" ? Idioma.t("{hora} · clase", { hora: h }) : h } }
             }
             BotonBarraPanel {

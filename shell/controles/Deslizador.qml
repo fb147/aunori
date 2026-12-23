@@ -26,7 +26,7 @@ Item {
     property bool conRueda: true
     property var formato: null            // v => texto; sin él, «N %»
     property bool simEncima: false
-    property string etiqueta: formato ? formato(visto) : Math.round(visto) + " %"
+    property string etiqueta: formato ? formato(visto) : Idioma.pct(Math.round(visto))
     property string icono: tipo === "brillo" ? "brillo" : "volumen"
     property string imagen: ""            // el ícono de una app, en lugar del de Aunori
     property string titulo: ""            // de quién es, junto al ícono

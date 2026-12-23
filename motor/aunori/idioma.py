@@ -224,6 +224,11 @@ def n(_cantidad: int, _singular: str, _plural: str, /, **vars_: Any) -> str:
     return _sustituir(out, todos)
 
 
+def pct(x: Any) -> str:
+    """«40 %» en español y ruso, «40%» en los demás."""
+    return f"{x} %" if activo() in ("es", "ru") else f"{x}%"
+
+
 def fecha_larga(d: dt.date | dt.datetime, cod: str | None = None) -> str:
     """Fecha legible sin depender del locale del sistema (p. ej. «Lunes 7 de diciembre»)."""
     m = meta(cod)

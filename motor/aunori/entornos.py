@@ -624,7 +624,8 @@ def _ordenar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
 
 
 WIDGETS = ("sugerencias", "proxima-clase", "hoy", "pendientes", "proyectos", "agenda", "seguir-viendo", "seguir-jugando", "biblioteca",
-           "elementos", "colecciones", "clima", "notas", "sistema", "examenes", "entregas", "promedios", "misiones")
+           "elementos", "colecciones", "clima", "notas", "sistema", "examenes", "entregas", "promedios", "misiones",
+           "mes", "recientes", "sonando", "concentracion")
 
 
 def _widget(f: dict[str, Any], args: list[str]) -> dict[str, Any]:

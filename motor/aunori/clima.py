@@ -6,7 +6,7 @@ La ubicación también da la altura real del sol (03 §3.2.2) y el hemisferio de
 
   aunori clima ubicar "<ciudad>"        busca la ciudad (Open-Meteo) y la guarda (se deshace)
   aunori clima olvidar                   quita la ubicación (se deshace)
-  aunori clima actualizar                pide el clima de ahora (lo hace aunori-sesion cada hora)
+  aunori clima actualizar                pide el clima de ahora, las próximas 24 horas y 5 días (aunori-sesion, cada hora)
   aunori clima estado                    lo último que se sabe
 """
 
@@ -51,6 +51,38 @@ def _clima_de(codigo: int) -> str:
 def nombre(u: dict[str, Any]) -> str:
     """El cielo de un dato guardado, en el idioma de la persona («» si no hay)."""
     return idioma.t(CIELOS.get(u.get("cielo") or u.get("clima") or "", ""))
+
+
+def en_grados(c: float) -> int:
+    """Un dato guardado (siempre en °C), en los grados que la persona eligió."""
+    from . import preferencias
+    return round(c * 9 / 5 + 32 if preferencias.seccion("fecha").get("grados") == "f" else c)
+
+
+def unidad() -> str:
+    from . import preferencias
+    return "°F" if preferencias.seccion("fecha").get("grados") == "f" else "°C"
+
+
+def _pronostico(r: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Las horas y los días que vienen, como los muestra el widget. La hora lleva la zona de la ciudad."""
+    desfase = dt.timezone(dt.timedelta(seconds=int(r.get("utc_offset_seconds") or 0)))
+    h, d = r.get("hourly") or {}, r.get("daily") or {}
+
+    def fila(de: dict[str, Any], i: int, *claves: str) -> list[Any]:
+        return [(de.get(k) or [])[i] if i < len(de.get(k) or []) else None for k in claves]
+
+    horas, dias = [], []
+    for i, t in enumerate(h.get("time") or []):
+        temp, codigo, lluvia, de_dia = fila(h, i, "temperature_2m", "weather_code", "precipitation_probability", "is_day")
+        if temp is not None:
+            horas.append({"hora": dt.datetime.fromisoformat(t).replace(tzinfo=desfase).isoformat(timespec="minutes"), "temperatura": temp,
+                          "cielo": cielo_de(int(codigo or 0)), "lluvia": int(lluvia or 0), "dia": bool(de_dia)})
+    for i, t in enumerate(d.get("time") or []):
+        maxima, minima, codigo, lluvia = fila(d, i, "temperature_2m_max", "temperature_2m_min", "weather_code", "precipitation_probability_max")
+        if maxima is not None and minima is not None:
+            dias.append({"fecha": t, "maxima": maxima, "minima": minima, "cielo": cielo_de(int(codigo or 0)), "lluvia": int(lluvia or 0)})
+    return {"horas": horas, "dias": dias}
 
 
 def _pedir(url: str) -> Any:
@@ -119,7 +151,8 @@ def actualizar(args: list[str] | None = None) -> Resultado:
         return Resultado(True, idioma.t("Sin ubicación: el fondo solo sigue la hora."), {"clima": ""})
     try:
         r = _pedir(f"https://api.open-meteo.com/v1/forecast?latitude={u['lat']}&longitude={u['lon']}"
-                   "&current=weather_code,temperature_2m,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto")
+                   "&current=weather_code,temperature_2m,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=24"
+                   "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=5&timezone=auto")
     except OSError as e:
         u = ultimo()
         return Resultado(bool(u), idioma.t("Sin red: se queda el último clima ({clima}).", clima=nombre(u)), u) if u else \
@@ -130,16 +163,18 @@ def actualizar(args: list[str] | None = None) -> Resultado:
     v = {"version": 1, "clima": _clima_de(codigo), "cielo": cielo_de(codigo), "codigo": codigo,
          "temperatura": c.get("temperature_2m"), "hora": dt.datetime.now().astimezone().isoformat(timespec="minutes"),
          "maxima": (d.get("temperature_2m_max") or [None])[0], "minima": (d.get("temperature_2m_min") or [None])[0],
-         "lugar": u["nombre"]}
+         "lugar": u["nombre"], **_pronostico(r)}
     escribir_json(state_dir() / "clima.json", v)
-    return Resultado(True, idioma.t("{clima}, {temp} °C en {lugar}.",
-                                    clima=nombre(v), temp=v["temperatura"], lugar=u["nombre"]), v)
+    return Resultado(True, idioma.t("{clima}, {temp} en {lugar}.", clima=nombre(v), temp=_dicho(v), lugar=u["nombre"]), v)
+
+
+def _dicho(u: dict[str, Any]) -> str:
+    return f"{en_grados(u['temperatura'])} {unidad()}" if u.get("temperatura") is not None else "—"
 
 
 def estado(args: list[str]) -> Resultado:
     u = ultimo()
-    return Resultado(True, (idioma.t("{clima}, {temp} °C ({hora})",
-                                     clima=nombre(u), temp=u.get("temperatura"), hora=u["hora"][11:16])
+    return Resultado(True, (idioma.t("{clima}, {temp} ({hora})", clima=nombre(u), temp=_dicho(u), hora=u["hora"][11:16])
                             if u else idioma.t("Sin dato de clima.")), u)
 
 

@@ -53,6 +53,9 @@ Singleton {
     readonly property bool contraste: _acc.contraste === true
     readonly property bool reloj24: (ajustes.fecha || {})["24h"] !== false
     function hora(d) { return Qt.formatTime(d, reloj24 ? "HH:mm" : "h:mm ap") }
+    // las horas que se guardan como texto («14:05»: eventos, clases, horarios), como la persona lee el reloj
+    function horaDe(t) { const m = reloj24 ? null : /^(\d{1,2}):(\d\d)/.exec(t || ""); return m ? hora(new Date(2000, 0, 1, +m[1], +m[2])) : t || "" }
+    function horas(desde, hasta) { return horaDe(desde) + (hasta ? " – " + horaDe(hasta) : "") }
 
     // ── El sol (sin ubicación: sale a las 7:00 y se pone a las 19:00; 03 §3.2.2) ──
     property int _minuto: 0

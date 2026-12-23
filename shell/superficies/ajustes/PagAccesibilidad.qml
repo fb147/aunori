@@ -16,7 +16,7 @@ Pagina {
                          onElegido: i => p.hacer(["acc", "ajustar", "zoom", String(v[i])], "zoom") } }
         Fila { aj: p.aj; clave: "texto"; titulo: Idioma.t("Tamaño del texto")
                detalle: p.a.texto && [90, 100, 115, 130].indexOf(p.a.texto) < 0 ? Idioma.t("Actual: {n} % · En las barras, paneles y Ajustes", { n: p.a.texto }) : Idioma.t("En las barras, paneles y Ajustes")
-            Segmentado { readonly property var v: [90, 100, 115, 130]; opciones: ["90 %", "100 %", "115 %", "130 %"]
+            Segmentado { readonly property var v: [90, 100, 115, 130]; opciones: v.map(Idioma.pct)
                          actual: v.indexOf(p.a.texto || 100)
                          onElegido: i => p.hacer(["acc", "ajustar", "texto", String(v[i])], "texto") } }
         Fila { aj: p.aj; clave: "cursor"; titulo: Idioma.t("Tamaño del cursor")

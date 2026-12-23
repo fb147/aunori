@@ -42,32 +42,30 @@ Row {
         }
     }
     Rectangle { visible: (ed.ent.inicio || []).length > 0; width: 1; height: parent.height - 20; anchors.verticalCenter: parent.verticalCenter; color: Tema.alfa(Tema.tinte, 0.16) }
-    // la galería: primero lo de este entorno, luego lo que sirve en cualquiera; lo de
-    // otros entornos (exámenes en Juegos…) solo al pedir «Ver todos»
+    // la galería, con lo que aún no está: primero lo de este entorno, luego lo que sirve en
+    // cualquiera; lo de otros entornos (exámenes en Juegos…) solo al pedir «Ver todos»
     property bool todos: false
     readonly property string plantilla: ed.ent.plantilla
     readonly property var galeria: {
-        const suyo = ed.catalogo.filter(x => x[4].indexOf(plantilla) >= 0)
-        const comun = ed.catalogo.filter(x => x[4].length === 0)
-        const otros = ed.catalogo.filter(x => x[4].length > 0 && x[4].indexOf(plantilla) < 0)
+        const faltan = ed.catalogo.filter(x => ed.enInicio.indexOf(x[0]) < 0)
+        const suyo = faltan.filter(x => x[4].indexOf(plantilla) >= 0)
+        const comun = faltan.filter(x => x[4].length === 0)
+        const otros = faltan.filter(x => x[4].length > 0 && x[4].indexOf(plantilla) < 0)
         return suyo.concat(comun).concat(todos ? otros : [])
     }
-    readonly property int ocultos: ed.catalogo.filter(x => x[4].length > 0 && x[4].indexOf(plantilla) < 0).length
+    readonly property int ocultos: ed.catalogo.filter(x => ed.enInicio.indexOf(x[0]) < 0 && x[4].length > 0 && x[4].indexOf(plantilla) < 0).length
     Repeater {
         model: parent.galeria
         Tarjetita {
             required property var modelData
-            readonly property bool esta: ed.enInicio.indexOf(modelData[0]) >= 0
             icono: modelData[0] === "elementos" && ed.ent.plantilla === "juegos" ? "mando" : modelData[2]
             // con las palabras de este entorno: en Personal «Pendientes», en Trabajo «Tareas»
             titulo: modelData[0] === "elementos" ? ed.nombreElementos
-                  : modelData[0] === "entregas" && modelData[4].indexOf(ed.ent.plantilla) >= 0 ? tareaTitulo : modelData[1]
-            readonly property string tareaTitulo: ({ pendiente: Idioma.t("Pendientes"), entrega: Idioma.t("Entregas"), tarea: Idioma.t("Tareas"), "misión": Idioma.t("Misiones") })[Estado.modelo(ed.ent.plantilla).tarea] || Idioma.t("Pendientes")
+                  : modelData[0] === "entregas" ? ed.modelo.tareas : modelData[1]
             detalle: modelData[3]
             nota: modelData[4].indexOf(ed.ent.plantilla) >= 0 ? Idioma.t("Para {entorno}", { entorno: ed.ent.nombre }) : modelData[4].length ? Idioma.t("De otros entornos") : Idioma.t("Para cualquiera")
-            hecho: esta
-            accion: esta ? Idioma.t("✓ En Inicio") : Idioma.t("+ Agregar")
-            onPulsado: if (!esta) Estado.cambiar(["entorno", "widget", ed.ent.id, "agregar", modelData[0]])
+            accion: Idioma.t("+ Agregar")
+            onPulsado: Estado.cambiar(["entorno", "widget", ed.ent.id, "agregar", modelData[0]])
         }
     }
     Tarjetita {

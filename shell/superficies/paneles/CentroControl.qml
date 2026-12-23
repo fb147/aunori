@@ -57,7 +57,7 @@ Item {
     Component { id: mLuz; Mosaico {
         icono: "sol"; titulo: Idioma.t("Luz nocturna"); encendido: c.leido.luz === "1"; espera: !!c.esperando.luz; conDetalle: true; onDetalle: c.detalle = "luz"
         readonly property string apagar: ((Estado.ajustes.pantalla || {}).noche || {}).apagar || ""
-        estado: encendido ? (apagar ? Idioma.t("Hasta las {hora}", { hora: apagar.slice(11, 16) }) : Idioma.t("Más cálida")) : Idioma.t("Apagada")
+        estado: encendido ? (apagar ? Idioma.t("Hasta las {hora}", { hora: Tema.horaDe(apagar.slice(11, 16)) }) : Idioma.t("Más cálida")) : Idioma.t("Apagada")
         onAlternar: c.pedir("luz", ["pantalla", "luz-nocturna", encendido ? "no" : "sí"]) } }
     Component { id: mAvion; Mosaico {
         icono: "avion"; titulo: Idioma.t("Modo avión"); encendido: c.leido.avion === "1"; espera: !!c.esperando.avion

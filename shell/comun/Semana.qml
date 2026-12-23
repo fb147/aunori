@@ -30,10 +30,10 @@ Singleton {
     function diaDe(n) { const d = Idioma.meta("dias")[n - 1] || ""; return Idioma.codigo === "en" ? d : d.toLowerCase() }
     function textoProxima(x) {
         const c = clase(x), p = proxima(x)
-        return c ? Idioma.t("En clase hasta las {hora}", { hora: c.fin }) : !p ? ""
-             : p.dias === 0 ? Idioma.t("Próxima clase: hoy a las {hora}", { hora: p.inicio })
-             : p.dias === 1 ? Idioma.t("Próxima clase: mañana a las {hora}", { hora: p.inicio })
-             : Idioma.t("Próxima clase: {dia} a las {hora}", { dia: diaDe(p.dia), hora: p.inicio })
+        return c ? Idioma.t("En clase hasta las {hora}", { hora: Tema.horaDe(c.fin) }) : !p ? ""
+             : p.dias === 0 ? Idioma.t("Próxima clase: hoy a las {hora}", { hora: Tema.horaDe(p.inicio) })
+             : p.dias === 1 ? Idioma.t("Próxima clase: mañana a las {hora}", { hora: Tema.horaDe(p.inicio) })
+             : Idioma.t("Próxima clase: {dia} a las {hora}", { dia: diaDe(p.dia), hora: Tema.horaDe(p.inicio) })
     }
     // en una línea corta, bajo su nombre: «Hoy a las 10:00 · 2 pendientes»
     function resumen(x) {
@@ -43,9 +43,9 @@ Singleton {
             return !t.instalada ? Idioma.t("Sin instalar") : n ? Idioma.n(n, "1 juego", "{n} juegos") : ""
         }
         const c = clase(x), p = proxima(x), n = pendientes((x || {}).id).length
-        if (c) l.push(Idioma.t("En clase hasta las {hora}", { hora: c.fin }))
-        else if (p && p.dias === 0) l.push(Idioma.t("Hoy a las {hora}", { hora: p.inicio }))
-        else if (p && p.dias === 1) l.push(Idioma.t("Mañana a las {hora}", { hora: p.inicio }))
+        if (c) l.push(Idioma.t("En clase hasta las {hora}", { hora: Tema.horaDe(c.fin) }))
+        else if (p && p.dias === 0) l.push(Idioma.t("Hoy a las {hora}", { hora: Tema.horaDe(p.inicio) }))
+        else if (p && p.dias === 1) l.push(Idioma.t("Mañana a las {hora}", { hora: Tema.horaDe(p.inicio) }))
         if (n) l.push(Idioma.n(n, "1 pendiente", "{n} pendientes"))
         return l.join(" · ")
     }

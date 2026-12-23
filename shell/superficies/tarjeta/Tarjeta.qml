@@ -39,8 +39,6 @@ PanelWindow {
     readonly property var pendientes: el ? Estado.tareas.filter(x => x.elemento === el.id)
         .sort((a, b) => (a.hecha - b.hecha) || ((a.fecha || "9") < (b.fecha || "9") ? -1 : ((a.fecha || "9") > (b.fecha || "9") ? 1 : 0))) : []
     readonly property string proxima: Semana.textoProxima(el)
-    readonly property string tareas: ({ pendiente: Idioma.t("Pendientes"), entrega: Idioma.t("Entregas"), tarea: Idioma.t("Tareas"), "misión": Idioma.t("Misiones") })[t.modelo.tarea] || Idioma.t("Pendientes")
-    readonly property string _tareaSing: ({ pendiente: Idioma.t("Pendiente"), entrega: Idioma.t("Entrega"), tarea: Idioma.t("Tarea"), "misión": Idioma.t("Misión") })[t.modelo.tarea] || Idioma.t("Pendiente")
     FileView { id: fMisiones; path: t.visible && t.tienda ? (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aunori/juegos/misiones.json" : ""
                watchChanges: true; onFileChanged: reload(); printErrors: false }
     readonly property var misiones: { try { return JSON.parse(fMisiones.text() || "{}") } catch (e) { return {} } }
@@ -50,9 +48,8 @@ PanelWindow {
     Process {   // los seis archivos más recientes de su carpeta
         id: archivos
         property var lista: []
-        command: ["sh", "-c", 'find "$1" -type f -not -name "CONTEXTO*.md" -not -path "*/.*" -printf "%T@\\t%p\\n" 2>/dev/null | sort -rn | head -6 | cut -f2', "_",
-                  t.el && t.el.carpeta ? t.el.carpeta.replace(/^~/, Quickshell.env("HOME")) : "/nonexistent"]
-        stdout: StdioCollector { onStreamFinished: archivos.lista = text.split("\n").filter(x => x) }
+        command: ["aunori", "archivos", "recientes", t.el && t.el.carpeta ? t.el.carpeta : "/nonexistent", "6", "--json"]
+        stdout: StdioCollector { onStreamFinished: { try { archivos.lista = JSON.parse(text).datos.archivos.map(x => x.ruta) } catch (x) { archivos.lista = [] } } }
     }
     // su biografía, «CONTEXTO <nombre>.md», con el nombre armado como el de su carpeta (13 §8.1;
     // motor/aunori/entornos.py, nombre_contexto). El motor migra el CONTEXTO.md de antes al arrancar la sesión.
@@ -175,7 +172,7 @@ PanelWindow {
                 }
 
                 // ── Pendientes (con la palabra de su entorno: Entregas, Tareas…) ──
-                Seccion { visible: !t.tienda; titulo: t.tareas; icono: "hecho" }
+                Seccion { visible: !t.tienda; titulo: t.modelo.tareas || ""; icono: "hecho" }
                 Repeater {
                     model: t.tienda ? [] : t.pendientes
                     Item {
@@ -199,7 +196,7 @@ PanelWindow {
                     visible: !t.tienda
                     spacing: 8
                     Campo { id: nuevo; width: col.width - cuando.width - agregar.width - 16
-                            pista: Idioma.t("+ {tarea} (Intro)", { tarea: t._tareaSing })
+                            pista: Idioma.t("+ {tarea} (Intro)", { tarea: t.modelo.unaTarea || "" })
                             onTextoChanged: if (error) error = ""
                             onAceptado: agregar.pulsado() }
                     Campo { id: cuando; width: 148; pista: Idioma.t("AAAA-MM-DD / hoy")

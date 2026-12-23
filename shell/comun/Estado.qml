@@ -61,10 +61,11 @@ Singleton {
     }
     function modelo(plantilla) {   // la plantilla con sus palabras en el idioma activo
         const base = (modelos.plantillas || {})[plantilla] || { nombre: "Personal", elemento: "elemento", elementos: "Elementos", agregar: "Agregar elemento", tarea: "pendiente" }
-        const tarea = base.tarea || "pendiente"
+        const cual = base.tarea || "pendiente"    // la clave no se traduce: con ella eligen su frase los widgets
         return Object.assign({}, base, { nombre: base.nombre ? Idioma.t(base.nombre) : "", elemento: Idioma.t(base.elemento || "elemento"),
-            elementos: Idioma.t(base.elementos || "Elementos"), agregar: Idioma.t(base.agregar || "Agregar elemento"), tarea: Idioma.t(tarea),
-            tareas: tarea === "entrega" ? Idioma.t("Entregas") : tarea === "tarea" ? Idioma.t("Tareas") : tarea === "misión" ? Idioma.t("Misiones") : Idioma.t("Pendientes") })
+            elementos: Idioma.t(base.elementos || "Elementos"), agregar: Idioma.t(base.agregar || "Agregar elemento"), tarea: cual,
+            tareas: cual === "entrega" ? Idioma.t("Entregas") : cual === "tarea" ? Idioma.t("Tareas") : cual === "misión" ? Idioma.t("Misiones") : Idioma.t("Pendientes"),
+            unaTarea: cual === "entrega" ? Idioma.t("Entrega") : cual === "tarea" ? Idioma.t("Tarea") : cual === "misión" ? Idioma.t("Misión") : Idioma.t("Pendiente") })
     }
     function elementosDe(numero) { const id = entorno(numero).id; return elementos.filter(x => x.entorno === id).sort((a, b) => ((a.orden ?? a.posicion) - (b.orden ?? b.posicion)) || a.posicion - b.posicion) }
     function elementoEn(numero, posicion) { return elementosDe(numero).find(x => x.posicion === posicion) || null }
@@ -211,18 +212,6 @@ Singleton {
     function marca(clave, pantalla) {
         const m = marcas.find(x => x.clave === clave && (!pantalla || x.pantalla === pantalla))
         return m ? m.medir() : null
-    }
-    // Temporizador de la isla (05 §2): { fin (ms), titulo, total (s) }. Lo pone «qs ipc call shell
-    // temporizador <segundos> <título>» (un atajo propio o la terminal)
-    property var temporizador: null
-    function temporizar(segundos, titulo) { temporizador = { fin: Date.now() + segundos * 1000, titulo: titulo || Idioma.t("Temporizador"), total: segundos } }
-    Timer {
-        interval: 1000; repeat: true; running: !!Estado.temporizador
-        onTriggered: if (Estado.temporizador && Date.now() >= Estado.temporizador.fin) {
-            const t = Estado.temporizador.titulo; Estado.temporizador = null
-            Quickshell.execDetached(["notify-send", "-a", "Aunori", "-u", "critical", "-i", "alarm", t, Idioma.t("Terminó la cuenta atrás.")])
-            Avisos.sonar("alarm-clock-elapsed")
-        }
     }
     // Una superficie flotante a la vez (05 §2): abrir una cierra las otras (Ajustes es ventana y se queda)
     function _cerrarOtros(menos) {

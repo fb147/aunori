@@ -152,7 +152,7 @@ Pagina {
                })
             Deslizador { width: 260; tipo: "brillo"; icono: "ventana"; minimo: 0; maximo: 40; paso: 1; conRueda: false
                          valor: Tema.transparencia
-                         formato: v => Math.round(v * Tema.papeles.activa / Tema.papeles.inactiva) + " % · " + Math.round(v) + " %"
+                         formato: v => Idioma.pct(Math.round(v * Tema.papeles.activa / Tema.papeles.inactiva)) + " · " + Idioma.pct(Math.round(v))
                          onSoltado: v => p.hacer(["apariencia", "transparencia", String(Math.round(v))], "transparencia") } }
         Fila { aj: p.aj; clave: "profundidad"; titulo: Idioma.t("Fondo vivo")
                detalle: Tema.reducido ? Idioma.t("En pausa porque «Movimiento reducido» está activo en Accesibilidad")
@@ -201,7 +201,7 @@ Pagina {
             }
         }
         Fila { aj: p.aj; clave: "botones"; titulo: Idioma.t("Botones de la barra"); detalle: Idioma.t("Rendimiento, Atajos, Portapapeles y Apagado, a la derecha de la barra")
-            Flow { width: Math.min(340, p.width - 60); spacing: 8
+            Fluye { maximo: Math.min(560, p.width - 60); spacing: 8
                 Chip { texto: Idioma.t("Rendimiento"); elegido: (p.ap.botones || {}).rendimiento !== false
                        onPulsado: p.hacer(["apariencia", "boton", "rendimiento", p.si(!elegido)], "botones") }
                 Chip { texto: Idioma.t("Atajos"); elegido: (p.ap.botones || {}).atajos !== false

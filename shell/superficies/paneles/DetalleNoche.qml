@@ -22,7 +22,7 @@ Column {
     // ── Luz nocturna ──
     Column {
         visible: d.tipo === "luz"; width: d.width; spacing: 10
-        Texto { text: !d.encendida ? Idioma.t("Apagada") : d.noche.apagar ? Idioma.t("Se apaga sola a las {hora}", { hora: d.noche.apagar.slice(11, 16) }) : Idioma.t("Encendida")
+        Texto { text: !d.encendida ? Idioma.t("Apagada") : d.noche.apagar ? Idioma.t("Se apaga sola a las {hora}", { hora: Tema.horaDe(d.noche.apagar.slice(11, 16)) }) : Idioma.t("Encendida")
                 estilo: "meta"; color: Tema.textoSecundario }
         Deslizador { width: d.width; tipo: "brillo"; icono: "sol"; minimo: 10; maximo: 100; paso: 1
                      valor: d.noche.intensidad
@@ -36,7 +36,7 @@ Column {
                        elegido: d.encendida && !!d.noche.apagar && d._ratoLuz === modelData[0]
                        onPulsado: { d._ratoLuz = modelData[0]; d.pedir("luz", ["pantalla", "luz-nocturna", "hasta", modelData[0]]) } } } }
         Texto { width: d.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
-                text: d.noche.horario === "sol" ? Idioma.t("Se enciende sola al ponerse el sol.") : d.noche.horario === "fijo" ? Idioma.t("Se enciende sola de {desde} a {hasta}.", { desde: d.noche.desde, hasta: d.noche.hasta }) : Idioma.t("Solo se enciende cuando tú la enciendes.") }
+                text: d.noche.horario === "sol" ? Idioma.t("Se enciende sola al ponerse el sol.") : d.noche.horario === "fijo" ? Idioma.t("Se enciende sola de {desde} a {hasta}.", { desde: Tema.horaDe(d.noche.desde), hasta: Tema.horaDe(d.noche.hasta) }) : Idioma.t("Solo se enciende cuando tú la enciendes.") }
     }
 
     // ── No molestar ──
@@ -52,7 +52,7 @@ Column {
         Texto { text: Idioma.t("Cada día"); estilo: "meta"; color: Tema.textoSecundario }
         Flow { width: d.width; spacing: 6
             Repeater { model: ["no", "22:00-07:00", "23:00-07:00", "00:00-08:00"]
-                Chip { required property string modelData; texto: modelData === "no" ? Idioma.t("A mano") : Idioma.t("{desde} a {hasta}", { desde: modelData.split("-")[0], hasta: modelData.split("-")[1] })
+                Chip { required property string modelData; texto: modelData === "no" ? Idioma.t("A mano") : Idioma.t("{desde} a {hasta}", { desde: Tema.horaDe(modelData.split("-")[0]), hasta: Tema.horaDe(modelData.split("-")[1]) })
                        elegido: (d.horarioNm || "no") === modelData
                        onPulsado: d.pedir("nm", ["avisos", "no-molestar-horario", modelData]) } } }
     }

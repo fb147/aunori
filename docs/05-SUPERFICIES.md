@@ -56,7 +56,7 @@ Cada pieza que se ve en pantalla, en una ficha: **qué es, cómo se abre, qué t
 
 - **El orbe del asistente** (§20), antes de la hora, solo mientras trabaja.
 - **Siempre:** la hora (cifras tabulares) y el clima: el ícono del cielo (sol o luna, sol con nube, nube, niebla, lluvia, nieve, tormenta) y la temperatura, separados de la hora por un punto. El mismo cielo y el mismo nombre en Inicio, Ajustes y el bloqueo (`Clima.qml`, `clima.py`). Sin ubicación, o si el último dato tiene más de 6 h, solo el sol o la luna. Clic en la hora: **Calendario** (§9).
-- **Una cápsula viva**, solo la de mayor prioridad: Compartiendo pantalla > Grabando (con Detener) > Temporizador > Probando un tema.
+- **Una cápsula viva**, solo la de mayor prioridad: Compartiendo pantalla > Grabando (con Detener) > Temporizador > Probando un tema. El temporizador sigue aunque la interfaz se reinicie (`comun/Cuenta.qml`, en la memoria de la sesión).
 - **Cápsula de medios** (§3) cuando algo suena o está en pausa, venga de donde venga.
 - **Desde la isla bajan**, solo en la pantalla donde estás, las píldoras breves de estado: micrófono, Bloq Mayús, cargador conectado o desconectado, dispositivo USB conectado, copiado, la cuenta atrás de una captura, «Hoy: Bosque», las de los escritorios («Todo limpio», «ALG → Acme A27V5») y por qué una tecla no hizo nada («No hay otra pantalla a la izquierda», «No hay ningún micrófono conectado»). Llegan por eventos, con un sonido suave si los sonidos están encendidos; con un juego enfrente se callan, y también al entrar a la sesión y alrededor del reposo, para no encadenar avisos de USB al despertar. Las que manda Hyprland van con la frase en español como clave y sus datos aparte, y el shell las traduce al idioma de Aunori.
 - **Al copiar** un enlace, una fecha o una dirección, la isla ofrece durante 6 s la acción que toca: «Abrir archlinux.org», «Agendar: viernes 12 de marzo · 10:00» (abre el calendario en ese día con el formulario ya lleno) o «Ver en el mapa». Ignorarla no hace nada, y con el puntero encima espera. Lo reconoce el motor (`motor/aunori/copiado.py`) en los cinco idiomas, solo en textos cortos y sin guardar nada; lo que una app marca como contraseña ni se mira. Un enlace copiado desde el navegador no se ofrece: ya se está viendo. Con un juego enfrente tampoco. Se quita en Ajustes › Apariencia.
@@ -281,9 +281,8 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
 **Qué es.** La portada de cada entorno, en cada pantalla. **Nunca tiene ventanas**: lo que se abre desde aquí va a Libre.
 
 - **Fondo dinámico** a la vista (§18). Sin reloj grande: la hora la da la isla.
-- **Saludo** según la hora con el nombre de la persona y una línea: fecha · clima · lo próximo de hoy.
-- **Barra de gestión** (chips sobre el fondo): cambiar de entorno, entorno nuevo, editar, calendario.
-- **Widgets** de la plantilla, editables (`09`): próxima clase, hoy, pendientes, proyectos, seguir jugando, elementos, agenda, clima, medios, notas rápidas, recursos del equipo.
+- **Saludo** según la hora con el nombre de la persona y una línea: fecha · clima (y a qué hora es probable que llueva) · lo próximo de hoy: el evento o la clase que sigue o, si no hay, cuántos pendientes vencen hoy.
+- **Widgets** de la plantilla, editables y acomodados sin huecos (`09` §2.4): próxima clase, pendientes, proyectos, agenda, mes, archivos recientes, sonando, concentración, clima, notas rápidas…
 - **Entrada en cascada** al llegar (`04` §5.2).
 - **«Editar Inicio»** abajo a la derecha, `Super + E`, clic derecho o pulsación larga en una zona vacía.
 - **Sin widgets:** tarjeta «Este es Inicio de <entorno>», que explica cada lugar y ofrece el recorrido (`09`).
@@ -359,6 +358,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 
 **Se abre** con `Super + I`, desde el engrane del Centro de control o con `qs -c aunori ipc call shell ajustes <página>`. Es una **ventana normal**: se abre en el escritorio actual, Hyprland la acomoda junto a lo que haya y se mueve de escritorio o se pone a flotar como cualquier app. Pedirla otra vez la trae al frente. En una ventana angosta, la lista de páginas se angosta y las filas largas bajan de línea; por debajo de 480 px la lista se queda en sus íconos. Si el escritorio está tan lleno que no le dejaría sitio (menos de 520 × 400), sale flotando al centro en vez de apretarse en una franja (`E.ajustes_con_sitio`, `11-flotantes.lua`). Al volver a ella tras más de 2 s en otra cosa, relee el estado: lo que se instaló o cambió fuera ya se ve.
 
+- La página abierta siempre se ve en la lista, los bordes por donde sigue algo se desvanecen y la barra de desplazamiento se puede arrastrar.
 - **Lateral** con buscador arriba y las páginas: Red · Bluetooth · Sonido · Pantallas · Energía · Teclado y atajos · Ratón y touchpad · Impresoras · Almacenamiento · Entornos · Notificaciones · Apariencia · **Cuentas** · **Asistente** (§20) · Apps · Privacidad y seguridad · Fecha e idioma · Accesibilidad · **Respaldo** · Sistema.
 - **Una página está completa** cuando:
   1. cubre lo necesario sin abrir una terminal;
@@ -372,7 +372,7 @@ Las teclas de la vista de grupos y del selector las maneja Hyprland (submapa); l
 - **Sistema:** además del equipo y el historial, tiene «Actualizar el sistema», «Actualizar Aunori» (con la versión puesta) y **Módulos**: los que sirven en este equipo, con lo que da cada uno y si están (`10` §6 y §8).
 - **Asistente:** sin su módulo solo se ve cómo instalarlo; con el servicio detenido, cómo encenderlo.
 - **Teclado y atajos:** si hay un teclado RGB compatible, la fila **Luz del teclado** cambia su brillo (0 la apaga); el color lo da el tema. Sin el permiso del módulo `teclado-rgb`, la fila lo instala.
-- **Fecha e idioma:** selector en vivo de los cinco idiomas (`English`, `Español`, `Português`, `Italiano`, `Русский`) mediante `aunori ajustes idioma <código>`, con botón **Cerrar sesión ahora** para aplicar `LANG`/`LANGUAGE` a las apps en la siguiente sesión (nunca cierra la sesión sola). Al día se mantienen español e inglés; los otros tres están en pausa y lo que les falte sale en inglés.
+- **Fecha e idioma:** reloj de 12 o 24 horas (también en agenda, avisos y horarios), en qué día empieza la semana y temperatura en °C o °F; selector en vivo de los cinco idiomas (`English`, `Español`, `Português`, `Italiano`, `Русский`) mediante `aunori ajustes idioma <código>`, con botón **Cerrar sesión ahora** para aplicar `LANG`/`LANGUAGE` a las apps en la siguiente sesión (nunca cierra la sesión sola). Al día se mantienen español e inglés; los otros tres están en pausa y lo que les falte sale en inglés.
 - El contenido de cada página se detalla en `07` (acciones), `08` (sistema), `09` (apariencia y atajos) y `12` (cuentas).
 
 **Criterios:** las siete condiciones, página por página (`11`).

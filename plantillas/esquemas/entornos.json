@@ -106,7 +106,7 @@
       "maxItems": 12,
       "items": {
        "type": "string",
-       "pattern": "^(agenda|pendientes|elementos|sugerencias|proxima-clase|hoy|proyectos|seguir-viendo|colecciones|seguir-jugando|biblioteca|clima|notas|sistema|examenes|entregas|promedios|misiones)(:(p|m|g))?$"
+       "pattern": "^(agenda|pendientes|elementos|sugerencias|proxima-clase|hoy|proyectos|seguir-viendo|colecciones|seguir-jugando|biblioteca|clima|notas|sistema|examenes|entregas|promedios|misiones|mes|recientes|sonando|concentracion)(:(p|m|g))?$"
       }
      },
      "muelle": {

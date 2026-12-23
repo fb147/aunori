@@ -48,7 +48,7 @@ Singleton {
         const def = _dirSonidos + "message-new-instant.wav"
         Quickshell.execDetached(["sh", "-c", 'command -v pw-play >/dev/null || exit 0; f="$1"; [ -f "$f" ] || f="$2"; [ -f "$f" ] || f="$3"; [ -f "$f" ] && exec pw-play --volume 0.6 "$f"', "_", wav, oga, def])
     }
-    readonly property string noMolestarHasta: noMolestar && _nm.hasta ? _nm.hasta.slice(11, 16) : ""
+    readonly property string noMolestarHasta: noMolestar && _nm.hasta ? Tema.horaDe(_nm.hasta.slice(11, 16)) : ""
 
     NotificationServer {
         id: servidor

@@ -50,7 +50,7 @@ Column {
             required property int index
             readonly property string nom: ["CPU", Idioma.t("Memoria"), Idioma.t("Disco"), Idioma.t("Batería")][index]
             readonly property real val: [s.cpu, s.mem, s.disco, s.bat][index]
-            readonly property string txt: [Math.round(s.cpu * 100) + " %", s.memTexto, s.discoTexto, Math.round(s.bat * 100) + " %"][index]
+            readonly property string txt: [Idioma.pct(Math.round(s.cpu * 100)), s.memTexto, s.discoTexto, Idioma.pct(Math.round(s.bat * 100))][index]
             width: s.width; spacing: 4
             Row {
                 width: parent.width

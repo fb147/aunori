@@ -45,7 +45,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `notas` | agregar, cambiar |
 | `misiones` | agregar, borrar, hecha, nota |
 | `correo` | preparar (nunca envía) |
-| `archivos` | crear, carpeta, mover, renombrar, copiar (`13` §5.9) |
+| `archivos` | crear, carpeta, mover, renombrar, copiar (`13` §5.9); lectura: recientes |
 | `recordatorios` | activos, clases, entregas, eventos (lectura: proximos) |
 | `cuentas` | cliente, conectar, conflicto-descartar, desconectar, ical, servicio, vincular |
 | `apariencia` | atmosfera, bloqueo, boton, clima, diario, fondo, hora, imagen, imagen-paleta, luz, mosaicos, paisaje, profundidad, reducido, ritmo, sonidos, sugerencias (las de la isla al copiar), teclado_brillo, transparencia, variante |

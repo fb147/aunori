@@ -30,16 +30,16 @@ Tarjeta {
         sugerencias: Idioma.t("Sugerencias"), "seguir-viendo": Idioma.t("Seguir viendo"), "seguir-jugando": Idioma.t("Seguir jugando"),
         biblioteca: Idioma.t("Biblioteca"), clima: Idioma.t("Clima"), notas: Idioma.t("Notas rápidas"), sistema: Idioma.t("Sistema"),
         examenes: Idioma.t("Próximos exámenes"), entregas: Idioma.t("Entregas"), misiones: Idioma.t("Misiones y notas"),
-        promedios: Idioma.t("Promedios"), promedio: Idioma.t("Promedio"), carpetas: Idioma.t("Carpetas")
+        promedios: Idioma.t("Promedios"), promedio: Idioma.t("Promedio"), carpetas: Idioma.t("Carpetas"),
+        mes: Idioma.t("Mes"), recientes: Idioma.t("Archivos recientes"), sonando: Idioma.t("Sonando"), concentracion: Idioma.t("Concentración")
     })
     readonly property var iconos: ({ agenda: "calendario", hoy: "calendario", "proxima-clase": "libro", pendientes: "hecho",
         elementos: "carpeta", proyectos: "maletin", colecciones: "estrella", sugerencias: "estrella",
         "seguir-viendo": "video", "seguir-jugando": "mando", biblioteca: "mando", clima: "sol", notas: "lapiz", sistema: "pantalla",
-        examenes: "calendario", entregas: "hecho", misiones: "estrella", promedios: "estrella", promedio: "estrella", carpetas: "carpeta" })
+        examenes: "calendario", entregas: "hecho", misiones: "estrella", promedios: "estrella", promedio: "estrella", carpetas: "carpeta",
+        mes: "calendario", recientes: "archivo", sonando: "musica", concentracion: "reloj" })
     // «Entregas» es de la escuela: cada plantilla dice cómo llama a sus tareas
-    readonly property string tarea: modelo.tarea || "pendiente"
-    readonly property string _tareasTitulo: ({ pendiente: Idioma.t("Pendientes"), entrega: Idioma.t("Entregas"), tarea: Idioma.t("Tareas"), "misión": Idioma.t("Misiones") })[tarea] || Idioma.t("Pendientes")
-    titulo: tipo === "entregas" || tipo === "pendientes" ? _tareasTitulo :
+    titulo: tipo === "entregas" ? modelo.tareas :
             deJuegos ? (elemento ? Idioma.t("Juegos de {nombre}", { nombre: elemento.nombre }) : Idioma.t("Juegos"))
                      : tipo === "elementos" ? Idioma.t(modelo.elementos || "Elementos") : (nombres[tipo] || tipo)
     icono: deJuegos ? "mando" : (iconos[tipo] || "")
@@ -68,13 +68,6 @@ Tarjeta {
     // En Juegos, «elementos» son los juegos instalados, detectados solos como en su barra lateral
     readonly property bool deJuegos: tipo === "elementos" && ent.plantilla === "juegos"
     readonly property var recientes: Estado.juegos.filter(j => (j.ultimo || 0) > 0).sort((a, b) => b.ultimo - a.ultimo).slice(0, 3)
-    function hace(seg) {
-        const m = Math.max(0, Math.round((Date.now() / 1000 - seg) / 60))
-        if (m < 60) return Idioma.n(Math.max(1, m), "hace 1 min", "hace {n} min")
-        if (m < 1440) return Idioma.n(Math.round(m / 60), "hace 1 h", "hace {n} h")
-        if (m < 2880) return Idioma.t("ayer")
-        return Idioma.n(Math.round(m / 1440), "hace 1 día", "hace {n} días")
-    }
     readonly property bool escolar: ["pendientes", "entregas", "examenes", "promedio", "promedios"].indexOf(tipo) >= 0
 
     Column {
@@ -93,7 +86,7 @@ Tarjeta {
                 Rectangle { width: 4; height: 34; radius: 2; color: modelData.color ? Tema.elemento(modelData.color) : Tema.acento }
                 Column {
                     Texto { width: w.width - 50; elide: Text.ElideRight; text: modelData.titulo; estilo: "control"; font.weight: 600; color: Tema.textoFuerte }
-                    Texto { text: modelData.hora ? modelData.hora + (modelData.fin ? " – " + modelData.fin : "") : Idioma.t("Todo el día")
+                    Texto { text: modelData.hora ? Tema.horas(modelData.hora, modelData.fin) : Idioma.t("Todo el día")
                             estilo: "meta"; color: Tema.textoSecundario; tabular: true }
                 }
             }
@@ -113,7 +106,7 @@ Tarjeta {
         Texto {
             visible: w.juntar && text !== ""
             width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoTenue
-            text: { const l = w.pendHoy.filter(x => Rutinas.es(x)); return l.length ? Idioma.t("Rutina · {lista}", { lista: l.map(x => x.titulo + (x.hora ? " " + x.hora : "")).join(" · ") }) : "" }
+            text: { const l = w.pendHoy.filter(x => Rutinas.es(x)); return l.length ? Idioma.t("Rutina · {lista}", { lista: l.map(x => x.titulo + (x.hora ? " " + Tema.horaDe(x.hora) : "")).join(" · ") }) : "" }
         }
 
         // ── Elementos, proyectos, colecciones: sus fichas ──
@@ -232,9 +225,9 @@ Tarjeta {
                     anchors { left: parent.left; leftMargin: 54; right: jugar.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     Texto { width: parent.width; elide: Text.ElideRight; text: fr.modelData.nombre; estilo: "control"; color: Tema.textoFuerte }
                     Texto { width: parent.width; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
-                            text: fr.esJuego ? Idioma.t("Jugado {cuando}", { cuando: w.hace(fr.modelData.ultimo) })
-                                : fr.modelData.tipo === "audio" ? Idioma.t("Escuchado {cuando}", { cuando: w.hace(Date.parse(fr.modelData.cuando) / 1000) })
-                                : Idioma.t("Visto {cuando}", { cuando: w.hace(Date.parse(fr.modelData.cuando) / 1000) }) }
+                            text: fr.esJuego ? Idioma.t("Jugado {cuando}", { cuando: Fechas.hace(fr.modelData.ultimo) })
+                                : fr.modelData.tipo === "audio" ? Idioma.t("Escuchado {cuando}", { cuando: Fechas.hace(Date.parse(fr.modelData.cuando) / 1000) })
+                                : Idioma.t("Visto {cuando}", { cuando: Fechas.hace(Date.parse(fr.modelData.cuando) / 1000) }) }
                 }
                 Icono { id: jugar; nombre: "reproducir"; lado: 18
                         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
@@ -258,6 +251,12 @@ Tarjeta {
         Loader { active: w.tipo === "notas"; visible: active; width: parent.width; sourceComponent: WidgetNotas { entorno: w.elemento ? w.ent.id + "-" + w.elemento.id : w.ent.id } }
         // ── Sistema: CPU, memoria, disco y batería, cada 5 s solo mientras está a la vista ──
         Loader { active: w.tipo === "sistema"; visible: active; width: parent.width; sourceComponent: WidgetSistema { vivo: w.visible } }
+
+        // ── El mes, lo último que se tocó, lo que suena y un rato de concentración ──
+        Loader { active: w.tipo === "mes"; visible: active; width: parent.width; sourceComponent: WidgetMes { elemento: w.elemento } }
+        Loader { active: w.tipo === "recientes"; visible: active; width: parent.width; sourceComponent: WidgetRecientes { donde: w._carpeta || w.ent.id; llegada: w.llegada } }
+        Loader { active: w.tipo === "sonando"; visible: active; width: parent.width; sourceComponent: WidgetSonando { } }
+        Loader { active: w.tipo === "concentracion"; visible: active; width: parent.width; sourceComponent: WidgetConcentracion { } }
 
         // ── Sugerencias (06 §2.1): proponen, nunca hacen solas ──
         Sugerencias { visible: w.tipo === "sugerencias"; width: parent.width; entorno: w.entorno; pantalla: w.pantalla }

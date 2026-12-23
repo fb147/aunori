@@ -36,10 +36,10 @@ Column {
         f.push({ n: Idioma.t("Memoria"), v: r.mem, e: r.mem >= 0.9 ? "bajo" : "",
                  t: Idioma.t("{usada} de {total} GB", { usada: p.gb(r.memUsada), total: p.gb(r.memTotal) })
                     + (r.swapUsada > 104857600 ? " · " + Idioma.t("{n} GB de intercambio", { n: p.gb(r.swapUsada) }) : "") })
-        if (r.gpu >= 0) f.push({ n: Idioma.t("Gráfica integrada"), v: r.gpu, t: Math.round(r.gpu * 100) + " %", e: "" })
+        if (r.gpu >= 0) f.push({ n: Idioma.t("Gráfica integrada"), v: r.gpu, t: Idioma.pct(Math.round(r.gpu * 100)), e: "" })
         if (r.dedicada !== "")
             f.push({ n: Idioma.t("Gráfica dedicada"), v: r.dedicada === "reposo" ? 0 : Number(r.dedicada) / 100, e: "",
-                     t: r.dedicada === "reposo" ? Idioma.t("En reposo") : r.dedicada + " %" + (r.tempDedicada >= 0 ? " · " + Math.round(r.tempDedicada) + " °C" : "") })
+                     t: r.dedicada === "reposo" ? Idioma.t("En reposo") : Idioma.pct(r.dedicada) + (r.tempDedicada >= 0 ? " · " + Math.round(r.tempDedicada) + " °C" : "") })
         if (r.discoUsado >= 0 && r.discoTotal > 0)
             f.push({ n: Idioma.t("Disco"), v: r.discoUsado / r.discoTotal, e: r.discoUsado / r.discoTotal >= 0.9 ? "bajo" : "",
                      t: Idioma.t("{usada} de {total} GB", { usada: Math.round(r.discoUsado / 1073741824), total: Math.round(r.discoTotal / 1073741824) }) })
@@ -48,7 +48,7 @@ Column {
                      t: r.cargando ? Idioma.t("{carga} % · conectada", { carga: r.carga })
                       : p.vatios ? Idioma.t("{carga} % · gasta {vatios}", { carga: r.carga, vatios: p.vatios })
                         + (r.horasQuedan > 0 ? " · " + Idioma.t("quedan {t}", { t: p.duracion(r.horasQuedan * 3600) }) : "")
-                      : r.carga + " %" })
+                      : Idioma.pct(r.carga) })
         return f
     }
 
@@ -81,7 +81,7 @@ Column {
             x: 14; y: 14; width: parent.width - 28; spacing: 10
             Row {
                 width: parent.width; spacing: 8
-                Texto { id: cpuPct; text: Math.round(Recursos.cpu * 100) + " %"; estilo: "titulo_panel"; tabular: true; color: Tema.textoVivo }
+                Texto { id: cpuPct; text: Idioma.pct(Math.round(Recursos.cpu * 100)); estilo: "titulo_panel"; tabular: true; color: Tema.textoVivo }
                 Texto {
                     anchors.baseline: cpuPct.baseline
                     width: parent.width - cpuPct.width - 8; elide: Text.ElideRight
@@ -148,7 +148,7 @@ Column {
                 required property var modelData
                 width: p.width
                 Texto { text: modelData.nombre; estilo: "meta"; color: Tema.texto; elide: Text.ElideRight; width: parent.width - u.implicitWidth - 8 }
-                Texto { id: u; text: Idioma.num(modelData.cpu, modelData.cpu < 9.95 ? 1 : 0) + " %"; estilo: "meta"; tabular: true; color: Tema.textoSecundario }
+                Texto { id: u; text: Idioma.pct(Idioma.num(modelData.cpu, modelData.cpu < 9.95 ? 1 : 0)); estilo: "meta"; tabular: true; color: Tema.textoSecundario }
             }
         }
     }

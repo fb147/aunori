@@ -5,6 +5,7 @@
 import QtQuick
 import qs.comun
 import qs.controles
+import "../../comun/encaje.js" as Calculo
 
 Item {
     id: v
@@ -37,7 +38,8 @@ Item {
             y: hoja.apretado ? 16 : Math.max(28, v.height * 0.07)
             transformOrigin: Item.Top
             scale: hoja.ajuste
-            width: Math.min(parent.width - 160, 1060)
+            width: rejilla.ancho
+            readonly property var rejilla: Calculo.rejilla(parent.width - 160, Tema.ancho(342), 16, v.widgets.map(() => "m"))
             spacing: 22
 
             Pieza {
@@ -72,16 +74,16 @@ Item {
                     }
                 }
             }
-            Flow {
+            Encaje {
                 width: col.width
-                spacing: 16
                 Repeater {
                     model: v.widgets
                     Pieza {
                         required property string modelData
                         required property int index
+                        lugar: index
                         orden: 1 + index; llegada: v.llegada
-                        width: 340; height: w.height
+                        width: col.rejilla.m; height: w.height
                         Widget { id: w; width: parent.width; tipo: modelData; entorno: v.entorno; pantalla: v.pantalla
                                  elemento: v.elemento; llegada: v.llegada }
                     }

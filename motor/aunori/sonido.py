@@ -62,10 +62,10 @@ def _aplicar_vol_entrada(v: int) -> None:
 
 accion(id="son.vol_entrada", area="sonido", orden="vol-entrada", resumen="Volumen del micrófono", uso="<0–150>",
        validar=_validar_vol_entrada, leer=_leer_vol_entrada, aplicar=_aplicar_vol_entrada,
-       verificar=lambda v: abs(_leer_vol_entrada() - v) <= 1, describir=lambda v: f"{v} %")
+       verificar=lambda v: abs(_leer_vol_entrada() - v) <= 1, describir=idioma.pct)
 accion(id="son.vol", area="sonido", orden="vol", resumen="Volumen", uso="<0–100|+N|-N>",
        validar=_validar_vol, leer=_leer_vol, aplicar=_aplicar_vol,
-       verificar=lambda v: abs(_leer_vol() - v) <= 1, describir=lambda v: f"{v} %")
+       verificar=lambda v: abs(_leer_vol() - v) <= 1, describir=idioma.pct)
 
 
 def estado(args: list[str]) -> Resultado:

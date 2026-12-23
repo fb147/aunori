@@ -202,8 +202,23 @@ FloatingWindow {
                 model: { void Idioma.rev; return busca.texto ? Indice.buscar(busca.texto, s => Idioma.t(s), aj.est.bateria ? [] : ["Suspender enchufado"]) : aj.paginas }
                 keyNavigationEnabled: true
                 highlightFollowsCurrentItem: false
+                layer.enabled: bordesLista.activa
+                layer.effect: Desvanece { maskSource: bordesLista }
+                // la página abierta (o la fila que elige el teclado) siempre a la vista, con sus vecinas
+                NumberAnimation { id: sigueLista; target: lista; property: "contentY"; duration: Tema.tiempo("contenido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+                function asomar() {
+                    const i = busca.texto || activeFocus ? currentIndex : aj.paginas.findIndex(x => x.id === aj.pagina)
+                    if (i < 0 || i >= count || height <= 0) return
+                    sigueLista.stop(); const antes = contentY
+                    for (const k of [Math.min(count - 1, i + 1), Math.max(0, i - 1), i]) positionViewAtIndex(k, ListView.Contain)
+                    const meta = contentY
+                    if (Math.abs(meta - antes) > 1) { contentY = antes; sigueLista.to = meta; sigueLista.restart() }
+                }
+                onCountChanged: Qt.callLater(asomar)
+                onHeightChanged: Qt.callLater(asomar)
+                Connections { target: aj; function onPaginaChanged() { Qt.callLater(lista.asomar) } }
                 // con el teclado en la lista: ↑/↓ abren la página al instante; →, Tab o Intro entran a ella
-                onCurrentIndexChanged: if (activeFocus && !busca.texto && model[currentIndex]) { aj.resaltada = ""; aj.pagina = model[currentIndex].id }
+                onCurrentIndexChanged: { if (activeFocus && !busca.texto && model[currentIndex]) { aj.resaltada = ""; aj.pagina = model[currentIndex].id } Qt.callLater(asomar) }
                 Keys.onPressed: ev => {
                     if (ev.key === Qt.Key_Right || ev.key === Qt.Key_Tab || ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
                         const r = model[currentIndex]
@@ -242,6 +257,7 @@ FloatingWindow {
                 Texto { visible: lista.count === 0; x: 6; y: 8; width: lista.width - 12; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
                         text: Idioma.t("Nada coincide con «{texto}». Prueba con otra palabra.", { texto: busca.texto }) }
             }
+            MascaraBordes { id: bordesLista; hoja: lista; width: lista.width; height: lista.height; arribaPx: 26; abajoPx: 34 }
         }
 
         // ── Aviso si falló la lectura del estado ──
@@ -265,6 +281,8 @@ FloatingWindow {
             id: hoja
             anchors { left: lado.right; right: parent.right; top: bannerLector.visible ? bannerLector.bottom : parent.top; bottom: parent.bottom; margins: aj.franja ? 12 : 22; leftMargin: aj.franja ? 8 : 18; topMargin: bannerLector.visible ? 12 : 22 }
             contentHeight: carga.height + (aj.cuentaFila !== "" ? 80 : 20)
+            layer.enabled: bordesHoja.activa
+            layer.effect: Desvanece { maskSource: bordesHoja }
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             Loader {
@@ -276,6 +294,7 @@ FloatingWindow {
                 NumberAnimation { id: subePagina; target: carga; property: "opacity"; to: 1; duration: Tema.tiempo("contenido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
             }
         }
+        MascaraBordes { id: bordesHoja; hoja: hoja; anchors.fill: hoja; arribaPx: 26; abajoPx: 40 }
         Rectangle {
             id: barraScroll
             visible: hoja.visibleArea.heightRatio < 0.995
@@ -283,11 +302,20 @@ FloatingWindow {
             width: 4; radius: 2
             y: hoja.y + hoja.visibleArea.yPosition * hoja.height
             height: Math.max(24, hoja.visibleArea.heightRatio * hoja.height)
-            color: Tema.alfa(Tema.tinte, (hoja.moving || hoja.dragging || scrollHover.hovered) ? 0.35 : 0.16)
-            opacity: (hoja.moving || hoja.dragging || scrollHover.hovered) ? 0.9 : 0.45
+            color: Tema.alfa(Tema.tinte, activa ? 0.35 : 0.16)
+            opacity: activa ? 0.9 : 0.45
+            readonly property bool activa: hoja.moving || zs.containsMouse || zs.pressed
             Behavior on color { MovColor { clave: "hover" } }
             Behavior on opacity { Mov { clave: "hover" } }
-            HoverHandler { id: scrollHover }
+            MouseArea {     // se toma y se arrastra; la zona es más ancha que la barra
+                id: zs
+                property real desde: 0
+                anchors { fill: parent; leftMargin: -8; rightMargin: -6 }
+                hoverEnabled: true
+                onPressed: m => desde = mapToItem(hoja, 0, m.y).y - barraScroll.y + hoja.y
+                onPositionChanged: m => { if (pressed) hoja.contentY = Math.max(0, Math.min(hoja.contentHeight - hoja.height,
+                    (mapToItem(hoja, 0, m.y).y - desde) / hoja.height * hoja.contentHeight)) }
+            }
         }
 
         // Barra de la cuenta atrás

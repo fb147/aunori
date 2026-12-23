@@ -67,7 +67,7 @@ Pagina {
             Deslizador { id: slRgb; width: 260; tipo: "brillo"; icono: "teclado"; enabled: p.rgb.acceso === true
                          minimo: 0; maximo: 100; paso: 5; conRueda: false
                          valor: p.brilloRgb
-                         formato: v => v < 1 ? Idioma.t("Apagada") : Math.round(v) + " %"
+                         formato: v => v < 1 ? Idioma.t("Apagada") : Idioma.pct(Math.round(v))
                          onSoltado: v => p.hacer(["apariencia", "teclado_brillo", String(Math.round(v))], "teclado_rgb") } }
         Fila { aj: p.aj; clave: "numlock"; titulo: Idioma.t("Bloq Num al iniciar")
             Interruptor { encendido: p.e.numlock !== false; onCambiado: x => p.hacer(["entrada", "numlock", x ? "sí" : "no"], "numlock") } }

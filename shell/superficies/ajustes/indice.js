@@ -155,6 +155,7 @@ var FILAS = [
     ["fecha", "Ciudad del clima", "clima ciudad ubicación tiempo"],
     ["fecha", "Reloj de 24 horas", "24h formato hora am pm"],
     ["fecha", "La semana empieza en", "lunes domingo calendario"],
+    ["fecha", "Temperatura en", "grados celsius fahrenheit clima unidades"],
     ["fecha", "Idioma", "idioma español lengua región locale"],
     ["accesibilidad", "Lupa", "zoom ampliar aumentar lupa"],
     ["accesibilidad", "Tamaño del texto", "letra grande fuente texto"],

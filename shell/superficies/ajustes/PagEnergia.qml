@@ -113,7 +113,7 @@ Pagina {
                 required property var modelData
                 aj: p.aj; clave: ""
                 titulo: modelData.titulo
-                detalle: Idioma.fechaCorta(modelData.hora) + " · " + modelData.hora.slice(11, 16) + " · " + modelData.detalle
+                detalle: Idioma.fechaCorta(modelData.hora) + " · " + Tema.horaDe(modelData.hora.slice(11, 16)) + " · " + modelData.detalle
                          + (modelData.fallas.length ? "\n" + modelData.fallas.join("; ") : "")
                 Icono { nombre: modelData.hibernado ? "hibernar" : "luna"; lado: 18; color: modelData.bien ? Tema.textoSecundario : Tema.aviso } }
         }

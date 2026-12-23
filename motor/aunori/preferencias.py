@@ -28,7 +28,7 @@ FABRICA: dict[str, dict[str, Any]] = {
                 "sensibilidad": 0.0, "numlock": True, "teclado": None,
                 "zurdo": False, "natural_raton": False, "plana": False,    # ratón
                 "touchpad_raton": False},                                  # se apaga con un ratón conectado (hypr/lua/02-entrada.lua)
-    "fecha": {"24h": True, "semana": "lunes"},
+    "fecha": {"24h": True, "semana": "lunes", "grados": "c"},
     "accesibilidad": {"zoom": 1.0, "texto": 100, "cursor": 24, "contraste": False},
     "energia": {"atenuar": 9, "bloquear": 10, "pantalla": 11, "suspender": 15, "suspender_enchufado": 0},
     "apps": {"silenciadas": []},
@@ -110,7 +110,7 @@ _NOMBRES = {
     "tasa": "Repeticiones por segundo", "retardo": "Espera antes de repetir (ms)", "natural": "Desplazamiento natural",
     "toque": "Tocar para hacer clic", "escribiendo": "Desactivar al escribir", "touchpad_raton": "Apagar con un ratón conectado",
     "sensibilidad": "Sensibilidad", "numlock": "Bloq Num al iniciar", "teclado": "Distribución", "zurdo": "Para zurdos",
-    "natural_raton": "Rueda al revés", "plana": "Aceleración plana", "24h": "Reloj de 24 horas", "semana": "La semana empieza en",
+    "natural_raton": "Rueda al revés", "plana": "Aceleración plana", "24h": "Reloj de 24 horas", "semana": "La semana empieza en", "grados": "Temperatura en",
     "zoom": "Lupa", "texto": "Tamaño del texto", "cursor": "Tamaño del cursor", "contraste": "Más contraste",
     "atenuar": "Atenuar la pantalla", "bloquear": "Bloquear", "pantalla": "Apagar la pantalla", "suspender": "Suspender", "suspender_enchufado": "Suspender enchufado", "silenciadas": "Apps silenciadas",
 }
@@ -265,15 +265,37 @@ accion(id="entrada.arranque", area="entrada", orden="arranque", resumen="Teclado
 # ── Fecha e idioma ───────────────────────────────────────────────────────────────────────
 
 def _fecha_pref(s, args):
-    if len(args) != 2 or args[0] not in ("24h", "semana"):
-        raise ValueError(idioma.t("Uso: aunori fecha formato <24h sí|no · semana lunes|domingo>."))
+    if len(args) != 2 or args[0] not in ("24h", "semana", "grados"):
+        raise ValueError(idioma.t("Uso: aunori fecha formato <24h sí|no · semana lunes|domingo · grados c|f>."))
     if args[0] == "24h":
         s["24h"] = _si(args[1])
+    elif args[0] == "grados":
+        if args[1].lower() not in ("c", "f"):
+            raise ValueError(idioma.t("Los grados son c (Celsius) o f (Fahrenheit)."))
+        s["grados"] = args[1].lower()
     elif args[1] in ("lunes", "domingo"):
         s["semana"] = args[1]
     else:
         raise ValueError(idioma.t("La semana empieza en lunes o domingo."))
     return s
+
+
+def segun_region() -> str:
+    """En una instalación nueva, el reloj, la semana y los grados como se usan en el país del sistema (glibc lo sabe)."""
+    a = _aj()
+    if "fecha" in a or (a.get("primer_uso") or {}).get("hecho") or a.get("ubicacion"):
+        return ""
+    try:
+        t = ejecutar(["locale", "-k", "first_weekday", "measurement", "t_fmt"], timeout=3).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    k = dict(re.findall(r'^(\w+)="?([^"\n]*)"?$', t, re.M))
+    v = {"24h": not re.search(r"%[rIp]", k.get("t_fmt", "")), "semana": "domingo" if k.get("first_weekday") == "1" else "lunes",
+         "grados": "f" if k.get("measurement") == "2" else "c"}
+    if v == FABRICA["fecha"]:
+        return ""
+    _guardar("fecha", v)
+    return ", ".join(f"{x}={y}" for x, y in v.items())
 
 
 def _actualizar_hyprlock() -> None:
@@ -290,7 +312,7 @@ def _actualizar_hyprlock() -> None:
         pass
 
 
-_cambio_seccion("fecha.formato", "fecha", "formato", "Formato de fecha", "24h <sí|no> | semana <lunes|domingo>", "fecha", _fecha_pref,
+_cambio_seccion("fecha.formato", "fecha", "formato", "Formato de fecha", "24h <sí|no> | semana <lunes|domingo> | grados <c|f>", "fecha", _fecha_pref,
                 lambda _v: _actualizar_hyprlock())
 
 

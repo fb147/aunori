@@ -40,8 +40,8 @@ Pagina {
         titulo: Idioma.t("Clima")
         Fila { aj: p.aj; clave: "ciudad"; titulo: Idioma.t("Ciudad del clima")
                detalle: (Estado.ajustes.ubicacion || {}).nombre ? Idioma.t("Ahora: {ciudad}", { ciudad: Estado.ajustes.ubicacion.nombre }) : Idioma.t("Sin ciudad: el clima está apagado y el sol sigue horas fijas")
-            Flow { width: Math.min(380, p.width - 60); spacing: 6
-                Campo { id: ciudad; width: Math.min(200, parent.width); icono: "buscar"; pista: Idioma.t("Escribe tu ciudad")
+            Fluye { maximo: Math.min(380, p.width - 60)
+                Campo { id: ciudad; width: Math.min(200, p.width - 60); icono: "buscar"; pista: Idioma.t("Escribe tu ciudad")
                         onAceptado: if (texto.trim()) p.hacer(["clima", "ubicar", texto.trim()], "ciudad") }
                 JuntoACampo {
                     Boton { mini: true; texto: Idioma.t("Usar"); enabled: ciudad.texto.trim() !== ""
@@ -56,6 +56,9 @@ Pagina {
         Fila { aj: p.aj; clave: "semana"; titulo: Idioma.t("La semana empieza en")
             Segmentado { opciones: [Idioma.t("Lunes"), Idioma.t("Domingo")]; actual: p.f.semana === "domingo" ? 1 : 0
                          onElegido: i => p.hacer(["fecha", "formato", "semana", i ? "domingo" : "lunes"], "semana") } }
+        Fila { aj: p.aj; clave: "grados"; titulo: Idioma.t("Temperatura en")
+            Segmentado { opciones: ["°C", "°F"]; actual: p.f.grados === "f" ? 1 : 0
+                         onElegido: i => p.hacer(["fecha", "formato", "grados", i ? "f" : "c"], "grados") } }
         Fila { aj: p.aj; clave: "idioma"; titulo: Idioma.t("Idioma")
                detalle: Idioma.t("Las apps cambiarán al volver a entrar") }
         Column {

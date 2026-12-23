@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Inicio (05 §10): la portada del entorno de esta pantalla, sobre el fondo y bajo las ventanas.
-// Nunca tiene ventanas. Saludo con la fecha y lo próximo de hoy; barra de gestión (chips) y los
-// widgets de la plantilla, que entran en cascada cada vez que se llega. En un escritorio vacío
+// Nunca tiene ventanas. Saludo con la fecha, el clima y lo próximo de hoy, y los widgets de la
+// plantilla, acomodados sin huecos, que entran en cascada cada vez que se llega. En un escritorio vacío
 // (no Inicio) muestra solo una tarjeta discreta: «Escritorio 2 de Álgebra».
 import QtQuick
 import Quickshell
@@ -10,6 +10,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.comun
 import qs.controles
+import "../../comun/encaje.js" as Calculo
 
 PanelWindow {
     id: v
@@ -30,7 +31,7 @@ PanelWindow {
     readonly property int numero: mapa.entorno || 1
     readonly property var ent: Estado.entorno(numero)
     readonly property bool editando: Estado.editando === modelData.name
-    readonly property var tamanos: ({ p: 250, m: 340, g: 470 })
+    readonly property var rejilla: Calculo.rejilla(width - 160, Tema.ancho(342), 16, (ent.inicio || []).map(x => x.split(":")[1] || "m"))
     // Un widget nuevo entra con 14 partículas (09 §2.4); se lanzan donde estaba el (+)
     readonly property int nWidgets: (ent.inicio || []).length
     property int _nAntes: -1
@@ -61,6 +62,15 @@ PanelWindow {
     readonly property int hora: reloj.date.getHours()
     readonly property string saludo: Persona.saludo(hora)
     readonly property string fecha: Idioma.fechaLarga(reloj.date)
+    // lo próximo de hoy: el evento o la clase que sigue (sin la rutina diaria); si no hay, lo que vence hoy
+    readonly property string proximo: {
+        const ahora = Qt.formatTime(reloj.date, "HH:mm"), x = Fechas.marcadas(reloj.date).find(y => y.hora && y.hora > ahora)
+        if (x) return Idioma.t("{titulo} a las {hora}", { titulo: x.titulo, hora: Tema.horaDe(x.hora) })
+        const dia = Qt.formatDate(reloj.date, "yyyy-MM-dd"), n = Estado.tareas.filter(t => !t.hecha && t.fecha === dia).length
+        return n ? Idioma.n(n, "1 pendiente para hoy", "{n} pendientes para hoy") : ""
+    }
+    readonly property string clima: !Clima.fresco ? "" : Clima.temperatura + "° " + Clima.nombre.toLowerCase()
+        + (Clima.lluvia ? ", " + Idioma.t("lluvia a las {hora}", { hora: Tema.hora(new Date(Date.parse(Clima.lluvia.hora))) }) : "")
 
     Item { id: marcoInicio; anchors.fill: parent; anchors.topMargin: 48; anchors.bottomMargin: v.editando ? Estado.altoEditor + 38 : 78 }
 
@@ -117,31 +127,33 @@ PanelWindow {
                 Behavior on scale { NumberAnimation { duration: Tema.tiempo("editar"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
                 Behavior on y { NumberAnimation { duration: Tema.tiempo("editar"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
                 spacing: 22
-                width: Math.min(parent.width - 160, 1060)
+                width: v.rejilla.ancho
 
                 Pieza {
                     orden: 0; llegada: v.llegada; width: col.width
                     Column {
                         spacing: 12
                         Texto { text: v.saludo; estilo: "saludo"; color: Tema.textoVivo }
-                        Texto { text: v.fecha + " · " + v.ent.nombre; estilo: "base"; color: Tema.textoFuerte }
+                        Texto { width: col.width; elide: Text.ElideRight; estilo: "base"; color: Tema.textoFuerte
+                                text: [v.fecha, v.clima, v.proximo || v.ent.nombre].filter(x => x).join(" · ") }
                     }
                 }
 
-                Flow {
+                Encaje {
                     id: flujo
                     width: col.width
-                    spacing: 16
                     Repeater {
-                        model: v.ent.inicio || []
+                        // por tipo: al ordenar, agrandar o quitar uno, los demás siguen siendo los mismos y se acomodan
+                        model: ScriptModel { values: (v.ent.inicio || []).map(x => x.split(":")[0]) }
                         Pieza {
                             id: pz
                             required property string modelData
                             required property int index
-                            readonly property string tipo: modelData.split(":")[0]
-                            readonly property string tam: modelData.split(":")[1] || ""
+                            readonly property string tipo: modelData
+                            readonly property string tam: ((v.ent.inicio || []).find(x => x.split(":")[0] === tipo) || "").split(":")[1] || ""
+                            lugar: index
                             orden: 2 + index; llegada: v.llegada
-                            width: v.tamanos[tam] || 340; height: w.height
+                            width: v.rejilla[tam] || v.rejilla.m; height: w.height
                             Behavior on width { Mov { clave: "paneles"; curvaNombre: "entra" } }
                             Widget { id: w; width: parent.width; tipo: pz.tipo; entorno: v.numero; pantalla: v.modelData.name
                                      property bool velado: v.editando }   // bajo el velo del editor (el revisor no lo cuenta)

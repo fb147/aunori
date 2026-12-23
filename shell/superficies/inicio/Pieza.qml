@@ -9,6 +9,7 @@ Item {
     id: p
     property int orden: 0
     property int llegada: 0
+    property int lugar: 1e6             // su turno en Encaje; lo que no lo dice va al final
     default property alias contenido: caja.data
     implicitWidth: caja.childrenRect.width
     implicitHeight: caja.childrenRect.height
@@ -24,6 +25,10 @@ Item {
     Timer { id: espera; onTriggered: anim.start() }
     NumberAnimation { id: anim; target: p; property: "t"; from: 0; to: 1
                       duration: Tema.tiempo("cascada"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
+
+    // ya a la vista, si otra tarjeta crece, llega o se va, esta se corre a su sitio nuevo en vez de saltar
+    Behavior on x { enabled: p.t === 1; Mov { clave: "paneles"; curvaNombre: "entra" } }
+    Behavior on y { enabled: p.t === 1; Mov { clave: "paneles"; curvaNombre: "entra" } }
 
     Item {
         id: caja

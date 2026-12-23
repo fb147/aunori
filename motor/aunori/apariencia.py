@@ -369,7 +369,7 @@ accion(id="apa.transparencia", area="apariencia", orden="transparencia", resumen
        uso="<0–40>", validar=_transparencia, leer=lambda: ajustes()["apariencia"].get("transparencia", 32),
        aplicar=_poner("transparencia", True, solo_kitty=True),
        verificar=lambda v: ajustes()["apariencia"].get("transparencia", 32) == v,
-       describir=lambda v: f"{v} %")
+       describir=idioma.pct)
 
 
 def _boton(args: list[str]) -> dict[str, bool]:
@@ -412,7 +412,7 @@ accion(id="apa.teclado_brillo", area="apariencia", orden="teclado_brillo", resum
        leer=lambda: ajustes()["apariencia"].get("teclado_brillo", 10),
        aplicar=_poner_teclado_brillo,
        verificar=lambda v: ajustes()["apariencia"].get("teclado_brillo", 10) == v,
-       describir=lambda v: idioma.t("apagado") if v == 0 else f"{v} %")
+       describir=lambda v: idioma.t("apagado") if v == 0 else idioma.pct(v))
 
 
 def _mosaicos(args: list[str]) -> list[str]:
