@@ -1,15 +1,46 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Quita lo que puso el módulo «asistente»: el servicio y, si se pide, los modelos y voces bajados.
-# whisper-cpp se queda instalado (es un paquete del sistema). El asistente por texto sigue funcionando.
+# Quita el asistente de este equipo (13 §13.1): lo apaga (el servicio, sus teclas y el gancho de Claude Code) y borra lo que
+# bajó (modelos, voces y sus programas) y lo que aprendió de la voz. Antes dice cuánto ocupa y pregunta. Se quedan sus ajustes,
+# las conversaciones guardadas y los encargos: son de la persona. Por texto sigue disponible con «aunori-asistente».
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
 UNIDADES="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/aunori/asistente"
-hacer systemctl --user disable --now aunori-asistente.service 2>/dev/null || true
-hacer rm -f "$UNIDADES/aunori-asistente.service"
-hacer systemctl --user daemon-reload
-if [ -d "$DATOS" ] && preguntar_sn "$(t "¿Borrar también los modelos de voz y las voces bajadas ({ruta})?" ruta="$DATOS")"; then
-    hacer rm -rf "$DATOS/modelos" "$DATOS/voces" "$DATOS/parakeet"
+DESINSTALAR="${AUNORI_DESINSTALAR:-0}"       # lo llama «desinstalar»: el servicio se va siempre; solo pregunta por lo bajado
+
+tam=""
+[ ! -d "$DATOS" ] || tam="$(du -sB1 "$DATOS" | cut -f1 | numfmt --to=iec --suffix=B --format=%.1f --round=nearest | sed -E 's/([0-9])([KMGT]?B)$/\1 \2/')"
+borrar=1
+if [ -n "$tam" ]; then
+    decir "$(t "Se borra lo que el asistente bajó (modelos y voces) y lo que aprendió de la voz: {tam}, en {ruta}." tam="$tam" ruta="${DATOS/#$HOME/\~}")"
 fi
-decir "$(t "Módulo asistente quitado. whisper-cpp sigue instalado: «sudo pacman -R whisper-cpp» si ya no lo quieres.")"
+decir "$(t "Se quedan sus ajustes, las conversaciones guardadas y los encargos terminados.")"
+if [ "$DESINSTALAR" = 1 ]; then
+    [ -z "$tam" ] || preguntar_sn "$(t "¿Borrar también los modelos de voz y las voces bajadas ({ruta})?" ruta="${DATOS/#$HOME/\~}")" || borrar=0
+elif [ "$SIMULAR" = 0 ] && ! preguntar_sN "$(t "¿Quitar el asistente de este equipo?")"; then
+    decir "$(t "No se quitó nada.")"
+    exit 0
+fi
+
+# Apagarlo quita también lo que tiene fuera del servicio. Si el motor no puede, al menos se detiene
+if [ "$SIMULAR" = 1 ]; then hacer aunori asistente encendido no; else "$AUNORI_DIR/motor/bin/aunori" asistente encendido no >/dev/null 2>&1 || true; fi
+hacer systemctl --user stop aunori-asistente.service 2>/dev/null || true
+hacer rm -f "$UNIDADES/hyprland-session.target.wants/aunori-asistente.service" "$UNIDADES/aunori-asistente.service"
+hacer systemctl --user daemon-reload
+
+if [ "$borrar" = 1 ] && [ -n "$tam" ]; then
+    hacer rm -rf -- "${DATOS:?}"
+    [ "$SIMULAR" = 1 ] || decir "$(t "Se liberaron {tam}." tam="$tam")"
+fi
+
+# whisper-cpp es un paquete del sistema: se quita aparte, y solo si nada más lo necesita
+if pacman -Qq whisper-cpp >/dev/null 2>&1; then
+    if [ "$DESINSTALAR" = 0 ] && [ "$SIMULAR" = 0 ] && LC_ALL=C pacman -Qi whisper-cpp | grep -q '^Required By *: None$' \
+            && preguntar_sN "$(t "¿Quitar también whisper-cpp, el programa que reconoce la voz? Pide la contraseña.")"; then
+        root pacman -Rs whisper-cpp || true
+    else
+        decir "$(t "whisper-cpp sigue instalado: «sudo pacman -Rs whisper-cpp» si ya no lo quieres.")"
+    fi
+fi
+decir "$(t "Asistente quitado. Se vuelve a poner desde Ajustes › Asistente.")"

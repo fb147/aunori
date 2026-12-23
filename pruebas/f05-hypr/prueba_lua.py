@@ -821,6 +821,34 @@ AUNORI.base.escribir(pf, 'return { roles = {}, propuestos = {}, propios = {} }\n
 AUNORI.atajos.recargar()
 es("07-atajos: personales limpia entradas quitadas de por_id", AUNORI.atajos.por_id["propio-1"] == nil)
 
+-- El asistente apagado (13 §13.1): ni teclas ni filas, y Super + Espacio libre; al encenderlo, todo vuelve a su lugar
+do
+    local function fila(id) for i, f in ipairs(AUNORI.atajos.exportados) do if f.id == id then return f, i end end end
+    local function vivas(t) local n = 0; for _, b in ipairs(estado.binds) do if not b.removed and b.teclas == t then n = n + 1 end end; return n end
+    local SUYAS = { "SUPER + space", "SUPER + SHIFT + space", "SUPER + SHIFT + XF86TouchpadOff", "XF86Assistant", "XF86VoiceCommand", "XF86Dictate" }
+    local function cuantas() local n = 0; for _, t in ipairs(SUYAS) do n = n + vivas(t) end; return n end
+    local total = #AUNORI.atajos.exportados
+    es("asistente: encendido, sus filas van tras el menú de apps y sus teclas, al pulsar y al soltar",
+       select(2, fila("asistente")) == 2 and select(2, fila("dictado")) == 3 and cuantas() == 12)
+    AUNORI.datos.asistente = false; AUNORI.atajos.asistente_al_dia()
+    es("asistente: apagado, ni una tecla ni una fila", cuantas() == 0 and not fila("asistente") and not fila("dictado") and #AUNORI.atajos.exportados == total - 2
+       and not AUNORI.atajos.correr("asistente"))
+    es("asistente: apagado, tampoco en atajos.json", not (AUNORI.base.leer(T .. "/cache/aunori/atajos.json") or ""):find('"dictado"', 1, true))
+    estado.execs = {}; pulsar("XF86TouchpadOff", { "SUPER", "SHIFT" }); pulsar("XF86Assistant"); pulsar("space", { "SUPER" })
+    es("asistente: apagado, la tecla de Copilot no hace nada (ni apaga el touchpad)", #estado.execs == 0)
+    AUNORI.base.escribir(pf, 'return { roles = {}, propuestos = {}, propios = { { tipo = "web", valor = "https://example.org", tecla = "SUPER + space", nombre = "Mi página" } } }\n')
+    AUNORI.atajos.recargar()
+    es("asistente: apagado, Super + Espacio es de quien lo quiera", vivas("SUPER + space") == 1)
+    AUNORI.datos.asistente = true; AUNORI.atajos.asistente_al_dia()
+    es("asistente: al encenderlo manda el atajo de la persona, y la fila lo dice", vivas("SUPER + space") == 1 and fila("asistente").detalle == "Mi página"
+       and fila("asistente").teclas == "" and not fila("asistente").activo and fila("dictado").activo and vivas("XF86Assistant") == 2)
+    AUNORI.base.escribir(pf, 'return { roles = {}, propuestos = {}, propios = {} }\n')
+    AUNORI.atajos.recargar()
+    es("asistente: y al soltar esa tecla vuelve a ser suya", cuantas() == 12 and fila("asistente").activo and #AUNORI.atajos.exportados == total)
+    AUNORI.datos.asistente = nil; AUNORI.atajos.asistente_al_dia()
+    es("asistente: sin el dato (datos.lua de antes), como siempre", cuantas() == 12)
+end
+
 -- atajos.json contiene campo raw expandido
 local aj_json = AUNORI.base.leer(T .. "/cache/aunori/atajos.json") or ""
 es("07-atajos: atajos.json exporta raw expandido",

@@ -50,7 +50,7 @@ for ((i = ${#MODS[@]} - 1; i >= 0; i--)); do
     m="${MODS[$i]}"
     if [ -x "$AUNORI_DIR/modulos/$m/quitar" ]; then
         decir "— $m"
-        "$AUNORI_DIR/modulos/$m/quitar"
+        AUNORI_DESINSTALAR=1 "$AUNORI_DIR/modulos/$m/quitar"
     fi
 done
 

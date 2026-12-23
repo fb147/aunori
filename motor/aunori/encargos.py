@@ -122,6 +122,14 @@ def _detener(e: dict[str, Any]) -> None:
         os.kill(int(e["pid"]), signal.SIGTERM)
 
 
+def detener_todos(motivo: str) -> None:
+    """Los que están a medias, al apagar el asistente (13 §13.1): ninguno guarda nada en una carpeta después."""
+    for e in todos():
+        if e.get("estado") == "trabajando":
+            guardar({**e, "error": motivo})
+            _poner_estado({"id": e["id"], "estado": "fallo"})
+
+
 def _limpiar() -> None:
     """Los terminados hace más de un mes: guardan copias de archivos de la persona."""
     limite = dt.datetime.now() - dt.timedelta(days=SE_GUARDAN)

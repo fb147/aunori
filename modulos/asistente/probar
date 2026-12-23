@@ -9,6 +9,11 @@ ok()  { printf '  %-5s %s\n' "$(t "OK")" "$1"; }
 mal() { printf '  %-5s %s\n' "$(t "FALLA")" "$1"; fallos=$((fallos + 1)); }
 MODELO="${AUNORI_ASISTENTE_MODELO:-small}"
 DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/aunori/asistente/modelos"
+UNIDADES="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+if [ -L "$UNIDADES/aunori-asistente.service" ] && [ ! -L "$UNIDADES/hyprland-session.target.wants/aunori-asistente.service" ]; then
+    if systemctl --user is-active -q aunori-asistente.service; then mal "$(t "está apagado en Ajustes, pero su servicio sigue en marcha")"; else ok "$(t "apagado en Ajustes: no corre, como debe")"; fi
+    exit $((fallos > 0))
+fi
 if [ -s "${DATOS%/modelos}/parakeet/modelo/encoder.int8.onnx" ]; then
     ok "$(t "Parakeet está bajado")"
 elif command -v whisper-cli >/dev/null; then

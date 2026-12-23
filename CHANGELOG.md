@@ -21,6 +21,7 @@
 - **Grabar la pantalla:** la isla dice la verdad (tiempo, caídas), hay vista previa y, si se corta, se conserva lo grabado. Lo que se abre ya no se cierra cuando la interfaz se reinicia.
 - **Se lee sobre cualquier ventana:** los paneles, menús y avisos toman cuerpo solo si detrás hay algo claro; sobre lo oscuro, el vidrio de siempre.
 - **Asistente por voz y texto** (módulo opcional): si un reconocedor de voz deja de funcionar entra el siguiente y lo dice; los encargos se pueden detener y se aplican enteros o nada.
+- **La IA es opcional, y apagada está apagada:** el instalador solo pone el asistente si se le dice que sí. En Ajustes › Asistente un interruptor lo apaga entero: no escucha, no usa memoria, se va de la barra y de los atajos, y sigue así al reiniciar y al actualizar. «Quitar del equipo…» borra también sus modelos y dice cuánto libera.
 - **Más ligero:** la interfaz usa 110 MB menos y el asistente suelta más de 1 GB cuando no escucha. Dos cambios a la vez ya no se pisan.
 - **Deshacer también funciona tras mover un deslizador** (volumen, micrófono, brillo, luz nocturna): antes guardaba el valor nuevo dos veces y no cambiaba nada. En Modo lite, los deslizadores siguen al dedo igual de rápido.
 - **Apps al iniciar sesión:** «Abrir al iniciar sesión» no abría nada; ahora sí.

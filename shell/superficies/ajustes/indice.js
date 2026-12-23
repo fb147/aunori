@@ -29,6 +29,7 @@ var PAGINAS = [
 
 // [página, título de la fila (igual al de su Fila), sinónimos]
 var FILAS = [
+    ["asistente", "Usar el asistente", "asistente ia inteligencia artificial apagar encender desactivar activar quitar nori"],
     ["asistente", "Nombre", "asistente nombre llamar presentar ia voz"],
     ["asistente", "Teclas", "asistente super espacio tecla hablar dictar atajo"],
     ["asistente", "Voz", "asistente voz hablar respuesta en voz alta piper sintetizador"],
@@ -62,6 +63,7 @@ var FILAS = [
     ["asistente", "Signos hablados", "asistente dictado dictar punto coma signos escribir"],
     ["asistente", "Guardar las conversaciones", "asistente bitácora conversaciones historial registro markdown"],
     ["asistente", "Cuánto tiempo", "asistente bitácora días borrar conversaciones viejas"],
+    ["asistente", "Quitar del equipo", "asistente ia desinstalar eliminar borrar modelos voces liberar espacio"],
     ["red", "Wi-Fi", "wifi inalámbrica internet red conexión"],
     ["red", "Red por cable", "ethernet cable red conectada puerto"],
     ["red", "Modo avión", "avion radios desconectar todo"],
@@ -193,10 +195,22 @@ var FILAS = [
     ["cuentas", "Dirección iCal secreta", "ical calendario solo lectura ics"]
 ]
 
+// ¿Esta fila no se ve en este equipo? Sin batería, una de Energía; y con el asistente apagado o sin instalar, su página se
+// queda en estas (13 §13.1)
+var DEL_ASISTENTE_APAGADO = ["Usar el asistente", "Quitar del equipo"]
+function ocultas(est) {
+    var a = est.asistente || {}, m = (est.modulos || []).filter(function (x) { return x.id === "asistente" })[0]
+    var puesto = !m || m.puesto, listo = puesto && a.apagado !== true
+    return function (f) {
+        return f[0] === "asistente" ? !listo && !(puesto && DEL_ASISTENTE_APAGADO.indexOf(f[1]) >= 0)
+                                    : f[1] === "Suspender enchufado" && !est.bateria
+    }
+}
+
 function _plano(s) { return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase() }
 
-// «omite»: las filas que este equipo no muestra. Primero las que se llaman así; luego, las de sus sinónimos
-function buscar(q, fnT, omite) {
+// «oculta»: dice si este equipo no muestra una fila. Primero las que se llaman así; luego, las de sus sinónimos
+function buscar(q, fnT, oculta) {
     var t = _plano(q).trim()
     if (!t) return []
     var palabras = t.split(/\s+/), porOrden = [[], [], [], []]
@@ -206,7 +220,7 @@ function buscar(q, fnT, omite) {
     }
     for (var i = 0; i < FILAS.length; i++) {
         var f = FILAS[i]
-        if (omite && omite.indexOf(f[1]) >= 0) continue
+        if (oculta && oculta(f)) continue
         var p = null
         for (var j = 0; j < PAGINAS.length; j++) if (PAGINAS[j].id === f[0]) p = PAGINAS[j]
         var tit = fnT ? fnT(p.titulo) : p.titulo

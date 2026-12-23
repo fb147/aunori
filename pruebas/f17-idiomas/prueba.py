@@ -327,7 +327,7 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
     ))
     tabla = lambda n: (re.search(r'local ' + n + r' = \{(.+?)\n\}', lua_txt, re.S) or [0, ""])[1]    # noqa: E731 — cada tabla por su nombre
     for m in re.finditer(r'\{\s*"[^"]+"\s*,\s*"([^"]+)"\s*,\s*(?:\{[^}]+\}|[^,]+)\s*,\s*(?:nil|"([^"]+)")\s*,\s*"([^"]+)"',
-                         tabla("SISTEMA") + tabla("RANGOS") + (re.search(r'local RANGO_APPS = .+', lua_txt) or [""])[0]):
+                         tabla("SISTEMA") + tabla("ASISTENTE") + tabla("RANGOS") + (re.search(r'local RANGO_APPS = .+', lua_txt) or [""])[0]):
         sing.add(m.group(1))
         if m.group(2) and any(w in m.group(2) for w in ("toque", "Impr", "clic", "rueda", "flechas", "Espacio")):
             sing.add(m.group(2))

@@ -147,7 +147,7 @@ def _rgba(h: str, alfa: str = "ff") -> str:
 
 
 def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
-    from . import apariencia
+    from . import apariencia, modulos
     ap = apariencia.ajustes()["apariencia"]
     g = apariencia._tema("generar_paletas")
     momento = momento or dt.datetime.now().astimezone()
@@ -196,6 +196,7 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
         "curvas": curvas,
         "tiempos": tiempos,
         "curva_de": tema["curva_de"],
+        "asistente": modulos.activo("asistente"),   # apagado o sin instalar, sus teclas quedan libres (13 §13.1)
         "reducido": reducido,
         "efectos": efectos,
         "lite": lite,

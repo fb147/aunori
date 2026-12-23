@@ -376,12 +376,18 @@ local S = "SUPER"
 local function bloquear()
     hl.exec_cmd("sh -c " .. B.q("aunori-bloquear || exec hyprlock -c " .. B.q(B.rutas.cache .. "/aunori/hyprlock.conf")))
 end
+-- Asistente (13 §10.2): un toque escucha hasta la pausa; mantener, mientras está pulsada (al soltar, «tecla arriba»: si fue un
+-- toque, no hace nada). Aparte de los demás: solo existen con el asistente encendido (13 §13.1, del_asistente)
+local ASISTENTE = {
+    { "asistente", "Asistente", S .. " + space", nil, "Hablarle al asistente (toque o mantener)", function() hl.exec_cmd("aunori-asistente tecla abajo") end },
+    { "dictado", "Asistente", S .. " + SHIFT + space", nil, "Dictar en la ventana activa", function() hl.exec_cmd("aunori-asistente tecla abajo dictado") end },
+}
+-- Las que lo llevan dibujado. La de Copilot manda Super + Shift + F23
+local ASISTENTE_ESPECIALES = { { S .. " + SHIFT + XF86TouchpadOff", "asistente" }, { "XF86Assistant", "asistente" },
+                               { "XF86VoiceCommand", "asistente" }, { "XF86Dictate", "dictado" } }
 local SISTEMA = {
     -- Shell. Super solo abre el menú de apps (como en otros sistemas); Super + Espacio queda libre
     { "apps", "Shell", "SUPER + Super_L", "Super (toque corto)", "Menú de apps", shell("shell", "alternar", "apps"), { release = true } },
-    -- Asistente (13 §10.2): un toque escucha hasta la pausa; mantener, mientras está pulsada (al soltar: ASISTENTE_SOLTAR)
-    { "asistente", "Asistente", S .. " + space", nil, "Hablarle al asistente (toque o mantener)", function() hl.exec_cmd("aunori-asistente tecla abajo") end },
-    { "dictado", "Asistente", S .. " + SHIFT + space", nil, "Dictar en la ventana activa", function() hl.exec_cmd("aunori-asistente tecla abajo dictado") end },
     { "barra", "Shell", S .. " + B", nil, "Foco en la barra superior", shell("barra", "foco") },
     { "centro", "Shell", S .. " + T", nil, "Centro de control", shell("shell", "alternar", "centro") },
     { "avisos", "Shell", S .. " + N", nil, "Centro de avisos", shell("shell", "alternar", "avisos") },
@@ -490,13 +496,12 @@ local MULTIMEDIA = {
     { "XF86AudioStop", "reproducir", tecla("medios", "pausa", "playerctl -a pause") },
 }
 -- Las demás teclas especiales hacen lo que llevan dibujado; con la pantalla bloqueada, nada. Un id de la lista o su
--- acción. La de Copilot manda Super + Shift + F23, y F23 a secas es «touchpad apagado»: por eso van separadas
+-- acción. F23 a secas es «touchpad apagado»; con Super + Shift es la de Copilot (ASISTENTE_ESPECIALES)
 local function luz_teclado(que) return aunori("pantalla luz-teclado " .. que) end
 local ESPECIALES = {
     { "XF86TouchpadToggle", f(function() AUNORI.entrada.touchpad() end), { ignore_mods = true } },
     { S .. " + CTRL + F24", f(function() AUNORI.entrada.touchpad() end) },
     { "XF86TouchpadOn", f(function() AUNORI.entrada.touchpad(true) end) }, { "XF86TouchpadOff", f(function() AUNORI.entrada.touchpad(false) end) },
-    { S .. " + SHIFT + XF86TouchpadOff", "asistente" }, { "XF86Assistant", "asistente" }, { "XF86VoiceCommand", "asistente" }, { "XF86Dictate", "dictado" },
     { "XF86KbdBrightnessUp", luz_teclado("subir"), { repeating = true } }, { "XF86KbdBrightnessDown", luz_teclado("bajar"), { repeating = true } },
     { "XF86KbdLightOnOff", luz_teclado("alternar") },
     { "XF86Display", "modos" }, { "XF86ScreenSaver", "bloquear" }, { "XF86Tools", "ajustes" }, { "XF86Search", "apps" },
@@ -591,13 +596,13 @@ local function limpiar_legado()
                          "Super_L", "Super_R", "Alt_L", "Alt_R", "SUPER + CTRL + ALT + SHIFT + F24" }) do
         quitar(k)
     end
-    for _, a in ipairs(SISTEMA) do
+    for _, tabla in ipairs({ SISTEMA, ASISTENTE }) do for _, a in ipairs(tabla) do
         local lista = type(a[3]) == "table" and a[3] or { a[3] }
         for _, t in ipairs(lista) do quitar(t) end
-    end
+    end end
     for _, r in ipairs(RANGOS) do for n = 1, 9 do quitar(string.format(r[3], n)) end end
     for n = 1, RANGO_APPS[7] do quitar(string.format(RANGO_APPS[3], n)) end
-    for _, l in ipairs({ MULTIMEDIA, ESPECIALES }) do for _, m in ipairs(l) do quitar(m[1]) end end
+    for _, l in ipairs({ MULTIMEDIA, ESPECIALES, ASISTENTE_ESPECIALES }) do for _, m in ipairs(l) do quitar(m[1]) end end
 end
 
 local function sistema()
@@ -654,10 +659,6 @@ local function sistema()
     end
     -- Bloq Mayús: no consume la tecla, solo avisa al shell para mostrar la píldora y el toque suave
     reg_sys("Caps_Lock", function() B.shell("isla", "mayus") end, { release = true, non_consuming = true, ignore_mods = true })
-    -- al soltar la tecla del asistente: si se mantuvo, termina de escuchar (si fue un toque, no hace nada)
-    for _, t in ipairs({ S .. " + space", S .. " + SHIFT + space", S .. " + SHIFT + XF86TouchpadOff", "XF86Assistant", "XF86VoiceCommand", "XF86Dictate" }) do
-        reg_sys(t, function() hl.exec_cmd("aunori-asistente tecla arriba") end, { release = true })
-    end
     -- Gestos (09 §5.6): 3 dedos a los lados, arriba y abajo
     function A._gesto_vista(d) vista_entrar(d) end
     if not (antes_atajos and antes_atajos.gestos_listos) then
@@ -729,6 +730,42 @@ local function personales()
     end
 end
 
+-- «SUPER + SHIFT + space» y «shift + super + Espacio» son la misma combinación
+local function combinacion(t)
+    local p = {}
+    for x in t:lower():gmatch("[^+%s]+") do p[#p + 1] = x == "espacio" and "space" or x end
+    table.sort(p)
+    return table.concat(p, "+")
+end
+
+-- Las del asistente (13 §13.1): sin él, o apagado, no se registran ni salen en la lista, y Super + Espacio queda libre. Si un
+-- atajo de la persona tomó esa tecla mientras, manda el suyo: la fila lo dice
+local function del_asistente()
+    A.por_id.asistente, A.por_id.dictado = nil, nil
+    if AUNORI.datos.asistente == false then return end
+    local tomadas = {}
+    for i = A.base_sistema + 1, #A.exportados do
+        local f = A.exportados[i]
+        if f.activo then for _, t in ipairs(f.raw) do tomadas[combinacion(t)] = f.nombre end end
+    end
+    local function poner(t, id)
+        for _, b in ipairs({ { A.por_id[id].accion }, { function() hl.exec_cmd("aunori-asistente tecla arriba") end, { release = true } } }) do
+            local h = registrar(t, b[1], b[2])
+            if h then A.manejadores[#A.manejadores + 1] = h end
+        end
+    end
+    for i, a in ipairs(ASISTENTE) do
+        local id, cat, t, _, nombre, accion = table.unpack(a, 1, 6)
+        local otro = tomadas[combinacion(t)]
+        A.por_id[id] = { accion = accion }
+        if not otro then poner(t, id) end
+        -- en la lista, tras el menú de apps
+        table.insert(A.exportados, 1 + i, { id = id, origen = "sistema", categoria = cat, teclas = otro and "" or ver(t), raw = otro and {} or { t },
+                                            nombre = nombre, detalle = otro, activo = not otro })
+    end
+    for _, e in ipairs(ASISTENTE_ESPECIALES) do poner(e[1], e[2]) end
+end
+
 -- Correr un atajo por su id, como si se pulsara (el shell y las pruebas)
 function A.correr(id)
     local a = (A.por_id or {})[id]
@@ -742,13 +779,18 @@ function A.exportar()
     B.escribir(B.rutas.cache .. "/aunori/atajos.json", B.json(salida) .. "\n")
 end
 
--- Lo llama el motor tras escribir personal/atajos.lua (09 §5.3)
-local base_sistema = 0
+-- Lo llama el motor tras escribir personal/atajos.lua (09 §5.3), y al encender o apagar el asistente
+local filas_sistema = {}
 function A.recargar()
-    for i = #A.exportados, base_sistema + 1, -1 do A.exportados[i] = nil end
+    A.exportados = table.move(filas_sistema, 1, #filas_sistema, 1, {})
+    A.base_sistema = #filas_sistema
     personales()
+    del_asistente()
+    A.con_asistente = AUNORI.datos.asistente
     A.exportar()
 end
+-- Los datos cambiaron (cada paso del tema, un ajuste): solo si es el asistente el que cambió
+function A.asistente_al_dia() if A.con_asistente ~= AUNORI.datos.asistente then A.recargar() end end
 
 -- El muelle y el buscador abren igual que los atajos: aquí, y en ventana nueva si la app es de una sola instancia
 function A.abrir(app) abrir_aqui(app)() end
@@ -777,5 +819,5 @@ end
 
 AUNORI.atajos = A
 sistema()
-base_sistema = #A.exportados
+filas_sistema = A.exportados
 A.recargar()

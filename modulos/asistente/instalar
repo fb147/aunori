@@ -11,6 +11,15 @@ declare -A SUMA=(                            # las que publica whisper.cpp: una 
 )
 DATOS="${XDG_DATA_HOME:-$HOME/.local/share}/aunori/asistente/modelos"
 UNIDADES="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+UNIDAD="$UNIDADES/aunori-asistente.service"
+
+# ── Apagado en Ajustes se queda apagado (13 §13.1): se pone al día sin encenderlo ni bajar nada ──
+if [ -L "$UNIDAD" ] && [ ! -L "$UNIDADES/hyprland-session.target.wants/aunori-asistente.service" ]; then
+    hacer ln -sfn "$AUNORI_DIR/systemd/aunori-asistente.service" "$UNIDAD"
+    hacer systemctl --user daemon-reload
+    decir "$(t "El asistente está apagado, y así se queda. Se enciende en Ajustes › Asistente.")"
+    exit 0
+fi
 
 # ── El oído ──
 oye_con=""     # si ya hay con qué reconocer la voz, no se baja otro
@@ -45,10 +54,11 @@ fi
 
 # ── El servicio ──
 hacer mkdir -p "$UNIDADES"
-hacer ln -sfn "$AUNORI_DIR/systemd/aunori-asistente.service" "$UNIDADES/aunori-asistente.service"
+hacer ln -sfn "$AUNORI_DIR/systemd/aunori-asistente.service" "$UNIDAD"
 hacer systemctl --user daemon-reload
 hacer systemctl --user enable aunori-asistente.service
 hacer systemctl --user restart aunori-asistente.service
+hacer "$AUNORI_DIR/motor/bin/aunori" hypr generar | sed 's/^/  /' || true      # sus teclas: Hyprland solo las pone si está encendido
 if [ "$SIMULAR" = 1 ]; then
     decir "$(t "[simular] módulo asistente quedaría instalado.")"
 else

@@ -9,10 +9,12 @@ muestra de él (`estado`): sus ajustes, qué IA hay, qué voces y con qué oye.
 from __future__ import annotations
 
 import re
+import subprocess
 from typing import Any, Callable
 
 from . import asistente, cerebros, idioma
 from .acciones import accion
+from .base import ejecutar, xdg_dir
 
 SI = ("si", "sí", "on", "yes", "y", "sim", "sì", "да", "д", "true", "1")
 NO = ("no", "off", "não", "nao", "нет", "н", "false", "0")
@@ -321,10 +323,64 @@ accion(id="ast.claude_code", area="asistente", orden="claude-code", resumen="Dec
        verificar=lambda v: _cc_leer() == v, describir=_cc_describir)
 
 
+# ── Encenderlo y apagarlo entero (13 §13.1) ──────────────────────────────────────────────
+
+def al_dia() -> None:
+    """Lo que el asistente tiene fuera de su servicio, como corresponda a encendido o apagado: el gancho de Claude Code,
+    los encargos a medias y sus teclas (Hyprland las lee de datos.lua)."""
+    from . import claude_code, encargos, hypr, modulos
+    activo = modulos.activo("asistente")
+    quiere = activo and str(_leer(("voz", "claude_code")) or "no") != "no"
+    try:
+        if claude_code.gancho_puesto() != quiere:
+            claude_code.poner_gancho(quiere)
+    except (OSError, ValueError):
+        pass                                     # su archivo no se puede tocar: el gancho, sin servicio, no dice nada
+    if not activo:
+        encargos.detener_todos(idioma.t("Se detuvo al apagar el asistente."))
+    hypr.generar()
+
+
+def _val_encendido(args: list[str]) -> bool:
+    from . import modulos
+    si = _si_no(args)
+    if not modulos.puesto("asistente"):
+        raise ValueError(idioma.t("El asistente aún no está instalado. Se pone desde su página de Ajustes."))
+    return si
+
+
+def _encendido() -> bool:
+    from . import modulos
+    return modulos.activo("asistente")
+
+
+def _encender(si: bool) -> None:
+    from . import modulos
+    (modulos.encender if si else modulos.apagar)("asistente")
+
+
+def _quedo(si: bool) -> bool:
+    from . import modulos
+    return modulos.activo("asistente") == si and modulos.encendido("asistente") == si
+
+
+accion(id="ast.encendido", area="asistente", orden="encendido", resumen="Asistente", uso="<sí|no>", validar=_val_encendido, leer=_encendido,
+       aplicar=_encender, verificar=_quedo, describir=lambda v: idioma.t("encendido") if v else idioma.t("apagado"), persona=True)
+
+
+def _ocupa() -> int:
+    """Lo que bajó (modelos, voces) y lo que aprendió de la voz: lo que libera quitarlo."""
+    d = xdg_dir("XDG_DATA_HOME", ".local/share") / "aunori" / "asistente"
+    try:
+        return int((ejecutar(["du", "-sB1", str(d)], timeout=5).stdout.split() or ["0"])[0]) if d.is_dir() else 0
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return 0
+
+
 # ── Lo que muestra Ajustes ───────────────────────────────────────────────────────────────
 
 def estado() -> dict[str, Any]:
-    from . import oido, palabra, parakeet, voz
+    from . import modulos, oido, palabra, parakeet, voz
     aj = asistente.ajustes()
     try:
         voces = voz.voces()
@@ -332,6 +388,8 @@ def estado() -> dict[str, Any]:
         voces = []
     return {
         "ajustes": aj,
+        "apagado": modulos.apagado("asistente"),
+        "ocupa": _ocupa(),
         "cerebros": [{"nombre": c, "instalado": cerebros.instalado(c)} for c in cerebros.NOMBRES if c != "simulado"],
         "voces": voces,
         "descargables": voz.por_bajar(voces),

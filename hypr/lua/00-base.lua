@@ -236,6 +236,7 @@ function AUNORI.recargar()
         if AUNORI[m] and AUNORI[m].aplicar then pcall(AUNORI[m].aplicar) end
     end
     if AUNORI.atajos and AUNORI.atajos.sincronizar_zoom then pcall(AUNORI.atajos.sincronizar_zoom) end
+    if AUNORI.atajos and AUNORI.atajos.asistente_al_dia then pcall(AUNORI.atajos.asistente_al_dia) end
     local c = AUNORI.datos.cursor
     local clave = c and c.tema and (c.tema .. " " .. (c.tamano or 24))
     if clave and clave ~= AUNORI_CURSOR then

@@ -10,7 +10,8 @@ import qs.controles
 Pagina {
     id: p
     titulo: Idioma.t("Asistente")
-    explica: Idioma.t("Háblale con Super + Espacio y dicta con Super + Shift + Espacio. La voz se reconoce en el equipo: el audio nunca sale de él.")
+    explica: listo ? Idioma.t("Háblale con Super + Espacio y dicta con Super + Shift + Espacio. La voz se reconoce en el equipo: el audio nunca sale de él.")
+                   : Idioma.t("Una IA a la que le hablas para manejar el equipo, y dictado. Es opcional.")
     readonly property var a: (p.est || {}).asistente || ({})
     readonly property var cfg: a.ajustes || ({})
     readonly property var voz: cfg.voz || ({})
@@ -30,8 +31,9 @@ Pagina {
         return Idioma.t("{idioma} · {voz}, {calidad}", { idioma: m[1] + "-" + m[2], voz: m[3], calidad: cal })
     }
 
-    // sin su módulo, nada de lo de abajo haría algo: solo se ofrece ponerlo
+    // sin su módulo solo se ofrece ponerlo; apagado (13 §13.1), solo encenderlo o quitarlo: nada de lo demás haría algo
     readonly property bool puesto: falta("asistente") === ""
+    readonly property bool listo: puesto && a.apagado !== true
     Grupo {
         visible: !p.puesto
         Fila { aj: p.aj; clave: "ast-instalar"; titulo: Idioma.t("Aún no está instalado")
@@ -39,7 +41,15 @@ Pagina {
             Boton { mini: true; texto: Idioma.t("Instalar…"); onPulsado: p.hacer(["sis", "modulo", "asistente"], "ast-instalar") } }
     }
     Grupo {
-        visible: p.puesto && p.a.encendido === false
+        visible: p.puesto
+        Fila { aj: p.aj; clave: "ast-encendido"; titulo: Idioma.t("Usar el asistente")
+               detalle: p.listo ? Idioma.t("Al apagarlo deja de escuchar, suelta la memoria y se va de la barra y de los atajos")
+                                : Idioma.t("Apagado: no escucha, no usa memoria y no está en la barra ni en los atajos. Sigue así al reiniciar")
+            Interruptor { encendido: p.listo
+                          onCambiado: x => p.hacer(["asistente", "encendido", x ? "sí" : "no"], "ast-encendido") } }
+    }
+    Grupo {
+        visible: p.listo && p.a.encendido === false
         Fila { aj: p.aj; clave: "ast-parado"; titulo: Idioma.t("El asistente está detenido"); detalle: Idioma.t("No escucha ni contesta hasta que lo enciendas")
             Boton { mini: true; texto: Idioma.t("Encender"); onPulsado: p.hacer(["sis", "encender", "asistente"], "ast-parado") } }
     }
@@ -68,14 +78,17 @@ Pagina {
     }
 
     Grupo {
-        visible: p.puesto
+        visible: p.listo
         Fila { aj: p.aj; clave: "ast-nombre"; titulo: Idioma.t("Nombre")
                detalle: Idioma.t("Cómo se presenta. Escribe y pulsa Intro.")
             Campo { id: nombre; width: Math.min(220, p.width - 40); texto: p.cfg.nombre || ""; pista: Idioma.t("Asistente")
                     onAceptado: if (nombre.texto.trim() && nombre.texto.trim() !== p.cfg.nombre) p.hacer(["asistente", "nombre", nombre.texto.trim()], "ast-nombre") } }
-        Fila { aj: p.aj; clave: "ast-teclas"; titulo: Idioma.t("Teclas")
-               detalle: Idioma.t("Un toque escucha hasta que haces una pausa; mantenerla, mientras la tengas pulsada. Esc cancela.")
-            Texto { text: "Super + " + Idioma.t("Espacio"); estilo: "tecla"; color: Tema.textoFuerte } }
+        Fila { id: teclas; aj: p.aj; clave: "ast-teclas"; titulo: Idioma.t("Teclas")
+               // si un atajo propio tomó esa tecla mientras estaba apagado, manda ese (13 §13.1)
+               readonly property var tomada: Estado.atajos.find(x => x.id === "asistente" && x.activo === false) || null
+               detalle: tomada ? Idioma.t("Super + Espacio la usa tu atajo «{nombre}». Cámbiala en Atajos (Super + F8) para hablarle con ella.", { nombre: Idioma.t(tomada.detalle || "") })
+                               : Idioma.t("Un toque escucha hasta que haces una pausa; mantenerla, mientras la tengas pulsada. Esc cancela.")
+            Texto { visible: !teclas.tomada; text: "Super + " + Idioma.t("Espacio"); estilo: "tecla"; color: Tema.textoFuerte } }
     }
 
     // «Enseñarle mi voz»: la tarjeta guía; aquí solo se arranca (y se baja lo que falte)
@@ -90,7 +103,7 @@ Pagina {
     Connections { target: Asistente; function onEstadoChanged() { if (Asistente.estado === "respuesta" && p.aj) p.aj.leer() } }
 
     Grupo {
-        visible: p.puesto
+        visible: p.listo
         titulo: Idioma.t("Voz")
         Fila { aj: p.aj; clave: "ast-voz"; titulo: Idioma.t("Voz")
                detalle: p.vozActual ? Idioma.t("Responde en voz alta con {voz}", { voz: p.nombreVoz(p.vozActual) })
@@ -158,7 +171,7 @@ Pagina {
     }
 
     Grupo {
-        visible: p.puesto
+        visible: p.listo
         titulo: Idioma.t("Inteligencia")
         Fila { aj: p.aj; clave: "ast-ia"; titulo: Idioma.t("IA preferida")
                detalle: {
@@ -228,7 +241,7 @@ Pagina {
     }
 
     Grupo {
-        visible: p.puesto
+        visible: p.listo
         titulo: Idioma.t("Modelo y esfuerzo")
         Repeater {      // 13 §4.3: el nombre lo busca el motor en la lista del programa («haiku», «deepseek»)
             model: p.ias.filter(c => c.instalado)
@@ -251,7 +264,7 @@ Pagina {
     }
 
     Grupo {
-        visible: p.puesto
+        visible: p.listo
         titulo: Idioma.t("Oído y dictado")
         // 13 §10.5: apagado de fábrica; encendido, el micrófono queda abierto (lo dice el indicador de la barra)
         Fila { aj: p.aj; clave: "ast-palabra"; titulo: Idioma.t("Despertar con su nombre")
@@ -331,7 +344,7 @@ Pagina {
     }
 
     Grupo {
-        visible: p.puesto
+        visible: p.listo
         titulo: Idioma.t("Bitácora")
         Fila { aj: p.aj; clave: "ast-bitacora"; titulo: Idioma.t("Guardar las conversaciones")
                detalle: Idioma.t("En Markdown, en la carpeta del lugar o en Documentos › Conversaciones con IA, para revisar qué hizo")
@@ -341,5 +354,14 @@ Pagina {
             Segmentado { readonly property var v: [0, 30, 90]
                          opciones: [Idioma.t("Siempre"), Idioma.t("30 días"), Idioma.t("90 días")]; actual: v.indexOf(Number(p.bit.dias || 0))
                          onElegido: i => p.hacer(["asistente", "bitacora-dias", String(v[i])], "ast-dias") } }
+    }
+
+    // 13 §13.1: abre una terminal que dice qué se borra y pregunta
+    Grupo {
+        visible: p.puesto
+        Fila { aj: p.aj; clave: "ast-quitar"; titulo: Idioma.t("Quitar del equipo")
+               detalle: (p.a.ocupa || 0) > 1048576 ? Idioma.t("Borra también sus modelos y sus voces: libera {tam}. Tus conversaciones guardadas se quedan", { tam: p.tam(p.a.ocupa) })
+                                                   : Idioma.t("Borra también lo que haya bajado. Tus conversaciones guardadas se quedan")
+            Boton { mini: true; tipo: "peligro"; texto: Idioma.t("Quitar…"); onPulsado: p.hacer(["sis", "quitar", "asistente"], "ast-quitar") } }
     }
 }

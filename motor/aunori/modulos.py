@@ -7,6 +7,7 @@ sabe qué módulos hay, cuáles sirven en este equipo y cuáles están puestos d
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from .base import ejecutar, lanzar, ruta_repo, xdg_dir
 
 ORDEN = ("raiz", "arranque", "reposo", "guardian", "hibernacion", "asistente", "juegos", "nvidia", "teclado-rgb")
 EN_LA_CUENTA = {"asistente": "aunori-asistente.service", "reposo": "aunori-inactividad.service"}
+CON_LA_SESION = "hyprland-session.target.wants"       # aquí deja «systemctl enable» el enlace que arranca cada uno al entrar
 
 
 def textos() -> dict[str, tuple[str, str]]:
@@ -52,17 +54,31 @@ def sirve(m: str) -> bool:
             "guardian": lambda: portatil, "hibernacion": lambda: portatil and _swap_alcanza()}.get(m, lambda: True)()
 
 
+def _unidades() -> Path:
+    return xdg_dir("XDG_CONFIG_HOME", ".config") / "systemd" / "user"
+
+
 def puesto(m: str) -> bool:
     """¿Está? Se mira lo primero de lo que crea (su lista «archivos») o, si vive en la cuenta, su servicio."""
     if m == "juegos":
         return any(shutil.which(x) for x in ("steam", "epic-games-launcher"))
     if m in EN_LA_CUENTA:
-        return (xdg_dir("XDG_CONFIG_HOME", ".config") / "systemd" / "user" / EN_LA_CUENTA[m]).exists()
+        return (_unidades() / EN_LA_CUENTA[m]).exists()
     try:
         primero = (ruta_repo() / "modulos" / m / "archivos").read_text(encoding="utf-8").split()[0]
     except (OSError, IndexError):
         return False
     return Path(primero).expanduser().exists()
+
+
+def apagado(m: str) -> bool:
+    """Puesto, pero la persona lo apagó (13 §13.1): no arranca con la sesión. «Detenido» es otra cosa: debía correr y se
+    cayó. Se mira el enlace, sin preguntarle a systemd: lo consultan una tecla, la terminal y cada paso del tema."""
+    return m in EN_LA_CUENTA and puesto(m) and not os.path.lexists(_unidades() / CON_LA_SESION / EN_LA_CUENTA[m])
+
+
+def activo(m: str) -> bool:
+    return puesto(m) and not apagado(m)
 
 
 def para_actualizar(registro: list[str]) -> list[str]:
@@ -111,12 +127,45 @@ def encender(m: str) -> None:
     r = ejecutar(["systemctl", "--user", "enable", "--now", EN_LA_CUENTA[m]], timeout=30)
     if r.returncode != 0:
         raise RuntimeError(idioma.t("No arrancó: {causa}", causa=(r.stderr.strip().splitlines() or ["?"])[-1][:160]))
+    _al_cambiar(m)
+
+
+def apagar(m: str) -> None:
+    """Se detiene y ya no arranca con la sesión. Sin «systemctl disable»: la unidad es un enlace al repositorio, y la
+    borraría también, como si el módulo no estuviera puesto."""
+    (_unidades() / CON_LA_SESION / EN_LA_CUENTA[m]).unlink(missing_ok=True)
+    ejecutar(["systemctl", "--user", "daemon-reload"], timeout=30)
+    _al_cambiar(m)
+    r = ejecutar(["systemctl", "--user", "stop", EN_LA_CUENTA[m]], timeout=60)
+    if r.returncode != 0:
+        raise RuntimeError(idioma.t("No se detuvo: {causa}", causa=(r.stderr.strip().splitlines() or ["?"])[-1][:160]))
+
+
+def _al_cambiar(m: str) -> None:
+    if m == "asistente":
+        from . import asistente_ajustes
+        asistente_ajustes.al_dia()
 
 
 def instalar(m: str) -> None:
     nombre = textos()[m][0]
     en_terminal(idioma.t("Instalar «{nombre}»", nombre=nombre), idioma.t("Aunori: instalar «{nombre}» (puede pedir tu contraseña).", nombre=nombre),
                 [str(ruta_repo() / "instalar"), "--solo", m])
+
+
+def validar_quitar(args: list[str]) -> str:
+    if args != ["asistente"]:
+        raise ValueError(idioma.t("Desde aquí solo se quita el asistente; los demás, con «modulos/<módulo>/quitar»."))
+    if not puesto("asistente"):
+        raise ValueError(idioma.t("El asistente no está instalado."))
+    return "asistente"
+
+
+def quitar(m: str) -> None:
+    """A la vista, como instalar: la terminal dice qué se borra y pregunta (13 §13.1)."""
+    nombre = textos()[m][0]
+    en_terminal(idioma.t("Quitar «{nombre}»", nombre=nombre), idioma.t("Aunori: quitar «{nombre}» de este equipo.", nombre=nombre),
+                [str(ruta_repo() / "modulos" / m / "quitar")], bien=idioma.t("Eso es todo."))
 
 
 def actualizar_aunori() -> None:

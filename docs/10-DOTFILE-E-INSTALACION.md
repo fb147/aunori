@@ -100,7 +100,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | `arranque` | Se pregunta (recomendado) | Temas de SDDM (sobre Wayland) y Plymouth generados desde la paleta, con su gancho del initramfs (`04` §6.1); **entrada directa a Hyprland** tras la contraseña del disco (inicio automático de SDDM); Plasma queda en el selector al cerrar sesión | Existe |
 | `juegos` | Se pregunta | Steam y Epic Games Launcher para el entorno Juegos: cada tienda aparece en su barra lateral y sus juegos en el muelle (`06`) | Existe |
 | `teclado-rgb` | Hay un teclado MSI MysticLight | Regla udev con `uaccess` (solo quien está sentado en el equipo) para que el color del teclado siga al tema; su brillo está en Ajustes › Teclado (`08` §1) | Existe |
-| `asistente` | Se pregunta | El asistente por voz (`13`): `whisper-cpp`, su modelo (`small` por omisión; `AUNORI_ASISTENTE_MODELO=base` para uno más chico) y el servicio `aunori-asistente` que escucha con `Super + Espacio`. Sin `whisper-cpp` oye con openai-whisper si está. Sin el módulo, el asistente sigue disponible por texto con `aunori-asistente`. Si ya está Parakeet, no baja otro reconocedor; los modelos se comprueban con su SHA-256 | Existe |
+| `asistente` | Se pregunta, con «no» de fábrica | El asistente por voz, con IA (`13`): `whisper-cpp`, su modelo (`small` por omisión; `AUNORI_ASISTENTE_MODELO=base` para uno más chico) y el servicio `aunori-asistente` que escucha con `Super + Espacio`. Sin `whisper-cpp` oye con openai-whisper si está. Sin el módulo, el asistente sigue disponible por texto con `aunori-asistente`. Si ya está Parakeet, no baja otro reconocedor; los modelos se comprueban con su SHA-256. Se apaga o se quita en Ajustes › Asistente (`13` §13.1): si la persona lo apagó, `instalar` pone lo nuevo sin encenderlo ni bajar nada | Existe |
 | De otros fabricantes | Si el controlador lo admite | Por ejemplo, luz de otros teclados | Por hacer |
 
 - **Desde Ajustes › Sistema › Módulos** se instalan después, uno por uno (`instalar --solo <módulo>`): solo sus paquetes, su `instalar`, su `probar` y el registro; no toca lo demás ni reinicia la interfaz.
@@ -121,7 +121,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 |---|---|
 | 0. Idioma | Lo primero en terminal interactiva: pregunta en los cinco idiomas a la vez (`English`, `Español`, `Português`, `Italiano`, `Русский`) con el detectado desde `LANG` por defecto (Enter acepta). Todo lo demás del instalador sale en ese idioma, y se guarda en `ajustes.json` para la bienvenida y la sesión de Hyprland |
 | 1. Comprobaciones | CachyOS o Arch; no root; red y `sudo`; `paru`; Hyprland 0.57 o más nuevo; Quickshell compilado contra el Qt instalado |
-| 2. Módulos | Detecta el equipo y pregunta qué módulos instalar |
+| 2. Módulos | Detecta el equipo y pregunta qué módulos instalar. Todos con «sí» de fábrica, menos `asistente`: la IA solo entra si la persona lo pide |
 | 3. Programas | Pregunta por cada grupo de `paquetes/programas/` (todos «sí» por defecto): Zen, el navegador de Aunori (queda como predeterminado), las apps de KDE (Kate, Okular, Gwenview, Ark), Tesseract (con el paquete de datos del idioma elegido), impresoras y escáneres (con CUPS encendido), y Solaar si hay algo Logitech conectado. Lo elegido queda en `instalacion.json` («programas»); `actualizar` no vuelve a preguntar |
 | 4. Paquetes y locales | `base.txt`, `aur.txt` y los de los módulos y programas elegidos (`--needed`), además de habilitar y generar en `/etc/locale.gen` los locales de los cinco idiomas (`en_US`, `es_MX`, `pt_BR`, `it_IT`, `ru_RU` en UTF-8) para que las apps puedan cambiar de idioma |
 | 5. Respaldo | Lo que se va a reemplazar, a `~/.local/state/aunori/antes-de-aunori/<fecha>/` |
@@ -147,7 +147,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 1. Se niega si hay cambios locales en el repositorio y lo dice.
 2. `git pull --ff-only`. Si no hay nada nuevo y lo que hay ya está aplicado, lo dice y termina: no reinicia la interfaz para nada.
 3. Copia los datos de `~/.config/aunori/` a `~/.local/state/aunori/copias/<fecha>/` y, con el módulo `raiz`, toma una instantánea del sistema.
-4. `instalar --actualizar`: paquetes nuevos, migraciones de los JSON, regenerar lo generado y los módulos que siguen puestos.
+4. `instalar --actualizar`: paquetes nuevos, migraciones de los JSON, regenerar lo generado y los módulos que siguen puestos. El asistente apagado sigue apagado.
 5. Reinicia el shell y recarga Hyprland.
 6. Muestra lo nuevo del `CHANGELOG.md`.
 

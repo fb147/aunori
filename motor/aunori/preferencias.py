@@ -1215,6 +1215,11 @@ def _encendido(m: Any) -> bool:
     return not m or modulos.encendido(m)
 
 
+def _val_quitar(args: list[str]) -> str:
+    from . import modulos
+    return modulos.validar_quitar(args)
+
+
 def _val_preparar(args: list[str]) -> str:
     from . import modulos
     return modulos.validar_preparar(args)
@@ -1232,6 +1237,9 @@ accion(id="sis.modulo", area="sis", orden="modulo", resumen="Instalación de un 
 accion(id="sis.encender", area="sis", orden="encender", resumen="Servicio encendido", uso="<asistente|reposo>",
        validar=_val_encender, leer=lambda: None, aplicar=_de_modulos("encender"), deshacible=False, inocua=True,
        verificar=_encendido, describir=lambda v: str(v or ""))
+accion(id="sis.quitar", area="sis", orden="quitar", resumen="Desinstalación abierta", uso="<asistente>", nota="en una terminal que dice qué se borra y pregunta",
+       validar=_val_quitar, leer=lambda: None, aplicar=_de_modulos("quitar"), deshacible=False, inocua=True, persona=True,
+       verificar=lambda v: True, describir=lambda v: idioma.t("{paquete} en una terminal", paquete=v) if v else "")
 accion(id="sis.preparar", area="sis", orden="preparar", resumen="Preparación abierta", uso="<impresoras|cortafuegos|respaldo|drive|nucleo-juegos>",
        nota="instala y enciende lo que le falta, en una terminal que pide la contraseña",
        validar=_val_preparar, leer=lambda: None, aplicar=_de_modulos("preparar"), deshacible=False, inocua=True,

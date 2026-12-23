@@ -1,4 +1,6 @@
 ~/.config/systemd/user/aunori-asistente.service
 ~/.local/share/aunori/asistente/modelos/ # el modelo que reconoce la voz
 ~/.local/share/aunori/asistente/parakeet/ # si se bajó Parakeet
+~/.local/share/aunori/asistente/voces/ # las voces que se bajen
+~/.local/share/aunori/asistente/natural/ # las voces naturales y el modelo que reconoce su nombre, si se bajan
 whisper-cpp # el paquete que reconoce la voz

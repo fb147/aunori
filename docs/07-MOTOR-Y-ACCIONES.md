@@ -54,11 +54,11 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `musica` | control, poner, volumen |
 | `biografia` | anotar, cambiar, historia, idea (las arma el asistente, `13` §8.3) |
 | `encargo` | aplicar, descartar |
-| `asistente` | Ajustes › Asistente (`13` §13) |
+| `asistente` | Ajustes › Asistente (`13` §13); `encendido` lo apaga entero (`13` §13.1) |
 | `priv` | cortafuegos-activar, recientes |
 | `fecha` | formato, ntp, zona |
 | `acc` | ajustar |
-| `sis` | actualizar, aunori, encender, instalar, modulo, preparar (las que piden contraseña abren una terminal a la vista, que dice cómo terminó) |
+| `sis` | actualizar, aunori, encender, instalar, modulo, preparar, quitar (las que piden contraseña, y quitar, abren una terminal a la vista, que dice cómo terminó) |
 | `ajustes` | apoyo, bienvenida, idioma, llegada, recorrido |
 | `clima` | olvidar, ubicar (lectura: actualizar, estado) |
 | `respaldo` | activar, carpetas, cuando, destino (lecturas que hacen algo: ahora, detener, elegir, recuperar, usar-clave, clave-guardada; solo leen: estado, versiones, archivos, clave) |
@@ -101,6 +101,7 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
 - **Los aparatos se nombran como se habla** (`dispositivos.py`): «laptop», «la otra», «mis audífonos», o el identificador exacto. Si varios coinciden, se enlistan; si ninguno, dice los que hay.
 - **`avisar(valor, origen)`:** lo que la persona debe saber además del resultado («la más cercana a 150 % es 160 %»). Va al final del `mensaje` y en `datos.aviso`. Con el origen se puede callar lo que solo importa a quien habla («sin micrófono no puedo oírte»).
 - **`nota`:** una línea para el catálogo del asistente cuando el `uso` no alcanza («sin nombrarla, la que tiene el foco»). No se ve en ningún otro lado.
+- **`persona`:** solo la hace la persona, desde su página o la terminal; no entra en el catálogo del asistente. Son las que lo apagan o lo quitan (`13` §13.1).
 - **`mientras`** (solo en `lectura`): espera a la persona o tarda. El asistente la deja corriendo y dice esa frase («Elige la zona.»).
 
 ---

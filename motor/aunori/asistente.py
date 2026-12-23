@@ -25,7 +25,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Callable
 
-from . import acciones, asistente_cosas, asistente_equipo, biografia, cerebros, compartido, encargos, entornos, idioma, sonando
+from . import acciones, asistente_cosas, asistente_equipo, biografia, cerebros, compartido, encargos, entornos, idioma, modulos, sonando
 from .base import abrir, carpetas_xdg, config_dir, escribir_atomico, ruta_repo, runtime_dir
 
 MAX_ACCIONES = 5
@@ -240,6 +240,8 @@ def catalogo() -> dict[tuple[str, str], dict[str, Any]]:
     out = {}
     for x in [*acciones.cargar_todo().values(), *acciones.HACEN.values()]:      # las lecturas que hacen algo, también (13 §5.10)
         f = x.ficha()
+        if f.get("persona"):                     # apagarlo o quitarlo: solo la persona (13 §13.1)
+            continue
         t = f["orden"].split()
         out[(t[1], t[2])] = f
     return out
@@ -1968,6 +1970,15 @@ def _preguntar_tty(pasos: list[dict[str, Any]]) -> bool:
     return bool(SI.match(plano(resp)))
 
 
+# Con el asistente apagado (13 §13.1) solo queda lo que no usa la IA, el micrófono ni la voz: ver cómo está y los encargos
+# ya terminados. A la tecla y a sus botones les contesta «enviar», que también lo dice.
+SIN_ENCENDER = ("servicio", "estado", "tecla", "cancelar", "terminar", "confirmar", "recargar", "encargos", "encargo", "claude-code", "cerebros")
+
+
+def apagado_txt() -> str:
+    return idioma.t("El asistente está apagado. Se enciende en Ajustes › Asistente, o con «aunori asistente encendido sí».")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     o: dict[str, Any] = {"cerebro": "", "modo": "", "lugar": "", "simular": False, "si": False, "nuevo": False,
@@ -1995,6 +2006,10 @@ def main(argv: list[str] | None = None) -> int:
         print(idioma.t("No conozco el cerebro «{c}». Hay: {lista}.", c=o["cerebro"], lista=", ".join(cerebros.NOMBRES)),
               file=sys.stderr)
         return 2
+
+    if resto and resto[0] not in SIN_ENCENDER and modulos.apagado("asistente"):
+        print(json.dumps({"ok": False, "mensaje": apagado_txt()}, ensure_ascii=False) if o["json"] else apagado_txt(), file=sys.stdout if o["json"] else sys.stderr)
+        return 1
 
     if resto and resto[0] in ("servicio", "tecla", "cancelar", "terminar", "confirmar", "estado", "recargar", "oir", "oido", "decir", "voces", "aprender"):
         return _voz(resto, o)

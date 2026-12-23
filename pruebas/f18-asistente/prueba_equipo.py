@@ -106,7 +106,8 @@ NO_HACE_FALTA = {("accion", "deshacer"): "«deshazlo» es una frase local", ("ag
                  ("respaldo", "usar-clave"): "la clave no se dice en voz alta", ("respaldo", "clave-guardada"): "lo confirma la persona",
                  ("red", "unirse"): "su contraseña solo la escribe la persona", ("alm", "conectadas"): "lo que ofrece la isla; «alm abrir» ya dice cuáles hay",
                  ("red", "vpn-elegir"): "abre una ventana para elegir", ("elemento", "elegir-carpeta"): "ídem",
-                 ("respaldo", "clave"): "la clave no se dice en voz alta"}
+                 ("respaldo", "clave"): "la clave no se dice en voz alta",
+                 ("asistente", "encendido"): "apagarlo entero lo decide la persona (13 §13.1): después no habría a quién pedirle que vuelva", ("sis", "quitar"): "ídem"}
 areas, usa = {a for a, _ in cat} | {a.area for a in acciones.CATALOGO.values()}, {}
 for f in sorted((REPO / "shell").rglob("*.qml")):
     if not f.name.startswith(("galeria", "zz-")):

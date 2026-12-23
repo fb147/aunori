@@ -41,6 +41,7 @@ Son los principios de `01` aplicados a esta pieza:
 11. **La voz de la persona manda.** Si habla mientras el asistente habla, este se calla y la escucha (§10.9).
 12. **Se nota qué hace.** Empezar a escuchar, dejar de escuchar, pensar y contestar se distinguen sin leer nada (§10.10).
 13. **Habla de lo que de verdad pasó.** La respuesta se dice cuando el motor ya confirmó. Si una acción falla, se dice el `mensaje` del motor, que explica qué hacer (`07` §1).
+14. **Es opcional, y apagado está apagado.** Se instala solo si la persona dice que sí. Apagado no escucha, no carga nada, no llama a ninguna IA y no aparece en la barra ni en los atajos, tampoco al reiniciar ni al actualizar; quitarlo borra también lo que bajó (§13.1).
 
 ---
 
@@ -540,7 +541,7 @@ Cada conversación queda en Markdown, en un archivo por día. **La escribe Aunor
   - No sigue tras dictar, escribirle o leer una respuesta de Claude Code.
   - La tecla en ese momento es un toque normal: escucha con la espera completa. Mientras piensa, la tecla abandona esa pregunta y escucha otra.
   - Tras una orden sobre la música, o con un juego enfrente, no sigue.
-- **El servicio** `aunori-asistente` (de usuario, con la sesión de Hyprland) recibe la tecla por un socket en `$XDG_RUNTIME_DIR/aunori/asistente/` y publica lo que pasa en `estado.json` (escuchando, transcribiendo, pensando, confirmando, respuesta, hablando), que leerá la superficie (§11). Sin servicio, la tecla avisa con una notificación.
+- **El servicio** `aunori-asistente` (de usuario, con la sesión de Hyprland) recibe la tecla por un socket en `$XDG_RUNTIME_DIR/aunori/asistente/` y publica lo que pasa en `estado.json` (escuchando, transcribiendo, pensando, confirmando, respuesta, hablando), que leerá la superficie (§11). Si se detuvo, la tecla lo arranca; si no arranca, avisa con una notificación. **Sin el módulo, o con él apagado (§13.1), sus teclas no existen:** quedan libres para la persona y no salen en la lista de atajos.
 
 ### 10.3 Dictado
 
@@ -600,7 +601,7 @@ Despertarlo diciendo su nombre, sin tecla (`palabra.activa`):
 
 Con `voz.claude_code`, cuando Claude Code termina de responder en una terminal, el asistente lo dice con su voz:
 - **Opciones:** `no` (de fábrica), `siempre`, o `sin_verla`, que lo dice solo si la terminal de esa sesión no está enfrente.
-- **Cómo se entera:** un gancho `Stop` de Claude Code. Aunori lo agrega a `~/.claude/settings.json` al encenderlo y lo quita al apagarlo. Lo agrega sin tocar lo demás, reconoce el suyo por la orden `aunori-asistente claude-code`, y si el archivo no es un JSON válido no hace nada. La acción tiene Deshacer.
+- **Cómo se entera:** un gancho `Stop` de Claude Code. Aunori lo agrega a `~/.claude/settings.json` al encenderlo y lo quita al apagarlo; también se quita al apagar el asistente entero, y vuelve con él (§13.1). Lo agrega sin tocar lo demás, reconoce el suyo por la orden `aunori-asistente claude-code`, y si el archivo no es un JSON válido no hace nada. La acción tiene Deshacer.
 - **Qué dice:** la última respuesta, preparada para oírse, de unas 500 letras como máximo, cortada al final de una frase. Sin bloques de código, tablas, enlaces ni rutas largas. Si se corta, agrega «El resto está en la terminal.».
 - **Requisitos y control:** necesita una voz elegida (§10.4); sin voz, no dice nada. Esc o la tecla lo callan.
 - **No estorba:** el gancho le pasa el texto al servicio y regresa al momento, sin frenar a Claude Code. No se anota en la bitácora: no es una conversación con el asistente.
@@ -794,6 +795,26 @@ Los trabajos largos («revisa mi informe y corrige la ortografía»), el código
 | `palabra.con_musica` | audifonos / siempre / no (§10.5) | audifonos |
 | `voz.claude_code` | no / siempre / sin_verla (§10.6) | no |
 
+### 13.1 Encenderlo, apagarlo y quitarlo
+
+Es opcional: el instalador lo pregunta con «no» de fábrica (`10` §7). Quien ya lo tiene lo apaga con el interruptor de arriba en Ajustes › Asistente, y lo quita con «Quitar del equipo…», al final de la página.
+
+| | Apagado · `aunori asistente encendido no` | Quitado · `modulos/asistente/quitar` |
+|---|---|---|
+| Servicio | Se detiene y no vuelve a arrancar: ni al entrar, ni con una tecla, ni tras actualizar | Igual, y se va su unidad |
+| Micrófono, memoria e IA | Suelta los modelos, cierra la IA que tuviera abierta y detiene los encargos a medias (§12): nada escribe en una carpeta después de apagarlo | Igual |
+| Barra y atajos | No aparece. `Super + Espacio`, `Super + Shift + Espacio` y las teclas Copilot, asistente y dictado quedan libres | Igual |
+| Claude Code en voz alta (§10.6) | Se quita su gancho; el ajuste se queda y el gancho vuelve al encenderlo | Se quita |
+| `aunori-asistente` en la terminal | Dice que está apagado y cómo se enciende | Sigue disponible por texto |
+| Modelos, voces y lo que aprendió de la voz | Se quedan | Se borran de verdad, no van a la papelera, y dice cuánto se liberó |
+| Ajustes, bitácora y encargos terminados | Se quedan | Se quedan: son de la persona |
+
+- **Apagado se nota en un solo lugar:** falta el enlace que lo arranca con la sesión (`hyprland-session.target.wants/`). No se usa `systemctl disable`: como la unidad es un enlace al repositorio, borraría también la unidad, y Ajustes creería que no está instalado.
+- **«Apagado» y «detenido» son distintos:** apagado lo decidió la persona; detenido es que debía correr y se cayó, y la página ofrece «Encender».
+- **Solo lo hace la persona.** Encenderlo, apagarlo y quitarlo no están en el catálogo de la IA (`persona`, `07` §4): por voz, una frase mal oída lo apagaría, y ya no habría a quién pedirle que vuelva. Si se le pide, abre su página.
+- **Si un atajo propio tomó `Super + Espacio`** mientras estaba apagado, manda ese atajo: al encender el asistente, la fila «Teclas» dice quién la usa.
+- **«Quitar del equipo…»** abre una terminal que dice qué se borra y cuánto ocupa, y pregunta una vez, con «no» de fábrica. `whisper-cpp` es un paquete del sistema: si nada más lo necesita, ofrece quitarlo aparte, porque pide la contraseña.
+
 ---
 
 ## 14. Fases
@@ -847,6 +868,7 @@ Una a la vez, probada en vivo (`01` regla 23):
 - **Hablar normal** (`prueba_manos.py`): la cortesía, la explicación y varias órdenes juntas; «abre zen y pon un poco de música de Luis Miguel en Libre mientras yo comienzo a abrir mis trabajos» y «baja el volumen de la música, tengo que concentrarme» se resuelven sin IA; una explicación con otra orden dentro va a la IA.
 - **Apps, sitios y música** (`prueba_manos.py`), con apps, reproductores y sonidos falsos: el nombre se reconoce mal escrito, lo dudoso no se adivina; un sitio desconocido pregunta y uno dicho por la persona no; el volumen de la música no toca el del juego ni el general, y Deshacer lo regresa; con un juego enfrente, lo que se abre va a Libre.
 - **Cerrar** (`prueba_conversar.py`): escuchando, transcribiendo, pensando, confirmando y hablando: termina, no hace lo que faltaba, no vuelve a escuchar, y un toque enseguida escucha otra vez.
+- **Apagarlo y quitarlo** (`prueba_apagar.py`), con un `systemctl` falso: apagado no arranca al entrar, con la tecla, desde la terminal ni al actualizar; no hay teclas ni filas de atajos; el gancho de Claude Code se va y vuelve; los encargos a medias se detienen; Deshacer lo enciende; quitarlo borra sus descargas y nada más; y ninguna de esas órdenes está en el catálogo de la IA.
 - **Callado** (`prueba_conversar.py`): una orden cumplida no habla; con un juego enfrente, tampoco suena ni sigue escuchando; una pregunta sí se contesta.
 - **Tu voz manda** (`prueba_encima.py`), con su voz, eco y persona de mentira: con audífonos y con bocinas no se calla sola; se calla en menos de 0,5 s cuando la persona habla y no pierde su primera palabra; una tos la deja seguir desde donde iba; «ajá» no la calla y «para» sí; con un juego enfrente no escucha; Cerrar mientras habla cierra el micrófono.
 - **Preguntar** (`prueba_encima.py`): «sí» y «no» hablados, contestar antes de que termine la pregunta, otra frase es un pedido nuevo, y lo que no se deshace no se acepta con la voz.

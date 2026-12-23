@@ -199,7 +199,7 @@ FloatingWindow {
                 anchors { left: parent.left; right: parent.right; top: aj.franja ? parent.top : cabezaLado.bottom; bottom: parent.bottom; leftMargin: 10; rightMargin: 10; topMargin: aj.franja ? 14 : 10; bottomMargin: 10 }
                 clip: true; spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
-                model: { void Idioma.rev; return busca.texto ? Indice.buscar(busca.texto, s => Idioma.t(s), aj.est.bateria ? [] : ["Suspender enchufado"]) : aj.paginas }
+                model: { void Idioma.rev; return busca.texto ? Indice.buscar(busca.texto, s => Idioma.t(s), Indice.ocultas(aj.est)) : aj.paginas }
                 keyNavigationEnabled: true
                 highlightFollowsCurrentItem: false
                 layer.enabled: bordesLista.activa

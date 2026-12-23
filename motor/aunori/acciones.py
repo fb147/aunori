@@ -59,10 +59,13 @@ class Accion:
     avisar: Callable[[Any, str], str] | None = None   # (valor, origen) → lo que hay que saber además del resultado
     entero: bool = False                      # su valor es el archivo entero (tareas, agenda, entornos): se anota lo que cambió, y Deshacer toca solo eso
     nota: str = ""                            # aclara la orden a quien la lee en el catálogo («sí lo silencia»)
+    persona: bool = False                     # solo la persona: no entra en el catálogo del asistente (apagarlo, quitarlo: 13 §13.1)
 
     def ficha(self) -> dict[str, Any]:
         f = {"id": self.id, "orden": f"aunori {self.area} {self.orden} {self.uso}".strip(),
              "resumen": idioma.t(self.resumen), "deshacible": self.deshacible}
+        if self.persona:
+            f["persona"] = True
         if self.pedir:
             f["pedir"] = True
         if self.inocua is True:

@@ -1425,8 +1425,10 @@ def enviar(partes: list[str], arrancar: bool = True, espera: float = 5.0) -> dic
                     datos += trozo
                 return json.loads(datos.decode("utf-8") or "{}")
         except (OSError, ValueError):
+            from .modulos import apagado, puesto
+            if apagado("asistente"):         # la persona lo apagó: nada lo despierta (13 §13.1)
+                return {"ok": False, "sin_servicio": True, "mensaje": asistente.apagado_txt()}
             if not arrancar or time.monotonic() > fin:
-                from .modulos import puesto
                 return {"ok": False, "sin_servicio": True, "mensaje":
                         idioma.t("El asistente no arrancó. Prueba otra vez en un momento.") if puesto("asistente")
                         else idioma.t("El asistente aún no está instalado. Se pone desde su página de Ajustes.")}
