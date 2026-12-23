@@ -134,6 +134,7 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `atmosfera` | 900 | El fondo toma el color del entorno o elemento activo |
 | `cambio_estilo` | 1850 | Ola que pasa de un estilo de fondo a otro (Seda, Velo, Flujo, Bruma) |
 | `racha_sube` · `racha_baja` | 2600 · 5600 | Una racha del fondo llega y se calma (`03` §6.5), con `aunori-calma` |
+| `lite` · `lite_sale` · `lite_paso` | 96 · 32 · 16 | Modo lite (§5.5): lo que se abre llega en unos 6 cuadros y se va en 2, uno cada `lite_paso` como mucho |
 
 ### 3.4 Llegada (`llegada_ms`)
 
@@ -237,12 +238,22 @@ Cuando un panel abierto cambia de contenido (pestañas de Ajustes, detalle de un
 - **Entrada** desde el borde derecho: 480 ms, `aunori-entra`, de +40 px a 0, escala 0.94 → 1, desenfoque 6 → 0 px; la opacidad llega en 220 ms, para que la primera pulsación se vea al instante.
 - **Salida** a los 1.5 s: 500 ms, `aunori-sale`, de 0 a +16 px, escala 1 → 0.96, desenfoque 0 → 8 px. La capa del desenfoque solo existe mientras entra o sale.
 - **El relleno sigue el valor sin escalones:** los pasos se empalman (240 ms, a lo más 900 px/s), aunque la tecla se repita cada 40 ms; lo que va pegado a la punta (halo, labio) sigue al relleno ya animado, sin animación propia que se quede atrás. Las teclas dan un paso relativo directo, sin cargar el motor (07 §5).
-- **Micromovimientos** (excepción a la regla de `tema.json`; `Indicador.qml` entero queda fuera de la prueba), en cada pulsación, solo luz (§1.8). La **energía** sube a 1 en 90 ms y se apaga en 1.2 s con `aunori-calma`; con la tecla pulsada se queda encendida y al soltar se apaga despacio. Enciende:
+- **Micromovimientos** (excepción a la regla de `tema.json`; `CuerpoIndicador.qml` entero queda fuera de la prueba), en cada pulsación, solo luz (§1.8). La **energía** sube a 1 en 90 ms y se apaga en 1.2 s con `aunori-calma`; con la tecla pulsada se queda encendida y al soltar se apaga despacio. Enciende:
   - el labio de luz en la punta del relleno (dentro de la cápsula, sin desenfoque que se recorte en cuadro), que crece 10 px;
   - un **halo** detrás de la pista (110 × 90 px, `brillo_fin` → `acento2`) que sigue a la punta, ilumina el vidrio alrededor del valor y se derrama fuera de la cápsula, crece 18 % con la energía y respira despacio (3.2 s) mientras el indicador se ve;
   - el número, que crece 6 % y, en temas oscuros, se aclara hacia `brillo_fin`;
   - una franja suave (blanco 0.26) que recorre el relleno en 0.9 s con `aunori-calma`, hacia la punta al subir y desde la punta al bajar; con la tecla pulsada vuelve a salir cada ~0.4 s. Cuatro motas suben muy despacio dentro del relleno.
   - **Nunca chispas** ni brillitos que saltan. Nada se estira; la entrada se asienta con `aunori-rebote` y, al pedir más en 0 % o 100 %, la cápsula late una vez con el toque (§1.8).
+
+### 5.5 En Modo lite: pasos contados (`Pasos.qml`)
+
+Una animación normal dibuja a la frecuencia del monitor: a 240 Hz, 125 cuadros para abrir un panel. En Modo lite (`03` §6.6) lo que se abre hace el mismo recorrido de su familia (§5.1) en **unos seis cuadros** (`lite`, 96 ms) y se va en **dos** (`lite_sale`, 32 ms), uno cada `lite_paso` (16 ms) como mucho, sea cual sea el monitor.
+
+- **Sin rebote:** frena al llegar (`x · (2 − x)`), nunca se pasa.
+- **Manda el reloj:** en un equipo lento salen menos cuadros, no una animación más larga. El viaje empieza en el primer cuadro, y uno que se atrasa cuenta por tres como mucho: se alarga un poco en vez de llegar de un salto.
+- **De un panel a otro,** el nuevo llega en lo que dura una salida.
+- **Dónde:** paneles, Todas las apps, menús de clic derecho, avisos e indicador, que van en una ventana de su tamaño. Lo que ocupa la pantalla entera (menú de apagado, Ajustes, la llegada, la vista de grupos) y lo que mueve Hyprland (escritorios y ventanas) sigue de golpe: ahí cada cuadro cuesta la pantalla entera.
+- **De golpe también** con batería al 20 % o menos, movimiento reducido o un juego a la vista (`Tema.conPasos`).
 
 ---
 
@@ -371,7 +382,7 @@ Ver `03` §6.3 y §6.5.
 2. **Ningún `MultiEffect` en una animación infinita.** Desenfoque y sombras animadas solo en transiciones finitas; al terminar, se apagan (`enabled: false`).
 3. **Las capas del shell no se animan dos veces:** Hyprland lleva `no_anim` en ellas y las anima QML, salvo avisos (`slide top`) y vista de grupos (`fade`).
 4. **60 cuadros por segundo** en todas las transiciones con efectos `fuerte`, en la pantalla interna y en la externa a la vez.
-5. **Encima de un juego, nada se anima** (`08` §3.2): con el juego a la vista en la pantalla que se usa, todo aparece en un cuadro, como en el Modo lite (`03` §6.6).
+5. **Encima de un juego, nada se anima** (`08` §3.2): con el juego a la vista en la pantalla que se usa, todo aparece en un cuadro, sin los pasos del Modo lite (§5.5).
 
 ---
 

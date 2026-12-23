@@ -144,7 +144,10 @@
   "inclinacion_volver": 450,
   "brillo_ficha": 700,
   "lupa": 160,
-  "respirar": 2000
+  "respirar": 2000,
+  "lite": 96,
+  "lite_sale": 32,
+  "lite_paso": 16
  },
  "llegada_ms": {
   "negro": 1500,

@@ -46,6 +46,10 @@ PanelWindow {
     property color tinteEnt: _colorNom ? Tema.elemento(_colorNom) : Tema.acento
     Behavior on tinteEnt { ColorAnimation { duration: Tema.tiempo("atmosfera"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
 
+    // para el vidrio del Modo lite: detrás de la escena, solo mientras se hace
+    Borroso { id: borroso; escena: escena; pantalla: w.modelData.name }
+    Timer { id: esmerilar; interval: 120; running: Tema.modoLite; onTriggered: borroso.hacer() }
+    Connections { target: Tema; function onModoLiteChanged() { if (Tema.modoLite) esmerilar.restart(); else borroso.quitar() } }
     Item {
         id: lienzo
         anchors.fill: parent
@@ -81,7 +85,7 @@ PanelWindow {
     }
     onClaveChanged: { if (conJuego) _pendiente = true; else _cambiar() }
     onConJuegoChanged: if (!conJuego && _pendiente) { _pendiente = false; _cambiar() }
-    Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; w.estiloFondo = Tema.estiloFondo; w.imagenFondo = Tema.fondoImagen; fundido.restart(); guardar.restart() } }
+    Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; w.estiloFondo = Tema.estiloFondo; w.imagenFondo = Tema.fondoImagen; fundido.restart(); guardar.restart(); esmerilar.restart() } }
 
     // fondo-actual.png para SDDM y el bloqueo de respaldo (siempre a resolución completa para máxima nitidez)
     Timer { id: guardar; interval: 4500; onTriggered: w.exportar() }

@@ -68,7 +68,9 @@ Las pruebas viven en `pruebas/`, una carpeta por área (`pruebas/f05-hypr/…`),
 | Errores QML en el diario | 0 |
 | Consultas periódicas | Ninguna, salvo el widget Sistema mientras se ve y el reloj. En los servicios, solo baratas: `powerprofilesctl` y otros programas de Python cuestan 70 ms cada vez; por el bus son 2 |
 
-Se miden con un guion (`pruebas/rendimiento.sh`) que deja un informe con fecha.
+Se miden con `pruebas/f16-publicacion/rendimiento.sh`.
+
+**El Modo lite nunca gasta más que antes** (`03` §6.6). Antes y después de tocarlo se corre `pruebas/f16-publicacion/consumo.py`: procesador de Hyprland, de la interfaz y de todo el equipo por cada acción (abrir y cerrar paneles, pasar de uno a otro, un aviso, el indicador, cambiar de escritorio, mover y abrir ventanas), en reposo, y la memoria. Se mide en una máquina virtual sin aceleración, el peor caso, y en un equipo con gráfica. Ahí los milisegundos cambian con lo que haga el equipo de afuera: cuentan más los ciclos (`--ciclos`, con `perf`).
 
 **En reposo, nada se dibuja.** `qs -c aunori ipc call revisor cuadros empezar` y, unos segundos después, `… cuadros leer` dicen cuántos cuadros por segundo dibujó cada ventana visible del shell (`todas` incluye las que no dibujaron). Sin tocar nada y con el fondo vivo quieto, solo la barra dibuja: un cuadro cada 5 s, al medir la cápsula de Rendimiento.
 

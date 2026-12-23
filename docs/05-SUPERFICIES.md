@@ -166,6 +166,7 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
 - **Banners** arriba a la derecha, bajo la barra, de 360 px de ancho, apilados (máximo 3; los demás esperan).
   - Se van solos a los 5 s; los críticos se quedan. Con el puntero sobre cualquiera, se detiene el reloj de todos.
   - Gestos: deslizar a la derecha descarta (con partículas), hacia arriba guarda sin descartar (`04` §7.5).
+  - Un aviso que se vuelve a dibujar (cambió la pantalla, o llegó otro) no repite su entrada.
   - Llevan ícono de la app, título, texto (3 líneas como máximo) y hasta 3 botones.
 - **Urgencia:** baja (sin sonido), normal (campanita), crítica (se queda y suena aun con No molestar).
 - **Una app que insiste no satura la pantalla ni la memoria:**
@@ -432,7 +433,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
 - **Teclado y puntero:** `←`/`→` eligen, `Enter` abre o entra (dos veces seguidas entra al último), `1`–`9` abren directo, `Esc` o `↑` cierran el menú. Con el puntero, las tarjetas y opciones responden con lupa como el muelle e inclinación suave; las chispas del fondo se apartan y rodean la tarjeta elegida en su color, y el fondo tiene paralaje leve solo mientras se elige.
 - **Plasma:** si Plasma está instalado, un botón discreto abajo a la derecha cierra la sesión para elegirlo en la pantalla de entrada (en la vista previa solo muestra un aviso).
 - **Movimiento reducido / efectos `ninguno` / perfil de ahorro:** sin chispas, lupa ni paralaje; solo fundidos breves de 150 ms.
-- **Modo lite** (`03` §6.6): sin ninguna animación; todo aparece y se va en un cuadro.
+- **Modo lite** (`03` §6.6): sin ninguna animación; todo aparece y se va en un cuadro, y quieta no dibuja nada.
 
 **Criterios:**
 - Al entrar a una sesión nueva, elegir un entorno o elemento lleva a ese lugar y abre lo que corresponde; reiniciar el shell no vuelve a mostrar la pantalla.

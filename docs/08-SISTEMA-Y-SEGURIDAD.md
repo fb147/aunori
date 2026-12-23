@@ -75,7 +75,7 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 - **Modo juego de Hyprland:** sin sombras ni animaciones (el desenfoque se queda: detrás de un juego opaco no cuesta nada, y sin él el vidrio de lo que flota se leía mal), y el foco no salta de pantalla con el puntero, **solo mientras el juego está a la vista** en alguna pantalla. Al pasar a otro escritorio vuelven los efectos; al regresar al juego se apagan otra vez. Sobrevive a una recarga de Hyprland.
   - **El juego sin componer:** en pantalla completa, cada cuadro del juego va directo a la pantalla (`render.direct_scanout`), sin que Hyprland lo componga: menos trabajo para la gráfica y menos retraso. Se apaga al salir del modo juego. Si algo aparece encima (un aviso, un panel), Hyprland vuelve a componer mientras se ve.
   - **Las pantallas del juego:** Hyprland anota en `$XDG_RUNTIME_DIR/aunori/juego.json` las pantallas donde se ve el juego (`{"pantallas": ["HDMI-A-1"]}`, vacía sin juego; al cargar empieza vacía).
-- **Encima del juego, al estilo del Modo lite** (`03` §6.6): con el juego a la vista en la pantalla que se usa, lo que sale encima (avisos, el indicador de volumen y brillo, los paneles) aparece y se va al instante, sin sombras, brillos ni partículas, y el vidrio con cuerpo. En la otra pantalla todo se ve como siempre. El fondo de la pantalla del juego no cambia mientras se juega (ni guarda la foto para el bloqueo): se pone al día al cerrarlo.
+- **Encima del juego, nada se anima** (`03` §6.6): con el juego a la vista en la pantalla que se usa, lo que sale encima (avisos, el indicador de volumen y brillo, los paneles) aparece y se va al instante, sin sombras, brillos ni partículas, y el vidrio con cuerpo. En la otra pantalla todo se ve como siempre. El fondo de la pantalla del juego no cambia mientras se juega (ni guarda la foto para el bloqueo): se pone al día al cerrarlo.
 - **Lo pesado espera al juego:** con un juego abierto (`juego` en `energia.json`), cada cuarto de hora `aunori-sesion` solo anota la hora y el sol para el shell. El clima, los colores de kitty, el ritmo y el paisaje del día, la pantalla de entrada, la de arranque (rehacer el initramfs) y los cuadros del bloqueo esperan; al cerrar el juego se ponen al día en los siguientes 10 s. El árbitro, los recordatorios, la luz nocturna, No molestar y la sincronización siguen igual (son ligeros).
 - **Enfriar:** pasado el límite (CPU 95 °C, 97 °C jugando; GPU 87 °C) baja el perfil; no vuelve a subir hasta que la CPU baja de 88 °C y la GPU de 80 °C. Mientras tanto el motivo dice «enfriando CPU (91 °C)».
 - **El motivo siempre se ve** en el Centro de control: «Juego: lo pidió Steam», «Ahorro de batería: con batería al 18 %».
@@ -86,7 +86,7 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 
 - Aviso al 20 % (`battery-low`, con «Perfil Ahorro»), aviso crítico al 10 %, **hibernar al 5 %**.
 - Con 20 % o menos y sin cargador, los efectos pasan a `ninguno` (`03` §5.2).
-- Con 20 % o menos o en el perfil Ahorro de batería, el **Modo lite** se pone solo (`03` §6.6): sin animaciones, desenfoque ni sombras; el árbitro lo anota en `energia.json` (`modo_lite`) y, si cambió, regenera los datos de Hyprland.
+- Con 20 % o menos o en el perfil Ahorro de batería, el **Modo lite** se pone solo (`03` §6.6): vidrio ya dibujado, animaciones de pocos cuadros (con 20 % o menos, ninguna) y el fondo quieto; el árbitro lo anota en `energia.json` (`modo_lite`) y, si cambió, regenera los datos de Hyprland.
 
 ---
 

@@ -23,7 +23,7 @@ for f in qml:
         # tiempos de movimiento: duration con un número, fuera de Tema.qml y de los micromovimientos del
         # indicador (04 §5.4). Los «interval» de los Timer son lógica (sondeos, pausas de escritura), no
         # movimiento; las esperas que la persona ve sí van por Tema.espera.
-        if rel.name not in ("Tema.qml", "Indicador.qml", "Demo.qml") and re.search(r"\bduration\s*:\s*\d", l):
+        if rel.name not in ("Tema.qml", "CuerpoIndicador.qml", "Demo.qml") and re.search(r"\bduration\s*:\s*\d", l):
             fallos.append(f"{rel}:{n}: tiempo escrito a mano")
         # escala de letra fija (03 §4): ningún pixelSize ni pointSize suelto
         if rel.name not in ("Texto.qml", "Campo.qml") and re.search(r"font\.(pixelSize|pointSize)\s*:(?!\s*(Math\.round\()?Tema\.)", l):

@@ -35,8 +35,8 @@ Singleton {
     readonly property bool usaPaletaImagen: estiloFondo === "imagen" && imagenPaleta && fondoImagen !== ""
     property bool sigueHora: _ap.sigue_hora !== false
     property int minutoFijo: -1          // minutos desde las 0:00; −1 = la hora real
-    // Modo lite (03 §6.6): lo mínimo para la gráfica, para cualquier equipo modesto. Sin
-    // animaciones (todo tiempo vale 0), sin vidrio esmerilado, sombras ni brillos, y el fondo quieto.
+    // Modo lite (03 §6.6): lo mínimo para la gráfica, para cualquier equipo modesto. Todo tiempo vale 0 y el
+    // fondo está quieto; lo que se abre llega en pocos cuadros contados (Pasos.qml) y el vidrio ya viene hecho.
     // Lo pide Ajustes o el árbitro (batería al 20 % o menos, perfil Ahorro de batería: 08 §3.3)
     readonly property bool modoLite: _ap.lite === true || Energia.datos.modo_lite === true
     // Con el juego a la vista en la pantalla que se usa, lo que sale encima del juego (avisos, el
@@ -44,6 +44,9 @@ Singleton {
     // shell.qml: el tema no sabe nada del escritorio, así también lo usa la pantalla de bloqueo
     property bool juegoEncima: false
     readonly property bool sinMovimiento: modoLite || juegoEncima
+    // esos pocos cuadros, no: con la batería al 20 % o menos, encima de un juego o con movimiento reducido
+    readonly property bool conPasos: modoLite && !juegoEncima && !Energia.datos.efectos_bajos && _ap.movimiento_reducido !== true
+    readonly property bool vidrioLite: modoLite && !contraste   // con alto contraste, el de capas: casi opaco
     // fuerte · equilibrado · suave · ninguno; con batería al 20 % o menos, ninguno (08 §3.3)
     property string nivel: sinMovimiento || Energia.datos.efectos_bajos ? "ninguno" : (_ap.efectos || "fuerte")
     property bool reducido: _ap.movimiento_reducido === true || sinMovimiento
@@ -216,15 +219,18 @@ Singleton {
     readonly property real transparencia: Math.max(0, Math.min(40, Number(_ap.transparencia ?? papeles.inactiva)))
     readonly property real _proporcion: transparencia / papeles.inactiva
     function transparenciaDe(papel) { return papeles[papel] * _proporcion }
-    readonly property real alfaElevado: Math.max(efectos.alfaElevado, 1 - transparenciaDe("flotante") / 100)
-    // sin el desenfoque de Hyprland, la barra, la lateral y los widgets toman algo de cuerpo
-    readonly property real alfaVidrio: Math.max(efectos.alfaVidrio, 1 - transparenciaDe("lateral") / 100, desenfoque ? 0 : 0.62)
-    readonly property real alfaBarra: Math.max(efectos.alfaVidrio - 0.08, 1 - transparenciaDe("barra") / 100, desenfoque ? 0 : 0.62)
+    // el vidrio del Modo lite trae su propio esmerilado: tapa lo mismo que con el nivel elegido en Ajustes
+    readonly property var efVidrio: vidrioLite ? (datos.efectos || {})[_ap.efectos || "fuerte"] || efectos : efectos
+    readonly property bool esmerilado: vidrioLite || desenfoque
+    readonly property real alfaElevado: Math.max(efVidrio.alfaElevado, 1 - transparenciaDe("flotante") / 100)
+    // sin esmerilado, la barra, la lateral y los widgets toman algo de cuerpo
+    readonly property real alfaVidrio: Math.max(efVidrio.alfaVidrio, 1 - transparenciaDe("lateral") / 100, esmerilado ? 0 : 0.62)
+    readonly property real alfaBarra: Math.max(efVidrio.alfaVidrio - 0.08, 1 - transparenciaDe("barra") / 100, esmerilado ? 0 : 0.62)
     // vidrio esmerilado (03 §5.1), el de todo lo que flota: algo más de la mitad de relleno, con Hyprland
     // desenfocando detrás y un velo lechoso encima; el control de transparencia lo mueve (0.75 → 0.65) y
     // el nivel de efectos pone el piso (con «ninguno», opaco)
     // sin desenfoque detrás se vería como vidrio claro: toma el cuerpo del vidrio flotante
-    readonly property real alfaTraslucido: desenfoque ? Math.min(0.97, Math.max(efectos.alfaElevado, alfaElevado - 0.25)) : alfaElevado
+    readonly property real alfaTraslucido: esmerilado ? Math.min(0.97, Math.max(efVidrio.alfaElevado, alfaElevado - 0.25)) : alfaElevado
 
     // con algo claro detrás (una página en blanco), el esmerilado toma el cuerpo justo para que se lea (Detras.qml)
     function cuerpoSobre(claro) { return Claridad.cuerpo(claro, 0.2126 * vidrioElevado.r + 0.7152 * vidrioElevado.g + 0.0722 * vidrioElevado.b) }

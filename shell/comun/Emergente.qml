@@ -4,7 +4,9 @@
 // sobrepaso medido; la luz (opacidad) llega antes, en «contenido», y lo de dentro aparece un instante
 // después del vidrio («contenido»: úsalo en el interior). Al cerrar, todo junto en «cerrar_ventana» × 1.2
 // con aunori-sale. El desenfoque de Hyprland aparece con la forma todavía pequeña y crece con ella:
-// así no se enciende de golpe sobre el panel ya hecho.
+// así no se enciende de golpe sobre el panel ya hecho. En Modo lite, el mismo recorrido en pocos cuadros
+// contados y sin rebote (Pasos.qml), pero solo en una ventana de su tamaño (Colgadas.qml): en una capa de
+// pantalla entera cada cuadro cuesta la pantalla entera, y ahí aparece de golpe.
 import QtQuick
 
 Item {
@@ -15,12 +17,15 @@ Item {
     property real origenY: familia === "muelle" ? height : (familia === "centrada" ? height / 2 : 0)
     readonly property var _f: ((Tema.datos.familias || {})[familia]) || ({ escala_min: 0.92, desplazamiento: 0 })
 
-    property real progreso: 0            // el recorrido (pasa apenas de 1 al asentarse)
-    property real luz: 0                 // la opacidad
+    property bool enPasos: false
+    Pasos { id: pasos; dentro: e.abierto && Tema.modoLite; contados: e.enPasos && Tema.conPasos }
+    function reentrar() { pasos.otraVez() }      // en Modo lite: lo que lleva cambió, y llega como si se abriera
+    property real progreso: pasos.valor  // el recorrido (pasa apenas de 1 al asentarse)
+    property real luz: pasos.valor       // la opacidad
     // lo de dentro: entra cuando el vidrio ya va a medio camino y se va primero
     readonly property real contenido: Math.max(0, Math.min(1, luz * 1.7 - 0.7))
 
-    states: State { name: "abierto"; when: e.abierto; PropertyChanges { e.progreso: 1; e.luz: 1 } }
+    states: State { name: "abierto"; when: e.abierto && !Tema.modoLite; PropertyChanges { e.progreso: 1; e.luz: 1 } }
     transitions: [
         Transition { to: "abierto"
             ParallelAnimation {

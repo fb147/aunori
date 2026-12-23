@@ -3,7 +3,7 @@
 // barra creciendo (de 0.88 a 1, 26 px) y se asienta con un rebote medido; su vidrio llega primero y lo
 // de dentro un instante después; un reflejo de luz cruza su filo de arriba (como la luz de las cintas
 // del fondo). Se va subiendo y achicándose. Arrastrado a la derecha se descarta y deja partículas;
-// hacia arriba se guarda (04 §5.1).
+// hacia arriba se guarda (04 §5.1). En Modo lite («enPasos»), en pocos cuadros contados.
 // «enCentro»: la misma tarjeta dentro del centro de avisos (sin reloj ni gestos; × lo borra).
 // Un recordatorio lleva el color de su elemento: un velo sobre el vidrio, el filo y su ficha con la
 // insignia de su entorno (CaraAviso), para saber de dónde es sin leerlo.
@@ -17,6 +17,7 @@ Item {
     id: b
     property var aviso
     property bool enCentro: false
+    property bool enPasos: false
     property var pantalla: null                 // el que flota: su pantalla y dónde empieza su ventana (Vidrio)
     property point ventana
     readonly property bool recordatorio: aviso.tipo === "recordatorio"
@@ -32,7 +33,9 @@ Item {
     property real luzB: enCentro ? 1 : 0        // la opacidad del vidrio, que llega antes
     readonly property real contenido: Math.max(0, Math.min(1, luzB * 1.7 - 0.7))   // lo de dentro, después
     property bool saliendo: false
-    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) { entra = 1; luzB = 1 } else { animEntra.start(); if (Tema.conEfectos && !Tema.reducido) reflejoAnim.restart() } }
+    Component.onCompleted: if (!enCentro) { if (Avisos.entro(aviso)) { if (enPasos) pasos.ya(); else { entra = 1; luzB = 1 } } else if (enPasos) pasos.dentro = true; else { animEntra.start(); if (Tema.conEfectos && !Tema.reducido) reflejoAnim.restart() } }
+    Pasos { id: pasos; contados: b.enPasos && Tema.conPasos
+            onValorChanged: { b.entra = valor; b.luzB = valor; if (b.saliendo && valor === 0) Avisos.descartar(b.aviso) } }
     ParallelAnimation {
         id: animEntra
         NumberAnimation { target: b; property: "entra"; from: 0; to: 1; duration: Tema.tiempo("avisos") * 2.2
@@ -50,7 +53,7 @@ Item {
         }
         ScriptAction { script: Avisos.descartar(b.aviso) }
     }
-    function salir() { if (b.enCentro) Avisos.borrar(b.aviso); else if (!b.saliendo) { b.saliendo = true; animEntra.stop(); animSale.start() } }
+    function salir() { if (b.enCentro) Avisos.borrar(b.aviso); else if (!b.saliendo) { b.saliendo = true; if (b.enPasos && pasos.dentro) { pasos.dentro = false; return } animEntra.stop(); animSale.start() } }
 
     // El reloj: 5 s, detenido con el puntero encima de cualquiera; los críticos se quedan
     Timer {
@@ -130,9 +133,13 @@ Item {
                     GradientStop { position: 0; color: Tema.alfa(b.tono, 0.80) }
                     GradientStop { position: 1; color: Tema.alfa(Tema.brilloFin, 0.90) }
                 }
+                readonly property bool corre: !b.enCentro && !b.saliendo && b.aviso.urgencia < 2
+                // en Modo lite y encima de un juego, en veinte pasos: animada, dibujaría cinco segundos a la frecuencia del monitor
+                Timer { running: Tema.sinMovimiento && barraTiempo.corre && !Avisos.pausa; repeat: true; interval: (Tema.espera("aviso") || 5000) / 20
+                        onTriggered: barraTiempo.frac = Math.max(0, barraTiempo.frac - 0.05) }
                 NumberAnimation on frac {
                     id: queda
-                    running: !b.enCentro && !b.saliendo && b.aviso.urgencia < 2
+                    running: barraTiempo.corre && !Tema.sinMovimiento
                     paused: queda.running && Avisos.pausa       // sin correr no hay nada que pausar (y Qt se queja)
                     from: 1; to: 0
                     duration: Tema.espera("aviso") || 5000

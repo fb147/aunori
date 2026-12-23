@@ -132,10 +132,10 @@ Pagina {
         Fila { aj: p.aj; clave: "lite"; titulo: Idioma.t("Modo lite")
                detalle: p.ap.lite !== true && Tema.modoLite
                       ? (Estado.energia.efectos_bajos ? Idioma.t("Encendido ahora para ahorrar batería (≤ 20 %)") : Idioma.t("Encendido ahora por el perfil Ahorro de batería"))
-                      : Idioma.t("Sin animaciones, vidrio ni sombras, y el fondo quieto: lo mínimo para la gráfica, para equipos modestos. Con batería baja o en Ahorro de batería se enciende solo")
+                      : Idioma.t("Animaciones de unos pocos cuadros, vidrio ya dibujado y el fondo quieto: lo mínimo para la gráfica, para equipos modestos. Con batería baja o en Ahorro de batería se enciende solo")
             Interruptor { encendido: p.ap.lite === true; onCambiado: x => p.hacer(["apariencia", "lite", p.si(x)], "lite") } }
         Fila { aj: p.aj; clave: "efectos"; titulo: Idioma.t("Efectos")
-               detalle: Tema.modoLite ? Idioma.t("En «Ninguno» ahora porque el Modo lite está encendido")
+               detalle: Tema.modoLite ? Idioma.t("Con el Modo lite encendido, solo cambia cuánto se ve a través del vidrio")
                       : Tema.reducido ? Idioma.t("En «Ninguno» ahora porque «Movimiento reducido» está activo en Accesibilidad")
                       : Estado.energia.efectos_bajos ? Idioma.t("En «Ninguno» ahora para ahorrar batería (≤ 20 %)")
                       : Idioma.t("Luz y brillos del vidrio; «Ninguno» deja todo opaco")

@@ -2790,8 +2790,6 @@
   "Modo lite": "Lite mode",
   "Encendido ahora para ahorrar batería (≤ 20 %)": "On now to save battery (≤ 20%)",
   "Encendido ahora por el perfil Ahorro de batería": "On now because of the Battery Saver profile",
-  "Sin animaciones, vidrio ni sombras, y el fondo quieto: lo mínimo para la gráfica, para equipos modestos. Con batería baja o en Ahorro de batería se enciende solo": "No animations, glass or shadows, and a still wallpaper: the least work for the graphics card, for modest computers. It turns on by itself with a low battery or in Battery Saver",
-  "En «Ninguno» ahora porque el Modo lite está encendido": "Set to “None” now because Lite mode is on",
   "Por la batería": "Because of the battery",
   "Por Ahorro de batería": "Because of Battery Saver",
   "Equipo modesto: Modo lite encendido (se apaga en Ajustes › Apariencia).": "Modest computer: Lite mode on (turn it off in Settings › Appearance).",
@@ -4257,5 +4255,7 @@
   "está apagado en Ajustes, pero su servicio sigue en marcha": "it's off in Settings, but its service is still running",
   "las voces que se bajen": "the voices you download",
   "las voces naturales y el modelo que reconoce su nombre, si se bajan": "the natural voices and the model that recognizes its name, if downloaded",
-  "¿Instalar «asistente»? Es opcional y usa IA: hablarle al equipo con Super + Espacio, y dictar. La voz se reconoce en el equipo (unos 500 MB).": "Install “asistente”? It's optional and uses AI: talk to your computer with Super + Space, and dictate. Speech is recognized on the computer (about 500 MB)."
+  "¿Instalar «asistente»? Es opcional y usa IA: hablarle al equipo con Super + Espacio, y dictar. La voz se reconoce en el equipo (unos 500 MB).": "Install “asistente”? It's optional and uses AI: talk to your computer with Super + Space, and dictate. Speech is recognized on the computer (about 500 MB).",
+  "Animaciones de unos pocos cuadros, vidrio ya dibujado y el fondo quieto: lo mínimo para la gráfica, para equipos modestos. Con batería baja o en Ahorro de batería se enciende solo": "Animations of just a few frames, pre-drawn glass and a still wallpaper: the least work for the graphics card, for modest computers. It turns on by itself with a low battery or in Battery Saver",
+  "Con el Modo lite encendido, solo cambia cuánto se ve a través del vidrio": "With Lite mode on, it only changes how much you can see through the glass"
 }

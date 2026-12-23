@@ -12,6 +12,8 @@ PanelWindow {
     screen: modelData
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "aunori-barra"
+    Component.onCompleted: Lite.ponerBarra(modelData.name, v)      // de ella cuelga lo que se abre en Modo lite (03 §6.6)
+    Component.onDestruction: Lite.ponerBarra(modelData.name, null)
     contentItem.opacity: Llegada.vela   // «¿Qué haremos hoy?» (05 §19): escondida mientras se elige
     WlrLayershell.keyboardFocus: foco ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors { top: true; left: true; right: true }

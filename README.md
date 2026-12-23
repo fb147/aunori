@@ -41,7 +41,7 @@ Every language lives in a single gettext-style JSON file in [`idiomas/`](idiomas
 - **Edit mode (`Super + E`).** Add, move, resize, or remove widgets, Dock apps, Sidebar items, and landscapes — always undoable.
 - **Optional Google integration (with your own OAuth client).** Two-way sync for Calendar (plus read-only iCal) and Tasks, important-mail notifications using metadata only (never reading message bodies), and per-item Drive folders via `rclone`.
 - **Power & sleep.** Automatic power arbiter (`Battery Saver`, `Normal`, `Maximum Performance`, and `Gaming`), battery alerts, temporary Keep Awake mode, and real hibernation on supported laptops.
-- **Lite mode.** The least work for the graphics card, for any modest PC: no animations, frosted glass or shadows, and a still wallpaper. It turns on by itself with a low battery, in Battery Saver, and on computers with less than 6 GB of memory or 4 threads or fewer.
+- **Lite mode.** The least work for the graphics card, for any modest PC, without losing Aunori's look: the frosted glass comes pre-drawn, panels open in just a few frames, and the wallpaper is still. It turns on by itself with a low battery, in Battery Saver, and on computers with less than 6 GB of memory or 4 threads or fewer.
 - **Games first.** A fullscreen game goes straight to the screen without the desktop compositing it; anything that pops up over it appears instantly and without effects, and Aunori's heavy background work waits until you close the game.
 - **Optional encrypted backups** with `restic`, versioned, to an external drive or Google Drive.
 - **First boot & tour.** A 7-step Welcome assistant (starting with the language picker) and a 10-step interactive Tour to get everything ready in two minutes.

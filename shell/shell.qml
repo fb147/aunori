@@ -100,7 +100,7 @@ ShellRoot {
         function abrir(panel: string): void {
             if (panel === "salir") { panel = "apagado"; Estado.apagadoMarca = "salir" }   // Super + Shift + Q: el menú, con «Cerrar sesión» marcado
             if (Estado.paneles.indexOf(panel) < 0) { Estado.falta(panel); return }
-            if (Estado.modosBuscador.indexOf(panel) >= 0) { Estado.buscador = { modo: panel, pantalla: Estado.pantallaFoco }; return }
+            if (Estado.modosBuscador.indexOf(panel) >= 0) { Estado.abrirPanel(panel); return }
             if (panel === "ajustes") { Estado.abrirAjustes(Estado.ajustesVentana && supAjustes.item ? supAjustes.item.pagina : ""); return }
             if (panel === "elemento") {   // el del grupo donde estás; otra vez, la cierra
                 const p = Estado.pantalla(Estado.pantallaFoco), x = p.lugar && p.lugar.tipo === "grupo" ? Estado.elementoEn(p.entorno, p.lugar.posicion) : null
@@ -318,10 +318,8 @@ ShellRoot {
         model: Quickshell.screens
         Paneles {}
     }
-    Variants { id: sup12
-        model: Quickshell.screens
-        Banners {}
-    }
+    Variants { id: supLite; model: Tema.modoLite ? Quickshell.screens : []; Colgadas {} }   // 03 §6.6
+    Variants { id: sup12; model: Quickshell.screens; Banners {} }
     Variants { id: sup13
         model: Quickshell.screens
         Indicador {}

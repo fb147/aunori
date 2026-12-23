@@ -196,14 +196,15 @@ PanelWindow {
     property real px: 0; property real py: 0
     property real lupaX: -1; property real mezcla: 0; property real lupaO: -1; property real mezclaO: 0
     function acercar(k, dt) { return 1 - Math.pow(1 - k, dt) }
-    FrameAnimation {
-        running: h.visible
+    FrameAnimation {   // con movimiento reducido o en Modo lite, nada: ni lupa ni paralaje, y la pantalla no se dibuja sola
+        running: h.visible && !Tema.reducido
+        onRunningChanged: if (!running) { h.px = 0; h.py = 0 }
         onTriggered: {
             const dt = Math.min(3, frameTime * 60), r = Llegada.raton, aqui = r.pantalla === h.modelData.name && r.dentro
-            const sigue = aqui && Llegada.activa && !Tema.reducido, q = h.acercar(0.03, dt)
+            const sigue = aqui && Llegada.activa, q = h.acercar(0.03, dt)
             h.px += ((sigue ? r.x / h.width - 0.5 : 0) - h.px) * q
             h.py += ((sigue ? r.y / h.height - 0.5 : 0) - h.py) * q
-            if (!h.principal || Tema.reducido) return
+            if (!h.principal) return
             // las tarjetas: crecen según la distancia del puntero a su centro en reposo (coseno), como el muelle
             const o = filas.mapToItem(h.contentItem, 0, 0), n = cartas.count, R = h.tw * 1.65
             const sobre = aqui && r.y > o.y - 30 && r.y < o.y + filas.height + 30 && r.x > o.x && r.x < o.x + filas.width

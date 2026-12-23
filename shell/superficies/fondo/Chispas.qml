@@ -39,7 +39,8 @@ Item {
         else { const q = acercar(0.12, dt); cx += (R.x - cx) * q; cy += (R.y - cy) * q; cw += (R.width - cw) * q; ch += (R.height - ch) * q }
         chispas += ((Llegada.chispasVivas && Llegada.conChispas ? 1 : 0) - chispas) * acercar(0.05, dt)
     }
-    Timer { interval: 16; repeat: true; running: c.viva; onRunningChanged: c._antes = 0; onTriggered: c.paso() }
+    // sin chispas (Modo lite, movimiento reducido, ahorro) solo queda el velo, que no necesita reloj
+    Timer { interval: 16; repeat: true; running: c.viva && (Llegada.conChispas || c.chispas > 0.001); onRunningChanged: c._antes = 0; onTriggered: c.paso() }
 
     ShaderEffect {
         id: s

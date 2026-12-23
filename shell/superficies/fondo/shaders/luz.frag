@@ -482,6 +482,10 @@ void main() {
     vec3 bc2 = mix(o3.rgb, vec3(1.0), 0.35);
 
     // ═══════════════════ ESTILO ACTUAL O TRANSICIÓN ORGÁNICA DIBUJADA EN VIVO ═══════════════════
+#ifdef QUIETA
+    // Modo lite: un estilo nunca se funde con otro. Sin esas dos copias de los cuatro estilos, compilado ocupa mucho menos
+    col += capaEstilo(est, uvE, pE, asp, T, dia, fo, bc1, bc2) * kCintas;
+#else
     if (trans >= 0.999 || est == estAnt) {
         col += capaEstilo(est, uvE, pE, asp, T, dia, fo, bc1, bc2) * kCintas;
     } else {
@@ -506,6 +510,7 @@ void main() {
         col += mix(cinta1.rgb, sol_.rgb, 0.45) * estela * 0.24 * fuerza;
         col += brillos(uv, asp, 26.0, vec2(0.14, -0.06), 0.0032, fuerza * estela * 1.40, 0.0, sol_.rgb, bc1, 79.0);
     }
+#endif
 
     // estrellas finas de noche (ocultas bajo lluvia o tormenta)
     float visEst = (cli >= 2) ? 0.0 : (cli == 1 ? 0.25 : 1.0);

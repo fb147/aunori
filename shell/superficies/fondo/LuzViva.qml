@@ -182,5 +182,5 @@ ShaderEffect {
     property color cMedio: _enc
     property color cHorizonte: Tema.mezcla(_enc, Tema.mezcla(_a, _a2, 0.25), 0.30)
 
-    fragmentShader: Qt.resolvedUrl("shaders/luz.frag.qsb")
+    fragmentShader: Qt.resolvedUrl(Tema.modoLite ? "shaders/luz-quieta.frag.qsb" : "shaders/luz.frag.qsb")
 }

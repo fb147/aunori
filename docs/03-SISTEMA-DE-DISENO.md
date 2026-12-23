@@ -241,7 +241,7 @@ Un elemento nuevo toma el siguiente color libre; se cambia en su formulario.
 
 ## 5. Material: vidrio con luz
 
-### 5.1 Capas de una superficie de vidrio (`Vidrio.qml`), de abajo arriba
+### 5.1 Capas de una superficie de vidrio (`Vidrio.qml` › `VidrioCapas.qml`), de abajo arriba
 
 1. **Relleno:** `vidrio` con `alfaVidrio`, o `vidrio_elevado` con `alfaElevado` (§5.2), sobre el desenfoque de Hyprland. **Lo que flota es esmerilado** (elevado y flotante: paneles, menús, avisos, indicadores, buscador, tarjetas): `vidrio_elevado` con `alfaTraslucido`, algo más de la mitad de relleno, para que el fondo desenfocado se vea a través; encima, un **velo lechoso** parejo (`especular` 0.05: esmerilado, no vidrio claro) y un **tinte** horizontal con los colores del tema (`acento` 0.10 → `acento2` 0.05 → `brillo_fin` 0.07, por `luz`).
    **Toma cuerpo solo sobre lo claro** (`Detras.qml`, `claridad.js`): el esmerilado se midió sobre los fondos de Aunori, y encima de una página en blanco la letra secundaria quedaba en 1.9. Al abrirse un panel, un menú, un aviso, la tarjeta del asistente o la lateral desplegada, si hay ventanas en ese escritorio se toma una muestra mínima de la zona (unos puntos, 23 ms, nunca se guarda) y el relleno sube lo justo —hasta 0.92— para conservar 3:1. Sobre algo oscuro, o sin ventanas, el vidrio es el de siempre. No es un ajuste ni cambia la transparencia elegida.
@@ -253,7 +253,7 @@ Un elemento nuevo toma el siguiente color libre; se cambia en su formulario.
 7. **Luz del puntero** (§6.1).
 8. **Sombra (solo flotante), en dos capas:** la **amplia**, `sombra` a 0.40, desenfoque de 30 px, 10 px hacia abajo, separa la superficie del fondo; la **de contacto**, `sombra` a 0.34, desenfoque de 7 px, 2 px hacia abajo, la asienta. Las dos se **recortan con la forma del vidrio**: solo existen por fuera. Debajo se veían a través y lo volvían sólido (y una sombra hecha copiando el relleno lo pintaba dos veces: al 92 % quedaba al 99 %). Estáticas. Las ventanas que las llevan dejan sitio alrededor para que nunca se corten contra su borde: con menos, se ve un recuadro. La amplia pide 28 px a los lados, 18 arriba y 38 abajo; la barra y la barra lateral, que viven pegadas a su ventana, llevan la amplia recogida (`sombraCorta`: 0.30, 12 px, 3 px hacia abajo), que pide 14. Donde la ventana llega a la orilla de la pantalla no hace falta. El revisor lo calcula en cada superficie («sombra cortada», `11` §3).
 
-Todas las capas son estáticas: rectángulos con degradado. Nada de efectos en bucle.
+Todas las capas son estáticas: rectángulos con degradado. Nada de efectos en bucle. En Modo lite, el mismo dibujo sale en una sola pasada (§5.5).
 
 ### 5.2 Niveles de efectos
 
@@ -303,6 +303,16 @@ Las ventanas de apps no se desenfocan (regla `aunori-sin-desenfoque`, salvo Ajus
 | Menús y avisos | Vidrio elevado completo (transparencia de §5.2) |
 | Recorrido de primer uso | Tarjeta de vidrio elevado; el resto, `sombra` a 0.62 |
 | Ventanas de apps | Transparentes **sin desenfoque** (lo de atrás se ve tal cual; solo el vidrio del shell y Ajustes se desenfocan): con el ajuste de fábrica, 32, las inactivas al 68 % de opacidad y la activa al 95 %, kitty incluida (opaca por dentro); video, juegos, diseño y pantalla completa siempre opacos |
+
+### 5.5 El vidrio del Modo lite (`VidrioLite.qml`)
+
+El mismo vidrio, dibujado de una vez, para que un equipo modesto no pierda el aspecto de Aunori (§6.6):
+
+- **Esmerilado ya hecho.** `Borroso.qml` toma el fondo de cada pantalla **una sola vez**, cuando cambia, lo reduce a 160 puntos de ancho y lo desenfoca ya chico (unos 57 KB en memoria). El vidrio estira la parte que le toca (`Lite.zona`): al dibujarlo no se desenfoca nada, ni lo hace Hyprland. Detrás se ve el fondo, no las ventanas; por eso el vidrio sí tapa la letra de lo que haya debajo.
+- **Una sola pasada.** Relleno, velo lechoso, tinte, contorno de luz, filo y una sombra salen de la misma cuenta (`comun/shaders/vidrio.frag`), en lugar de siete rectángulos y dos sombras desenfocadas encimados. La transparencia es la que la persona eligió, con el nivel de efectos de Ajustes (`Tema.efVidrio`).
+- **La sombra** es una, dibujada con la distancia al borde y sin desenfoque: pide 24 px alrededor (14 la recogida).
+- **No sigue al puntero:** pasar por encima no lo vuelve a dibujar.
+- Con alto contraste, el de capas de siempre, casi opaco. Mientras el fondo borroso no está listo (los primeros segundos), y si un shader falla, casi opaco también.
 
 ---
 
@@ -375,17 +385,28 @@ No sigue al puntero. Mientras se ve (Inicio o un escritorio sin ventanas) su tie
 
 ### 6.6 Modo lite
 
-Lo mínimo para la gráfica, para cualquier equipo modesto: cada cambio es **un solo cuadro**, en vez de los 60 a 90 que dibuja una animación a la frecuencia del monitor. Interruptor en Ajustes › Apariencia › Efectos y mosaico en el Centro de control (clave `lite`). No es el perfil Máximo rendimiento (`08` §3.1): ese da toda la potencia al procesador; el Modo lite quita trabajo visual.
+Lo mínimo para la gráfica, para cualquier equipo modesto, sin dejar de parecer Aunori: vidrio ya dibujado (§5.5) y animaciones de **pocos cuadros contados** (`04` §5.5), en vez de los 60 a 90 que dibuja una a la frecuencia del monitor. Interruptor en Ajustes › Apariencia › Efectos y mosaico en el Centro de control (clave `lite`). No es el perfil Máximo rendimiento (`08` §3.1): ese da toda la potencia al procesador; el Modo lite quita trabajo visual.
 
 | Dónde | Qué apaga |
 |---|---|
-| Hyprland | Animaciones (`animations.enabled = false`), desenfoque y sombras; ventanas opacas (la transparencia vale 0: nada que mezclar) |
-| Shell | Todo tiempo de `tiempos_ms` vale 0 (salvo `deslizador_envio`, que es el ritmo de envío y no una animación); efectos en `ninguno` (vidrio sin esmerilar, sin sombras, contorno ni brillos); movimiento reducido (sin partículas ni bucles); fondo quieto; el indicador de volumen y brillo, sin luz animada |
+| Hyprland | Animaciones (`animations.enabled = false`), desenfoque y sombras; ventanas opacas (la transparencia vale 0: nada que mezclar). Cambiar de escritorio y mover una ventana sigue siendo de golpe: cada cuadro de esas animaciones repinta la pantalla entera |
+| Shell | Todo tiempo de `tiempos_ms` vale 0 (salvo `deslizador_envio`, que es el ritmo de envío y no una animación); efectos en `ninguno` (sin halos, inclinación ni brillos que se mueven); movimiento reducido (sin partículas ni bucles); fondo quieto, con un shader sin la ola entre estilos (`luz-quieta.frag.qsb`); el indicador de volumen y brillo, sin luz animada; el reloj de un aviso avanza en veinte pasos |
+
+**Una sola ventana, del tamaño justo** (`superficies/paneles/Colgadas.qml`). Hyprland repinta la pantalla entera cada vez que una capa sale, se va o cambia de tamaño. En Modo lite, los paneles, Todas las apps, el menú de clic derecho, el indicador y los avisos de cada pantalla van en **una** ventana emergente que cuelga de la barra (`Lite.barras`) y mide lo que ocupa lo abierto: al abrir, cerrar o animar solo se repinta esa caja. Sus reglas:
+
+- **Cerrada mide 1 × 1**, vacía y sin foco (un campo de texto con el foco seguiría dibujando su cursor). Quitarla sí repinta toda la pantalla: se va con el siguiente cambio de escritorio o de ventanas, que ya la repinta.
+- **Solo cambia de sitio en blanco:** Hyprland la mueve en el acto, con el dibujo anterior. Al pasar de un panel a otro, o al abrir algo con un aviso ya puesto, antes sale un cuadro vacío.
+- **Una y no cinco:** cada ventana, aun vacía, ocupa memoria.
+- **Con algo a pantalla completa**, Hyprland esconde la barra y lo que cuelga de ella: ahí cada cosa sale en su capa de siempre, de golpe (`Lite.cuelga`).
+
+**La regla: el Modo lite nunca gasta más que antes.** Todo cambio suyo se mide antes y después (`11` §4) y lo que suba el consumo se queda fuera.
+
 
 - **Se pone solo** con batería al 20 % o menos o en el perfil Ahorro de batería (el árbitro lo anota en `energia.json` como `modo_lite`, `08` §3.3); Hyprland lo sigue al cambiar. En Ajustes se dice por qué está encendido.
 - **Equipo modesto** (menos de 6 GB de memoria o 4 hilos o menos): la primera detección (`hardware.json`, `10`) lo deja encendido; después manda lo que se elija en Ajustes.
 - Todo lo demás funciona igual; al apagarlo vuelve todo.
-- **Encima de un juego** el shell usa este mismo estilo (`Tema.sinMovimiento`), solo mientras el juego está a la vista en la pantalla que se usa (`08` §3.2).
+- **Nada se anima, ni en pasos,** con batería al 20 % o menos, con movimiento reducido ni encima de un juego (`Tema.conPasos`).
+- **Encima de un juego** el shell deja de animar como aquí (`Tema.sinMovimiento`), solo mientras el juego está a la vista en la pantalla que se usa (`08` §3.2).
 
 ---
 
