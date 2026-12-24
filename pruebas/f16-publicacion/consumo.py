@@ -188,15 +188,24 @@ def fin():
     for m, ws in donde.items():
         lua(f"hl.dispatch(hl.dsp.focus({{ monitor = '{m}' }})); hl.dispatch(hl.dsp.focus({{ workspace = {ws}, on_current_monitor = true }}))")
     lua(f"hl.dispatch(hl.dsp.focus({{ monitor = '{foco}' }}))")
+    lua(f"hl.config({{ cursor = {{ no_warps = {str(salta).lower()} }} }})")
+
+
+def mueve(hacia):
+    """La última que se abrió, que está a la derecha: así nunca pasa a otra pantalla"""
+    return lambda: lua(f"hl.dispatch(hl.dsp.window.move({{ window = 'address:{mias[-1]}', direction = '{hacia}' }}))")
 
 
 pantallas = lista("monitors")
 donde = {m["name"]: m["activeWorkspace"]["id"] for m in pantallas}
 foco = next(m["name"] for m in pantallas if m["focused"])
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+# Que Hyprland no lleve el puntero a lo que toma el foco: parecería que la persona lo mueve
+salta = json.loads(hypr("j/getoption cursor:no_warps")).get("bool", False)
 res = {"pantallas": [[m["width"], m["height"], round(m["refreshRate"]), m["scale"]] for m in pantallas]}
 PANELES = ("centro", "calendario", "avisos", "apps")
 try:
+    lua("hl.config({ cursor = { no_warps = true } })")
     qs("llegada", "cerrar")
     cierra_panel()
     time.sleep(1)
@@ -231,8 +240,7 @@ try:
                    lambda: qs("avisos", "borrarDe", TITULO)], 0.5),
         "indicador": ([lambda: [(qs("indicador", "teclado", str(v)), time.sleep(0.12)) for v in (40, 45, 50)], lambda: time.sleep(2)], 0.5),
         "escritorios": ([lambda: lua(f"AUNORI.escritorios.ir({uno})"), lambda: lua(f"AUNORI.escritorios.ir({dos})")], 0.5),
-        "ventanas": ([lambda: lua("hl.dispatch(hl.dsp.window.move({ direction = 'left' }))"),
-                      lambda: lua("hl.dispatch(hl.dsp.window.move({ direction = 'right' }))")], 0.5),
+        "ventanas": ([mueve("left"), mueve("right")], 0.5),
         "abrir": ([ventana, cierra], 1.0),
     }
     for e in pide:
