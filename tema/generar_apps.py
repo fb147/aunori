@@ -181,7 +181,7 @@ def qt(p: dict) -> str:
 
 def _escribir(ruta: Path, texto: str) -> None:
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    tmp = ruta.with_suffix(ruta.suffix + ".tmp")
+    tmp = ruta.with_name(f"{ruta.name}.{os.getpid()}.tmp")      # dos a la vez (el paso de la hora y un cambio de paisaje) no se estorban
     tmp.write_text(texto, encoding="utf-8")
     os.replace(tmp, ruta)
 
@@ -362,7 +362,8 @@ def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) ->
     px = _cursor_px()
     _correr("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", cursor)
     _correr("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(px))
-    _escribir(HOME / ".icons" / "default" / "index.theme", f"# {MARCA}\n[Icon Theme]\nInherits={cursor}\n")
+    if not SIN_SISTEMA:
+        _escribir(HOME / ".icons" / "default" / "index.theme", f"# {MARCA}\n[Icon Theme]\nInherits={cursor}\n")
     _correr("hyprctl", "setcursor", cursor, str(px))
     hecho.append(f"cursor: {cursor} ({px} px)")
     _escribir(CACHE.parent / "hyprlock.conf", hyprlock(dia))

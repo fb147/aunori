@@ -306,6 +306,8 @@ class AbrirAparte(unittest.TestCase):
 
     def test_con_el_tema_de_la_sesion(self):
         from aunori import base
+        de_qt = ("QT_QPA_PLATFORMTHEME", "QS_ICON_THEME", "AUNORI_QT", "QT_PLUGIN_PATH", "AUNORI_QT_PLUGINS")
+        antes = {k: os.environ.pop(k, None) for k in de_qt}      # la sesión desde la que se prueba puede traerlas
         os.environ["QT_QPA_PLATFORMTHEME"], os.environ["QS_ICON_THEME"] = "", "breeze"     # como en el servicio de la interfaz
         self.assertEqual(base.tema_qt(), "kde")            # una sesión abierta antes de qt6ct: sigue como estaba
         self.assertNotIn("QT_PLUGIN_PATH", base.entorno_qt())
@@ -319,8 +321,8 @@ class AbrirAparte(unittest.TestCase):
             self.assertIn("QT_PLUGIN_PATH=/x/kiconthemes6\n", entorno)
             self.assertNotIn("QS_ICON_THEME", entorno)
         finally:
-            for k in ("QT_QPA_PLATFORMTHEME", "QS_ICON_THEME", "AUNORI_QT", "QT_PLUGIN_PATH", "AUNORI_QT_PLUGINS"):
-                os.environ.pop(k, None)
+            for k, v in antes.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
 
 class Grabar(unittest.TestCase):

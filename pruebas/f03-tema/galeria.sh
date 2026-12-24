@@ -9,6 +9,7 @@ if [ -z "${WAYLAND_DISPLAY:-}" ] || ! command -v qs >/dev/null; then
 fi
 sal="${XDG_CACHE_HOME:-$HOME/.cache}/aunori/pruebas/galeria"
 mkdir -p "$sal"
+export QT_QPA_PLATFORMTHEME= QT_PLUGIN_PATH= QS_ICON_THEME=breeze      # como la interfaz de verdad (systemd/aunori-shell.service)
 mal=0
 for caso in tierra,0,780 pradera,1,420 bosque,2,1120 mar,0,1380 montana,0,1130; do
     png="$sal/${caso//,/-}.png"
