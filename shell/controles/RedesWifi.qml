@@ -26,6 +26,7 @@ Column {
 
     Binding { target: r.wifi; property: "scannerEnabled"; value: r.activo; when: !!r.wifi }
     onActivoChanged: if (!activo) { tarjeta.dejar(); aviso = "" }
+    Component.onDestruction: if (activo && wifi) wifi.scannerEnabled = false      // cerrado el panel desde aquí, tampoco se sigue buscando
 
     function pideClave(x) {
         const s = x.security

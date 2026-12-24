@@ -15,6 +15,7 @@ Item {
     id: c
     property string pantalla
     property string detalle: ""               // "" · red · bt · luz · nm · microfono · sonido
+    onDetalleChanged: if (detalle) det.active = true
     implicitHeight: detalle ? det.implicitHeight : todo.implicitHeight
 
     // ── Estado del sistema ──────────────────────────────────────────────────────────────
@@ -256,9 +257,10 @@ Item {
     // ── Detalle: redes o dispositivos, con flecha para volver (04 §5.3) ─────────────────
     Loader {
         id: det
-        active: c.detalle !== ""; visible: active; width: parent.width
+        active: false; visible: c.detalle !== ""; width: parent.width      // desde que se pide una hasta cerrar el panel
         sourceComponent: Detalle {
-            tipo: c.detalle
+            // nace sin página: la que llega se entera de que está a la vista y, al volver, de que ya no (y deja de buscar)
+            Component.onCompleted: tipo = Qt.binding(() => c.detalle)
             wifi: c.wifi
             luzEncendida: c.leido.luz === "1"
             onVolver: c.detalle = ""
