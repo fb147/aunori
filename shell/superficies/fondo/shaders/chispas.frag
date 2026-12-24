@@ -35,7 +35,7 @@ const float TAU = 6.2831853;
 const float ANILLOS = 3.0;
 const float CUBOS = 110.0;
 
-vec4 h4(vec2 c) { return vec4(hash(c), hash(c + 17.31), hash(c + 41.70), hash(c + 73.13)); }
+vec4 h4(vec2 c) { return vec4(hash(c), hash(c + 17.25), hash(c + 41.75), hash(c + 73.125)); }
 
 // la chispa: un núcleo blanco, brillo_fin, su color y un destello fino de cuatro puntas
 vec3 chispa(vec2 d, float z, vec3 glow) {
@@ -122,7 +122,7 @@ void main() {
                 vec2 casa = (c + 0.1 + 0.8 * a.xy) * celda;
                 if (casa.x < -40.0 || casa.y < -40.0 || casa.x > tam.x + 40.0 || casa.y > tam.y + 40.0) continue;
                 if (length(q0 - casa) > alcance) continue;
-                vec4 b = h4(c + 101.7), m = h4(c + 233.9);
+                vec4 b = h4(c + 101.75), m = h4(c + 233.875);
                 float ph = a.z * TAU, w = 0.6 + 0.8 * a.w;
                 float ta = 0.16 + 0.40 * b.x, ts = 0.30 + 0.55 * b.y, ret = 300.0 + 2600.0 * b.z;
                 float tau = 16.667 / (0.010 + 0.012 * b.w);
@@ -142,11 +142,11 @@ void main() {
                 vec2 p = casa + vec2(sin(T * 0.00017 * w + ph) * 9.0,
                                      sin(casa.x * 0.0032 - T * 0.00042) * 13.0 + sin(T * 0.00021 * w + ph) * 5.0 + dy);
                 if (entrando) {
-                    float r2 = 200.0 * hash(c + 311.3);
-                    float A = 1.9 * (0.9 + 0.2 * hash(c + 377.1)) * recorrido(te - r2);
+                    float r2 = 200.0 * hash(c + 311.25);
+                    float A = 1.9 * (0.9 + 0.2 * hash(c + 377.125)) * recorrido(te - r2);
                     vec2 v = p - origen.xy;
                     float d = max(length(v), 0.01);
-                    float ang = atan(v.y, v.x) + (hash(c + 419.9) - 0.5) * 0.2;
+                    float ang = atan(v.y, v.x) + (hash(c + 419.875) - 0.5) * 0.2;
                     p += vec2(cos(ang), sin(ang)) * alejar(d, A);
                     float vv = te - r2;
                     float meta = vv < 900.0 ? ta * 0.75 : max(0.0, ta * 0.75 * (1.0 - (vv - 900.0) / 2100.0));

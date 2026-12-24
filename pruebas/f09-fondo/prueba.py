@@ -269,5 +269,19 @@ es("jugando: la sesión ve el juego abierto y solo escribe la hora (nada pesado)
 es("al cerrar el juego se pone al día: clima, colores, entrada y arranque",
    {"clima", "colores", "entrada", "arranque"} <= set(_despues))
 
+# El azar de cada celda, idéntico para todas sus vecinas: lo que se le suma, en octavos (shaders/comun.glsl)
+_sombras = REPO / "shell/superficies/fondo/shaders"
+_sumas = {}
+for _f in ("luz.frag", "chispas.frag"):
+    _s = re.sub(r"//.*", "", (_sombras / _f).read_text(encoding="utf-8"))
+    _sumas[_f] = [n for x in re.findall(r"\b(?:hash|h4)\(c((?: *\+ *[\w.]+(?: \* [\w.]+)?)+)\)", _s) for n in re.findall(r"\d+\.\d+", x)]
+    _sumas[_f] += re.findall(r"= (?:particulasPastel|brillos)\(.*?, ([\d.]+)\);", _s)
+_sumas["LuzViva.qml"] = re.findall(r"real semilla: \(semillaDia % \d+\) \* ([\d.]+)", (_sombras.parent / "LuzViva.qml").read_text(encoding="utf-8"))
+_malas = {f: [n for n in v if float(n) * 8 % 1] for f, v in _sumas.items()}
+if any(_malas.values()):
+    print("   ", _malas)
+es("las luces del fondo no se parten en el borde de su celda: sus semillas van en octavos",
+   len(_sumas["luz.frag"]) >= 25 and len(_sumas["chispas.frag"]) >= 8 and len(_sumas["LuzViva.qml"]) == 1 and not any(_malas.values()))
+
 print(f"F9: {bien} de {total} bien.")
 raise SystemExit(0 if bien == total else 1)

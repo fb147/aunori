@@ -138,7 +138,7 @@ vec3 brillos(vec2 uv, float asp, float escala, vec2 deriva, float radio, float f
         vec2 c = i + vec2(float(dx), float(dy));
         float h = hash(c + semilla_);
         if (h < 0.55) continue;
-        vec2 o = vec2(hash(c + 3.1 + semilla_), hash(c + 7.7 + semilla_));
+        vec2 o = vec2(hash(c + 3.125 + semilla_), hash(c + 7.75 + semilla_));
         o += 0.18 * vec2(sin(t * 0.21 + h * 40.0), cos(t * 0.17 + h * 23.0));
         vec2 d = (vec2(dx, dy) + o - f) / escala;
         float r = radio * (0.5 + h);
@@ -257,11 +257,11 @@ vec3 brasas(vec2 uv, float asp, float T, vec3 brillo) {
         for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++) {
             vec2 c = i + vec2(float(dx), float(dy));
-            float h = hash(c + fl * 7.1 + semilla);
+            float h = hash(c + fl * 7.125 + semilla);
             float umbral = mix(0.975, 0.865, rafaga);   // en calma, unas pocas; en racha, todas
             if (h < umbral) continue;
             float aparece = smoothstep(umbral, umbral + 0.02, h);
-            vec2 o = vec2(hash(c + 3.1), hash(c + 8.3));
+            vec2 o = vec2(hash(c + 3.125), hash(c + 8.25));
             o.x += 0.22 * sin(T * 0.35 + h * 40.0);
             float d = length((vec2(float(dx), float(dy)) + o - f) / esc * vec2(1.0, 0.6));
             float r = (0.0028 + 0.0022 * fract(h * 9.1)) * (1.4 - fl * 0.25);
@@ -283,11 +283,11 @@ vec3 petalos(vec2 uv, float asp, float T, vec3 brillo) {
         for (int dy = -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++) {
             vec2 c = i + vec2(float(dx), float(dy));
-            float h = hash(c + 4.4 + fl * 3.3 + semilla);
+            float h = hash(c + 4.375 + fl * 3.25 + semilla);
             float umbral = mix(0.968, 0.785, rafaga);   // en calma, unos pocos; en racha, caen muchos
             if (h < umbral) continue;
             float aparece = smoothstep(umbral, umbral + 0.03, h);
-            vec2 o = vec2(hash(c + 1.9), hash(c + 5.2)) + 0.10 * vec2(sin(T * 0.3 + h * 20.0), 0.0);
+            vec2 o = vec2(hash(c + 1.875), hash(c + 5.25)) + 0.10 * vec2(sin(T * 0.3 + h * 20.0), 0.0);
             vec2 d = (vec2(float(dx), float(dy)) + o - f) / esc;
             float a = h * 6.2831 + (T * 0.15 + desvio * 9.0) * (h - 0.5);   // con viento giran más
             d = mat2(cos(a), -sin(a), sin(a), cos(a)) * d;
@@ -321,11 +321,11 @@ vec3 rayos(vec2 uv, float asp, float T, vec3 luz) {
     for (int dy = -1; dy <= 1; dy++)
     for (int dx = -1; dx <= 1; dx++) {
         vec2 c = i + vec2(float(dx), float(dy));
-        float h = hash(c + 9.9 + semilla);
+        float h = hash(c + 9.875 + semilla);
         float umbral = mix(0.90, 0.68, rafaga);
         if (h < umbral) continue;
         float aparece = smoothstep(umbral, umbral + 0.03, h);
-        vec2 o = vec2(hash(c + 2.2), hash(c + 7.7)) + 0.15 * vec2(sin(T * 0.25 + h * 17.0), cos(T * 0.2 + h * 23.0));
+        vec2 o = vec2(hash(c + 2.25), hash(c + 7.75)) + 0.15 * vec2(sin(T * 0.25 + h * 17.0), cos(T * 0.2 + h * 23.0));
         float dd = length((vec2(float(dx), float(dy)) + o - f) / 16.0);
         m += mix(o2.rgb, luz, 0.6) * exp(-pow(dd / 0.0022, 2.0)) * (0.6 + 0.4 * sin(T * 0.6 + h * 50.0)) * aparece;
     }
@@ -374,7 +374,7 @@ vec3 particulasPastel(vec2 uv, float asp, float T, float escala, float tam, floa
         vec2 c = i + vec2(float(dx), float(dy));
         float h = hash(c + sem);
         if (h < 0.78) continue;
-        vec2 o = vec2(hash(c + 2.7 + sem), hash(c + 6.9 + sem));
+        vec2 o = vec2(hash(c + 2.75 + sem), hash(c + 6.875 + sem));
         o += 0.14 * vec2(sin(T * 0.18 + h * 35.0), cos(T * 0.15 + h * 21.0));
         vec2 d = (vec2(dx, dy) + o - f) / escala;
         float dist = length(d);
@@ -382,7 +382,7 @@ vec3 particulasPastel(vec2 uv, float asp, float T, float escala, float tam, floa
         float nucleo = exp(-pow(dist / r, 2.0));
         float halo = exp(-pow(dist / (r * 2.8), 2.0)) * 0.36;
         float resp = 0.58 + 0.42 * sin(T * (0.28 + 0.55 * h) + h * 50.0);
-        float selector = hash(c + 15.3 + sem);
+        float selector = hash(c + 15.25 + sem);
         vec3 colP = (selector < 0.42) ? cA : (selector < 0.74) ? cB : cC;
         acum += colP * (nucleo * 0.92 + halo) * resp;
     }
@@ -473,9 +473,9 @@ void main() {
         vec3 cContraste = mix(o3.rgb, vec3(0.42, 0.94, 1.0), 0.42);
         vec3 cPerla = mix(sol_.rgb, vec3(1.0), 0.50);
         vec3 cTema = mix(o1.rgb, cinta1.rgb, 0.45);
-        col += particulasPastel(uv, asp, T, 7.8, 0.0062, fuerza * 0.74 * sinAliento, cContraste, cPerla, cTema, 12.4);
-        col += particulasPastel(uv, asp, T, 14.5, 0.0036, fuerza * 0.60 * sinAliento, cPerla, cContraste, cinta1.rgb, 29.8);
-        col += particulasPastel(uv, asp, T, 24.0, 0.0020, fuerza * 0.33 * sinAliento, cContraste, cPerla, cTema, 47.2);
+        col += particulasPastel(uv, asp, T, 7.8, 0.0062, fuerza * 0.74 * sinAliento, cContraste, cPerla, cTema, 12.375);
+        col += particulasPastel(uv, asp, T, 14.5, 0.0036, fuerza * 0.60 * sinAliento, cPerla, cContraste, cinta1.rgb, 29.75);
+        col += particulasPastel(uv, asp, T, 24.0, 0.0020, fuerza * 0.33 * sinAliento, cContraste, cPerla, cTema, 47.25);
     }
 
     vec3 bc1 = mix(cinta1.rgb, vec3(1.0), 0.45);
