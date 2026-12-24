@@ -21,8 +21,19 @@ function P.es_interna(nombre)
     return nombre:match("^eDP") ~= nil or nombre:match("^LVDS") ~= nil or nombre:match("^DSI") ~= nil
 end
 local function encendida(m) return m.enabled ~= false end
+-- Lo guardado de una pantalla. El conector de la de la laptop cambia de número según qué gráfica cargue primero: si con
+-- el nombre de hoy no hay nada, vale lo que se guardó con el otro
 local function guardada(nombre)
-    for _, p in ipairs(AUNORI.datos.pantallas or {}) do if p.nombre == nombre then return p end end
+    local otra
+    for _, p in ipairs(AUNORI.datos.pantallas or {}) do
+        if p.nombre == nombre then return p end
+        if P.es_interna(p.nombre) and (not otra or p.principal) then otra = p end
+    end
+    if not otra or not P.es_interna(nombre) then return end
+    for _, m in ipairs(hl.get_monitors({ all = true }) or {}) do
+        if m.name == otra.nombre then return end      -- son dos pantallas distintas, las dos en uso
+    end
+    return otra
 end
 
 -- Las conectadas, encendidas o no
@@ -187,7 +198,8 @@ function P.aplicar()
     local nombres, vista = {}, {}
     for _, p in ipairs(AUNORI.datos.pantallas or {}) do nombres[#nombres + 1] = p.nombre; vista[p.nombre] = true end
     for _, m in ipairs(todas) do
-        if not vista[m.name] and toca[m.name] ~= true then nombres[#nombres + 1] = m.name end   -- sin guardar, pero apagada
+        -- sin guardar con ese nombre, pero apagada, o la de la laptop con otro
+        if not vista[m.name] and (toca[m.name] ~= true or guardada(m.name)) then nombres[#nombres + 1] = m.name end
     end
     for _, n in ipairs(nombres) do
         local r, m = regla(n, toca[n]), hay[n]

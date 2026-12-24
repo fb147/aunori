@@ -254,6 +254,20 @@ do
     local g = {}
     for _, r in ipairs(estado.monitor_rules) do g[r.output] = r.transform end
     es("01-pantallas: cada una con su giro", g["eDP-9"] == 0 and g["DP-9"] == 1)
+    -- La de la laptop, guardada con otro número de conector: conserva lo suyo
+    local function reglas_con(l)
+        AUNORI.datos.pantallas, estado.monitor_rules = l, {}
+        AUNORI.pantallas.aplicar()
+        local r = {}
+        for _, x in ipairs(estado.monitor_rules) do r[x.output] = x end
+        return r
+    end
+    local r = reglas_con({ { nombre = "eDP-7", modo = "1600x1000@60.00", escala = 2, posicion = "0x0", principal = true } })
+    es("01-pantallas: la de la laptop conserva su escala con otro conector", r["eDP-9"] and r["eDP-9"].scale == 2)
+    r = reglas_con({ { nombre = "eDP-7", escala = 2 }, { nombre = "eDP-9", escala = 1.5 } })
+    es("01-pantallas: con el nombre exacto, manda ese", r["eDP-9"].scale == 1.5)
+    r = reglas_con({ { nombre = "DP-7", escala = 2 } })
+    es("01-pantallas: lo de un monitor no pasa a la de la laptop", r["eDP-9"] == nil)
     AUNORI.datos.pantallas, estado.monitor_rules = antes, reglas
 end
 

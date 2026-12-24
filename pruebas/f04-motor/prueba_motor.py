@@ -575,6 +575,9 @@ class ReabrirSesion(unittest.TestCase):
         self.assertEqual(n1, snap["total"])
         self.assertIn('"5041 silent', lua1)
         self.assertNotIn("205041 silent", lua1)
+        # la de la laptop, hoy con otro conector y sin ser la principal: sus ventanas vuelven a ella
+        lap = {**snap, "pantallas": [{**p, "salida": "eDP-7"} for p in snap["pantallas"]]}
+        self.assertIn("205041 silent", reabrir.construir_lua_retomar(lap, ({"DP-9": 0, "eDP-9": 1}, 0), foto=foto)[0])
         vieja = {**snap, "pantallas": [{k: v for k, v in p.items() if k != "salida"} for p in snap["pantallas"]]}   # guardada por una versión sin nombres
         self.assertIn("205041 silent", reabrir.construir_lua_retomar(vieja, ({"eDP-9": 0, "DP-9": 1}, 0), foto=foto)[0])
 

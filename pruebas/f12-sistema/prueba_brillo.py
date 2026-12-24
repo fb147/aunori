@@ -179,6 +179,22 @@ class Giro(unittest.TestCase):
         self.assertEqual(ps["HDMI-A-9"], elegido)
         self.assertFalse(ps["eDP-9"]["principal"])
 
+    def test_la_de_la_laptop_con_otro_conector(self) -> None:
+        from aunori import hypr
+        ed = lambda n, **k: {"nombre": n, "interna": True, "modo": "1920x1200@60.0", "posicion": "0x0", **k}
+        otra = {"nombre": "HDMI-A-9", "interna": False, "escala": 1}
+        una = hypr._una_por_pantalla
+        # con otro nombre: es la misma, con todo lo suyo
+        self.assertEqual(una([ed("eDP-7", escala=2, principal=True), otra], ["HDMI-A-9", "eDP-9"]),
+                         {"eDP-9": ed("eDP-9", escala=2, principal=True), "HDMI-A-9": otra})
+        # guardada dos veces: vale la que está en uso, y sigue siendo la principal
+        self.assertEqual(una([ed("eDP-7", escala=1.6, principal=True), ed("eDP-9", escala=2, principal=False)], ["eDP-9"]),
+                         {"eDP-9": ed("eDP-9", escala=2, principal=True)})
+        # una laptop con dos pantallas: cada una con lo suyo; y sin la interna a la vista no se toca nada
+        dos = [ed("eDP-7", escala=1), ed("eDP-9", escala=2)]
+        self.assertEqual(una(dos, ["eDP-7", "eDP-9"]), {p["nombre"]: p for p in dos})
+        self.assertEqual(una(dos, ["HDMI-A-9"]), {p["nombre"]: p for p in dos})
+
 
 if __name__ == "__main__":
     unittest.main()

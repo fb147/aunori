@@ -482,8 +482,9 @@ def construir_lua_retomar(snap: dict[str, Any], pantallas: tuple[dict[str, int],
     """Construye el bloque Lua que prepara escritorios y relanza cada app en su lugar exacto. Las que ya se abrieron solas
     al entrar («abiertas») no se abren otra vez: su ventana va al lugar que le toca.
     «pantallas»: el número de cada una y el de la principal, como los da _pantallas_ahora."""
+    from .hypr import la_de_hoy
     ahora, principal = pantallas
-    salidas = {int(p.get("k", 0)): p.get("salida") for p in snap.get("pantallas") or []}
+    salidas = {int(p.get("k", 0)): p.get("salida") and la_de_hoy(p["salida"], list(ahora)) for p in snap.get("pantallas") or []}
 
     def aqui(k: int) -> int:
         """El número que hoy tiene esa pantalla; si no está, el de la principal (en una sesión guardada sin nombres, vale el número)."""

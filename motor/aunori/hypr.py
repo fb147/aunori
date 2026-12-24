@@ -99,11 +99,36 @@ def variables(cursor: str, tamano: int = 24) -> list[list[str]]:
 
 # ── Pantallas (10 §4) ──────────────────────────────────────────────────────────────────
 
+def la_de_hoy(nombre: str, conectadas: list[str]) -> str:
+    """Cómo se llama hoy esa pantalla. El conector de la de la laptop cambia de número según qué gráfica cargue
+    primero; las demás se quedan como están."""
+    if nombre in conectadas or not RE_INTERNA.match(nombre):
+        return nombre
+    internas = [n for n in conectadas if RE_INTERNA.match(n)]
+    return internas[0] if len(internas) == 1 else nombre
+
+
+def _una_por_pantalla(guardadas: list[dict[str, Any]], conectadas: list[str]) -> dict[str, dict[str, Any]]:
+    """Lo guardado, por el nombre de hoy. Si la de la laptop quedó dos veces, vale la del nombre que está en uso."""
+    out: dict[str, dict[str, Any]] = {}
+    for p in sorted(guardadas, key=lambda p: p["nombre"] not in conectadas):      # primero, las de nombre exacto
+        n = la_de_hoy(p["nombre"], conectadas)
+        antes = out.get(n)
+        out[n] = {**p, **(antes or {}), "nombre": n}
+        if antes and p.get("principal"):
+            out[n]["principal"] = True
+    return out
+
+
 def pantallas_detectar() -> Resultado:
     lista: list[dict[str, Any]] = []
+    conectadas: list[str] = []
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
-        r = ejecutar(["hyprctl", "monitors", "-j"], timeout=3)
+        r = ejecutar(["hyprctl", "monitors", "all", "-j"], timeout=3)
         for m in json.loads(r.stdout or "[]"):
+            conectadas.append(m["name"])
+            if m.get("disabled") or (m.get("mirrorOf") or "none") != "none":
+                continue
             # la frecuencia más alta en la resolución de ahora: Hyprland arranca con «preferred», que en
             # muchos paneles es 60 Hz aunque den 120–240 (con eso todo se siente menos fluido)
             hz = m["refreshRate"]
@@ -122,13 +147,14 @@ def pantallas_detectar() -> Resultado:
             except OSError:
                 continue
             nombre = d.name.split("-", 1)[1]
+            conectadas.append(nombre)
             lista.append({"nombre": nombre, "modo": "highrr" if RE_INTERNA.match(nombre) else "preferred", "escala": "auto", "posicion": "auto",
                           "interna": bool(RE_INTERNA.match(nombre))})
     if not lista:
         return Resultado(False, idioma.t("No encontré pantallas conectadas."))
     lista.sort(key=lambda p: (not p["interna"], p["posicion"]))
     v, _ = datos.cargar("pantallas")
-    conocidas = {p["nombre"]: p for p in v.get("pantallas", [])}
+    conocidas = _una_por_pantalla(v.get("pantallas", []), conectadas)
     for p in lista:   # lo que ya se eligió en Ajustes se respeta: modo, escala, giro, lado y cuál es la principal
         conocidas[p["nombre"]] = {**p, **conocidas.get(p["nombre"], {}), "interna": p["interna"]}
     v["pantallas"] = list(conocidas.values())

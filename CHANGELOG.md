@@ -7,6 +7,7 @@
 - **Dormir y volver:** 5 segundos menos al dormir y de 2 a 3 menos al volver. Tras actualizar el núcleo no se hiberna hasta reiniciar, para no perder la sesión, y se dice por qué.
 - **Pantalla de bloqueo propia:** a la escala de cada monitor, con el paisaje, la agenda, la música y tres estilos. Tapa en 0.4 s y, aunque algo falle, la sesión nunca queda a la vista. Tras varios fallos dice cuánto hay que esperar.
 - **Pantallas:** al desconectar una, sus ventanas pasan a la principal y vuelven a su lugar al conectarla. Tapa cerrada con otra pantalla, giro, frecuencia más alta y «solo externa» sin quedarse nunca a oscuras. Brillo de cada monitor por su cable, si lo permite.
+- **La pantalla de la laptop conserva su escala:** en equipos con dos gráficas cambia de nombre entre un arranque y otro, y a veces volvía a la escala automática. Las ventanas que se restauran al entrar también vuelven a ella.
 - **La barra se reparte sola:** a cualquier ancho y con todo encendido, nada se encima; lo que no cabe va en «Más» o «+N». El muelle y la barra lateral también caben siempre.
 - **Micrófono, cámara y sonido en un solo lugar:** qué app usa cada cosa, medidor en vivo, con cuál escuchar, por dónde suena y el volumen de cada app.
 - **Bluetooth que vincula de verdad:** compara, escribe o confirma el código, y si algo falla dice el motivo y qué hacer.

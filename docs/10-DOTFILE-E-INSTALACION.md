@@ -53,7 +53,7 @@ La de `02` §4.1. Además:
 
 ## 4. Detección del equipo
 
-Al instalar y en cada arranque de sesión; resultado en `hardware.json` y `pantallas.json`. Lo que la persona cambie en Ajustes manda sobre lo detectado: el modo, la escala, el giro, el lado y cuál es la principal. Con menos de 6 GB de memoria o 4 hilos o menos (`modesto`), la primera detección deja encendido el Modo lite (`03` §6.6).
+Al instalar y en cada arranque de sesión; resultado en `hardware.json` y `pantallas.json`. Lo que la persona cambie en Ajustes manda sobre lo detectado: el modo, la escala, el giro, el lado y cuál es la principal. La pantalla de la laptop es una sola aunque su conector cambie de número entre un arranque y otro (pasa con dos gráficas, según cuál cargue primero): lo guardado la sigue. Con menos de 6 GB de memoria o 4 hilos o menos (`modesto`), la primera detección deja encendido el Modo lite (`03` §6.6).
 
 | Qué | Cómo | Qué decide |
 |---|---|---|
