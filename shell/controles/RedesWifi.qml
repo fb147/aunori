@@ -26,7 +26,10 @@ Column {
 
     Binding { target: r.wifi; property: "scannerEnabled"; value: r.activo; when: !!r.wifi }
     onActivoChanged: if (!activo) { tarjeta.dejar(); aviso = "" }
-    Component.onDestruction: if (activo && wifi) wifi.scannerEnabled = false      // cerrado el panel desde aquí, tampoco se sigue buscando
+    // Puede haber dos a la vez, el Centro de control sobre Ajustes: la que se va apaga la búsqueda y la que sigue a la vista la enciende
+    Connections { id: sigue; target: r.wifi; enabled: r.activo
+                  function onScannerEnabledChanged() { if (r.activo && !r.wifi.scannerEnabled) r.wifi.scannerEnabled = true } }
+    Component.onDestruction: if (activo && wifi) { sigue.enabled = false; wifi.scannerEnabled = false }
 
     function pideClave(x) {
         const s = x.security

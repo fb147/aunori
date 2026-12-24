@@ -94,6 +94,7 @@ Se miden con `pruebas/f16-publicacion/rendimiento.sh`.
 8. **La fuente del paquete oficial** (`ttf-nunito`), nunca de una carpeta local.
 9. **Hyprland 0.57 en Lua:** `hyprctl eval`, no `keyword`; escritorios con números fijos, no `name:`, para que la dirección de la animación sea predecible.
 10. **`wtype` escribe donde esté el foco:** comprobar el foco antes (§2.5).
+11. **Lo que se destruye estando a la vista no se entera de que dejó de verse:** un `Binding` deja puesto lo último que escribió y ningún «cambió» se dispara. Lo que se crea al pedirlo y enciende algo (buscar redes, escuchar el micrófono) lo apaga también en su `Component.onDestruction`; y si puede haber dos a la vez, la que sigue a la vista lo vuelve a encender.
 
 ### 5.2 El código y las pruebas
 
