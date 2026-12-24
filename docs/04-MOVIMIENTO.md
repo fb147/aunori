@@ -251,7 +251,7 @@ Una animación normal dibuja a la frecuencia del monitor: a 240 Hz, 125 cuadros 
 
 - **Sin rebote:** frena al llegar (`x · (2 − x)`), nunca se pasa.
 - **Manda el reloj:** en un equipo lento salen menos cuadros, no una animación más larga. El viaje empieza en el primer cuadro, y uno que se atrasa cuenta por tres como mucho: se alarga un poco en vez de llegar de un salto.
-- **De un panel a otro,** el nuevo llega en lo que dura una salida.
+- **De un panel a otro,** el nuevo aparece de una vez: con gráfica de verdad, esos cuadros costaban más de lo que se ahorra.
 - **Dónde:** paneles, Todas las apps, menús de clic derecho, avisos e indicador, que van en una ventana de su tamaño. Lo que ocupa la pantalla entera (menú de apagado, Ajustes, la llegada, la vista de grupos) y lo que mueve Hyprland (escritorios y ventanas) sigue de golpe: ahí cada cuadro cuesta la pantalla entera.
 - **De golpe también** con batería al 20 % o menos, movimiento reducido o un juego a la vista (`Tema.conPasos`).
 

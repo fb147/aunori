@@ -101,11 +101,16 @@ Item {
                   + "rfkill -n -o SOFT | grep -qx unblocked && echo avion=0 || echo avion=1; "
                   + "command -v powerprofilesctl >/dev/null && echo perfil=1 || echo perfil=0; "
                   + "systemctl --user -q is-active aunori-no-dormir && echo despierto=$(cat \"$XDG_RUNTIME_DIR/aunori/no-dormir-hasta\" 2>/dev/null || echo sí); "
-                  + "echo vpn=$(nmcli -t -f NAME,TYPE connection show 2>/dev/null | grep -E ':(vpn|wireguard)$' | head -1 | cut -d: -f1); "
-                  + "echo vpnon=$(nmcli -t -f TYPE connection show --active 2>/dev/null | grep -cE '^(vpn|wireguard)$')"]
+                  + "nmcli -t -f TYPE,STATE,NAME connection show 2>/dev/null | sed -nE 's/^(vpn|wireguard):/vpn=/p'"]
         stdout: StdioCollector { onStreamFinished: {
             const r = {}
-            text.trim().split("\n").forEach(l => { const i = l.indexOf("="); if (i > 0) r[l.slice(0, i)] = l.slice(i + 1) })
+            text.trim().split("\n").forEach(l => {
+                const i = l.indexOf("="), k = l.slice(0, i), v = l.slice(i + 1)
+                if (k !== "vpn") { if (i > 0) r[k] = v; return }
+                const j = v.indexOf(":")          // «estado:nombre»; sin estado, desconectada
+                if (r.vpn === undefined) r.vpn = v.slice(j + 1).replace(/\\(.)/g, "$1")
+                if (j > 0) r.vpnon = "1"
+            })
             c.leido = r; c.esperando = ({})
         } }
     }
@@ -133,7 +138,7 @@ Item {
     Column {
         id: todo
         width: parent.width
-        spacing: 14
+        spacing: 14; topPadding: c.editando ? 8 : 0      // que los botones de la primera fila quepan enteros
         visible: c.detalle === ""
 
         // Mosaicos visibles en su orden (09 §3.4). En edición: contorno, (−) (no en el último),
@@ -152,20 +157,21 @@ Item {
                     width: rejilla.celda; height: carga.height
                     Loader { id: carga; width: parent.width; sourceComponent: c.mosaico[hueco.modelData] || null
                              enabled: !c.editando }
-                    Rectangle {
-                        visible: c.editando
-                        anchors.fill: parent; radius: 18; color: "transparent"
-                        border.width: 1; border.color: Tema.alfa(Tema.acento, 0.75)
-                        MouseArea { anchors.fill: parent }
-                    }
-                    BotonRedondo { visible: c.editando && c.visibles.length > 1; x: -7; y: -7; icono: "menos"; peligro: true
-                                   onPulsado: c.guardarMosaicos(c.visibles.filter(x => x !== hueco.modelData)) }
-                    Row {
-                        visible: c.editando
-                        anchors { right: parent.right; top: parent.top; rightMargin: -5; topMargin: -7 }
-                        spacing: 4
-                        BotonRedondo { visible: hueco.index > 0; icono: "atras"; onPulsado: c.mover(hueco.index, -1) }
-                        BotonRedondo { visible: hueco.index < c.visibles.length - 1; icono: "adelante"; onPulsado: c.mover(hueco.index, 1) }
+                    Loader {
+                        active: c.editando; anchors.fill: parent
+                        sourceComponent: Rectangle {
+                            radius: 18; color: "transparent"
+                            border.width: 1; border.color: Tema.alfa(Tema.acento, 0.75)
+                            MouseArea { anchors.fill: parent }
+                            BotonRedondo { visible: c.visibles.length > 1; x: -7; y: -7; icono: "menos"; peligro: true
+                                           onPulsado: c.guardarMosaicos(c.visibles.filter(x => x !== hueco.modelData)) }
+                            Row {
+                                anchors { right: parent.right; top: parent.top; rightMargin: -5; topMargin: -7 }
+                                spacing: 4
+                                BotonRedondo { visible: hueco.index > 0; icono: "atras"; onPulsado: c.mover(hueco.index, -1) }
+                                BotonRedondo { visible: hueco.index < c.visibles.length - 1; icono: "adelante"; onPulsado: c.mover(hueco.index, 1) }
+                            }
+                        }
                     }
                 }
             }
@@ -177,7 +183,7 @@ Item {
             Flow {
                 width: parent.width; spacing: 6
                 Repeater {
-                    model: c.ocultos
+                    model: c.editando ? c.ocultos : []
                     Chip { required property string modelData; icono: "mas"; texto: c.nombres[modelData]
                            onPulsado: c.guardarMosaicos(c.visibles.concat([modelData])) }
                 }
@@ -202,7 +208,7 @@ Item {
             opacity: c.editando ? 0.35 : 1; enabled: !c.editando
             width: parent.width; spacing: 8
             visible: Brillo.hay(c.pantalla)
-            Component.onCompleted: Brillo.releer()              // quizá lo movieron con los botones del monitor
+            Component.onCompleted: Brillo.alAbrir()
             Deslizador {   // la pantalla donde se abrió
                 readonly property string suya: Brillo.cual(c.pantalla)
                 width: parent.width - 42; tipo: "brillo"
@@ -248,14 +254,15 @@ Item {
     }
 
     // ── Detalle: redes o dispositivos, con flecha para volver (04 §5.3) ─────────────────
-    Detalle {
+    Loader {
         id: det
-        width: parent.width
-        visible: c.detalle !== ""
-        tipo: c.detalle
-        wifi: c.wifi
-        luzEncendida: c.leido.luz === "1"
-        onVolver: c.detalle = ""
-        onPedir: (k, a) => c.pedir(k, a)
+        active: c.detalle !== ""; visible: active; width: parent.width
+        sourceComponent: Detalle {
+            tipo: c.detalle
+            wifi: c.wifi
+            luzEncendida: c.leido.luz === "1"
+            onVolver: c.detalle = ""
+            onPedir: (k, a) => c.pedir(k, a)
+        }
     }
 }

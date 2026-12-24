@@ -15,7 +15,6 @@ Timer {
     property bool _ya: false
     function ya() { _ya = true; dentro = true; _ya = false }   // ya estaba dentro: sin hacer el viaje
     property bool _corto: false
-    function otraVez() { if (contados && dentro) { valor = 0; _de = 0; _va = -1; _corto = true; start() } }   // lo de dentro cambió por otra cosa: llega de nuevo, en lo que tarda una salida
     readonly property var _ms: Tema.datos.detalles_ms || ({})
     interval: _ms.lite_paso || 16
     repeat: true

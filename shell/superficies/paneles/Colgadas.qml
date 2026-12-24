@@ -68,9 +68,7 @@ PopupWindow {
         else caja = Qt.rect(c.x, c.y, q.x + q.width - c.x, q.y + q.height - c.y)
     }
     function destapar() {
-        const otro = este && este !== _pintado
         caja = viva ? quiere : Qt.rect(caja.x, caja.y, 1, 1); tapada = false
-        if (otro) (apps.vivo ? apps : panel).reentrar()
     }
     contentItem.opacity: tapada ? 0 : 1
     Connections { target: nada.Window.window

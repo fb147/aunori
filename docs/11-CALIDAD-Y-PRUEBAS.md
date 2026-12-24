@@ -70,6 +70,8 @@ Las pruebas viven en `pruebas/`, una carpeta por área (`pruebas/f05-hypr/…`),
 
 Se miden con `pruebas/f16-publicacion/rendimiento.sh`.
 
+**Un panel crea solo lo que se ve.** Una página de detalle, un formulario, los botones de edición o el círculo de hoy van en un `Loader` que se activa al pedirlos: crearlos escondidos era tres cuartas partes del Centro de control y un tercio del calendario. Y al abrirse no pregunta otra vez lo que se acaba de preguntar.
+
 **El Modo lite nunca gasta más que antes** (`03` §6.6). Antes y después de tocarlo se corre `pruebas/f16-publicacion/consumo.py`: procesador de Hyprland, de la interfaz y de todo el equipo por cada acción (abrir y cerrar paneles, pasar de uno a otro, un aviso, el indicador, cambiar de escritorio, mover y abrir ventanas), en reposo, y la memoria. Se mide en una máquina virtual sin aceleración, el peor caso, y en un equipo con gráfica. Ahí los milisegundos cambian con lo que haga el equipo de afuera: cuentan más los ciclos (`--ciclos`, con `perf`).
 
 **En reposo, nada se dibuja.** `qs -c aunori ipc call revisor cuadros empezar` y, unos segundos después, `… cuadros leer` dicen cuántos cuadros por segundo dibujó cada ventana visible del shell (`todas` incluye las que no dibujaron). Sin tocar nada y con el fondo vivo quieto, solo la barra dibuja: un cuadro cada 5 s, al medir la cápsula de Rendimiento.

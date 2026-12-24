@@ -16,7 +16,7 @@ Column {
     property date base: new Date(hoy.getFullYear(), hoy.getMonth(), 1)
     property int vista: 0                       // 0 mes · 1 semana
     property bool agregando: false
-    onAgregandoChanged: if (!agregando) formulario.evento = null
+    onAgregandoChanged: if (!agregando && formulario) formulario.evento = null
     onVisibleChanged: if (visible) hoy = new Date()
     // una fecha copiada que la isla ofreció agendar: su día y el formulario ya lleno
     function tomar() {
@@ -24,7 +24,7 @@ Column {
         if (!x) return
         const d = new Date(x.dato + "T12:00:00")
         elegido = d; base = new Date(d.getFullYear(), d.getMonth(), 1)
-        formulario.nuevo(x.titulo, x.hora)
+        conForma().nuevo(x.titulo, x.hora)
         Copiado.agendar = null
     }
     // el día que se tocó en el widget Mes
@@ -33,7 +33,7 @@ Column {
         elegido = Fechas.abrir; base = new Date(elegido.getFullYear(), elegido.getMonth(), 1)
         const ev = Fechas.editar ? Estado.eventos.find(x => x.id === Fechas.editar) : null
         Fechas.abrir = null; Fechas.editar = ""
-        if (ev) formulario.editar(ev); else if (agregando) formulario.cerrar()
+        if (ev) conForma().editar(ev); else if (agregando) formulario.cerrar()
     }
     Connections { target: Fechas; function onAbrirChanged() { c.mostrar() } }
     Component.onCompleted: { mostrar(); tomar() }
@@ -96,17 +96,15 @@ Column {
                     // el elegido, un fondo suave; hoy, su número en un círculo lleno del acento
                     color: sel && !esHoy ? Tema.alfa(Tema.acento, 0.18) : (z.containsMouse ? Tema.alfa(Tema.tinte, 0.08) : "transparent")
                     Behavior on color { MovColor { clave: "hover" } }
-                    Rectangle {
-                        visible: celda.esHoy && Tema.conEfectos
-                        anchors.centerIn: hoyPill; width: 34; height: 34; radius: 17
-                        color: Tema.alfa(Tema.acento, 0.24 * Tema.luz)
-                    }
-                    Relleno {
-                        id: hoyPill
-                        visible: celda.esHoy
+                    Loader {   // solo el de hoy: es un degradado curvo, y son hasta 42 días
+                        active: celda.esHoy
                         anchors.horizontalCenter: parent.horizontalCenter; y: 3
-                        width: 28; height: 28; radio: 14
-                        desde: Tema.acento; hasta: Tema.acento2
+                        sourceComponent: Item {
+                            width: 28; height: 28
+                            Rectangle { visible: Tema.conEfectos; anchors.centerIn: parent; width: 34; height: 34; radius: 17
+                                        color: Tema.alfa(Tema.acento, 0.24 * Tema.luz) }
+                            Relleno { anchors.fill: parent; radio: 14; desde: Tema.acento; hasta: Tema.acento2 }
+                        }
                     }
                     Texto { anchors.horizontalCenter: parent.horizontalCenter; y: 6; text: celda.modelData.getDate(); tabular: true
                             estilo: "control"; font.weight: celda.esHoy || celda.sel ? 700 : 500
@@ -135,15 +133,15 @@ Column {
                 estilo: "control"; font.weight: 700; color: Tema.textoFuerte
                 text: { const t = Idioma.fechaLarga(c.elegido); return t ? t.charAt(0).toUpperCase() + t.slice(1) : "" } }
         Boton { id: mas; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; mini: true; icono: "mas"; texto: Idioma.t("Evento")
-                visible: !c.agregando; onPulsado: formulario.nuevo("", "") }
+                visible: !c.agregando; onPulsado: c.conForma().nuevo("", "") }
         Row {
             id: guardar
             visible: c.agregando
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 6
-            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Cancelar"); onPulsado: formulario.cerrar() }
-            Boton { mini: true; enabled: formulario.puede; onPulsado: formulario.guardar()
-                    texto: formulario.movido ? Idioma.t("Mover aquí") : formulario.evento ? Idioma.t("Guardar") : Idioma.t("Agregar") }
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Cancelar"); onPulsado: c.formulario.cerrar() }
+            Boton { mini: true; enabled: !!c.formulario && c.formulario.puede; onPulsado: c.formulario.guardar()
+                    texto: !c.formulario ? "" : c.formulario.movido ? Idioma.t("Mover aquí") : c.formulario.evento ? Idioma.t("Guardar") : Idioma.t("Agregar") }
         }
     }
     readonly property var delElegido: Fechas.cosasDe(c.elegido)
@@ -155,24 +153,25 @@ Column {
             width: c.width; cosa: c.delElegido[index] || ({})
             onAbrir: {
                 if (cosa.tipo === "clase") { Estado.abrirPanel(""); Estado.formulario = { tipo: "horario", elemento: cosa.id, pantalla: Estado.pantallaFoco } }
-                else formulario.editar(cosa.evento)
+                else c.conForma().editar(cosa.evento)
             }
         }
     }
     Texto { visible: c.delElegido.length === 0 && !c.agregando; text: Idioma.t("Nada este día."); estilo: "base"; color: Tema.textoSecundario }
 
-    // «+ Evento», o el que se tocó: toma el lugar de la lista, junto al mes, y tocar otro día lo mueve
-    FormEvento {
-        id: formulario
-        visible: c.agregando
-        width: c.width; dia: c.elegido
-        onListo: c.agregando = false
-        onAbierto: c.agregando = true
+    // «+ Evento», o el que se tocó: toma el lugar de la lista, junto al mes, y tocar otro día lo mueve. Se crea la primera vez
+    // que hace falta: era un tercio de lo que tardaba en abrir el calendario
+    readonly property var formulario: hueco.item
+    function conForma() { hueco.active = true; return hueco.item }
+    Loader {
+        id: hueco
+        active: false; visible: c.agregando; width: c.width
+        sourceComponent: FormEvento { dia: c.elegido; onListo: c.agregando = false; onAbierto: c.agregando = true }
     }
     Texto {   // lo demás de ese día, para no encimarlo
         visible: c.agregando && text !== ""
         width: c.width; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoTenue
-        text: { const l = c.delElegido.filter(x => x.hora && !(formulario.evento && formulario.evento.id === x.id))
+        text: { const e = c.formulario && c.formulario.evento, l = c.delElegido.filter(x => x.hora && !(e && e.id === x.id))
                 return l.length ? Idioma.t("Ese día: {lista}", { lista: l.map(x => Tema.horaDe(x.hora) + " " + x.titulo).join(" · ") }) : "" }
     }
 

@@ -15,7 +15,9 @@ Column {
     property var wifi
     signal volver()
     spacing: 10
-    opacity: visible ? 1 : 0
+    property bool _llego: false             // se crea al pedirlo, y entra
+    Component.onCompleted: _llego = true
+    opacity: _llego ? 1 : 0
     Behavior on opacity { Mov { clave: "contenido" } }
     Keys.onEscapePressed: d.volver()
 

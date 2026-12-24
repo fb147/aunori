@@ -47,7 +47,8 @@ Column {
                 Toque { pulsado: z.pressed; hundir: 0.93 }
                 color: z.containsMouse && !esHoy ? Tema.alfa(Tema.tinte, 0.10) : "transparent"
                 Behavior on color { MovColor { clave: "hover" } }
-                Relleno { visible: dia.esHoy; anchors.horizontalCenter: parent.horizontalCenter; y: 1; width: 24; height: 24; radio: 12; desde: Tema.acento; hasta: Tema.acento2 }
+                Loader { active: dia.esHoy; anchors.horizontalCenter: parent.horizontalCenter; y: 1      // solo el de hoy: es un degradado curvo
+                         sourceComponent: Relleno { width: 24; height: 24; radio: 12; desde: Tema.acento; hasta: Tema.acento2 } }
                 Texto { anchors.horizontalCenter: parent.horizontalCenter; y: 4; text: dia.modelData.getDate(); tabular: true
                         estilo: "meta"; font.weight: dia.esHoy ? 700 : 500
                         color: dia.esHoy ? Tema.sobreAcento : dia.fuera ? Tema.textoTenue : Tema.textoFuerte }

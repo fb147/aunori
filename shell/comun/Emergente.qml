@@ -19,7 +19,6 @@ Item {
 
     property bool enPasos: false
     Pasos { id: pasos; dentro: e.abierto && Tema.modoLite; contados: e.enPasos && Tema.conPasos }
-    function reentrar() { pasos.otraVez() }      // en Modo lite: lo que lleva cambió, y llega como si se abriera
     property real progreso: pasos.valor  // el recorrido (pasa apenas de 1 al asentarse)
     property real luz: pasos.valor       // la opacidad
     // lo de dentro: entra cuando el vidrio ya va a medio camino y se va primero

@@ -34,7 +34,10 @@ Singleton {
     property var tercos: []                 // salidas que contestan y no obedecen: se dice, no se ofrece
     readonly property var _salidas: Quickshell.screens.map(s => s.name)
     readonly property bool _hayMonitor: _salidas.some(s => !Monitores.interna(s))
+    property real _leido: 0                 // cuándo contestaron
     function releer(probar) { if (_hayMonitor && !lee.running) { lee.command = ["aunori", "pantalla", "brillos"].concat(probar ? ["probar"] : [], ["--json"]); lee.running = true } }
+    // al abrir donde se ve, por si lo movieron con sus botones. Preguntarlo cuesta más que dibujar el panel: vale lo de hace un minuto
+    function alAbrir() { if (Date.now() - _leido > 60000) releer() }
     on_SalidasChanged: conecta.restart()
     Timer { id: conecta; interval: 2000; running: true; onTriggered: b.releer() }       // recién conectado aún no contesta
     Process {
@@ -42,6 +45,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: {
             let d; try { d = JSON.parse(text).datos } catch (e) { return }
             const m = {}
+            b._leido = Date.now()
             b.tercos = (d.tercos || []).map(x => x.pantalla)
             d.brillos.forEach(x => { if (x.canal !== null) m[x.pantalla] = { canal: x.canal, tope: x.tope, valor: x.valor } })
             b.monitores = m
