@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Cuánto gasta el escritorio en escenas siempre iguales (11 §4). Se corre antes y después de un cambio y se compara.
 
-  consumo.py [--escenas a,b] [--rondas N] [--ciclos] [--si-quieto] [--salida archivo.json]
+  consumo.py [--escenas a,b] [--rondas N] [--reposo segundos] [--ciclos] [--si-quieto] [--salida archivo.json]
 
   reposo       nada: ms de procesador por segundo
   paneles      abrir y cerrar Centro de control, calendario, avisos y Todas las apps
@@ -28,6 +28,7 @@ from pathlib import Path
 ESCENAS = "reposo,paneles,cambiar,aviso,indicador,escritorios,ventanas,abrir"
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--rondas", type=int, default=4)
+ap.add_argument("--reposo", type=int, default=8)
 ap.add_argument("--escenas", default=ESCENAS)
 ap.add_argument("--ciclos", action="store_true")
 ap.add_argument("--si-quieto", action="store_true", help="se detiene si la persona toca el puntero o el teclado")
@@ -86,12 +87,12 @@ except OSError:
 
 
 def lee():
-    """Lo acumulado hasta ahora: ms de procesador y joules de la gráfica."""
-    st = Path(f"/proc/{PH}/stat").read_text().rsplit(")", 1)[1].split()
+    """Lo acumulado hasta ahora: ms de procesador y joules de la gráfica. El de Hyprland, hilo por hilo: /proc/<n>/stat va de 10 en 10 ms."""
+    hilos = [int(x.read_text().split()[0]) for x in Path(f"/proc/{PH}/task").glob("*/schedstat")]
     todo = [int(x) for x in Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:9]]
     mj = ctypes.c_ulonglong()
     gpu = mj.value / 1000 if nv and nv.nvmlDeviceGetTotalEnergyConsumption(GPU, ctypes.byref(mj)) == 0 else 0.0
-    return {"t": time.monotonic(), "hyprland": (int(st[11]) + int(st[12])) * 1000 / CLK,
+    return {"t": time.monotonic(), "hyprland": sum(hilos) / 1e6,
             "interfaz": int(GRUPO.read_text().split()[1]) / 1000,
             "equipo": (sum(todo) - todo[3] - todo[4]) * 1000 / CLK, "gpu_J": gpu}
 
@@ -224,7 +225,7 @@ try:
     if hypr("/cursorpos") == mano[0]:
         mano[1] = teclas()
     qs("fondo", "quieto", "180")
-    r = mide([lambda: None], 8, 1)
+    r = mide([lambda: None], a.reposo, 1)
     base = {k: r[k] / r["s"] for k in ("hyprland", "interfaz", "equipo", "gpu_J")}
     base_c = {k: v / r["s"] for k, v in r["ciclos"].items()}
     res["reposo"] = {**{k: round(v, 2) for k, v in base.items()}, **({"ciclos": {k: round(v) for k, v in base_c.items()}} if base_c else {})}
