@@ -10,12 +10,26 @@ hay() { command -v "$1" >/dev/null 2>&1; }
 # Español si Aunori está en español; con los demás idiomas, inglés
 _codigo="$(sed -n 's/.*"codigo"[: ]*"\([a-z]*\)".*/\1/p' "$CFG/aunori/ajustes.json" 2>/dev/null | head -n 1)"
 [ "${_codigo:-${LANG:0:2}}" = es ] && ES=1 || ES=0
-t() {       # t "Quedan {n} GB" n=3
+t() {       # t "{app} está bien" app=Hyprland
     local x="$1"; shift
     [ $ES = 1 ] || x="${EN[$x]:-$x}"
     local p
     for p in "$@"; do x="${x//\{${p%%=*}\}/${p#*=}}"; done
     printf '%s' "$x"
+}
+
+motivo() {        # por qué no abrió la última vez, según «entrar»
+    case "$(sed -n 's/^motivo=//p' "$EST/entrada/estado" 2>/dev/null)" in
+        hyprland-no-abre) t "Hyprland no abrió" ;;
+        hyprland-se-cae) t "Hyprland se cerró al abrir" ;;
+        hyprland-mudo) t "Hyprland no contestó" ;;
+        interfaz) t "la interfaz de Aunori no abrió" ;;
+        congelado) t "el equipo se apagó o se congeló antes de terminar de abrir" ;;
+    esac
+}
+que_paso() {      # la misma razón, en una frase; nada si no se sabe
+    local x; x="$(motivo)"
+    [ -z "$x" ] || t "Lo que pasó: {que} ({cuando})." que="$x" cuando="$(sed -n 's/^cuando=\(.*\)T\(.....\).*/\1 \2/p' "$EST/entrada/estado")"
 }
 
 # Una terminal suelta, sin la configuración de nadie: si esa es la que falla, esta abre igual
@@ -56,6 +70,10 @@ declare -A EN=(
     ["Cierra esta sesión y abre Aunori, sin volver a pedir la contraseña"]="Closes this session and opens Aunori, without asking for the password again"
     ["Buscar una app"]="Find an app"
     ["¿Qué quieres hacer?"]="What do you want to do?"
+    ["Esta es la sesión de respaldo: un escritorio sencillo para reparar Aunori o trabajar mientras tanto."]="This is the fallback session: a simple desktop to repair Aunori or to work in the meantime."
+    ["Tus archivos son los de siempre. Arriba están las apps; abajo, las ventanas que abras."]="Your files are the same as always. Your apps are at the top; the windows you open, at the bottom."
+    ["Seguir trabajando aquí"]="Keep working here"
+    ["Cerrar ventana"]="Close window"
     ["Bloquear"]="Lock"
     ["Suspender"]="Suspend"
     ["Cerrar sesión"]="Sign out"

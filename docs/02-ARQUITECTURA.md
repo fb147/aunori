@@ -146,7 +146,7 @@ Cada superficie es una carpeta con su archivo principal y sus partes, y los cont
 
 Con el módulo `niri` (`10` §6), SDDM no abre Hyprland directamente: abre `/usr/lib/aunori/entrar`, un guion de bash de root que **no usa nada de Aunori** (ni su motor, ni su interfaz, ni su repositorio). Si lo que falla es Aunori, eso sigue en pie.
 
-- **Dos sesiones** en `/usr/share/wayland-sessions/`: «Aunori» (`aunori.desktop`) y «Sesión de respaldo» (`aunori-respaldo.desktop`). Las que ponen los paquetes (Hyprland, niri, Plasma) no se tocan: son la salida si `entrar` fallara.
+- **Dos sesiones** en `/usr/share/wayland-sessions/`: «Aunori» (`aunori.desktop`) y «Sesión de respaldo» (`aunori-respaldo.desktop`). Las que ponen los paquetes (Hyprland, niri, Plasma) no se tocan: son la salida si `entrar` fallara. En la pantalla de entrada van aparte, en «Otros escritorios» (`04` §6.2): «Niri» a secas es niri de fábrica, sin apps a la vista ni «Reparar Aunori», y por el nombre se confundía con esta.
 - **Qué es abrir bien:** Hyprland responde y `aunori-shell` lleva 10 s seguidos en pie. A partir de ahí `entrar` solo espera a que la sesión termine: no vigila nada más, no gasta procesador y nunca vuelve a intervenir.
 - **Qué es fallar:** Hyprland no llega a abrir; se cae al abrir (`start-hyprland` lo levanta en modo seguro); o la interfaz se rinde (`failed`) o no arranca en 60 s.
 - **La segunda vez va sola:** si falló Hyprland, se vuelve a abrir; si falló la interfaz, solo se levanta la interfaz, sin cerrar nada. **A la segunda falla seguida entra la sesión de respaldo**, en la misma entrada y sin volver a pedir la contraseña.
@@ -162,7 +162,10 @@ Con el módulo `niri` (`10` §6), SDDM no abre Hyprland directamente: abre `/usr
 
 | Pieza | Con qué |
 |---|---|
-| Barra: apps, terminal, archivos, navegador, reloj, red, sonido, batería, «Reparar Aunori», «Volver a Aunori» y salir | `waybar` |
+| Barra de arriba: apps, terminal, archivos, navegador, reloj, red, sonido, batería, «Reparar Aunori», «Volver a Aunori» y salir | `waybar` |
+| Barra de abajo: las ventanas abiertas, en las dos pantallas (clic para ir a una), y «Cerrar ventana»; sin nada abierto no se ve | `waybar` |
+| Bienvenida: qué es esto y tres salidas, reparar, volver a Aunori o seguir trabajando | `fuzzel` |
+| Fondo: el de la pantalla de entrada, que ya es el del día | `swaybg` |
 | Lanzador (`Super + Espacio`) y menú de salir | `fuzzel` |
 | Terminal, archivos | `kitty`, `dolphin` (los que ya hay) |
 | Wi-Fi | `nmtui` en la terminal |
@@ -170,7 +173,9 @@ Con el módulo `niri` (`10` §6), SDDM no abre Hyprland directamente: abre `/usr
 
 El teclado es el elegido en Aunori y las capturas van a la carpeta de imágenes: `entrar` escribe las dos cosas en `$XDG_RUNTIME_DIR/aunori-entrada/niri.kdl`, que incluye la configuración de fábrica, y lo valida; si niri no lo acepta, abre con la de fábrica sola.
 
-Los atajos son los de siempre donde existe lo mismo: `Super + Q` cierra, `Super + F` pantalla completa, `Super + L` bloquea, `Super + 1–9` escritorios, `Super + Esc` salir. La barra habla en palabras, no con dibujos: quien llega ahí no la conoce. En español si Aunori está en español; en inglés con los demás idiomas.
+**Quien llega ahí no la conoce, y no tiene que aprender nada:** cada ventana ocupa la pantalla entera, lleva su barra de título con × (la dibuja la app) y aparece abajo en cuanto se abre; niri las pone en fila, y sin esa lista una ventana fuera de la vista parecía perdida. La bienvenida sale un segundo después de entrar: si Aunori falló dice qué pasó y viene marcada «Reparar Aunori»; si se entró por gusto, «Seguir trabajando aquí». Con Esc o un clic fuera se queda uno trabajando, y todo lo que ofrece sigue en la barra.
+
+Los atajos son los de siempre donde existe lo mismo: `Super + Q` cierra, `Super + F` pantalla completa, `Super + L` bloquea, `Super + 1–9` escritorios, `Super + Esc` salir. Las barras hablan en palabras, no con dibujos. En español si Aunori está en español; en inglés con los demás idiomas.
 
 **«Reparar Aunori»** (`/usr/lib/aunori/reparar`; también con `aunori-reparar` desde una consola de texto, `Ctrl + Alt + F3`): revisa y dice en palabras qué falla (disco lleno, núcleo recién actualizado, bibliotecas que no cuadran, enlaces rotos, archivos cambiados, datos dañados) y recomienda **una** de estas, que solo corren si la persona las elige: liberar espacio, reiniciar, actualizar el sistema, reinstalar los programas de Aunori, volver a aplicar Aunori, buscar una versión más nueva y regresar a la anterior. Revisar no cambia nada. Si hay archivos de Aunori cambiados por la persona, lo dice; antes de volver a aplicar ofrece guardarlos aparte (`git stash`), y sin un sí no los toca. Los detalles técnicos se abren aparte. Cómo volver a una instantánea del sistema solo lo explica.
 

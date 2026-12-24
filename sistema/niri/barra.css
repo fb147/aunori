@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
-   La barra de la sesión de respaldo (02 §5.1), en los colores de Tierra. */
+   Las barras de la sesión de respaldo (02 §5.1), en los colores de Tierra. */
 * {
     font-family: Nunito, sans-serif;
     font-size: 15px;
@@ -26,5 +26,27 @@ window#waybar {
 #network:hover, #pulseaudio:hover { background: #523c28; color: #f7efe3; }
 #battery.warning { color: #f2af48; }
 #battery.critical:not(.charging) { color: #e0684e; }
+/* La de abajo: lo que está abierto. Sin nada abierto no se ve */
+window#waybar.abiertas.empty, window#waybar.abiertas.empty #window { background: transparent; }
+#taskbar { margin-left: 6px; }
+#taskbar button {
+    margin: 5px 2px;
+    padding: 3px 12px;
+    border: none;
+    border-radius: 11px;
+    background: #2a2019;
+    color: #cdbca4;
+    box-shadow: none;
+    text-shadow: none;
+}
+#taskbar button.active { background: #523c28; color: #fff8ee; }
+#taskbar button:hover { background: #64492f; color: #fff8ee; }
+#window {
+    margin: 5px 8px 5px 2px;
+    padding: 3px 14px;
+    border-radius: 11px;
+    background: #43301f;
+}
+#window:hover { background: #8a3f2c; color: #fff8ee; }
 tooltip { background: #1c1611; border: 1px solid #523c28; border-radius: 11px; }
 tooltip label { color: #f7efe3; padding: 4px; }

@@ -1,7 +1,8 @@
 # Módulo niri (02 §5.1): la sesión de respaldo. Sin nada de Aunori ni de Hyprland; unos 56 MB instalados.
 niri
 xwayland-satellite    # las apps que aún piden X11
-waybar                # la barra
+waybar                # las barras
 fuzzel                # el lanzador y los menús
+swaybg                # el fondo
 swaylock              # el bloqueo
 swayidle              # bloquear a los 10 min y al suspender

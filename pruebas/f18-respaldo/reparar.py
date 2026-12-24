@@ -208,7 +208,7 @@ def volver_a_intentar():
 def textos_en_ingles():
     hay = set(re.findall(r'^\s+\["((?:[^"\\]|\\.)*)"\]="', (D / "comun.sh").read_text(), re.M))
     usa = set()
-    for f in ("respaldo", "reparar"):
+    for f in ("respaldo", "reparar", "comun.sh"):
         s = (D / f).read_text()
         usa |= set(re.findall(r'(?<![\w-])t "((?:[^"\\]|\\.)*)"', s))
     assert not usa - hay, f"sin inglés: {usa - hay}"

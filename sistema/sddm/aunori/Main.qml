@@ -33,6 +33,7 @@ Rectangle {
         es: {
             sesion: "Sesión", clave: "Contraseña", mal: "Contraseña incorrecta", espera: "Demasiados intentos: espera {n} min",
             mayus: "Bloq Mayús está activado", respaldo: "Respaldo", respaldoPar: "(respaldo)", sesionRespaldo: "Sesión de respaldo",
+            otros: "Otros escritorios",
             reiniciar: "Reiniciar", apagar: "Apagar",
             dias: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
             meses: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
@@ -41,6 +42,7 @@ Rectangle {
         en: {
             sesion: "Session", clave: "Password", mal: "Incorrect password", espera: "Too many attempts: wait {n} min",
             mayus: "Caps Lock is on", respaldo: "Fallback", respaldoPar: "(fallback)", sesionRespaldo: "Fallback session",
+            otros: "Other desktops",
             reiniciar: "Restart", apagar: "Shut down",
             dias: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
             meses: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -99,8 +101,9 @@ Rectangle {
     property bool saliendo: false
     Component.onCompleted: { iniciado = true; clave.forceActiveFocus() }
 
-    // ── Sesión (04 §6.2): primero las de Aunori, si está el módulo «niri»; las demás, debajo y atenuadas. Sin él, Aunori
-    // es «Hyprland» y el respaldo, Plasma ──
+    // ── Sesión (04 §6.2): a la vista, Aunori y su respaldo; las demás, en «Otros escritorios»: «Niri» a secas no es la
+    // sesión de respaldo, y quien la elegía por el nombre acababa en un escritorio sin nada. Sin el módulo «niri»,
+    // Aunori es «Hyprland» y el respaldo, Plasma ──
     readonly property var sesiones: {
         const l = []
         for (let i = 0; i < sessionModel.rowCount(); i++) {
@@ -112,12 +115,17 @@ Rectangle {
         return l.sort((a, b) => a.lugar - b.lugar || a.i - b.i)
     }
     readonly property bool conRespaldo: sesiones.some(x => x.lugar === 1)
-    // La última que se usó. La de respaldo, solo si así se eligió en Ajustes: que nadie se quede en ella sin querer
+    readonly property var aLaVista: sesiones.filter(x => conRespaldo ? x.lugar < 2 : x.lugar === 2 || esPlasma(x))
+    readonly property var otras: aLaVista.length ? sesiones.filter(x => !aLaVista.includes(x)) : []
+    property bool otrasAbiertas: false
+    onListaAbiertaChanged: if (listaAbierta) otrasAbiertas = otras.some(x => x.i === sesion)
+    // Con la de respaldo puesta, siempre Aunori: ninguna otra viene marcada por haber sido la última. La de respaldo, solo
+    // si así se eligió en Ajustes: que nadie se quede en ella sin querer. Sin ella, la última que se usó
     property int sesion: {
         const de = f => (sesiones.find(x => x.archivo === f) || { i: -1 }).i
         if (config.sesion === "aunori-respaldo" && conRespaldo) return de("aunori-respaldo")
+        if (de("aunori") >= 0) return de("aunori")
         const ultima = sesiones.find(x => x.i === sessionModel.lastIndex)
-        if (de("aunori") >= 0 && (!ultima || ultima.archivo === "aunori-respaldo" || ultima.archivo === "hyprland")) return de("aunori")
         return ultima ? ultima.i : Math.max(0, de("hyprland"))
     }
     readonly property var elegida: sesiones.find(x => x.i === sesion) || ({ archivo: "", nombre: "", lugar: 3 })
@@ -621,11 +629,12 @@ Rectangle {
         visible: opacity > 0.01
         opacity: raiz.listaAbierta ? 1 : 0
         scale: raiz.listaAbierta ? 1 : 0.94
-        // debajo de la tarjeta; en una pantalla baja, donde no cabe, se abre hacia arriba sobre la píldora
-        readonly property bool abajoCabe: tarjeta.y + tarjeta.height + 10 + height <= lienzo.height - 8
+        // Debajo de la tarjeta, sin tapar la píldora; al desplegar «Otros escritorios» sube lo justo para caber. En una
+        // pantalla baja, donde ni plegada cabe, se abre hacia arriba sobre la píldora
+        readonly property bool abajoCabe: raiz.pildoraY + 38 + filas.implicitHeight + 16 <= lienzo.height - 8
         transformOrigin: abajoCabe ? Item.Top : Item.Bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        y: abajoCabe ? tarjeta.y + tarjeta.height + 10 : Math.max(8, raiz.pildoraY - height - 10)
+        y: abajoCabe ? Math.min(tarjeta.y + tarjeta.height + 10, lienzo.height - 8 - height) : Math.max(8, raiz.pildoraY - height - 10)
         width: 260; height: col.implicitHeight + 16
         Behavior on opacity { NumberAnimation { duration: raiz.listaAbierta ? 200 : 150; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.listaAbierta ? raiz.cEntra : raiz.cSale } }
         Behavior on scale { NumberAnimation { duration: raiz.listaAbierta ? 200 : 150; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.listaAbierta ? raiz.cEntra : raiz.cSale } }
@@ -656,37 +665,83 @@ Rectangle {
         Column {
             id: col
             anchors.centerIn: parent; width: parent.width - 16
-            spacing: 2
-            Repeater {
-                model: raiz.sesiones
+            Column {
+                id: filas
+                width: parent.width
+                spacing: 2
+                Repeater { model: raiz.aLaVista.length ? raiz.aLaVista : raiz.sesiones; delegate: filaSesion }
                 Rectangle {
-                    id: filaSesion
-                    required property var modelData
-                    readonly property bool ajena: raiz.conRespaldo && modelData.lugar > 1
-                    width: col.width; height: ajena ? 30 : 36; radius: 12
-                    color: modelData.i === raiz.sesion
-                         ? raiz.alfa(raiz.cAcento, filaZona.containsMouse ? 0.42 : 0.30)
-                         : (filaZona.containsMouse ? raiz.alfa(raiz.cTexto, 0.10) : "transparent")
-                    scale: filaZona.pressed ? 0.98 : 1
+                    visible: raiz.otras.length > 0
+                    width: parent.width; height: 32; radius: 12
+                    color: otrasZona.containsMouse ? raiz.alfa(raiz.cTexto, 0.10) : "transparent"
+                    scale: otrasZona.pressed ? 0.98 : 1
                     Behavior on color { ColorAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
-                    Behavior on scale { NumberAnimation { duration: filaZona.pressed ? raiz.tPulsar : raiz.tRebote; easing.type: Easing.BezierSpline; easing.bezierCurve: filaZona.pressed ? raiz.cCalma : raiz.cRebote } }
-
+                    Behavior on scale { NumberAnimation { duration: otrasZona.pressed ? raiz.tPulsar : raiz.tRebote; easing.type: Easing.BezierSpline; easing.bezierCurve: otrasZona.pressed ? raiz.cCalma : raiz.cRebote } }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter; x: 14
-                        text: filaSesion.modelData.nombre + (raiz.esPlasma(filaSesion.modelData) ? " " + raiz.txt.respaldoPar : "")
-                        font.family: "Nunito"; font.pixelSize: filaSesion.ajena ? 14 : 15; color: filaSesion.ajena ? raiz.cSec : raiz.cTexto
+                        font.family: "Nunito"; font.pixelSize: 14; color: raiz.cSec
+                        text: raiz.txt.otros || raiz._textos.en.otros
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 14
+                        font.family: "Nunito"; font.pixelSize: 14; color: raiz.cSec
+                        text: "▾"
+                        rotation: raiz.otrasAbiertas ? 180 : 0
+                        Behavior on rotation { NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra } }
                     }
                     MouseArea {
-                        id: filaZona
+                        id: otrasZona
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            raiz.sesion = filaSesion.modelData.i
-                            raiz.listaAbierta = false
-                            clave.forceActiveFocus()
-                        }
+                        onClicked: raiz.otrasAbiertas = !raiz.otrasAbiertas
                     }
+                }
+            }
+            Item {
+                width: parent.width; clip: true
+                height: raiz.otrasAbiertas ? otrasFilas.implicitHeight : 0
+                opacity: raiz.otrasAbiertas ? 1 : 0
+                Behavior on height { enabled: raiz.listaAbierta; NumberAnimation { duration: 220; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra } }
+                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cEntra } }
+                Column {
+                    id: otrasFilas
+                    width: parent.width
+                    topPadding: 2; spacing: 2
+                    Repeater { model: raiz.otras; delegate: filaSesion }
+                }
+            }
+        }
+    }
+    Component {
+        id: filaSesion
+        Rectangle {
+            id: fila
+            required property var modelData
+            readonly property bool ajena: raiz.otras.some(x => x.i === modelData.i)      // «modelData» es una copia
+            width: parent ? parent.width : 0; height: ajena ? 30 : 36; radius: 12
+            color: modelData.i === raiz.sesion
+                 ? raiz.alfa(raiz.cAcento, filaZona.containsMouse ? 0.42 : 0.30)
+                 : (filaZona.containsMouse ? raiz.alfa(raiz.cTexto, 0.10) : "transparent")
+            scale: filaZona.pressed ? 0.98 : 1
+            Behavior on color { ColorAnimation { duration: raiz.tHover; easing.type: Easing.BezierSpline; easing.bezierCurve: raiz.cCalma } }
+            Behavior on scale { NumberAnimation { duration: filaZona.pressed ? raiz.tPulsar : raiz.tRebote; easing.type: Easing.BezierSpline; easing.bezierCurve: filaZona.pressed ? raiz.cCalma : raiz.cRebote } }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter; x: fila.ajena ? 26 : 14
+                width: parent.width - x - 10; elide: Text.ElideRight
+                text: fila.modelData.nombre + (raiz.esPlasma(fila.modelData) ? " " + raiz.txt.respaldoPar : "")
+                font.family: "Nunito"; font.pixelSize: fila.ajena ? 14 : 15; color: fila.ajena ? raiz.cSec : raiz.cTexto
+            }
+            MouseArea {
+                id: filaZona
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    raiz.sesion = fila.modelData.i
+                    raiz.listaAbierta = false
+                    clave.forceActiveFocus()
                 }
             }
         }

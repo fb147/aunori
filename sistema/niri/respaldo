@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # respaldo — lo que hacen la barra y los atajos de la sesión de respaldo (02 §5.1). No usa nada de Aunori: solo niri,
-# waybar, fuzzel, swaylock y lo que ya trae el sistema.
+# waybar, fuzzel, swaybg, swaylock y lo que ya trae el sistema.
 set -u
 AQUI="${AUNORI_RESPALDO:-/usr/lib/aunori}"      # las pruebas lo cambian
 . "$AQUI/comun.sh"
@@ -20,7 +20,37 @@ cerrar_ventanas() {      # como con su ×: la que quiera guardar se queda, y aqu
 }
 terminar() { niri msg action quit --skip-confirmation >/dev/null 2>&1; }
 
-# La barra: su configuración se escribe aquí, con las palabras en el idioma de la persona
+fondo() {        # el de la pantalla de entrada, que ya es el del día; sin él, el color liso de niri.kdl
+    local x
+    hay swaybg || return
+    for x in /var/lib/aunori/entrada/fondo.png "${XDG_CACHE_HOME:-$HOME/.cache}/aunori/fondo-actual.png"; do
+        [ -r "$x" ] && exec swaybg --mode fill --image "$x" >/dev/null 2>&1
+    done
+}
+bienvenida() {   # dónde está la persona y qué puede hacer. Con Esc o un clic fuera, se queda trabajando
+    local m va=() r="$(t "Reparar Aunori")" v="" s="$(t "Seguir trabajando aquí")" x
+    if [ "${AUNORI_ENTRADA:-}" = falla ]; then
+        v="$(t "Volver a intentar con Aunori")"
+        m="$(t "Aunori no abrió dos veces seguidas. Esta es la sesión de respaldo: aquí puedes repararlo y seguir trabajando.")"
+        x="$(que_paso)"; [ -z "$x" ] || m+=$'\n\n'"$x"
+    else
+        v="$(t "Volver a Aunori")"
+        m="$(t "Esta es la sesión de respaldo: un escritorio sencillo para reparar Aunori o trabajar mientras tanto.")"
+        m+=$'\n\n'"$(t "Tus archivos son los de siempre. Arriba están las apps; abajo, las ventanas que abras.")"
+    fi
+    m+=$'\n '
+    se_puede_volver || v=""
+    va=("$r" ${v:+"$v"} "$s")
+    x="$(printf '%s\n' "${va[@]}" | fuzzel --config "$D/fuzzel.ini" --dmenu --only-match --mesg "$m" --mesg-mode wrap --hide-prompt \
+        --lines ${#va[@]} --width 50 --select "$([ "${AUNORI_ENTRADA:-}" = falla ] && echo "$r" || echo "$s")")"
+    case "$x" in
+        "") ;;
+        "$r") if [ "${AUNORI_ENTRADA:-}" = falla ]; then exec "$YO" reparar al-entrar; else exec "$YO" reparar; fi ;;
+        "$v") exec "$YO" aunori ;;
+    esac
+}
+
+# Las barras: arriba, lo que se puede hacer; abajo, lo que está abierto. Su configuración se escribe aquí, con las palabras en el idioma de la persona
 json() { local s="${1//\\/\\\\}"; printf '"%s"' "${s//\"/\\\"}"; }
 boton() {     # <nombre> <texto> <al pulsar> [pista]
     printf '  "custom/%s": {"format": %s, "tooltip": %s, "tooltip-format": %s, "on-click": %s},\n' "$1" "$(json "$2")" \
@@ -30,7 +60,7 @@ barra() {
     local cfg="$RUN/barra.json" n=0 antes
     mkdir -p "$RUN"
     {
-        printf '{\n  "layer": "top", "position": "top", "height": 40, "spacing": 0, "reload_style_on_change": false,\n'
+        printf '[{\n  "layer": "top", "position": "top", "height": 40, "spacing": 0, "reload_style_on_change": false,\n'
         printf '  "modules-left": ["custom/apps", "custom/terminal", "custom/archivos", "custom/navegador"],\n  "modules-center": ["clock"],\n'
         printf '  "modules-right": ["network", "pulseaudio", "battery", "custom/reparar"%s, "custom/salir"],\n' "$(se_puede_volver && printf ', "custom/volver"')"
         boton apps "$(t "Apps")" apps "$(t "Super + Espacio")"
@@ -41,12 +71,18 @@ barra() {
         boton volver "$(t "Volver a Aunori")" aunori "$(t "Cierra esta sesión y abre Aunori, sin volver a pedir la contraseña")"
         boton salir "$(t "Salir")" salir "Super + Esc"
         printf '  "clock": {"format": "{:L%%A %%d · %%H:%%M}", "tooltip": false, "locale": %s},\n' "$([ $ES = 1 ] && json es_MX.UTF-8 || json en_US.UTF-8)"
-        printf '  "network": {"format-wifi": "{essid}", "format-ethernet": %s, "format-disconnected": %s, "tooltip-format": %s, "on-click": %s},\n' \
+        printf '  "network": {"max-length": 20, "format-wifi": "{essid}", "format-ethernet": %s, "format-disconnected": %s, "tooltip-format": %s, "on-click": %s},\n' \
             "$(json "$(t "Por cable")")" "$(json "$(t "Sin red")")" "$(json "$(t "Elegir una red")")" "$(json "$YO red")"
         printf '  "pulseaudio": {"format": %s, "format-muted": %s, "tooltip-format": %s, "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "scroll-step": 5},\n' \
             "$(json "$(t "Sonido {volume} %")")" "$(json "$(t "Sin sonido")")" "$(json "$(t "Clic: con o sin sonido. Rueda: más o menos")")"
-        printf '  "battery": {"states": {"warning": 20, "critical": 8}, "format": %s, "format-charging": %s, "tooltip": false}\n}\n' \
+        printf '  "battery": {"states": {"warning": 20, "critical": 8}, "format": %s, "format-charging": %s, "tooltip": false}\n},\n' \
             "$(json "$(t "Batería {capacity} %")")" "$(json "$(t "Cargando {capacity} %")")"
+        printf '{\n  "name": "abiertas", "layer": "top", "position": "bottom", "height": 40, "spacing": 0, "no-center": true, "expand-left": true, "reload_style_on_change": false,\n'
+        printf '  "modules-left": ["wlr/taskbar"],\n  "modules-right": ["niri/window"],\n'
+        printf '  "wlr/taskbar": {"format": "{icon}  {title}", "icon-size": 18, "icon-theme": "Papirus-Dark", "all-outputs": true, "truncate": true,\n'
+        printf '    "tooltip-format": "{title}", "on-click": "activate", "on-click-middle": "close", "app_ids-mapping": {"aunori-respaldo": "kitty"}},\n'
+        printf '  "niri/window": {"format": %s, "separate-outputs": true, "icon": false, "tooltip": false, "on-click": "niri msg action close-window"}\n}]\n' \
+            "$(json "$(t "Cerrar ventana")")"
     } >"$cfg"
     # Si se cae, vuelve; si no hace más que caerse, se deja: con Super + Espacio y Super + Esc se hace todo
     while niri msg version >/dev/null 2>&1 && [ "$n" -lt 5 ]; do
@@ -63,9 +99,11 @@ case "${1:-}" in
         # bloqueo a los 10 min y antes de suspender; la pantalla se apaga un minuto después
         hay swayidle && swayidle -w timeout 600 "$YO bloquear" timeout 660 "niri msg action power-off-monitors" \
             before-sleep "$YO bloquear" lock "$YO bloquear" >/dev/null 2>&1 &
-        [ "${AUNORI_ENTRADA:-}" != falla ] || { sleep 1; "$YO" reparar al-entrar; } &
+        fondo &
+        { sleep 1; "$YO" bienvenida; } &
         barra
         ;;
+    bienvenida) bienvenida ;;
     apps) pkill -x fuzzel || exec fuzzel --config "$D/fuzzel.ini" --placeholder "$(t "Buscar una app")" --terminal "$YO terminal" ;;
     terminal) shift; terminal "$(t "Terminal")" "$@" ;;
     archivos)
@@ -118,5 +156,5 @@ case "${1:-}" in
     cerrar-sesion) cerrar_ventanas && terminar ;;
     aunori) cerrar_ventanas && { echo aunori >"$RUN/siguiente"; terminar; } ;;
     reparar) terminal "$(t "Reparar Aunori")" "$AQUI/reparar" "${@:2}" ;;
-    *) echo "respaldo al-abrir | apps | terminal | archivos | navegador | red | bloquear | salir | reiniciar | cerrar-sesion | aunori | reparar" >&2; exit 2 ;;
+    *) echo "respaldo al-abrir | bienvenida | apps | terminal | archivos | navegador | red | bloquear | salir | reiniciar | cerrar-sesion | aunori | reparar" >&2; exit 2 ;;
 esac

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // La sesión de respaldo de Aunori (02 §5.1). La abre «entrar» con esta configuración; no lee ni toca ~/.config/niri.
-// Los atajos son los de Aunori donde existe lo mismo, y todo lo demás está en la barra, con palabras.
+// Los atajos son los de Aunori donde existe lo mismo, y todo lo demás está en las barras, con palabras. Cada ventana ocupa
+// la pantalla y lleva su ×; la barra de abajo dice cuáles hay: nadie tiene que saber cómo las acomoda niri.
 // «entrar» le agrega lo de la persona: el teclado que eligió en Aunori (si no, el del sistema) y dónde van sus capturas.
 
 input {
@@ -16,15 +17,15 @@ input {
 }
 
 layout {
-    gaps 10
+    gaps 8
     background-color "#18130f"
     center-focused-column "never"
     preset-column-widths {
-        proportion 0.33333
         proportion 0.5
         proportion 0.66667
+        proportion 1.0
     }
-    default-column-width { proportion 0.5; }
+    default-column-width { proportion 1.0; }
     focus-ring {
         width 2
         active-color "#daaa40"
@@ -39,7 +40,6 @@ cursor {
     xcursor-theme "Bibata-Modern-Amber"
     xcursor-size 24
 }
-prefer-no-csd
 screenshot-path "~/%Y-%m-%d %H-%M-%S.png"
 hotkey-overlay {
     skip-at-startup
@@ -56,10 +56,7 @@ environment {
 window-rule {
     geometry-corner-radius 14
     clip-to-geometry true
-}
-window-rule {
-    match app-id="^aunori-respaldo$"
-    default-column-width { proportion 0.66667; }
+    draw-border-with-background false
 }
 
 spawn-at-startup "/usr/lib/aunori/respaldo" "al-abrir"

@@ -86,15 +86,6 @@ revisar() {
     recomendar aunori
 }
 
-motivo() {
-    case "$(sed -n 's/^motivo=//p' "$EST/entrada/estado" 2>/dev/null)" in
-        hyprland-no-abre) t "Hyprland no abrió" ;;
-        hyprland-se-cae) t "Hyprland se cerró al abrir" ;;
-        hyprland-mudo) t "Hyprland no contestó" ;;
-        interfaz) t "la interfaz de Aunori no abrió" ;;
-        congelado) t "el equipo se apagó o se congeló antes de terminar de abrir" ;;
-    esac
-}
 fuera() { setsid -f "$AQUI/respaldo" "$1" </dev/null >/dev/null 2>&1; exit 0; }      # suelto: cierra las ventanas, también esta
 en_respaldo() { [ -n "${NIRI_SOCKET:-}" ] && kill -0 "$(cat "$RUN/pid" 2>/dev/null || echo x)" 2>/dev/null; }
 
@@ -184,8 +175,8 @@ while :; do
     printf '\n  %s%s%s\n\n' "$B" "$(t "Reparar Aunori")" "$N"
     if [ "$AL_ENTRAR" = 1 ]; then
         printf '  %s\n' "$(t "Aunori no abrió dos veces seguidas. Esta es la sesión de respaldo: aquí puedes repararlo y seguir trabajando." | parrafo 2)"
-        x="$(motivo)"
-        [ -z "$x" ] || printf '  %s\n' "$(t "Lo que pasó: {que} ({cuando})." que="$x" cuando="$(sed -n 's/^cuando=\(.*\)T\(.....\).*/\1 \2/p' "$EST/entrada/estado")")"
+        x="$(que_paso)"
+        [ -z "$x" ] || printf '  %s\n' "$x"
         echo
     fi
     revisar

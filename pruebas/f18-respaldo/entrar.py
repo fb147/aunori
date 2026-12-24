@@ -297,7 +297,7 @@ def respaldo_directo():
 
 def respaldo_sin_grafica_vuelve_a_aunori():
     c = Caso(sin_pantallas=True, idioma="en").hasta("abrió bien", "registro").pide("respaldo").sale().hasta("abrió bien", "registro", veces=2)
-    assert any("needs graphics acceleration" in x for x in c.hecho()), c.hecho()
+    c.hasta("needs graphics acceleration")
     c.sale().fin()
 
 
