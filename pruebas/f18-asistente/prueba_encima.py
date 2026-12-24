@@ -153,7 +153,7 @@ def solo():
     for eco in (0.0, 0.5):
         s, dijo = hablar(Sala(eco), ["no debía"], "uno#dos")
         out += [dijo is None, len(s.voz.dichos) == 1, "escuchando" not in s.vio, s.estado["estado"] == "respuesta"]
-        out.append(s.eco == 0.0 if not eco else 0.2 < (s.eco or 0) < 1.0)
+        out.append(s.eco is not None and (0.2 < s.eco < 1.0 if eco else s.eco < 0.01))      # con audífonos, a veces mide 0.0003
     return [("sin que nadie hable, dice todo (audífonos y bocina), y aprende cuánto eco hay", all(out))]
 
 
