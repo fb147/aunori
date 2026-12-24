@@ -31,6 +31,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: mascara.activa   // si no cabe, el borde se desvanece en vez de cortar (MascaraBordes)
         layer.effect: Desvanece { maskSource: mascara }
+        Rueda {}
 
         Column {
             id: col

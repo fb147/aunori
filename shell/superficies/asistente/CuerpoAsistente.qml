@@ -133,6 +133,7 @@ Item {
             contentHeight: respuesta.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            Rueda {}
             Texto { id: respuesta; width: hoja.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoFuerte; text: c.d.decir }
         }
 

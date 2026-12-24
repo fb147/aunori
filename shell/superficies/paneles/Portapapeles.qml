@@ -172,6 +172,7 @@ Column {
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: mascaraP.activa
         layer.effect: Desvanece { maskSource: mascaraP }
+        Rueda {}
         delegate: Rectangle {
             id: fila
             required property var modelData

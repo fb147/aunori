@@ -494,6 +494,12 @@ Para mostrar atajos: texto 10.5 px peso 600, separación 2 × 6, radio 6, degrad
 
 Nunca texto suelto: tarjeta de vidrio con ícono en degradado (caja de 64, radio 20), título de 21 px, una línea que explica y de 1 a 3 botones (el primero, principal). Los textos exactos están en `09`.
 
+### 8.10 La rueda del ratón
+
+**Una muesca avanza siempre lo mismo**, con cualquier ratón y a cualquier velocidad: 100 px, como la terminal (en algo bajito, hasta el 60 % de su alto). Todo `Flickable`, lista o cuadrícula lleva dentro `Rueda {}` (`controles/Rueda.qml`), y lo que corre de lado, `Rueda { horizontal: true }`; lo revisa `pruebas/f06-barras/rueda.sh`. En el tope, o si todo cabe, la rueda pasa a lo que haya detrás. Sin movimiento (Modo lite, movimiento reducido) salta directo.
+
+Lo que va de paso en paso (volumen, entornos, deslizadores) cuenta muescas enteras con `Muescas` (`comun/Muescas.qml`): una rueda de alta precisión manda cada muesca en ocho partes. El touchpad no usa nada de esto: sigue a los dedos.
+
 ---
 
 ## 9. Íconos

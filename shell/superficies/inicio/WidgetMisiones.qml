@@ -121,6 +121,7 @@ Column {
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: mascaraLista.activa
         layer.effect: Desvanece { maskSource: mascaraLista }
+        Rueda {}
         delegate: Item {
             id: f
             required property var modelData

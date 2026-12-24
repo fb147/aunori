@@ -214,6 +214,7 @@ FloatingWindow {
                     const meta = contentY
                     if (Math.abs(meta - antes) > 1) { contentY = antes; sigueLista.to = meta; sigueLista.restart() }
                 }
+                Rueda { onEmpieza: sigueLista.stop() }
                 onCountChanged: Qt.callLater(asomar)
                 onHeightChanged: Qt.callLater(asomar)
                 Connections { target: aj; function onPaginaChanged() { Qt.callLater(lista.asomar) } }
@@ -285,6 +286,7 @@ FloatingWindow {
             layer.effect: Desvanece { maskSource: bordesHoja }
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            Rueda { id: ruedaHoja }
             Loader {
                 id: carga
                 width: hoja.width - 10
@@ -304,7 +306,7 @@ FloatingWindow {
             height: Math.max(24, hoja.visibleArea.heightRatio * hoja.height)
             color: Tema.alfa(Tema.tinte, activa ? 0.35 : 0.16)
             opacity: activa ? 0.9 : 0.45
-            readonly property bool activa: hoja.moving || zs.containsMouse || zs.pressed
+            readonly property bool activa: hoja.moving || ruedaHoja.activa || zs.containsMouse || zs.pressed
             Behavior on color { MovColor { clave: "hover" } }
             Behavior on opacity { Mov { clave: "hover" } }
             MouseArea {     // se toma y se arrastra; la zona es más ancha que la barra

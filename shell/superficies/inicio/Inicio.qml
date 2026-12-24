@@ -116,6 +116,7 @@ PanelWindow {
             // si no cabe (escala 2.0, muchos widgets), el borde se desvanece en vez de cortar un widget contra el muelle
             layer.enabled: mascara.activa
             layer.effect: Desvanece { maskSource: mascara }
+            Rueda { onEmpieza: bajar.stop() }
             NumberAnimation { id: bajar; target: hoja; property: "contentY"; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
             Column {
                 id: col

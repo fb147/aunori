@@ -154,6 +154,7 @@ PanelWindow {
             // 0 · Idioma
             Flickable {
                 opacity: b.paso === 0 ? 1 : 0; visible: opacity > 0.01
+                Rueda {}
                 Behavior on opacity { Mov { clave: "contenido" } }
                 transform: Translate { x: b.paso === 0 ? 0 : -14; Behavior on x { Mov { clave: "contenido"; curvaNombre: "entra" } } }
                 anchors.fill: parent
@@ -182,6 +183,7 @@ PanelWindow {
             // 1 · Hola
             Flickable {
                 opacity: b.paso === 1 ? 1 : 0; visible: opacity > 0.01
+                Rueda {}
                 Behavior on opacity { Mov { clave: "contenido" } }
                 transform: Translate { x: b.paso === 1 ? 0 : (b.paso > 1 ? -14 : 14); Behavior on x { Mov { clave: "contenido"; curvaNombre: "entra" } } }
                 anchors.fill: parent
@@ -212,6 +214,7 @@ PanelWindow {
             // 2 · Red (con Flickable para que la tarjeta de clave nunca tape los botones)
             Flickable {
                 opacity: b.paso === 2 ? 1 : 0; visible: opacity > 0.01
+                Rueda {}
                 Behavior on opacity { Mov { clave: "contenido" } }
                 transform: Translate { x: b.paso === 2 ? 0 : (b.paso > 2 ? -14 : 14); Behavior on x { Mov { clave: "contenido"; curvaNombre: "entra" } } }
                 anchors.fill: parent
@@ -234,6 +237,7 @@ PanelWindow {
             // 3 · Paisaje
             Flickable {
                 opacity: b.paso === 3 ? 1 : 0; visible: opacity > 0.01
+                Rueda {}
                 Behavior on opacity { Mov { clave: "contenido" } }
                 transform: Translate { x: b.paso === 3 ? 0 : (b.paso > 3 ? -14 : 14); Behavior on x { Mov { clave: "contenido"; curvaNombre: "entra" } } }
                 anchors.fill: parent
@@ -267,6 +271,7 @@ PanelWindow {
             // 4 · Para qué lo usarás
             Flickable {
                 opacity: b.paso === 4 ? 1 : 0; visible: opacity > 0.01
+                Rueda {}
                 Behavior on opacity { Mov { clave: "contenido" } }
                 transform: Translate { x: b.paso === 4 ? 0 : (b.paso > 4 ? -14 : 14); Behavior on x { Mov { clave: "contenido"; curvaNombre: "entra" } } }
                 anchors.fill: parent
@@ -308,6 +313,7 @@ PanelWindow {
             // 5 · Cuentas
             Flickable {
                 opacity: b.paso === 5 ? 1 : 0; visible: opacity > 0.01
+                Rueda {}
                 Behavior on opacity { Mov { clave: "contenido" } }
                 transform: Translate { x: b.paso === 5 ? 0 : (b.paso > 5 ? -14 : 14); Behavior on x { Mov { clave: "contenido"; curvaNombre: "entra" } } }
                 anchors.fill: parent
@@ -330,6 +336,7 @@ PanelWindow {
             // 6 · Listo
             Flickable {
                 opacity: b.paso === 6 ? 1 : 0; visible: opacity > 0.01
+                Rueda {}
                 Behavior on opacity { Mov { clave: "contenido" } }
                 transform: Translate { x: b.paso === 6 ? 0 : 14; Behavior on x { Mov { clave: "contenido"; curvaNombre: "entra" } } }
                 anchors.fill: parent

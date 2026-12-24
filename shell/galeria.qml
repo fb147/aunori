@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.comun
+import qs.controles
 import qs.galeria
 import qs.superficies.fondo
 
@@ -34,6 +35,7 @@ ShellRoot {
                 contentHeight: col.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                Rueda {}
                 GridLayout {
                     id: col
                     width: lista.width

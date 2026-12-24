@@ -252,7 +252,8 @@ Item {
         onCanceled: if (d._empezado) final.restart()
         onPositionChanged: m => { if (pressed && !enBoton) d.fijar(d.desdeX(m.x)) }
         onReleased: m => { if (!enBoton) final.restart(); else if (m.x < d.height) d.botonPulsado() }
-        onWheel: w => { if (!d.conRueda) { w.accepted = false; return } d.fijar(d.visto + (w.angleDelta.y > 0 ? d._salto : -d._salto)); final.restart() }
+        onWheel: w => { if (!d.conRueda) { w.accepted = false; return } const n = muescas.contar(w.angleDelta.y); if (n) { d.fijar(d.visto + n * d._salto); final.restart() } }
+        Muescas { id: muescas }
     }
     Timer { id: final; interval: Tema.tiempo("deslizador_envio") * 6; onTriggered: { d._empezado = false; d.soltado(d._local, d._antes); retiene.restart(); d.brillar() } }
     Keys.onLeftPressed: { fijar(visto - _salto); final.restart() }

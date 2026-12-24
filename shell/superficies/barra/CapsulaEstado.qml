@@ -125,6 +125,8 @@ Item {
         onContainsMouseChanged: Estado.hoverBarra("estado", containsMouse, c.pantalla)
         onClicked: ev => { ondaEst.lanzar(ev.x, ev.y); if (ev.button === Qt.MiddleButton) Estado.atajo("silenciar"); else Estado.alternarPanel("centro") }
         onWheel: ev => { if (ev.pixelDelta.y !== 0) { ev.accepted = false; return }   // touchpad: el gesto de la barra
-                         Estado.atajo(ev.angleDelta.y > 0 ? "subir-vol" : "bajar-vol") }
+                         const n = muescas.contar(ev.angleDelta.y)
+                         for (let i = 0; i < Math.abs(n); i++) Estado.atajo(n > 0 ? "subir-vol" : "bajar-vol") }
+        Muescas { id: muescas }
     }
 }

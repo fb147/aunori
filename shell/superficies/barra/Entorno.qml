@@ -56,7 +56,9 @@ Item {
         onContainsMouseChanged: Estado.hoverBarra("entornos", containsMouse, s.pantalla)
         // la rueda del ratón cambia de entorno; el deslizar del touchpad (pixelDelta) va al gesto de la barra
         onWheel: ev => { if (ev.pixelDelta.y !== 0) { ev.accepted = false; return }
-                         if (pausaRueda.running) return      // un cambio de entorno a la vez
-                         pausaRueda.start(); s.paso(ev.angleDelta.y > 0 ? -1 : 1) }
+                         const n = muescas.contar(ev.angleDelta.y)
+                         if (!n || pausaRueda.running) return      // un cambio de entorno a la vez
+                         pausaRueda.start(); s.paso(n > 0 ? -1 : 1) }
+        Muescas { id: muescas }
     }
 }

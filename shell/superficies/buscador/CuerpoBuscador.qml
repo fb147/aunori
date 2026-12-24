@@ -172,7 +172,7 @@ Emergente {
                 flickableDirection: Flickable.HorizontalFlick
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
-                Behavior on contentX { enabled: !gruposDesliza.dragging; Mov { clave: "hover"; curvaNombre: "entra" } }
+                Rueda { horizontal: true }
                 Row {
                     id: gruposFila
                     spacing: 6
@@ -182,8 +182,6 @@ Emergente {
                                onPulsado: { b.grupo = modelData; b.buscar(); campo.enfocar() } }
                     }
                 }
-                WheelHandler { onWheel: ev => { gruposDesliza.contentX = Math.max(0, Math.min(gruposDesliza.contentWidth - gruposDesliza.width,
-                                                gruposDesliza.contentX - (ev.angleDelta.y || ev.angleDelta.x) / 2)) } }
             }
             Rectangle {
                 visible: gruposDesliza.contentX > 2
@@ -219,6 +217,7 @@ Emergente {
             model: b.resultados
             currentIndex: b.elegido
             boundsBehavior: Flickable.StopAtBounds
+            Rueda {}
             onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain)
             delegate: Item {
                 id: celda

@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import qs.comun
+import qs.controles
 
 Vidrio {
     id: v
@@ -76,6 +77,7 @@ Vidrio {
         x: 6; y: 6; width: lista.width; height: v.height - 12
         contentHeight: lista.implicitHeight; interactive: contentHeight > height + 1; clip: interactive
         boundsBehavior: Flickable.StopAtBounds
+        Rueda {}
         Column {
             id: lista
             readonly property real anchoMax: {

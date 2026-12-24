@@ -134,7 +134,6 @@ PanelWindow {
                     clip: true
                     layer.enabled: mascara.activa
                     layer.effect: Desvanece { maskSource: mascara }
-                    Behavior on contentX { enabled: !cuerpo.dragging; Mov { clave: "hover"; curvaNombre: "entra" } }
                     Loader {
                         id: carga; height: cuerpo.height; active: v.visible
                         sourceComponent: [cWidgets, cMuelle, cLateral, cBarra, cPaisaje, cAtajos][v.actual]
@@ -142,13 +141,8 @@ PanelWindow {
                         NumberAnimation on opacity { id: cargaFade; from: 0; to: 1; duration: Tema.tiempo("contenido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
                     }
                 }
-                // la rueda desplaza la galería aunque el puntero esté sobre una tarjeta (encima de todo,
-                // sin tomar clics; el WheelHandler dentro del Flickable no la recibía)
-                MouseArea {
-                    anchors.fill: cuerpo; acceptedButtons: Qt.NoButton
-                    onWheel: e => { const d = e.angleDelta.y || e.angleDelta.x
-                                    cuerpo.contentX = Math.max(0, Math.min(cuerpo.contentWidth - cuerpo.width, cuerpo.contentX - d)) }
-                }
+                // encima de todo, sin tomar clics: recorre la galería aunque el puntero esté sobre una tarjeta con su propia lista
+                Rueda { hoja: cuerpo; horizontal: true }
                 MascaraBordes { id: mascara; hoja: cuerpo; anchors.fill: cuerpo; horizontal: true; arribaPx: 40; abajoPx: 72 }   // se desvanece por donde sigue
             }
         }

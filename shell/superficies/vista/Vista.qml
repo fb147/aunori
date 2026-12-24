@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.comun
+import qs.controles
 
 PanelWindow {
     id: v
@@ -69,9 +70,7 @@ PanelWindow {
             NumberAnimation { id: correr; target: rollo; property: "contentX"; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
             Connections { target: Estado; function onVistaElegidoChanged() { if (v.abierto) rollo.ver(Estado.vistaElegido - 1, false) } }
             Connections { target: v; function onAbiertoChanged() { if (v.abierto) Qt.callLater(() => rollo.ver(Math.max(0, Estado.vistaElegido - 1), true)) } }
-            WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                           onWheel: ev => { const d = ev.angleDelta.x || ev.angleDelta.y
-                                            rollo.contentX = Math.max(0, Math.min(Math.max(0, rollo.contentWidth - rollo.width), rollo.contentX - d)) } }
+            Rueda { horizontal: true; onEmpieza: correr.stop() }
             contentWidth: lista.implicitWidth + 2 * v.orilla
             contentHeight: lista.implicitHeight + 2 * v.orilla
             clip: true

@@ -108,6 +108,7 @@ PanelWindow {
                 const y = Math.max(0, Math.min(contentHeight - height, f.y < contentY + 26 ? f.y - 30 : f.y + f.height > contentY + height - 26 ? f.y + f.height + 30 - height : contentY))
                 if (Math.abs(y - contentY) > 1) { correr.to = y; correr.restart() }
             }
+            Rueda { onEmpieza: correr.stop() }
             NumberAnimation { id: correr; target: desplazamiento; property: "contentY"; duration: Tema.tiempo("paneles"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") }
             Connections { target: v; function onMarcadaChanged() { if (v.marcada >= 0) desplazamiento.ver(v.marcada) } function onActivaChanged() { alVer.restart() } }
             onHeightChanged: alVer.restart()

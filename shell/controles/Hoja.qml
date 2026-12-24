@@ -35,6 +35,7 @@ Item {
         }
         Mov { id: sube; target: hoja; property: "contentY"; clave: "paneles"; curvaNombre: "calma" }
         onMovementStarted: sube.stop()
+        Rueda { onEmpieza: sube.stop() }
     }
     MascaraBordes { id: mascara; hoja: hoja; anchors.fill: parent; abajoPx: 46 }
 }
