@@ -54,6 +54,14 @@ if r["ok"]:
 else:
     es("sin pantallas lo dice", "pantallas" in r["mensaje"])
 
+# Desde una terminal vieja o la sesión de respaldo, la firma puede ser de un Hyprland que ya no está: como sin sesión
+antes = p.read_bytes() if p.exists() else b""
+ENV["HYPRLAND_INSTANCE_SIGNATURE"] = "ya-no-esta"
+muerta = aunori("hypr", "pantallas")
+del ENV["HYPRLAND_INSTANCE_SIGNATURE"]
+es("con la firma de una sesión cerrada, igual que sin sesión",
+   (muerta["ok"], muerta["mensaje"]) == (r["ok"], r["mensaje"]) and (p.read_bytes() if p.exists() else b"") == antes)
+
 # Transparencia (default 32, clamp 0..40), efectos, cursor y desenfoque desde tema.json
 t_def = subprocess.run(["lua", "-e", f'local t = dofile("{datos}") print(t.transparencia, t.efectos, t.cursor.tamano, t.desenfoque.size, t.desenfoque.passes)'],
                        capture_output=True, text=True)

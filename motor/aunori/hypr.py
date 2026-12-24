@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -123,9 +124,14 @@ def _una_por_pantalla(guardadas: list[dict[str, Any]], conectadas: list[str]) ->
 def pantallas_detectar() -> Resultado:
     lista: list[dict[str, Any]] = []
     conectadas: list[str] = []
+    monitores = None
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("hyprctl"):
-        r = ejecutar(["hyprctl", "monitors", "all", "-j"], timeout=3)
-        for m in json.loads(r.stdout or "[]"):
+        try:
+            monitores = json.loads(ejecutar(["hyprctl", "monitors", "all", "-j"], timeout=3).stdout or "[]")
+        except (ValueError, subprocess.TimeoutExpired):
+            pass       # la firma es de una sesión que ya se cerró: una terminal vieja, o reparando desde la de respaldo
+    if monitores is not None:
+        for m in monitores:
             conectadas.append(m["name"])
             if m.get("disabled") or (m.get("mirrorOf") or "none") != "none":
                 continue
