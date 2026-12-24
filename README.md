@@ -59,14 +59,16 @@ Every language lives in a single gettext-style JSON file in [`idiomas/`](idiomas
 
 ## Recommended installation
 
-1. Install **CachyOS with KDE Plasma** (the KDE Desktop edition). Plasma stays untouched as a fallback session.
-2. Log into Plasma, open a terminal (Konsole), and paste this line:
+1. Install **CachyOS**. Aunori is tested on two of the desktops its installer offers, and ends up the same on both:
+   - **Plasma Desktop:** the easiest start, because you can paste the line below into a terminal. Plasma stays installed and untouched, but Aunori doesn't need it.
+   - **No Desktop:** just Aunori. You type the same line on the text console; if you use Wi-Fi, connect first with `nmtui`.
+2. Log in, open a terminal (Konsole in Plasma), and paste this line:
 
 ```bash
 git clone https://github.com/fb147/aunori.git ~/aunori && ~/aunori/instalar
 ```
 
-3. Choose your language (the detected language is pre-selected — press Enter to accept), enter your password when prompted, and answer the prompts (Enter accepts the recommended choice). When finished, reboot and choose the **Hyprland** session on the login screen: that is Aunori.
+3. Choose your language (the detected language is pre-selected — press Enter to accept), enter your password when prompted, and answer the prompts (Enter accepts the recommended choice). When finished, reboot: the login screen comes with **Aunori** already selected (without the `niri` module, that session is called **Hyprland**).
 
 During installation, the script detects your hardware, generates the five system locales, and asks which **modules** and **optional programs** you want (Enter accepts the suggested answer: yes for all of them except the AI assistant):
 
@@ -84,7 +86,7 @@ During installation, the script detects your hardware, generates the five system
   - `./instalar --programas navegador,kde` installs optional program groups without prompting again.
 - Everything replaced is backed up first in `~/.local/state/aunori/antes-de-aunori/` and the full log stays in `~/.local/state/aunori/instalar.log`.
 
-The Welcome screen opens automatically on first login. Aunori only acts inside Hyprland: KDE Plasma remains a clean fallback without inheriting Aunori's variables or services.
+The Welcome screen opens automatically on first login. Aunori only acts inside its own session: the fallback session, Plasma, or any other desktop you have keep their own look and services.
 
 ---
 

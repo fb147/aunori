@@ -135,6 +135,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | 12. Verificación | `Hyprland --verify-config`, el `probar` de cada módulo y, si el repositorio tiene cambios propios, `pruebas/portabilidad.sh` |
 | Listo | Fuera de Hyprland: «Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Aunori» (sin el módulo `niri`, «Hyprland»). Al entrar verás la bienvenida.» |
 
+- **De dónde se parte:** CachyOS con «Plasma Desktop» o con «No Desktop», los dos probados. Ningún otro escritorio hace falta: `base.txt` trae todo lo que Aunori usa, y si no había pantalla de entrada se activa SDDM. Plasma se recomienda para empezar solo porque da una terminal donde pegar la línea.
 - **`--simular`:** dice cada paso sin hacerlo.
 - **Fallos:** se detiene, dice qué paso falló y cómo reintentar. Nunca deja el sistema a medias sin decirlo.
 - **Bitácora:** `~/.local/state/aunori/instalar.log`.
@@ -187,6 +188,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 
 - Instalar en una cuenta nueva del mismo equipo: entra a la bienvenida sin errores.
 - Instalar en una máquina virtual sin NVIDIA ni batería: no ofrece esos módulos y todo funciona.
+- Instalar desde la consola de texto, en CachyOS «No Desktop»: las preguntas se leen bien, al reiniciar entra a Aunori y a la sesión de respaldo, y Dolphin abre los archivos y muestra «Abrir con».
 - Instalar dos veces seguidas: la segunda no cambia nada.
 - `--simular` no cambia nada.
 - Desinstalar deja `~/.config/hypr` y lo demás como estaban antes.

@@ -59,14 +59,16 @@ Cada idioma vive en un solo archivo JSON al estilo de gettext en [`idiomas/`](id
 
 ## Instalación recomendada
 
-1. Instala **CachyOS con KDE Plasma** (la edición de escritorio KDE). Plasma queda intacto como sesión de respaldo.
-2. Entra a Plasma, abre una terminal (Konsole) y pega esta línea:
+1. Instala **CachyOS**. Aunori está probado con dos de los escritorios que ofrece su instalador, y queda igual con los dos:
+   - **Plasma Desktop:** lo más sencillo para empezar, porque puedes pegar la línea de abajo en una terminal. Plasma queda instalado e intacto, pero Aunori no lo necesita.
+   - **No Desktop:** solo Aunori. Escribes la misma línea en la consola de texto; si usas Wi-Fi, conéctate antes con `nmtui`.
+2. Inicia sesión, abre una terminal (en Plasma, Konsole) y pega esta línea:
 
 ```bash
 git clone https://github.com/fb147/aunori.git ~/aunori && ~/aunori/instalar
 ```
 
-3. Elige tu idioma (el detectado viene marcado; Intro lo acepta), escribe tu contraseña cuando la pida y responde las preguntas (Intro acepta la opción recomendada). Al terminar, reinicia y elige la sesión **Hyprland** en la pantalla de inicio de sesión: esa es Aunori.
+3. Elige tu idioma (el detectado viene marcado; Intro lo acepta), escribe tu contraseña cuando la pida y responde las preguntas (Intro acepta la opción recomendada). Al terminar, reinicia: la pantalla de entrada ya trae elegida la sesión **Aunori** (sin el módulo `niri`, esa sesión se llama **Hyprland**).
 
 Durante la instalación, el script detecta tu hardware, genera los locales del sistema para los cinco idiomas y pregunta qué **módulos** y **programas opcionales** quieres instalar (Intro acepta lo sugerido: sí a todos, menos al asistente con IA):
 
@@ -84,7 +86,7 @@ Durante la instalación, el script detecta tu hardware, genera los locales del s
   - `./instalar --programas navegador,kde` instala grupos opcionales sin volver a preguntar.
 - Todo lo reemplazado se respalda antes en `~/.local/state/aunori/antes-de-aunori/` y la bitácora completa queda en `~/.local/state/aunori/instalar.log`.
 
-La bienvenida aparece sola la primera vez. Aunori solo actúa dentro de Hyprland: KDE Plasma sigue sirviendo como respaldo sin heredar variables ni servicios.
+La bienvenida aparece sola la primera vez. Aunori solo actúa en su propia sesión: la de respaldo, Plasma o cualquier otro escritorio que tengas conservan su aspecto y sus servicios.
 
 ---
 
