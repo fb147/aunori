@@ -13,6 +13,7 @@ OnFailure=aunori-bloqueo-respaldo.service
 [Service]
 Type=exec
 Environment=QT_QPA_PLATFORMTHEME=
+Environment=QT_PLUGIN_PATH=
 Environment=QS_ICON_THEME=breeze
 # Quickshell pide su memoria con jemalloc, que con muchos núcleos aparta una zona por hilo y tarda en devolverla:
 # con cuatro zonas y devolviéndola al segundo, el shell ocupa cerca de 100 MB menos con el mismo procesador.

@@ -45,6 +45,7 @@ La de `02` §4.1. Además:
 | Servicios de usuario | `~/.config/systemd/user/aunori-*.service` | Generados con la ruta real |
 | Apps al iniciar sesión | `~/.config/autostart` y `/etc/xdg/autostart` | La norma de freedesktop, como en cualquier escritorio (`motor/aunori/al_entrar.py`). Al entrar se espera a la bandeja y se abren; las que repetirían lo de Aunori (blueman, nm-applet, la bienvenida de CachyOS) se apartan solo en esta sesión. Quitar una del sistema en Ajustes › Apps la calla solo en Hyprland |
 | Variables de Wayland | `hypr/environment.d/90-aunori.conf` (más las de módulos) | Solo dentro de Hyprland: las lee `hyprland.lua`, las pasa a systemd al arrancar y las quita al salir. La sesión de respaldo y Plasma no heredan nada |
+| Lo que solo leen las apps de KDE | `hypr/xdg/`: su esquema de colores y el menú de «Abrir con › Otra aplicación…» | Por `XDG_CONFIG_DIRS`, solo dentro de la sesión (`09-arranque.lua`): otro escritorio del equipo no lo ve. La lista de apps que ellas guardan también es aparte (`KDESYCOCA`). La sesión de respaldo lleva su copia en `/usr/share/aunori/respaldo/xdg` |
 | Idioma de las apps | `LANG` y `LANGUAGE` en `hypr/datos.lua` | Como las variables de Wayland: solo dentro de Hyprland. Si el sistema está en otro de los cinco idiomas, el elegido en Aunori (es_MX y Aunori en ruso → `ru_RU.UTF-8`); si no, el `LANG` del sistema tal cual, para respetar la región (es_ES, pt_PT) o un idioma que Aunori no tiene |
 | Datos, estado, caché, sonidos | `02` §4.2 | — |
 | Piezas de sistema | `/usr/lib/aunori/`, polkit, `tmpfiles`, temas de SDDM y Plymouth | `sudo`, por módulo |
@@ -135,7 +136,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | 12. Verificación | `Hyprland --verify-config`, el `probar` de cada módulo y, si el repositorio tiene cambios propios, `pruebas/portabilidad.sh` |
 | Listo | Fuera de Hyprland: «Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Aunori» (sin el módulo `niri`, «Hyprland»). Al entrar verás la bienvenida.» |
 
-- **De dónde se parte:** CachyOS con «Plasma Desktop» o con «No Desktop», los dos probados. Ningún otro escritorio hace falta: `base.txt` trae todo lo que Aunori usa, y si no había pantalla de entrada se activa SDDM. Plasma se recomienda para empezar solo porque da una terminal donde pegar la línea.
+- **De dónde se parte:** CachyOS con «Plasma Desktop» o con «No Desktop», los dos probados. Ningún otro escritorio hace falta: `base.txt` trae todo lo que Aunori usa, nada de ella arrastra Plasma, y si no había pantalla de entrada se activa SDDM. Lo que ya había llegado con otro programa se apunta como pedido (`pacman -D --asexplicit`), para que no se vaya al quitar ese programa. A quien viene de la 0.1.0 sin usar Plasma, el instalador le dice cómo quitar las piezas que ya sobran; no las quita él. Plasma se recomienda para empezar solo porque da una terminal donde pegar la línea.
 - **`--simular`:** dice cada paso sin hacerlo.
 - **Fallos:** se detiene, dice qué paso falló y cómo reintentar. Nunca deja el sistema a medias sin decirlo.
 - **Bitácora:** `~/.local/state/aunori/instalar.log`.

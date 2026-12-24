@@ -8,6 +8,7 @@ correr() { total=$((total + 1)); if "$@"; then bien=$((bien + 1)); fi; }
 correr python3 -I tema/extraer.py --comprobar
 correr python3 -I tema/generar_paletas.py --revisar
 correr python3 -I pruebas/f03-tema/ansi.py
+correr python3 -I pruebas/f03-tema/apps.py
 correr bash pruebas/colores.sh
 correr bash pruebas/compila_qml.sh
 correr python3 -I pruebas/f03-tema/estaticas.py

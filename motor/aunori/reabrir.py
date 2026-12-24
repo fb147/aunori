@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from . import accesos, datos, idioma
-from .base import Resultado, ahora_iso, ejecutar, escribir_json, runtime_dir, state_dir
+from .base import Resultado, ahora_iso, ejecutar, escribir_json, runtime_dir, state_dir, tema_qt
 
 ARCHIVO = "sesion-guardada.json"
 FRANJA_LIBRE = 199
@@ -460,8 +460,8 @@ def _pantallas_ahora() -> tuple[dict[str, int], int]:
 
 
 def _cmd_con_entorno(v: dict[str, Any], ent: dict[str, Any] | None, elem: dict[str, Any] | None) -> str:
-    """Envuelve el comando con QT_QPA_PLATFORMTHEME=kde y variables AUNORI_* del contexto."""
-    vars_env: list[str] = ["QT_QPA_PLATFORMTHEME=kde"]
+    """Envuelve el comando con el tema de Qt de la sesión y las variables AUNORI_* del contexto."""
+    vars_env: list[str] = [f"QT_QPA_PLATFORMTHEME={tema_qt()}"]
     if v.get("tipo") == "libre" or not ent:
         vars_env.append("AUNORI_LIBRE=1")
     else:

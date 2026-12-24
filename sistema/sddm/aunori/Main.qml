@@ -103,8 +103,8 @@ Rectangle {
     Component.onCompleted: { iniciado = true; clave.forceActiveFocus() }
 
     // ── Sesión (04 §6.2): Aunori y su respaldo. Las que solo vienen de rebote con un programa no son un escritorio y no
-    // salen: «Hyprland» y «Niri» a secas (los motores de las dos) y un «Plasma» sin sus paneles, que llega con lo que da
-    // sus colores a las apps de KDE. Un escritorio de verdad (GNOME, Plasma completo) va en «Otros escritorios». Sin el
+    // salen: «Hyprland» y «Niri» a secas (los motores de las dos) y un «Plasma» sin sus paneles, que llega de rebote con
+    // algunas apps de KDE. Un escritorio de verdad (GNOME, Plasma completo) va en «Otros escritorios». Sin el
     // módulo «niri», Aunori es «Hyprland» y el respaldo, Plasma si está completo ──
     FolderListModel { id: paneles; folder: raiz.dePlasma; nameFilters: ["metadata.json"]; showDirs: false }
     FolderListModel { id: niriPropio; folder: raiz.delRespaldo; nameFilters: ["con-niri"]; showDirs: false }

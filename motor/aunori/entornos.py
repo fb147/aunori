@@ -25,7 +25,7 @@ from typing import Any
 
 from . import agenda, datos, idioma
 from .acciones import accion, lectura
-from .base import Resultado, abrir, ejecutar, lanzar, ruta_repo, runtime_dir
+from .base import Resultado, abrir, ejecutar, entorno_qt, lanzar, ruta_repo, runtime_dir
 
 # ── Lectura ──────────────────────────────────────────────────────────────────────────────
 
@@ -1111,7 +1111,7 @@ def migrar_contextos(f: dict[str, Any] | None = None) -> int:
 
 def _env_app() -> dict[str, str]:
     """El entorno para las apps, con el tema de Qt de la sesión (el servicio de la interfaz lo lleva vacío)."""
-    return {**os.environ, "QT_QPA_PLATFORMTHEME": os.environ.get("QT_QPA_PLATFORMTHEME") or "kde"}
+    return {**os.environ, **entorno_qt()}
 
 
 def _abrir_con(cosa: str) -> Resultado:

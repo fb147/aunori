@@ -135,13 +135,25 @@ def aparte(orden: list[str]) -> list[str]:
     return ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--expand-environment=no", "--slice=app.slice", "--", *orden]
 
 
+def tema_qt() -> str:
+    """El tema de Qt para las apps (03 §11): el de la sesión, o el que ella anotó para la interfaz, que lo lleva vacío.
+    Sin ninguno, la sesión viene de antes de qt6ct y sigue con el de KDE hasta que se vuelva a entrar."""
+    return os.environ.get("QT_QPA_PLATFORMTHEME") or os.environ.get("AUNORI_QT") or "kde"
+
+
+def entorno_qt() -> dict[str, str]:
+    """Lo que una app de Qt necesita para verse como las demás: el tema y quien pinta sus íconos (hypr/lua/09-arranque.lua)."""
+    plugins = os.environ.get("QT_PLUGIN_PATH") or os.environ.get("AUNORI_QT_PLUGINS")
+    return {"QT_QPA_PLATFORMTHEME": tema_qt(), **({"QT_PLUGIN_PATH": plugins} if plugins else {})}
+
+
 def lanzar(orden: list[str], *, cwd: str | None = None, env: dict[str, str] | None = None,
            salida: Any = subprocess.DEVNULL) -> subprocess.Popen[bytes]:
     """Echa a andar una app «aparte» y no la espera. El proceso que devuelve es la propia app: systemd-run la apunta y se
     vuelve ella. Solo espera (~15 ms) a que haya salido de aquí: si quien llama es un encargo que termina en ese momento,
     systemd se la llevaba por delante."""
     entorno = dict(os.environ if env is None else env)
-    entorno["QT_QPA_PLATFORMTHEME"] = entorno.get("QT_QPA_PLATFORMTHEME") or "kde"   # la interfaz lo lleva vacío
+    entorno.update({k: entorno.get(k) or v for k, v in entorno_qt().items()})      # la interfaz los lleva vacíos
     entorno.pop("QS_ICON_THEME", None)
     fuera = aparte(orden)
     p = subprocess.Popen(fuera, cwd=cwd, env=entorno, stdin=subprocess.DEVNULL, stdout=salida, stderr=salida, start_new_session=True)

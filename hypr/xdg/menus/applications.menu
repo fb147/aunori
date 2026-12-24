@@ -1,0 +1,9 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN" "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Aunori: las apps de «Abrir con › Otra aplicación…» en Dolphin. Sin un menú de aplicaciones, que suele poner el
+     escritorio, esa lista sale vacía. Todas juntas, en orden alfabético: así no hay categorías que traducir. -->
+<Menu>
+    <Name>Applications</Name>
+    <DefaultAppDirs/>
+    <DefaultDirectoryDirs/>
+    <Include><All/></Include>
+</Menu>

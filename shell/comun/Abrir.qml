@@ -9,7 +9,8 @@ import Quickshell
 Singleton {
     function app(orden) {
         Quickshell.execDetached({ command: ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--expand-environment=no", "--slice=app.slice", "--"].concat(orden),
-                                  environment: { QT_QPA_PLATFORMTHEME: Quickshell.env("QT_QPA_PLATFORMTHEME") || "kde", QS_ICON_THEME: null } })
+                                  environment: { QT_QPA_PLATFORMTHEME: Quickshell.env("QT_QPA_PLATFORMTHEME") || Quickshell.env("AUNORI_QT") || "kde",
+                                                 QT_PLUGIN_PATH: Quickshell.env("QT_PLUGIN_PATH") || Quickshell.env("AUNORI_QT_PLUGINS") || null, QS_ICON_THEME: null } })
     }
     // un archivo, una carpeta o una dirección, con la app que la persona tenga para eso
     function cosa(x) { app(["gio", "open", x]) }

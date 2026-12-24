@@ -100,6 +100,7 @@ case "${1:-}" in
         hay swayidle && swayidle -w timeout 600 "$YO bloquear" timeout 660 "niri msg action power-off-monitors" \
             before-sleep "$YO bloquear" lock "$YO bloquear" >/dev/null 2>&1 &
         fondo &
+        hay kbuildsycoca6 && kbuildsycoca6 >/dev/null 2>&1 &       # «Abrir con» de Dolphin, al día
         { sleep 1; "$YO" bienvenida; } &
         barra
         ;;

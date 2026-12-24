@@ -11,6 +11,7 @@ Type=simple
 # Íconos con el cargador de Qt y el tema Breeze: el de KDE (KIconEngine) entrega íconos vacíos
 # y puede cerrar el shell tras recargar la configuración. Las apps siguen con el tema de KDE.
 Environment=QT_QPA_PLATFORMTHEME=
+Environment=QT_PLUGIN_PATH=
 Environment=QS_ICON_THEME=breeze
 # Quickshell pide su memoria con jemalloc, que con muchos núcleos aparta una zona por hilo y tarda en devolverla:
 # con cuatro zonas y devolviéndola en el acto, el shell ocupa menos con el mismo procesador (con espera de un segundo,

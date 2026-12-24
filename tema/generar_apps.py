@@ -11,7 +11,8 @@ Sin --aplicar escribe todo en ~/.cache/aunori/apps/. Con --aplicar lo pone en su
   ~/.config/kitty/aunori-colores.conf      (y recarga cada kitty abierta)
   ~/.config/kitty/kitty.conf               (solo si no existe: incluye los colores)
   ~/.config/gtk-3.0/gtk.css, gtk-4.0/gtk.css
-  ~/.local/share/color-schemes/Aunori.colors (y lo aplica si está plasma-apply-colorscheme)
+  ~/.local/share/color-schemes/Aunori.colors, ~/.config/kdeglobals     (apps de KDE)
+  ~/.config/qt6ct/{colors/Aunori.conf,qt6ct.conf}                      (las demás de Qt; íconos y estilo de todas)
   cursor: gsettings, ~/.icons/default/index.theme y hyprctl setcursor
 """
 
@@ -163,6 +164,19 @@ def kde(p: dict) -> str:
     return "\n".join(out)
 
 
+def qt(p: dict) -> str:
+    """La paleta para qt6ct, en el orden de QPalette. Los mismos colores que el esquema de KDE: una app de Qt y una de KDE
+    se ven iguales. Lo apagado, a un tercio del texto (lo que hace KDE)."""
+    def fila(texto: str, sobre_acento: str, resalte: str) -> str:
+        roles = [texto, p["boton"], p["boton_hover"], p["boton_hover"], p["velo"], p["borde_sutil"], texto, p["texto_fuerte"],
+                 texto, p["ventana"], p["fondo"], p["sombra"], resalte, sobre_acento, p["enlace"], p["visitado"], p["fondo"],
+                 p["fondo"], p["vidrio_elevado"], p["texto"], p["texto_secundario"], resalte]
+        return ", ".join("#ff" + x.lstrip("#")[:6] for x in roles)
+    vivo = fila(p["texto"], p["sobre_acento"], p["acento"])
+    apagado = fila(c.sobre(p["texto"], 1 / 3, p["fondo"]), p["texto_secundario"], p["boton_hover"])
+    return f"# {MARCA}\n[ColorScheme]\nactive_colors={vivo}\ndisabled_colors={apagado}\ninactive_colors={vivo}\n"
+
+
 # ── Aplicar ────────────────────────────────────────────────────────────────────────────
 
 def _escribir(ruta: Path, texto: str) -> None:
@@ -275,13 +289,41 @@ def _aplicar_kdeglobals(texto_esquema: str, icono: str) -> None:
     _actualizar_ini(CONFIG / "kdeglobals", act, reemplazar_secciones=reemplazar)
 
 
+LETRA_QT = ",0" * 10 + ",1"      # los 16 datos de Qt 6: con menos, Qt lee el grosor en su escala vieja y 400 es negrita
+
+
+def _aplicar_qt(colores: Path, icono: str) -> None:
+    """qt6ct: los colores y los íconos, de Aunori. El estilo, la letra y quién abre archivos, solo si la persona no los
+    eligió ya: la letra que tenga en Plasma, y «Abrir archivo» del portal, el mismo de las demás apps. Sin cambios no se
+    reescribe: cada escritura hace que las apps abiertas lo relean."""
+    ruta = CONFIG / "qt6ct" / "qt6ct.conf"
+    ini = configparser.RawConfigParser(interpolation=None, strict=False)
+    ini.optionxform = str
+    try:
+        ini.read([CONFIG / "kdeglobals", ruta], encoding="utf-8")
+    except (configparser.Error, UnicodeDecodeError):
+        pass
+    def letra(clave: str, fabrica: str) -> str:
+        return '"' + ini.get("General", clave, fallback=fabrica).strip('"') + '"'
+    act = {"Appearance": {"color_scheme_path": str(colores), "custom_palette": "true"}, "Fonts": {}}
+    if icono:
+        act["Appearance"]["icon_theme"] = icono
+    for sec, k, v in (("Appearance", "style", "Breeze"), ("Appearance", "standard_dialogs", "xdgdesktopportal"),
+                      ("Fonts", "general", letra("font", "Noto Sans,10,-1,5,400" + LETRA_QT)),
+                      ("Fonts", "fixed", letra("fixed", "JetBrainsMono Nerd Font,10,-1,5,400" + LETRA_QT))):
+        if not ini.has_option(sec, k):
+            act[sec][k] = v
+    if any(ini.get(sec, k, fallback=None) != v for sec, vals in act.items() for k, v in vals.items()):
+        _actualizar_ini(ruta, act)
+
+
 def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) -> list[str]:
     datos = g.fuente()
     dia = g.paleta_dia(paisaje, variante, datos)
     ahora = g.paleta(paisaje, variante, momento, datos=datos)["colores"]
     cursor = datos["paisajes"].get(paisaje, datos["paisajes"]["tierra"])["cursor"]
     archivos = {"kitty/aunori-colores.conf": kitty(paisaje, ahora), "gtk/gtk.css": gtk(dia),
-                "kde/Aunori.colors": kde(dia), "cursor.txt": cursor + "\n"}
+                "kde/Aunori.colors": kde(dia), "qt/Aunori.conf": qt(dia), "cursor.txt": cursor + "\n"}
     for nombre, texto in archivos.items():
         _escribir(CACHE / nombre, texto)
     hecho = [_t("en caché: {ruta}", ruta=CACHE)]
@@ -311,8 +353,11 @@ def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) ->
     hecho.append(_t("GTK: gtk.css escrito (las apps lo toman al volver a abrirse)"))
     datos_kde = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share") / "color-schemes" / "Aunori.colors"
     _escribir(datos_kde, archivos["kde/Aunori.colors"])
+    colores_qt = CONFIG / "qt6ct" / "colors" / "Aunori.conf"
+    _escribir(colores_qt, archivos["qt/Aunori.conf"])
     if not SIN_SISTEMA:
         _aplicar_kdeglobals(archivos["kde/Aunori.colors"], icono)
+        _aplicar_qt(colores_qt, icono)
     hecho.append(_t("Qt/KDE: esquema escrito y aplicado") if not SIN_SISTEMA else _t("Qt/KDE: esquema escrito"))
     px = _cursor_px()
     _correr("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", cursor)

@@ -562,7 +562,7 @@ Cada cambio automático usa el mismo fundido que un cambio a mano.
 2. **Shell:** toma una imagen de la pantalla, cambia los tokens debajo y la desvanece en 600 ms con `aunori-calma`.
 3. **Hyprland:** bordes y sombra en caliente (`hyprctl eval`), con su animación de 300 ms; cursor con `hyprctl setcursor`.
 4. **kitty:** se reescribe su archivo de colores y cada kitty abierta recarga al momento.
-5. **GTK y Qt/KDE:** se reescriben sus archivos; las apps lo toman al volver a abrirse.
+5. **GTK y Qt/KDE:** se reescriben sus archivos; las apps lo toman al volver a abrirse. **Sin nada de Plasma:** las de Qt usan `qt6ct` (la paleta, `~/.config/qt6ct/colors/Aunori.conf`, con los mismos colores que el esquema de KDE; estilo Breeze, íconos y letra), y las de KDE leen `~/.local/share/color-schemes/Aunori.colors` porque se lo dice `hypr/xdg/kdeglobals`. `kiconthemes`, que llega con Dolphin, tiñe las carpetas. «Abrir archivo» es la ventana del portal, la misma en todas las apps. Si la persona eligió otro estilo, otra letra u otra ventana en `qt6ct`, se queda lo suyo.
 6. **Sistema** (con el módulo `raiz`, en segundo plano): carpetas de Papirus, SDDM y Plymouth.
 7. **Bloqueo:** toma la paleta al abrirse. Se regenera la configuración de su respaldo (`hyprlock`).
 8. **Aviso** «Tema Mar aplicado», con Deshacer.

@@ -307,15 +307,20 @@ class AbrirAparte(unittest.TestCase):
     def test_con_el_tema_de_la_sesion(self):
         from aunori import base
         os.environ["QT_QPA_PLATFORMTHEME"], os.environ["QS_ICON_THEME"] = "", "breeze"     # como en el servicio de la interfaz
+        self.assertEqual(base.tema_qt(), "kde")            # una sesión abierta antes de qt6ct: sigue como estaba
+        self.assertNotIn("QT_PLUGIN_PATH", base.entorno_qt())
+        os.environ.update(AUNORI_QT="qt6ct", QT_PLUGIN_PATH="", AUNORI_QT_PLUGINS="/x/kiconthemes6")
         try:
             with tempfile.TemporaryFile() as sale:
                 base.lanzar(["env"], salida=sale).wait(5)
                 sale.seek(0)
                 entorno = sale.read().decode()
-            self.assertIn("QT_QPA_PLATFORMTHEME=kde\n", entorno)
+            self.assertIn("QT_QPA_PLATFORMTHEME=qt6ct\n", entorno)
+            self.assertIn("QT_PLUGIN_PATH=/x/kiconthemes6\n", entorno)
             self.assertNotIn("QS_ICON_THEME", entorno)
         finally:
-            del os.environ["QT_QPA_PLATFORMTHEME"], os.environ["QS_ICON_THEME"]
+            for k in ("QT_QPA_PLATFORMTHEME", "QS_ICON_THEME", "AUNORI_QT", "QT_PLUGIN_PATH", "AUNORI_QT_PLUGINS"):
+                os.environ.pop(k, None)
 
 
 class Grabar(unittest.TestCase):
@@ -567,7 +572,7 @@ class ReabrirSesion(unittest.TestCase):
         lua2, n2 = reabrir.construir_lua_retomar(snap, ({"eDP-9": 0, "DP-9": 1}, 0), foto=foto)
         self.assertEqual(n2, snap["total"])
         self.assertIn("205041 silent", lua2)
-        self.assertIn("QT_QPA_PLATFORMTHEME=kde", lua2)
+        self.assertIn(f"QT_QPA_PLATFORMTHEME={reabrir.tema_qt()}", lua2)
         lua3, _ = reabrir.construir_lua_retomar(snap, ({"eDP-9": 0, "HDMI-9": 1, "DP-9": 2}, 0), foto=foto)
         self.assertIn("405041 silent", lua3)
         self.assertNotIn("205041 silent", lua3)

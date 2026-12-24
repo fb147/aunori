@@ -1,0 +1,4 @@
+# Aunori: las apps de KDE toman su esquema de colores (03 §11). Solo lo lee la sesión de Aunori y la de respaldo, por
+# XDG_CONFIG_DIRS: otro escritorio de este equipo no lo ve.
+[UiSettings]
+ColorScheme=Aunori

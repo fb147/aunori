@@ -395,6 +395,18 @@ else
         hacer paru -S --needed --noconfirm --skipreview "${DE_AUR[@]}"
     fi
 fi
+# Lo que ya había llegado con otro programa se apunta como pedido: si no, se iría al quitar ese programa (o Plasma)
+AJENOS=()
+[ ${#TODOS[@]} -eq 0 ] || mapfile -t AJENOS < <(pacman -Qdq "${TODOS[@]}" 2>/dev/null || true)
+if [ ${#AJENOS[@]} -gt 0 ]; then
+    decir "$(t "Se apuntan como pedidos, para que no se vayan al quitar otro programa: {lista}" lista="${AJENOS[*]}")"
+    root pacman -D -q --asexplicit "${AJENOS[@]}" || true
+fi
+# Hasta 0.1.0 los colores de las apps de KDE traían media sesión de Plasma. Si no es el escritorio de nadie, ya sobra
+if [ "$SOLO" = 0 ] && pacman -Qq plasma-integration >/dev/null 2>&1 && ! pacman -Qq plasma-desktop >/dev/null 2>&1; then
+    mapfile -t SOBRAN < <(pacman -Qq plasma-integration plasma-workspace xdg-desktop-portal-kde 2>/dev/null || true)
+    decir "$(t "Aunori ya no necesita las piezas de Plasma. Después de cerrar sesión y volver a entrar, puedes quitarlas: «{orden}»" orden="sudo pacman -Rs ${SOBRAN[*]}")"
+fi
 # CUPS llega apagado: sin su socket, Ajustes › Impresoras no encuentra ninguna
 if en_lista impresion "${PROG_ELEGIDOS[@]}" && ! systemctl is-enabled -q cups.socket 2>/dev/null; then
     root systemctl enable --now cups.socket || true
@@ -480,7 +492,7 @@ cuenta() {
         --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$BIN/aunori-asistente" "$BIN/aunori-bloquear" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$UNIDADES/aunori-bloqueo.service" "$UNIDADES/aunori-bloqueo-respaldo.service" "$UNIDADES/aunori-apps.target" "$CFG/hypr" "$CFG/quickshell/aunori" \
         --copiar "$CFG/environment.d/90-aunori.conf" "$CFG/environment.d/90-aunori-path.conf" "$CFG/fish/conf.d/90-aunori-path.fish" \
         "$CFG/kitty/kitty.conf" "$CFG/kitty/aunori-colores.conf" "$CFG/gtk-3.0/gtk.css" "$CFG/gtk-4.0/gtk.css" \
-        "$CFG/kdeglobals" "$DATOS/color-schemes/Aunori.colors" "$HOME/.icons/default/index.theme" | sed 's/^/  /'
+        "$CFG/kdeglobals" "$CFG/qt6ct/qt6ct.conf" "$CFG/qt6ct/colors/Aunori.conf" "$DATOS/color-schemes/Aunori.colors" "$HOME/.icons/default/index.theme" | sed 's/^/  /'
     motor_aunori instalacion gsettings-antes "${SIM[@]}" | sed 's/^/  /'
 
     # ── 4. Enlaces y archivos (10 §3) ───────────────────────────────────────────────────────

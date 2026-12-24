@@ -199,6 +199,9 @@ abrir_respaldo() {       # 0: se salió · 1: no abre en este equipo
     if ! command -v niri >/dev/null; then anotar "niri no está instalado"; return 1; fi
     limpiar
     anotar "abre la sesión de respaldo ($por)"
+    local qt=kde      # las apps, con los colores de Aunori (03 §11), también aquí
+    [ ! -e /usr/lib/qt6/plugins/platformthemes/libqt6ct.so ] || qt=qt6ct
+    QT_QPA_PLATFORMTHEME=$qt QT_PLUGIN_PATH="${QT_PLUGIN_PATH:+$QT_PLUGIN_PATH:}/usr/lib/qt6/plugins/kiconthemes6" XDG_CONFIG_DIRS="$D/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}" KDESYCOCA="$HOME/.cache/aunori/apps-kde.sycoca" \
     AUNORI_ENTRADA="$por" XDG_CURRENT_DESKTOP=niri XDG_SESSION_DESKTOP=niri niri --session --config "$(config)" >"$RUN/niri.log" 2>&1 & hijo=$!
     for ((i = 0; i < 12; i++)); do
         sleep "$PASO"
