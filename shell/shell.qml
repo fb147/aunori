@@ -45,7 +45,7 @@ ShellRoot {
         const juntar = o => { if (!o) return; if (o.item !== undefined) { juntar(o.item); return }
                               if (o.instances !== undefined) { for (const x of o.instances) juntar(x); return }
                               if (o.contentItem !== undefined) vs.push(o) }
-        for (const o of [sup1, sup2, sup3, sup4, supMenu, sup5, sup6, sup7, sup8, sup9, sup10, sup11, sup12, sup13, sup14, sup15, sup16, sup17, sup18, supVistaCaptura, sup19, sup21, sup22, sup23, sup24, sup25, supAjustes]) juntar(o)
+        for (const o of [sup1, sup2, sup3, sup4, supMenu, sup5, sup6, sup7, sup8, sup9, sup10, sup11, supLite, sup12, sup13, sup14, sup15, sup16, sup17, sup18, supVistaCaptura, sup19, sup21, sup22, sup23, sup24, sup25, supAjustes]) juntar(o)
         return vs
     }
     // cuadros dibujados por cada ventana: «en reposo, nada se mueve» (01 §15) se comprueba contándolos
