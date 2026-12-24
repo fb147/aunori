@@ -55,6 +55,9 @@ Item {
     }
     function salir() { if (b.enCentro) Avisos.borrar(b.aviso); else if (!b.saliendo) { b.saliendo = true; if (b.enPasos && pasos.dentro) { pasos.dentro = false; return } animEntra.stop(); animSale.start() } }
 
+    // Quitado con el puntero encima (su ×, un gesto), se lleva la pausa: los demás tienen que poder irse solos
+    function tocar(si) { if (b.enCentro) return; if (si) Avisos.tocado = b; else if (Avisos.tocado === b) Avisos.tocado = null }
+    Component.onDestruction: tocar(false)
     // El reloj: 5 s, detenido con el puntero encima de cualquiera; los críticos se quedan
     Timer {
         running: !b.enCentro && !b.saliendo && b.aviso.urgencia < 2 && !Avisos.pausa
@@ -147,7 +150,7 @@ Item {
             }
         }
 
-        HoverHandler { onHoveredChanged: if (!b.enCentro) Avisos.pausa = hovered }
+        HoverHandler { onHoveredChanged: b.tocar(hovered) }
         DragHandler {
             id: arrastre
             enabled: !b.enCentro && !b.saliendo

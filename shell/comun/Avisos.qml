@@ -29,7 +29,8 @@ Singleton {
     // borrado o retirado por su app antes de verlo deja de contar
     property int _vistoHasta: 0
     readonly property int noLeidos: lista.filter(x => x.id > _vistoHasta && !x.antes).length
-    property bool pausa: false               // el puntero sobre un banner detiene el reloj de todos
+    property var tocado: null                // el banner que tiene el puntero encima: detiene el reloj de todos
+    readonly property bool pausa: tocado !== null
     readonly property int retenidos: servidor.trackedNotifications.values.length   // avisos de apps en memoria
     property int _sig: 1
 
