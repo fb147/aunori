@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import Qt.labs.folderlistmodel
 
 Rectangle {
     id: raiz
@@ -101,9 +102,17 @@ Rectangle {
     property bool saliendo: false
     Component.onCompleted: { iniciado = true; clave.forceActiveFocus() }
 
-    // ── Sesión (04 §6.2): a la vista, Aunori y su respaldo; las demás, en «Otros escritorios»: «Niri» a secas no es la
-    // sesión de respaldo, y quien la elegía por el nombre acababa en un escritorio sin nada. Sin el módulo «niri»,
-    // Aunori es «Hyprland» y el respaldo, Plasma ──
+    // ── Sesión (04 §6.2): Aunori y su respaldo. Las que solo vienen de rebote con un programa no son un escritorio y no
+    // salen: «Hyprland» y «Niri» a secas (los motores de las dos) y un «Plasma» sin sus paneles, que llega con lo que da
+    // sus colores a las apps de KDE. Un escritorio de verdad (GNOME, Plasma completo) va en «Otros escritorios». Sin el
+    // módulo «niri», Aunori es «Hyprland» y el respaldo, Plasma si está completo ──
+    FolderListModel { id: paneles; folder: raiz.dePlasma; nameFilters: ["metadata.json"]; showDirs: false }
+    FolderListModel { id: niriPropio; folder: raiz.delRespaldo; nameFilters: ["con-niri"]; showDirs: false }
+    property url dePlasma: "file:///usr/share/plasma/shells/org.kde.plasma.desktop"      // de plasma-desktop, no de sus bibliotecas
+    property url delRespaldo: "file:///usr/share/aunori/respaldo"      // «con-niri»: la persona ya usaba niri (módulo «niri»)
+    // Si la carpeta no existe, Qt contesta con la carpeta de trabajo: se mira que el archivo sea justo ese
+    readonly property bool conPlasma: paneles.count > 0 && String(paneles.get(0, "fileUrl")) === dePlasma + "/metadata.json"
+    readonly property bool conNiri: niriPropio.count > 0 && String(niriPropio.get(0, "fileUrl")) === delRespaldo + "/con-niri"
     readonly property var sesiones: {
         const l = []
         for (let i = 0; i < sessionModel.rowCount(); i++) {
@@ -115,18 +124,24 @@ Rectangle {
         return l.sort((a, b) => a.lugar - b.lugar || a.i - b.i)
     }
     readonly property bool conRespaldo: sesiones.some(x => x.lugar === 1)
-    readonly property var aLaVista: sesiones.filter(x => conRespaldo ? x.lugar < 2 : x.lugar === 2 || esPlasma(x))
-    readonly property var otras: aLaVista.length ? sesiones.filter(x => !aLaVista.includes(x)) : []
+    readonly property bool conAunori: sesiones.some(x => x.lugar === 0)
+    function deRebote(x) {
+        return x.archivo === "hyprland-uwsm" || (conAunori && x.archivo === "hyprland") || (conRespaldo && x.archivo === "niri" && !conNiri)
+            || (x.archivo.startsWith("plasma") && !conPlasma)
+    }
+    readonly property var visibles: { const v = sesiones.filter(x => !deRebote(x)); return v.length ? v : sesiones }
+    readonly property var aLaVista: visibles.filter(x => x.lugar < 2 || esPlasma(x) || (!conAunori && x.lugar === 2))
+    readonly property var otras: aLaVista.length ? visibles.filter(x => !aLaVista.includes(x)) : []
     property bool otrasAbiertas: false
     onListaAbiertaChanged: if (listaAbierta) otrasAbiertas = otras.some(x => x.i === sesion)
     // Con la de respaldo puesta, siempre Aunori: ninguna otra viene marcada por haber sido la última. La de respaldo, solo
     // si así se eligió en Ajustes: que nadie se quede en ella sin querer. Sin ella, la última que se usó
     property int sesion: {
-        const de = f => (sesiones.find(x => x.archivo === f) || { i: -1 }).i
+        const de = f => (visibles.find(x => x.archivo === f) || { i: -1 }).i
         if (config.sesion === "aunori-respaldo" && conRespaldo) return de("aunori-respaldo")
         if (de("aunori") >= 0) return de("aunori")
-        const ultima = sesiones.find(x => x.i === sessionModel.lastIndex)
-        return ultima ? ultima.i : Math.max(0, de("hyprland"))
+        const ultima = visibles.find(x => x.i === sessionModel.lastIndex) || visibles.find(x => x.archivo === "hyprland") || visibles[0]
+        return ultima ? ultima.i : 0
     }
     readonly property var elegida: sesiones.find(x => x.i === sesion) || ({ archivo: "", nombre: "", lugar: 3 })
     function esPlasma(x) { return !conRespaldo && x.nombre.toLowerCase().indexOf("plasma") >= 0 }
@@ -669,7 +684,7 @@ Rectangle {
                 id: filas
                 width: parent.width
                 spacing: 2
-                Repeater { model: raiz.aLaVista.length ? raiz.aLaVista : raiz.sesiones; delegate: filaSesion }
+                Repeater { model: raiz.aLaVista.length ? raiz.aLaVista : raiz.visibles; delegate: filaSesion }
                 Rectangle {
                     visible: raiz.otras.length > 0
                     width: parent.width; height: 32; radius: 12

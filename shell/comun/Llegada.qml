@@ -56,10 +56,11 @@ Singleton {
         } catch (x) { return null }
     }
     // Abajo a la derecha: la sesión de respaldo, si a esta la abrió «entrar» (02 §5.1); si no, Plasma, si está
+    // completo: su sesión también la trae una biblioteca de KDE que Aunori usa, y sin paneles no es un escritorio
     readonly property bool hayRespaldo: fEntrar.loaded
     FileView { id: fEntrar; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori-entrada/pid"; blockLoading: true; printErrors: false }
     readonly property bool hayPlasma: fPlasma.loaded
-    FileView { id: fPlasma; path: "/usr/share/wayland-sessions/plasma.desktop"; blockLoading: true; printErrors: false }
+    FileView { id: fPlasma; path: "/usr/share/plasma/shells/org.kde.plasma.desktop/metadata.json"; blockLoading: true; printErrors: false }
 
     // El entorno que se propone: la sesión guardada si la hay; si no, Libre o el último entorno
     function propuesta() {

@@ -18,7 +18,7 @@ root rm -rf /usr/share/aunori/respaldo
 root rmdir --ignore-fail-on-non-empty /usr/share/aunori /usr/lib/aunori 2>/dev/null || true
 hacer rm -rf -- "${XDG_STATE_HOME:-$HOME/.local/state}/aunori/entrada"
 sobran=()
-for p in niri xwayland-satellite waybar fuzzel swaylock swayidle; do pacman -Qqtt "$p" >/dev/null 2>&1 && sobran+=("$p"); done
+for p in niri xwayland-satellite waybar fuzzel swaybg swaylock swayidle; do pacman -Qqtt "$p" >/dev/null 2>&1 && sobran+=("$p"); done
 [ ${#sobran[@]} -eq 0 ] || decir "$(t "Los programas se quedan: «{orden}» si ya no los quieres." orden="sudo pacman -Rs ${sobran[*]}")"
 if [ "$SIMULAR" = 1 ]; then
     decir "$(t "[simular] la sesión de respaldo quedaría quitada.")"

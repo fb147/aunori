@@ -7,7 +7,14 @@ set -euo pipefail
 F="$AUNORI_DIR/sistema/niri"
 L=/usr/lib/aunori R=/usr/share/aunori/respaldo S=/usr/share/wayland-sessions
 
+# Quien ya usaba niri por su cuenta sigue viendo su sesión en la pantalla de entrada; a los demás les llega solo como el
+# motor del respaldo. Se sabe por su configuración: la que niri escribe la primera vez no cuenta
+propio=0
+c="${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl"
+[ ! -s "$c" ] || cmp -s "$c" /usr/share/doc/niri/default-config.kdl || propio=1
+
 al_dia=1
+[ $propio = "$([ -e $R/con-niri ] && echo 1 || echo 0)" ] || al_dia=0
 for f in entrar respaldo reparar comun.sh; do igual "$F/$f" "$L/$f" || al_dia=0; done
 for f in niri.kdl barra.css fuzzel.ini; do igual "$F/$f" "$R/$f" || al_dia=0; done
 for f in aunori aunori-respaldo; do igual "$F/$f.desktop" "$S/$f.desktop" || al_dia=0; done
@@ -25,6 +32,7 @@ root install -m 0755 -o root -g root "$F"/{entrar,respaldo,reparar} $L/
 root install -m 0644 -o root -g root "$F/comun.sh" $L/
 root install -m 0644 -o root -g root "$F"/{niri.kdl,barra.css,fuzzel.ini} $R/
 root install -m 0644 -o root -g root "$F"/{aunori,aunori-respaldo}.desktop $S/
+if [ $propio = 1 ]; then root touch $R/con-niri; else root rm -f $R/con-niri; fi
 root install -d -m 0755 /usr/local/bin
 root ln -sfn $L/reparar /usr/local/bin/aunori-reparar
 # Con entrada directa (módulo «arranque»), al encender se abre «Aunori», que ya sabe caer al respaldo

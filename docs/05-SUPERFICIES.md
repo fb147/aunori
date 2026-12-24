@@ -432,7 +432,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
   - **Juegos:** una tienda abre su lanzador (Steam, Epic); otro elemento entra solo a su escritorio.
   - **Escritorio libre:** entra directo, sin menú.
 - **Teclado y puntero:** `←`/`→` eligen, `Enter` abre o entra (dos veces seguidas entra al último), `1`–`9` abren directo, `Esc` o `↑` cierran el menú. Con el puntero, las tarjetas y opciones responden con lupa como el muelle e inclinación suave; las chispas del fondo se apartan y rodean la tarjeta elegida en su color, y el fondo tiene paralaje leve solo mientras se elige.
-- **Respaldo:** un botón discreto abajo a la derecha abre la sesión de respaldo (`02` §5.1). Sin el módulo `niri`, si Plasma está instalado, dice «Plasma» y cierra la sesión para elegirlo en la pantalla de entrada. En la vista previa solo muestra un aviso.
+- **Respaldo:** un botón discreto abajo a la derecha abre la sesión de respaldo (`02` §5.1). Sin el módulo `niri`, si Plasma está completo, dice «Plasma» y cierra la sesión para elegirlo en la pantalla de entrada. En la vista previa solo muestra un aviso.
 - **Movimiento reducido / efectos `ninguno` / perfil de ahorro:** sin chispas, lupa ni paralaje; solo fundidos breves de 150 ms.
 - **Modo lite** (`03` §6.6): sin ninguna animación; todo aparece y se va en un cuadro, y quieta no dibuja nada.
 

@@ -35,7 +35,8 @@ Window {
         function rowCount() { return w.lista.length }
         function index(a, b) { return a }
         function data(i, r) { return r === Qt.UserRole + 2 ? "/usr/share/wayland-sessions/" + w.lista[i][0] + ".desktop" : w.lista[i][1] } }
-    Loader { id: l; anchors.fill: parent; source: "file://@MAIN@" }
+    Loader { id: l; anchors.fill: parent; source: "file://@MAIN@"
+        onLoaded: { item.dePlasma = "file://@T@/shells"; item.delRespaldo = "file://@T@/respaldo" } }
     Timer { id: reloj; property int paso: 0; interval: @ESPERA@; running: true; repeat: true
         onTriggered: {
             const m = l.item, de = v => v.map(x => x.nombre)
@@ -50,17 +51,22 @@ Window {
 """
 
 
-def entrada(hay, ultima="", ajuste="", idioma="es", foto="", alto=1080, abre=False):
+def entrada(hay, ultima="", ajuste="", idioma="es", foto="", alto=1080, abre=False, plasma=False, niri=False):
     with tempfile.TemporaryDirectory(prefix="aunori-f18-") as t:
         s = ARNES
+        # Lo que no hay, no existe: ante una carpeta que falta, Qt contesta con la de trabajo, que aquí tiene de todo
+        for pieza, hay_pieza in (("shells/metadata.json", plasma), ("respaldo/con-niri", niri), ("aqui/metadata.json", True), ("aqui/con-niri", True), ("aqui/carpeta/x", True)):
+            if hay_pieza:
+                Path(t, pieza).parent.mkdir(parents=True, exist_ok=True)
+                Path(t, pieza).touch()
         foto = f"{FOTOS}/{foto}.png" if FOTOS and foto else ""
         fondo = "/var/lib/aunori/entrada/fondo.png" if foto else ""
         for k, v in {"LISTA": json.dumps([[x, NOMBRES[x]] for x in hay]), "ULTIMA": ultima, "AJUSTE": ajuste, "IDIOMA": idioma, "FOTO": foto, "FONDO": fondo,
-                     "MAIN": REPO / "sistema/sddm/aunori/Main.qml", "ESPERA": 1500 if foto else 1, "ANCHO": alto * 16 // 9, "ALTO": alto,
+                     "MAIN": REPO / "sistema/sddm/aunori/Main.qml", "ESPERA": 1500 if foto else 250, "T": t, "ANCHO": alto * 16 // 9, "ALTO": alto,
                      "ABRE": "true" if abre else "false"}.items():
             s = s.replace(f"@{k}@", str(v))
         Path(t, "arnes.qml").write_text(s)
-        r = subprocess.run([QML, f"{t}/arnes.qml"], capture_output=True, text=True, timeout=40, env={
+        r = subprocess.run([QML, f"{t}/arnes.qml"], capture_output=True, text=True, timeout=40, cwd=f"{t}/aqui", env={
             **os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_LOGGING_RULES": "*.debug=true;qt.*=false", "QT_FORCE_STDERR_LOGGING": "1",
             "QT_QUICK_BACKEND": "" if foto else "software", "XDG_CACHE_HOME": t, "XDG_CONFIG_HOME": t})
     dice = r.stdout + r.stderr
@@ -71,16 +77,25 @@ def entrada(hay, ultima="", ajuste="", idioma="es", foto="", alto=1080, abre=Fal
     return json.loads(sale[0])
 
 
-def las_dos_de_aunori_a_la_vista():
+def solo_aunori_y_su_respaldo():
     r = entrada(TODAS, foto="lista")
-    assert r["aLaVista"] == ["Aunori", "Sesión de respaldo"], r
-    assert r["otras"] == ["Hyprland", "Hyprland (uwsm-managed)", "Niri", "Plasma (Wayland)"], r
-    assert r["marcada"] == "aunori" and not r["desplegada"], r
+    assert r["aLaVista"] == ["Aunori", "Sesión de respaldo"] and r["otras"] == [], r
+    assert r["marcada"] == "aunori", r
+
+
+def un_escritorio_de_verdad_va_aparte():
+    r = entrada([*TODAS, "gnome"], plasma=True, foto="lista-otros", abre=True)
+    assert r["aLaVista"] == ["Aunori", "Sesión de respaldo"] and r["otras"] == ["Plasma (Wayland)", "GNOME"], r
+
+
+def quien_ya_usaba_niri_lo_conserva():
+    r = entrada(TODAS, ultima="niri", niri=True)
+    assert r["otras"] == ["Niri"] and r["marcada"] == "aunori", r
 
 
 def ninguna_otra_viene_marcada():
     for ultima in TODAS:
-        r = entrada(TODAS, ultima=ultima)
+        r = entrada(TODAS, ultima=ultima, plasma=True)
         assert r["marcada"] == "aunori", (ultima, r)
 
 
@@ -89,18 +104,27 @@ def el_respaldo_solo_si_se_eligio_en_ajustes():
 
 
 def sin_el_modulo_hyprland_y_plasma():
-    r = entrada(["hyprland-uwsm", "hyprland", "gnome", "plasma"], ultima="gnome")
-    assert r["aLaVista"] == ["Hyprland", "Plasma (Wayland)"] and r["otras"] == ["Hyprland (uwsm-managed)", "GNOME"], r
+    hay = ["hyprland-uwsm", "hyprland", "gnome", "plasma"]
+    r = entrada(hay, ultima="gnome", plasma=True)
+    assert r["aLaVista"] == ["Hyprland", "Plasma (Wayland)"] and r["otras"] == ["GNOME"], r
     assert r["marcada"] == "gnome" and r["desplegada"], "sin la sesión de respaldo, la última que se usó, y se ve cuál es"
+    r = entrada(hay[:2] + ["plasma"], ultima="plasma")
+    assert r["aLaVista"] == ["Hyprland"] and r["otras"] == [] and r["marcada"] == "hyprland", r
+
+
+def si_se_quita_niri_queda_aunori():       # su paquete se fue, y con él la sesión de respaldo
+    r = entrada(["aunori", "hyprland", "plasma"], ultima="hyprland")
+    assert r["aLaVista"] == ["Aunori"] and r["otras"] == [] and r["marcada"] == "aunori", r
 
 
 def sin_nada_conocido_se_ven_todas():
     r = entrada(["gnome", "niri"], ultima="niri")
     assert r["aLaVista"] == [] and r["otras"] == [] and r["marcada"] == "niri", r
+    assert entrada(["plasma"])["marcada"] == "plasma", "si es lo único que hay, se puede entrar"
 
 
 def en_ingles_y_en_pantalla_baja():
-    r = entrada(TODAS, idioma="en", foto="lista-abierta-baja", alto=720, abre=True)
+    r = entrada([*TODAS, "gnome"], idioma="en", plasma=True, foto="lista-abierta-baja", alto=720, abre=True)
     assert r["aLaVista"] == ["Aunori", "Fallback session"], r
 
 
