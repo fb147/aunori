@@ -394,9 +394,9 @@ Lo mínimo para la gráfica, para cualquier equipo modesto, sin dejar de parecer
 
 **Una sola ventana, del tamaño justo** (`superficies/paneles/Colgadas.qml`). Hyprland repinta la pantalla entera cada vez que una capa sale, se va o cambia de tamaño. En Modo lite, los paneles, Todas las apps, el menú de clic derecho, el indicador y los avisos de cada pantalla van en **una** ventana emergente que cuelga de la barra (`Lite.barras`) y mide lo que ocupa lo abierto: al abrir, cerrar o animar solo se repinta esa caja. Sus reglas:
 
-- **Cerrada mide 1 × 1**, vacía y sin foco (un campo de texto con el foco seguiría dibujando su cursor). Quitarla sí repinta toda la pantalla: se va con el siguiente cambio de escritorio o de ventanas, que ya la repinta.
+- **Cerrada mide 1 × 1**, vacía y sin foco (un campo de texto con el foco seguiría dibujando su cursor). Y así se queda: quitarla repinta toda la pantalla, y volver a crearla cuesta más que abrir un panel. Solo se va cuando algo pasa a pantalla completa.
 - **Solo cambia de sitio en blanco:** Hyprland la mueve en el acto, con el dibujo anterior. Al pasar de un panel a otro, o al abrir algo con un aviso ya puesto, antes sale un cuadro vacío.
-- **Una y no cinco:** cada ventana, aun vacía, ocupa memoria.
+- **Una y no cinco:** cada ventana, aun vacía, ocupa memoria (unos 8 MB).
 - **Con algo a pantalla completa**, Hyprland esconde la barra y lo que cuelga de ella: ahí cada cosa sale en su capa de siempre, de golpe (`Lite.cuelga`).
 
 **La regla: el Modo lite nunca gasta más que antes.** Todo cambio suyo se mide antes y después (`11` §4) y lo que suba el consumo se queda fuera.

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Lo que se abre en una pantalla en Modo lite (03 §6.6): paneles, Todas las apps, el menú de clic derecho, el indicador y
 // los avisos, en una sola ventana del tamaño justo que cuelga de la barra, en lugar de una capa cada uno. Hyprland repinta
-// la pantalla entera cada vez que una capa sale, se va o cambia de tamaño; de una colgada, solo su caja. Al quitarla sí la
-// repinta entera: por eso, cerrada se queda puesta, de 1 × 1 y vacía, hasta que la pantalla se repinta por otra cosa. Y es
-// una sola porque cada ventana, aun vacía, ocupa memoria.
+// la pantalla entera cada vez que una capa sale, se va o cambia de tamaño; de una colgada, solo su caja. Quitarla sí la
+// repinta entera, y volver a crearla cuesta más que abrir un panel: por eso, cerrada se queda puesta, de 1 × 1 y vacía. Es
+// una sola porque cada ventana, aun vacía, ocupa memoria (unos 8 MB).
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -22,9 +22,9 @@ PopupWindow {
     property bool puesta: false
     onVivaChanged: if (viva) puesta = true
     onVisibleChanged: if (!visible) { _pintada = false; _pintado = ""; tapada = false; if (puesta) { puesta = false; if (viva) Qt.callLater(() => { v.puesta = v.viva }) } }   // la quitó Hyprland
-    Connections {   // esto ya repinta toda la pantalla: quitarla ahora no cuesta
+    Connections {   // a pantalla completa, Hyprland la esconde con la barra: que no le estorbe a un juego
         target: Hyprland; enabled: v.puesta && !v.viva
-        function onRawEvent(ev) { if (["workspace", "openwindow", "closewindow", "fullscreen"].indexOf(ev.name) >= 0) v.puesta = false }
+        function onRawEvent(ev) { if (ev.name === "fullscreen") v.puesta = false }
     }
 
     // ── La caja: lo que ocupa lo abierto, con el aire de su sombra ──
