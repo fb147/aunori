@@ -18,7 +18,8 @@ FALSOS = {
     "pacman": 'case "$1" in -T) cat >/dev/null; echo waybar-de-mentira ;; -Qqo) echo libreria-rota; echo libreria-sana ;; -Si) true ;;\n'
               '-Qkk) echo "warning: libreria-rota: /usr/lib/x.so (SHA256 checksum mismatch)"; echo "warning: libreria-sana: /etc/x (Size mismatch)"; echo "warning: libreria-sana: /usr/lib/y (failed to calculate SHA256 checksum)" ;; esac',
     "df": 'printf "Avail\\n%s\\n%s\\n" "$(cat "$G/libre" 2>/dev/null || echo 90000000)" 90000000',
-    "uname": 'cat "$G/nucleo" 2>/dev/null || /usr/bin/uname "$@"',
+    # el núcleo que corre siempre está instalado, aunque a este equipo le falte reiniciar
+    "uname": 'cat "$G/nucleo" 2>/dev/null && exit; [ "$*" = -r ] && ls /usr/lib/modules | head -n 1 || /usr/bin/uname "$@"',
     "ldd": '[ ! -e "$G/sin-libs" ] || echo "    libaquamarine.so.9 => not found"; echo "    libx.so => /usr/lib/libx.so (0x0)"',
     "Hyprland": 'case "$*" in *verify*) [ -e "$G/lua-mal" ] && echo "error: hyprland.lua:3: attempt to call nil" || echo "config ok" ;; *) echo "Hyprland 0.57" ;; esac',
     "qs": '[ ! -e "$G/qs-mal" ] || { echo "qs: symbol lookup error: undefined symbol _Z" >&2; exit 127; }; echo "quickshell 0.3"',
