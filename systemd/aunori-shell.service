@@ -16,6 +16,9 @@ Environment=QS_ICON_THEME=breeze
 # con cuatro zonas y devolviéndola en el acto, el shell ocupa menos con el mismo procesador (con espera de un segundo,
 # parte no volvía nunca: hasta 80 MB sin tarjeta gráfica, donde cada ventana compila lo suyo).
 Environment=MALLOC_CONF=narenas:4,dirty_decay_ms:0,muzzy_decay_ms:0,background_thread:true
+# Qt junta las imágenes chicas de cada ventana en una sola, del tamaño de la pantalla: 16 MB o más por ventana, para
+# unos cuantos íconos. Con 512 × 512 caben, y lo que no, va suelto: 25 MB menos, y 60 en Modo lite.
+Environment=QSG_ATLAS_WIDTH=512 QSG_ATLAS_HEIGHT=512 QSG_ATLAS_SIZE_LIMIT=128
 ExecStart=/usr/bin/qs -c aunori
 Restart=on-failure
 # Al salir, Hyprland se va primero y el shell, sin conexión, termina con 255: es su final de siempre, no

@@ -59,7 +59,7 @@ Las pruebas viven en `pruebas/`, una carpeta por área (`pruebas/f05-hypr/…`),
 | Qué | Límite |
 |---|---|
 | CPU del shell en reposo (60 s sin tocar, efectos `fuerte`) | < 1 % |
-| Memoria del shell | < 500 MB (con el reparto de `MALLOC_CONF` del servicio, unos 270 propios) |
+| Memoria del shell | < 500 MB (con el reparto de `MALLOC_CONF` y los atlas chicos del servicio, unos 400 en dos pantallas) |
 | Transiciones | 60 cuadros por segundo en la pantalla interna y la externa a la vez |
 | Acción libre, del clic al cambio visible | < 150 ms |
 | Abrir un panel (primer cuadro) | < 50 ms |
@@ -69,6 +69,8 @@ Las pruebas viven en `pruebas/`, una carpeta por área (`pruebas/f05-hypr/…`),
 | Consultas periódicas | Ninguna, salvo el widget Sistema mientras se ve y el reloj. En los servicios, solo baratas: `powerprofilesctl` y otros programas de Python cuestan 70 ms cada vez; por el bus son 2 |
 
 Se miden con `pruebas/f16-publicacion/rendimiento.sh`.
+
+**La primera imagen de una ventana es la cara.** Qt le aparta entonces a esa ventana un atlas del tamaño de la pantalla: 16 MB o más para un ícono. El servicio lo deja en 512 × 512 (`QSG_ATLAS_*`), y lo que mida más de 128 puntos va suelto. Se nota sobre todo en el Modo lite, donde cada vidrio usa la imagen del fondo borroso.
 
 **Un panel crea solo lo que se ve.** Una página de detalle, un formulario, los botones de edición o el círculo de hoy van en un `Loader` que se activa al pedirlos: crearlos escondidos era tres cuartas partes del Centro de control y un tercio del calendario. Y al abrirse no pregunta otra vez lo que se acaba de preguntar.
 
