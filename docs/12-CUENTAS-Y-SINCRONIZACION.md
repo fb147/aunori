@@ -104,7 +104,7 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 
 ## 7. Cómo funciona por dentro
 
-- **Servicio `aunori-sincronizar`** (de usuario, solo con alguna cuenta conectada). Lo hace todo; el shell solo lee su estado.
+- **Servicio `aunori-sincronizar`** (de usuario, solo con alguna cuenta o Aunori web conectada). Lo hace todo; el shell solo lee su estado.
 - **Calendar, Tasks y Gmail** por sus API web, con la biblioteca estándar de Python (sin bibliotecas de Google ni entornos virtuales). Cada sincronización pide **solo los cambios** desde la anterior.
 - **Llave:** el permiso de Google (y el secreto del cliente) se guardan en el llavero (Secret Service). El archivo `cuentas.json` solo guarda el estado: servicios encendidos, última sincronización, errores.
 - **Conciliación** (Calendar y Tasks), en cada vuelta:
@@ -157,7 +157,33 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 
 ---
 
-## 11. En resumen
+## 11. Aunori web (opcional)
+
+**Para qué:** ver y subir desde el teléfono o la tablet lo que Aunori tiene en el equipo, con un servidor propio en casa. Sin servidor no cambia nada: el grupo de Ajustes › Cuentas se queda en «Conectar» y el servicio no se enciende.
+
+- **Conectar:** en Ajustes › Cuentas › Aunori web se escribe la dirección (`https://…ts.net`, por Tailscale). El equipo pide entrar y se aprueba **una vez** desde otro aparato, con un código de seis números. Aquí no se guarda ninguna contraseña ni llave: quien reconoce al equipo es Tailscale.
+- **Qué viaja, en las dos direcciones:**
+
+| En Aunori | En Aunori web |
+|---|---|
+| Pendientes (`tareas.json`) | Pendientes |
+| Eventos de tipo examen, de hoy en adelante | Exámenes, con sus temas y su plan |
+| Elementos de Escuela | Materias (nombre, sigla, color y horario) |
+| Elementos de Trabajo | Proyectos |
+
+- El resto se queda en el equipo: otros eventos, notas, archivos, correo y los elementos de ejemplo con que nace un entorno.
+- **Conciliación:** se compara lo de aquí, lo de allá y lo último que tuvieron en común, campo por campo. Si los dos cambiaron lo mismo, queda lo más reciente; lo otro sigue en el historial de la web. La primera vez, si algo ya estaba en los dos lados, queda lo de la web y lo de aquí se guarda en Conflictos.
+- **Borrar:** allá solo se borra lo que la persona borró aquí; «Deshacer» lo regresa a los dos. Una materia o un proyecto quitado aquí se queda allá, y al revés: su carpeta nunca se toca.
+- **Cuándo:** al momento si la web avisa, y a los 5 s de un cambio local. Sin red se anota la hora de cada cambio y sube al volver. Si algo falla, se intenta cada vez con más calma, hasta 15 min.
+- **Si el servidor vuelve a una copia vieja,** lo que aquí está más nuevo sube otra vez, y nada se borra aquí por faltar allá.
+- **Lo que este Aunori no entiende** (un dato de una versión más nueva) no detiene lo demás: se dice en Ajustes › Cuentas.
+- **Desconectar** olvida la dirección y en qué quedó; lo de los dos lados se queda.
+- **Archivos:** `~/.config/aunori/enlace.json` (la dirección) y `~/.local/state/aunori/enlace.json` (en qué quedó). Por terminal: `aunori enlace estado | hoy | sincronizar | abrir | conectar <dirección> | desconectar`.
+- **Comprobaciones:** `pruebas/f13-cuentas/enlace.py`, contra una web falsa con las mismas reglas.
+
+---
+
+## 12. En resumen
 
 - **Cliente propio de Google**, con el asistente guiado.
 - **Permiso completo de Drive;** Aunori solo toca las carpetas vinculadas.

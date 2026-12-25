@@ -283,6 +283,7 @@ def _conectar(_v: Any) -> None:
 def _sincronizar_servicio(activar: bool) -> None:
     if os.environ.get("AUNORI_SIN_SISTEMA"):
         return
+    activar = activar or (config_dir() / "enlace.json").exists()      # Aunori web (enlace.py) va en el mismo servicio
     ejecutar(["systemctl", "--user", "enable" if activar else "disable", "--now", "aunori-sincronizar.service"], timeout=15)
 
 
@@ -454,6 +455,9 @@ def estado(args: list[str]) -> Resultado:
         d["sincronizacion"] = json.loads((state_dir() / "sincronizar.json").read_text()).get("resumen", {})
     except (OSError, ValueError):
         d["sincronizacion"] = {}
+    from . import enlace
+    w = enlace.estado([])
+    d["enlace"] = {**w.datos, "mensaje": w.mensaje}
     est = idioma.t("Google conectado") if g["conectada"] else idioma.t("Google sin conectar")
     msg = idioma.t("{estado} · última sincronización {hora}", estado=est, hora=g["ultima"][11:16]) if g.get("ultima") else est
     return Resultado(True, msg, d)

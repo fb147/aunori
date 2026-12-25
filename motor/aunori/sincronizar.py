@@ -354,6 +354,8 @@ def _vuelta(subir_primera: bool = False, solo: tuple[str, ...] = ()) -> Resultad
         nuevo = _fusionar(local, nuevo, clave)
         if nuevo != local:
             datos.guardar(clave, nuevo)
+            lista = "tareas" if clave == "tareas" else "eventos"
+            compartido.anotar_enlace(clave, local[lista], nuevo[lista])     # lo que se borró en Google también se borra en Aunori web
         st[estado] = base
         if estado == "calendar":
             st["cal_token"] = extra
@@ -517,8 +519,9 @@ def vuelta_drive() -> None:
 def olvidar() -> None:
     """Al desconectar: en qué quedó con esa cuenta ya no vale. Al volver a conectar se compara todo de nuevo, y nada de lo
     que se haya quitado aquí entre tanto se borra en Google."""
-    for n in ("sincronizar.json", "drive.json", "borradas.json"):
+    for n in ("sincronizar.json", "drive.json"):
         (state_dir() / n).unlink(missing_ok=True)
+    compartido.olvidar_todas("google")
 
 
 def quitar_de_google() -> None:
@@ -558,6 +561,8 @@ def main() -> int:
     import signal
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print("aunori-sincronizar: en marcha.", flush=True)
+    from . import enlace
+    vigia = enlace.Vigia()
     ultima, marcas, cambio, red = 0.0, (_mtime("tareas"), _mtime("agenda")), 0.0, True
     carpetas, ultima_d = None, 0.0
     while True:
@@ -591,4 +596,9 @@ def main() -> int:
             ultima_d = ahora
             carpetas = threading.Thread(target=vuelta_drive, daemon=True)
             carpetas.start()
-        time.sleep(10)
+        try:
+            enlazada = vigia.paso(hay_red, volvio)
+        except Exception as e:  # noqa: BLE001
+            enlazada = False
+            print(f"enlace: {e}", file=sys.stderr, flush=True)
+        vigia.toca.wait(5 if enlazada else 10)      # si la web avisa de un cambio, no se espera

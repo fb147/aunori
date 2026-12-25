@@ -19,6 +19,7 @@ Pagina {
     readonly property var conflictos: c.conflictos || []
     readonly property var conCarpeta: (Estado.elementos || []).filter(e => !!e.carpeta)
     readonly property var otros: (p.g.lista || []).filter(x => !x.destino)
+    readonly property var web: c.enlace || ({})
     property int paso: 0                 // asistente: 0 cerrado, 1…6
     property bool esperando: false       // conectar o sincronizar en curso
     property string aviso: ""
@@ -34,6 +35,7 @@ Pagina {
             p.releer()
             if (clave === "google" && ok && p.paso === 5) { csec.texto = ""; p.paso = 6 }
             else if (clave === "ical" && ok) ical.texto = ""
+            else if (clave === "enlace" && ok) enlace.texto = ""
         }
     }
 
@@ -47,6 +49,8 @@ Pagina {
     // lo que cambia solo (una sincronización, un conflicto) llega al cambiar sus archivos: nada se pregunta cada rato
     FileView { path: Estado._config + "/cuentas.json"; watchChanges: true; printErrors: false; onFileChanged: { reload(); p.releer() } }
     FileView { path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori/sincronizar.json"; watchChanges: true; printErrors: false
+               onFileChanged: { reload(); p.releer() } }
+    FileView { path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori/enlace.json"; watchChanges: true; printErrors: false
                onFileChanged: { reload(); p.releer() } }
     // conectar (espera al navegador) y sincronizar, sin trabar la cola
     Pedido { id: largo; onRespuesta: (ok, mensaje) => { p.esperando = false; p.avisoMalo = !ok; p.aviso = mensaje; p.releer() } }
@@ -195,6 +199,34 @@ Pagina {
                     Interruptor { encendido: (p.g.calendarios || []).indexOf(modelData.id) >= 0
                                   onCambiado: x => p.hacer(["cuentas", "calendario", modelData.id, x ? "sí" : "no"], "cal-" + modelData.id) }
                 }
+            }
+        }
+    }
+
+    // ── Aunori web: la página de cada quien, en su servidor (12 §11) ──────────────────────
+    Grupo {
+        titulo: Idioma.t("Aunori web")
+        Fila {
+            aj: p.aj; clave: "enlace"; titulo: Idioma.t("Tu página de Aunori")
+            detalle: !p.web.direccion ? Idioma.t("Si la tienes en tu propio servidor, tus materias, pendientes y exámenes se ven igual en el teléfono y la tablet. Aunori no la necesita para funcionar.")
+                   : p.web.estado === "aprobado" && !p.web.error && !Object.keys(p.web.rechazos || {}).length ? Idioma.t("Conectada · sincronizado {cuando}", { cuando: p.hace(p.web.ultima) })
+                   : p.web.mensaje || ""
+            Row {
+                spacing: 6
+                visible: !!p.web.direccion
+                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir"); onPulsado: p.abrir(p.web.direccion) }
+                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Desconectar"); onPulsado: p.hacer(["enlace", "desconectar"], "enlace") }
+            }
+        }
+        Row {
+            visible: !p.web.direccion
+            x: 14; spacing: 8; bottomPadding: 10
+            width: parent.width - 28
+            Campo { id: enlace; width: Math.min(420, parent.width - conectaEnlace.width - 8); pista: "https://aunori.….ts.net"
+                    onAceptado: if (conectaEnlace.enabled) conectaEnlace.pulsado() }
+            JuntoACampo {
+                Boton { id: conectaEnlace; mini: true; texto: Idioma.t("Conectar"); enabled: /^(https:\/\/)?\S+\.\S+/.test(enlace.texto.trim())
+                        onPulsado: p.hacer(["enlace", "conectar", enlace.texto.trim()], "enlace") }
             }
         }
     }

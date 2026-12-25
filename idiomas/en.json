@@ -4313,5 +4313,38 @@
   "no salí de Aunori: {apps} sigue abierta (quizá quiere que guardes algo)": "didn't leave Aunori: {apps} is still open (it may have unsaved work)",
   "Recibe como texto, con tu cuenta, lo que le pides; tu voz no sale del equipo.": "It gets what you ask as text, with your account; your voice never leaves the computer.",
   "También los que llegan de Google": "Including the ones that come from Google",
-  "¿Instalar «asistente»? Es opcional y usa IA: hablarle al equipo con Super + Espacio, y dictar. La voz se reconoce en el equipo (unos 500 MB); lo que le pides va, como texto, a la IA que ya tengas (detalles en PRIVACY.md).": "Install “asistente”? It's optional and uses AI: talk to your computer with Super + Space, and dictate. Speech is recognized on the computer (about 500 MB); what you ask goes, as text, to the AI you already have (details in PRIVACY.md)."
+  "¿Instalar «asistente»? Es opcional y usa IA: hablarle al equipo con Super + Espacio, y dictar. La voz se reconoce en el equipo (unos 500 MB); lo que le pides va, como texto, a la IA que ya tengas (detalles en PRIVACY.md).": "Install “asistente”? It's optional and uses AI: talk to your computer with Super + Space, and dictate. Speech is recognized on the computer (about 500 MB); what you ask goes, as text, to the AI you already have (details in PRIVACY.md).",
+  "Aunori web": "Aunori web",
+  "Aunori web desconectada": "Aunori web disconnected",
+  "Sincronizar con Aunori web": "Sync with Aunori web",
+  "Lo que toca hoy, según Aunori web": "What's next today, according to Aunori web",
+  "Falta aprobar este equipo. Desde otro aparato, en Aunori web: Aparatos y ajustes › Dar acceso, con el código {codigo}.": "This computer still needs approval. From another device, in Aunori web: Aparatos y ajustes › Dar acceso, with the code {codigo}.",
+  "Este equipo ya no tiene acceso a Aunori web. Conéctalo otra vez.": "This computer no longer has access to Aunori web. Connect it again.",
+  "Toca ahora, {minutos} minutos: {titulo}.": "Up now, {minutos} minutes: {titulo}.",
+  "Aunori web no está conectada: Ajustes › Cuentas.": "Aunori web isn't connected: Settings › Accounts.",
+  "Aunori web al día: {n} cambios.": [
+    "Aunori web is up to date: 1 change.",
+    "Aunori web is up to date: {n} changes."
+  ],
+  "Aunori web al día.": "Aunori web is up to date.",
+  "«{nombre}» ya está en Aunori web": "“{nombre}” is now in Aunori web",
+  "Ahí se prepara: temario, plan y materiales.": "You can prepare it there: syllabus, plan and materials.",
+  "Quedó lo de Aunori web; lo de aquí está en Ajustes › Cuentas › Conflictos.": "The Aunori web version was kept; the one from here is in Settings › Accounts › Conflicts.",
+  "Escribe la dirección de tu Aunori web, como la abres en el teléfono: https://…": "Type the address of your Aunori web, as you open it on your phone: https://…",
+  "abierta": "open",
+  "Aunori web sin conectar": "Aunori web not connected",
+  "Aunori web conectada · última sincronización {hora}": "Aunori web connected · last sync {hora}",
+  "Aunori web conectada": "Aunori web connected",
+  "Clase de {nombre}, de {inicio} a {fin}.": "{nombre} class, from {inicio} to {fin}.",
+  "Aunori web contestó {estado}.": "Aunori web answered {estado}.",
+  "Ahí no contesta Aunori web.": "That address isn't Aunori web.",
+  "No contesta. Revisa la dirección y que este equipo esté en la misma red privada (Tailscale).": "No answer. Check the address and that this computer is on the same private network (Tailscale).",
+  "Aunori web no contesta ahora.": "Aunori web isn't answering right now.",
+  "Tu página de Aunori": "Your Aunori page",
+  "Si la tienes en tu propio servidor, tus materias, pendientes y exámenes se ven igual en el teléfono y la tablet. Aunori no la necesita para funcionar.": "If you host it on your own server, your subjects, to-dos and exams look the same on your phone and tablet. Aunori doesn't need it to work.",
+  "aunori web pagina telefono tablet servidor propio enlace conectar tailscale": "aunori web page phone tablet own server link connect tailscale",
+  "Aunori web conectada · {n} cosas no pudieron pasar": [
+    "Aunori web connected · 1 thing couldn't sync",
+    "Aunori web connected · {n} things couldn't sync"
+  ]
 }

@@ -28,7 +28,7 @@ from .base import ORIGENES, Resultado
 AREAS = {"sonido": "sonido", "apariencia": "apariencia",
          "entorno": "entornos", "elemento": "entornos", "grupo": "entornos",
          "pantalla": "equipo", "avisos": "equipo", "red": "equipo", "bt": "equipo", "energia": "equipo", "sesion": "equipo",
-         "agenda": "agenda", "captura": "captura", "tareas": "tareas", "clima": "clima", "atajos": "atajos", "cuentas": "cuentas", "respaldo": "respaldo", "juegos": "juegos",
+         "agenda": "agenda", "captura": "captura", "tareas": "tareas", "clima": "clima", "atajos": "atajos", "cuentas": "cuentas", "enlace": "enlace", "respaldo": "respaldo", "juegos": "juegos",
          "recordatorios": "recordatorios", "asistente": "asistente_ajustes", "biografia": "biografia", "encargo": "encargos",
          "entrada": "preferencias", "fecha": "preferencias", "acc": "preferencias", "apps": "preferencias",
          "web": "abrir", "musica": "abrir", "correo": "correo", "notas": "notas", "misiones": "notas", "archivos": "archivos",
@@ -159,7 +159,7 @@ def buscar(area: str, orden: str) -> Accion | None:
 
 # Las que no esperan turno (compartido.py): solo mueven de lugar, o pueden tardar (la red, un aparato, la persona que
 # contesta) y harían esperar a las demás. Lo que guarden se junta con lo que haya.
-SIN_TURNO = {"grupo", "ventana", "escritorio", "panel", "temporizador", "bt", "red", "cuentas", "clima", "respaldo", "sesion", "captura",
+SIN_TURNO = {"grupo", "ventana", "escritorio", "panel", "temporizador", "bt", "red", "cuentas", "enlace", "clima", "respaldo", "sesion", "captura",
              "encargo", "asistente", "web", "musica", "correo"}
 
 

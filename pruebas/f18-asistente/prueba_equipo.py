@@ -101,7 +101,7 @@ es("cada mosaico del Centro de control se le puede pedir, y ninguno dice «Próx
 NO_HACE_FALTA = {("accion", "deshacer"): "«deshazlo» es una frase local", ("agenda", "hoy"): "su agenda ya va con la frase",
                  ("apps", "carpeta"): "la ventana de elegir carpeta de un formulario",
                  ("respaldo", "archivos"): "recuperar un respaldo lo hace la persona", ("respaldo", "versiones"): "ídem", ("respaldo", "recuperar"): "ídem",
-                 ("respaldo", "estado"): "lo que muestra su página", ("cuentas", "estado"): "ídem", ("ajustes", "estado"): "ídem", ("ajustes", "impresoras"): "ídem",
+                 ("respaldo", "estado"): "lo que muestra su página", ("cuentas", "estado"): "ídem", ("enlace", "conectar"): "pide una dirección larga: se escribe en Ajustes › Cuentas", ("enlace", "desconectar"): "se decide a mano, en Ajustes", ("ajustes", "estado"): "ídem", ("ajustes", "impresoras"): "ídem",
                  ("accion", "listar"): "el registro que muestra Ajustes",
                  ("respaldo", "usar-clave"): "la clave no se dice en voz alta", ("respaldo", "clave-guardada"): "lo confirma la persona",
                  ("red", "unirse"): "su contraseña solo la escribe la persona", ("alm", "conectadas"): "lo que ofrece la isla; «alm abrir» ya dice cuáles hay",

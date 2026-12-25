@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from .base import escribir_atomico, state_dir
+from .base import config_dir, escribir_atomico, state_dir
 
 ESPERA = 2.5
 _hilo = threading.local()
@@ -214,10 +214,34 @@ def borradas(nombre: str) -> list[str]:
 
 
 def anotar(nombre: str, antes: list[dict[str, Any]], ahora: list[dict[str, Any]]) -> None:
-    """Después de una orden: lo que estaba en Google y ya no está aquí se anota; lo que volvió (Deshacer) se tacha."""
-    a, b = ({x["google"] for x in l if x.get("google")} for l in (antes, ahora))
+    """Después de una orden: lo que estaba en Google (o en Aunori web) y ya no está aquí se anota; lo que volvió (Deshacer) se tacha."""
+    anotar_google(nombre, antes, ahora)
+    anotar_enlace(nombre, antes, ahora)
+
+
+def anotar_google(nombre: str, antes: list[dict[str, Any]], ahora: list[dict[str, Any]]) -> None:
+    _anotar(nombre, "google", antes, ahora)
+
+
+def anotar_enlace(nombre: str, antes: list[dict[str, Any]], ahora: list[dict[str, Any]]) -> None:
+    """Para Aunori web (enlace.py), donde cada cosa se llama igual que aquí. Sin ella no se anota nada."""
+    if (config_dir() / "enlace.json").exists():
+        _anotar("enlace-" + nombre, "id", antes, ahora)
+
+
+def _anotar(nombre: str, clave: str, antes: list[dict[str, Any]], ahora: list[dict[str, Any]]) -> None:
+    a, b = ({x[clave] for x in l if x.get(clave)} for l in (antes, ahora))
     if a != b:
         _cambiar_borradas(nombre, a - b, b - a)
+
+
+def olvidar_todas(prefijo: str) -> None:
+    """Al desconectar: las de Google son las que no empiezan por «enlace-»."""
+    with cerrado("borradas.lock", ESPERA):
+        d = _lista_borradas()
+        queda = {k: v for k, v in d.items() if k.startswith("enlace-") != (prefijo == "enlace-")}
+        if queda != d:
+            escribir_atomico(state_dir() / "borradas.json", json.dumps(queda) + "\n")
 
 
 def olvidar_borradas(nombre: str, gids: list[str]) -> None:
