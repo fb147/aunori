@@ -18,7 +18,7 @@ apps.mkdir(parents=True)
 suyas = H / ".local/share/applications"          # los juegos se buscan en la carpeta personal
 suyas.mkdir(parents=True)
 (suyas / "juego.desktop").write_text("[Desktop Entry]\nType=Application\nName=Hades\nExec=steam steam://rungameid/1\nCategories=Game;\n")
-(apps / "zen.desktop").write_text("[Desktop Entry]\nType=Application\nName=Zen Browser\nExec=zen %u\nMimeType=x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/mailto;\n")
+(apps / "zen.desktop").write_text("[Desktop Entry]\nType=Application\nName=Zen Browser\nExec=cat %u\nMimeType=x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/mailto;\n")
 for d in (apps, suyas):                         # xdg-mime mira en una y el menú en la otra
     (d / "carta.desktop").write_text("[Desktop Entry]\nType=Application\nName=Carta\nExec=cat %u\nMimeType=x-scheme-handler/mailto;\n")
 (T / "config").mkdir(exist_ok=True)
