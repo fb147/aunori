@@ -227,7 +227,7 @@ def preparar_rclone() -> None:
     os.chmod(p, 0o600)
     r = subprocess.run(["rclone", "config", "encryption", "set"], input=f"{env['RCLONE_CONFIG_PASS']}\n{env['RCLONE_CONFIG_PASS']}\n",
                        text=True, env=env, capture_output=True, timeout=30)
-    if r.returncode != 0 or "RCLONE_ENCRYPT_V0" not in p.read_text(errors="replace")[:40]:
+    if r.returncode != 0 or "RCLONE_ENCRYPT_V0" not in p.read_text(errors="replace")[:400]:      # antes va una línea de rclone
         p.unlink(missing_ok=True)
         raise RuntimeError(idioma.t("no pude cifrar la configuración de Drive; no la dejé guardada"))
     os.chmod(p, 0o600)
