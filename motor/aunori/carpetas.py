@@ -28,8 +28,6 @@ import sys
 import threading
 import time
 import unicodedata
-import urllib.error
-import urllib.parse
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
