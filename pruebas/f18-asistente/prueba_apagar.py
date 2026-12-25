@@ -201,6 +201,18 @@ def elige(m, tecla):
 es("el instalador solo lo pone si la persona dice que sí", elige("asistente", "\n") == "" and elige("asistente", "s\n") == "asistente" and elige("raiz", "\n") == "raiz")
 
 
+def elige_prog(g, tecla):
+    r = corre(BIN / "bash", "-c", f'. "{REPO}/modulos/comun.sh"; programa_defecto_no() {{ grep -q "^# defecto: no$" "{REPO}/paquetes/programas/$1.txt"; }}\n'
+              f'_preg_txt="$(sed -n "s/^# pregunta: //p" "{REPO}/paquetes/programas/{g}.txt")"\n'
+              f'if programa_defecto_no "{g}"; then fn=preguntar_sN; else fn=preguntar_sn; fi\n'
+              f'if "$fn" "$(t "¿{{pregunta}}?" pregunta="$(t "$_preg_txt")")"; then echo "eligió: {g}"; else echo "eligió: "; fi',
+              entrada=tecla, AUNORI_DIR=str(REPO))
+    return r.stdout.rsplit("eligió:", 1)[-1].strip()
+
+
+es("oficina viene en «no» por defecto y se instala si la persona dice sí",
+   elige_prog("oficina", "\n") == "" and elige_prog("oficina", "s\n") == "oficina" and elige_prog("kde", "\n") == "kde")
+
 # ── La política de privacidad nombra cada interruptor de lo que se envía (13 §13.1) ──
 privacidad = (REPO / "PRIVACY.md").read_text(encoding="utf-8")
 ingles = json.loads((REPO / "idiomas/en.json").read_text(encoding="utf-8"))

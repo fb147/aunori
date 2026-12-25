@@ -296,12 +296,13 @@ fi
 # ── Programas opcionales (paquetes/programas): cada grupo con su pregunta ───────────────
 [ "$SOLO" = 1 ] || paso "$(t "3. Programas")"
 PROG_DISPONIBLES=()   # en este orden se pregunta; un grupo nuevo sin lugar va al final
-for g in navegador kde ocr impresion logitech; do [ -f "$AUNORI_DIR/paquetes/programas/$g.txt" ] && PROG_DISPONIBLES+=("$g"); done
+for g in navegador kde oficina ocr impresion logitech; do [ -f "$AUNORI_DIR/paquetes/programas/$g.txt" ] && PROG_DISPONIBLES+=("$g"); done
 for f in "$AUNORI_DIR"/paquetes/programas/*.txt; do en_lista "$(basename "$f" .txt)" "${PROG_DISPONIBLES[@]}" || PROG_DISPONIBLES+=("$(basename "$f" .txt)"); done
+programa_defecto_no() { grep -q '^# defecto: no$' "$AUNORI_DIR/paquetes/programas/$1.txt"; }
 PROG_REGISTRO="$(motor_aunori instalacion programas --json 2>/dev/null | jq -c '.datos.programas' 2>/dev/null || echo null)"
 PROG_ELEGIDOS=() PROG_NUEVOS=()
 if [ "$PROG_REGISTRO" = null ] && [ -f "$CFG/aunori/instalacion.json" ]; then
-    PROG_ELEGIDOS=("${PROG_DISPONIBLES[@]}")   # instalado antes de que se pudiera elegir: traía todos
+    for g in "${PROG_DISPONIBLES[@]}"; do programa_defecto_no "$g" || PROG_ELEGIDOS+=("$g"); done   # instalado antes de que se pudiera elegir: traía los de fábrica
 else
     while IFS= read -r g; do [ -n "$g" ] && PROG_ELEGIDOS+=("$g"); done < <(jq -r '.[]?' <<<"$PROG_REGISTRO" 2>/dev/null || true)
 fi
@@ -327,13 +328,14 @@ elif [ "$ACTUALIZAR" = 0 ]; then
         programa_viene "$g" || continue
         if [ -t 0 ]; then
             _preg_txt="$(sed -n 's/^# pregunta: //p' "$AUNORI_DIR/paquetes/programas/$g.txt")"
-            if preguntar_sn "$(t "¿{pregunta}?" pregunta="$(t "$_preg_txt")")"; then
+            if programa_defecto_no "$g"; then _preg_fn=preguntar_sN; else _preg_fn=preguntar_sn; fi
+            if "$_preg_fn" "$(t "¿{pregunta}?" pregunta="$(t "$_preg_txt")")"; then
                 elegir_programa "$g"
             else
                 decir "$(t "Sin «{g}» (se agrega después con --programas {g})." g="$g")"
             fi
-        else
-            elegir_programa "$g"   # sin terminal: los de fábrica
+        elif ! programa_defecto_no "$g"; then
+            elegir_programa "$g"   # sin terminal: solo los de fábrica
         fi
     done
 fi
@@ -368,6 +370,18 @@ if en_lista ocr "${PROG_ELEGIDOS[@]}"; then
     esac
     if [ -n "$_tess_pkg" ] && pacman -Si "$_tess_pkg" >/dev/null 2>&1; then
         en_lista "$_tess_pkg" "${TODOS[@]}" || TODOS+=("$_tess_pkg")
+    fi
+fi
+if en_lista oficina "${PROG_ELEGIDOS[@]}"; then
+    case "$AUNORI_IDIOMA" in
+        es) _lo_pkg="libreoffice-fresh-es" ;;
+        pt) _lo_pkg="libreoffice-fresh-pt-br" ;;
+        it) _lo_pkg="libreoffice-fresh-it" ;;
+        ru) _lo_pkg="libreoffice-fresh-ru" ;;
+        *)  _lo_pkg="" ;;
+    esac
+    if [ -n "$_lo_pkg" ] && pacman -Si "$_lo_pkg" >/dev/null 2>&1; then
+        en_lista "$_lo_pkg" "${TODOS[@]}" || TODOS+=("$_lo_pkg")
     fi
 fi
 FALTAN=()

@@ -70,12 +70,13 @@ git clone https://github.com/fb147/aunori.git ~/aunori && ~/aunori/instalar
 
 3. Elige tu idioma (el detectado viene marcado; Intro lo acepta), escribe tu contraseña cuando la pida y responde las preguntas (Intro acepta la opción recomendada). Al terminar, reinicia: la pantalla de entrada ya trae elegida la sesión **Aunori** (sin el módulo `niri`, esa sesión se llama **Hyprland**).
 
-Durante la instalación, el script detecta tu hardware, genera los locales del sistema para los cinco idiomas y pregunta qué **módulos** y **programas opcionales** quieres instalar (Intro acepta lo sugerido: sí a todos, menos al asistente con IA):
+Durante la instalación, el script detecta tu hardware, genera los locales del sistema para los cinco idiomas y pregunta qué **módulos** y **programas opcionales** quieres instalar (Intro acepta lo sugerido: sí a todos, menos al asistente con IA y a LibreOffice):
 
 - **Steam y Epic** se preguntan como módulo `juegos`.
 - **Programas (`--programas`):**
   - **Zen** (`navegador`): navegador predeterminado opcional de Aunori (`zen-browser-bin`).
   - **Apps de KDE** (`kde`): Kate, Okular, Gwenview y Ark.
+  - **LibreOffice** (`oficina`, «no» por defecto): documentos, hojas de cálculo y presentaciones (`libreoffice-fresh` y el paquete de tu idioma).
   - **Tesseract** (`ocr`): reconocimiento de texto para capturas de pantalla con los datos del idioma elegido.
   - **Impresoras y escáneres** (`impresion`): CUPS, SANE y `sane-airscan`.
   - **Solaar** (`logitech`): ofrecido automáticamente si hay un receptor o dispositivo Logitech conectado.
