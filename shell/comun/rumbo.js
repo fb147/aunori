@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Cuánto urge algo, con la misma regla de Aunori web: 3 es hoy o mañana, 2 es en estos días, 0 puede esperar. (12 §11.8)
+// Cuánto urge algo, con la misma regla de Aunori web: 3 es hoy o mañana, 2 es en estos días, 0 puede esperar. (12 §11.3)
 .pragma library
 
 function dias(f, hoy) { return Math.round((Date.parse(f + "T12:00:00") - Date.parse(hoy + "T12:00:00")) / 86400000) }

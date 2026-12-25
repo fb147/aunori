@@ -4376,7 +4376,10 @@
   "Copiando: en un momento está.": "Copying: it will be ready in a moment.",
   "También tus carpetas": "Your folders too",
   "Tus proyectos quedan iguales aquí y allá. De tus materias sube lo que tengas aquí; lo de allá no se baja. Y lo que le encargues desde el teléfono se hace aquí, y tú lo apruebas.": "Your projects stay the same here and there. For your subjects, what you have here is uploaded; what is there is not downloaded. And what you hand over from your phone gets done here, and you approve it.",
-  "{n} archivos al día · {cuando}": "{n} files up to date · {cuando}",
+  "{n} archivos al día · {cuando}": [
+    "1 file up to date · {cuando}",
+    "{n} files up to date · {cuando}"
+  ],
   "Copiando…": "Copying…",
   "Están en un lado y en el otro ya no. ¿Los quitaste o se perdieron?": "They are on one side but no longer on the other. Did you remove them, or were they lost?",
   "Los quité": "I removed them",

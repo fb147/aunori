@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""F13: lo que el Inicio enseña de Aunori web y los apuntes que se le mandan (12 §11.8), contra una web falsa. Todo inventado."""
+"""F13: lo que el Inicio enseña de Aunori web y los apuntes que se le mandan (12 §11.3), contra una web falsa. Todo inventado."""
 import datetime as dt
 import json
 import os

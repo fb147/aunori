@@ -44,7 +44,7 @@ Column {
             required property var modelData
             readonly property var el: w.de(modelData.elemento)
             readonly property string fecha: modelData.fecha || ""
-            readonly property string nota: Rumbo.nota(modelData.id)      // lo que vio Nori al revisarla (12 §11.8)
+            readonly property string nota: Rumbo.nota(modelData.id)      // lo que vio Nori al revisarla (12 §11.3)
             width: w.width; height: nota ? 50 : 34
             Rectangle {
                 anchors { fill: parent; leftMargin: -6; rightMargin: -6 }

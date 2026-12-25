@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Hacia dónde va cada proyecto y qué se debe (12 §11.8): lo último que dijo «Aunori web». Lo deja aunori-sesion en
+// Hacia dónde va cada proyecto y qué se debe (12 §11.3): lo último que dijo «Aunori web». Lo deja aunori-sincronizar en
 // ~/.local/state/aunori/rumbo.json; sin servidor no hay archivo y nada de esto aparece. Las fechas se comparan con hoy
 // aquí, así que «mañana» sigue bien aunque el servidor lleve días apagado.
 pragma Singleton

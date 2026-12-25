@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Lo más urgente, bajo el saludo de Inicio (12 §11.8): una sola cosa, con su día. Lo de hoy o mañana tiene un halo que respira
+// Lo más urgente, bajo el saludo de Inicio (12 §11.3): una sola cosa, con su día. Lo de hoy o mañana tiene un halo que respira
 // en la pantalla que se usa (en otra, encendido y quieto);
 // nunca en rojo. Un toque la abre en Aunori web. Si nada urge, no está.
 import QtQuick

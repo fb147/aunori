@@ -11,6 +11,7 @@ Only what the services you use need:
 - **Weather:** the city you choose (approximate coordinates) goes to Open-Meteo to get the forecast.
 - **Google, only if you connect it:** Aunori talks directly from your computer to Google, with the OAuth client you register in your own Google Cloud project. Nothing passes through anyone else.
 - **Other calendars, only if you add one by its link (iCal):** they are downloaded from that address.
+- **Aunori web, only if you connect your own server:** tasks, upcoming exams, subjects and projects sync directly with the server address you configure over Tailscale. [Details below](#aunori-web-optional).
 - **The AI assistant, only if you install it:** what you ask it, as text, goes to the AI program you choose. [Details below](#the-ai-assistant-optional).
 
 ## Google data
@@ -55,6 +56,15 @@ Aunori works the same without it. The installer asks whether you want it, and th
 
 **Settings › Accounts › Disconnect Google** removes the key from the keyring and stops syncing. Your local copies stay, and nothing is deleted in Google. You can also remove access at any time from <https://myaccount.google.com/permissions>.
 
+## Aunori web (optional)
+
+Aunori works 100% without a server. Connecting **Settings › Accounts › Aunori web** is opt-in and only talks directly to the private server address you enter (`https://…ts.net` over Tailscale), approved once with a 6-digit code. No password or token is stored on your computer.
+
+- **By default when connected:** tasks, upcoming exams, School subjects (name, code, color, schedule) and Work projects sync both ways, plus priority/goal summaries from your server.
+- **Also your folders (off by default):** syncs your Work project folders both ways and uploads your School subject folders one way, skipping hidden files (`.git`, `.env`), symlinks, heavy build/dependency folders and private keys. Short AI session notes in `.aunori/conversaciones.jsonl` inside synced folders are sent to your server's log.
+- **Remote jobs from your phone:** only run when **Also your folders** is on. Claude Code runs read-only inside an isolated sandbox (`bwrap`, hiding the rest of your home directory and session sockets) with secret patterns denied for `Read`, `Grep` and `Glob`. Nothing is written until you approve it, and executable, hidden, script or build files must be reviewed and applied locally.
+- **Disconnecting** forgets the server address and sync state; your local and server files remain untouched.
+
 ## Contact
 
 Questions about privacy: open an issue at <https://github.com/fb147/aunori/issues>.
@@ -72,6 +82,7 @@ Solo lo que necesitan los servicios que usas:
 - **Clima:** la ciudad que eliges (coordenadas aproximadas) va a Open-Meteo para traer el pronóstico.
 - **Google, solo si lo conectas:** Aunori habla directo desde tu computadora con Google, con el cliente de OAuth que registras en tu propio proyecto de Google Cloud. Nada pasa por nadie más.
 - **Otros calendarios, solo si agregas uno por su enlace (iCal):** se bajan de esa dirección.
+- **Aunori web, solo si conectas tu propio servidor:** tus pendientes, exámenes, materias y proyectos se sincronizan directo con la dirección de tu servidor por Tailscale. [Los detalles, abajo](#aunori-web-opcional).
 - **El asistente con IA, solo si lo instalas:** lo que le pides va, como texto, al programa de IA que elijas. [Los detalles, abajo](#el-asistente-con-ia-opcional).
 
 ## Datos de Google
@@ -115,6 +126,15 @@ Aunori funciona igual sin él. El instalador pregunta si lo quieres, y la respue
 ## Desconectar Google
 
 **Ajustes › Cuentas › Desconectar Google** borra la llave del llavero y deja de sincronizar. Tus copias locales se quedan y nada se borra en Google. También puedes quitar el acceso cuando quieras en <https://myaccount.google.com/permissions>.
+
+## Aunori web (opcional)
+
+Aunori funciona al 100 % sin servidor. Conectar **Ajustes › Cuentas › Aunori web** es opcional y solo habla directo con la dirección de tu propio servidor (`https://…ts.net` por Tailscale), aprobada una vez con un código de seis números. En tu computadora no se guarda ninguna contraseña ni llave.
+
+- **Al conectarlo:** se sincronizan en ambos sentidos tus pendientes, exámenes próximos, materias de Escuela (nombre, sigla, color y horario) y proyectos de Trabajo, además del resumen de prioridades y metas desde tu servidor.
+- **También tus carpetas (apagado de fábrica):** mantiene iguales tus carpetas de Trabajo y sube las de Escuela en un sentido, omitiendo ocultos (`.git`, `.env`), enlaces simbólicos, carpetas pesadas y llaves privadas. Los apuntes breves de IA en `.aunori/conversaciones.jsonl` de las carpetas copiadas se envían a la bitácora de tu servidor.
+- **Encargos desde el teléfono:** solo corren si **También tus carpetas** está encendido. Claude Code corre en solo lectura dentro de una caja aislada (`bwrap`, ocultando el resto de tu carpeta personal y los sockets de sesión) y con patrones de secretos negados para `Read`, `Grep` y `Glob`. Nada se guarda hasta que lo apruebas, y los archivos ocultos, ejecutables, scripts o de compilación solo se aplican tras revisarlos en tu equipo.
+- **Desconectar** olvida la dirección y el estado de sincronización; los archivos locales y del servidor no se tocan.
 
 ## Contacto
 

@@ -238,7 +238,7 @@ Pagina {
             aj: p.aj; clave: "carpetas-web"; titulo: Idioma.t("También tus carpetas")
             detalle: !p.carpetas.activas ? Idioma.t("Tus proyectos quedan iguales aquí y allá. De tus materias sube lo que tengas aquí; lo de allá no se baja. Y lo que le encargues desde el teléfono se hace aquí, y tú lo apruebas.")
                    : p.carpetas.error || (p._copias.find(x => x.error) || {}).error
-                     || (p.carpetas.ultima ? Idioma.t("{n} archivos al día · {cuando}", { n: p._copias.reduce((s, x) => s + (x.archivos || 0), 0), cuando: p.hace(p.carpetas.ultima) }) : Idioma.t("Copiando…"))
+                     || (p.carpetas.ultima ? Idioma.n(p._copias.reduce((s, x) => s + (x.archivos || 0), 0), "1 archivo al día · {cuando}", "{n} archivos al día · {cuando}", { cuando: p.hace(p.carpetas.ultima) }) : Idioma.t("Copiando…"))
             Interruptor { encendido: !!p.carpetas.activas; onCambiado: x => p.hacer(["enlace", "carpetas", x ? "sí" : "no"], "carpetas-web") }
         }
         // falta mucho de golpe: no se quita nada hasta que la persona diga

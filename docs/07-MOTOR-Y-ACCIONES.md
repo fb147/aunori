@@ -48,7 +48,8 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `archivos` | crear, carpeta, mover, renombrar, copiar (`13` §5.9); lectura: recientes |
 | `recordatorios` | activos, clases, entregas, eventos (lectura: proximos) |
 | `cuentas` | cliente, conectar, conflicto-descartar, desconectar, ical, servicio, vincular |
-| `apariencia` | atmosfera, bloqueo, boton, clima, diario, fondo, hora, imagen, imagen-paleta, luz, mosaicos, paisaje, profundidad, reducido, ritmo, sonidos, sugerencias (las de la isla al copiar), teclado_brillo, transparencia, variante |
+| `enlace` | abrir, carpetas, conectar, desconectar, faltantes (lectura: carpetas-ya, hoy, sincronizar) |
+| `apariencia` | atmosfera, bloqueo, boton, clima, diario, fondo, hora, imagen, imagen-paleta, luz, mosaicos, paisaje, profundidad, reducido, ritmo, simple, sonidos, sugerencias (las de la isla al copiar), teclado_brillo, transparencia, variante (lectura: elegir-imagen) |
 | `apps` | abrir, avisos, cerrar, inicio, ir, predeterminada |
 | `web` | abrir, buscar, recordar |
 | `musica` | control, poner, volumen |
@@ -141,7 +142,7 @@ Cada acción se declara en su módulo con `accion(...)`; `aunori accion catalogo
 | `aunori-bloqueo` | La pantalla de bloqueo (`08` §5.6) | Solo con la sesión bloqueada; lo abre `aunori-bloquear` |
 | `aunori-sesion` | Reloj del fondo y del paisaje, clima, color por hora (cada 15 min), árbitro de energía, compartir pantalla, eventos de pantallas | Siempre en Hyprland |
 | `aunori-portapapeles` | Historial del portapapeles, con el filtro de contraseñas | Siempre en Hyprland |
-| `aunori-sincronizar` | Google: Calendar, Tasks, Drive y avisos de Gmail (`12`) | Solo con alguna cuenta conectada |
+| `aunori-sincronizar` | Google (Calendar, Tasks, Drive y avisos de Gmail) y, si se conecta, Aunori web y sus carpetas (`12`) | Solo con alguna cuenta o servidor conectado |
 
 Cada servicio se reinicia solo si falla (3 veces en 1 min como máximo) y, si no puede, avisa una vez.
 

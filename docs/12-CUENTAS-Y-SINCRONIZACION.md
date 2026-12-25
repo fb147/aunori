@@ -181,7 +181,7 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 - **Archivos:** `~/.config/aunori/enlace.json` (la dirección) y `~/.local/state/aunori/enlace.json` (en qué quedó). Por terminal: `aunori enlace estado | hoy | sincronizar | abrir | conectar <dirección> | desconectar`.
 - **Comprobaciones:** `pruebas/f13-cuentas/enlace.py`, contra una web falsa con las mismas reglas.
 
-### 11.6 También las carpetas (opcional, apagado de fábrica)
+### 11.1 También las carpetas (opcional, apagado de fábrica)
 
 Se enciende en Ajustes › Cuentas › «También tus carpetas».
 
@@ -196,17 +196,17 @@ Se enciende en Ajustes › Cuentas › «También tus carpetas».
 - **Archivos:** `~/.local/state/aunori/carpetas.json` (cómo van) y `carpetas/<ficha>.json` (en qué quedó cada una). Por terminal: `aunori enlace carpetas <sí|no>`, `carpetas-ya` y `faltantes <elemento> <quitar|regresar>`.
 - **Comprobaciones:** `pruebas/f13-cuentas/carpetas.py`.
 
-### 11.7 Encargos desde Aunori web
+### 11.2 Encargos desde Aunori web
 
-En la página de un proyecto o una materia, Nori puede proponer «un cambio en tus archivos». La web no lo hace: lo guarda, y lo hace esta computadora cuando está encendida y tiene esa carpeta (11.6). Es un encargo de siempre (13 §12), con tres diferencias:
+En la página de un proyecto o una materia, Nori puede proponer «un cambio en tus archivos». La web no lo hace: lo guarda, y lo hace esta computadora cuando está encendida y tiene esa carpeta (11.1). Es un encargo de siempre (13 §12), con tres diferencias:
 
 - **Nunca se guarda solo,** aunque en Ajustes esté así. La propuesta se manda a la web para verla desde el teléfono, y se aplica aquí al aprobarla, con Deshacer. También se puede ver y aplicar desde el aviso de esta computadora.
-- **Lo que podría ejecutarse** (oculto o con permiso de ejecución) no se aplica desde lejos: se revisa aquí.
-- **El agente no lee claves:** ni lo oculto, ni llaves, ni archivos que se llamen como tales. Tampoco usa los permisos personales de Claude Code.
+- **Lo que podría ejecutarse o alterar el proyecto** (oculto, con permiso de ejecución, scripts como `.sh`/`.py`/`.js`/`.ts` o archivos de compilación como `Makefile`, `Dockerfile`, `package.json`, `pyproject.toml`) no se aplica desde lejos: se revisa aquí.
+- **El agente corre aislado y sin leer claves:** cuando `bwrap` está disponible, Claude Code corre en solo lectura sobre esa carpeta y `textos/` ocultando el resto de `$HOME` y los sockets de sesión, con patrones de secretos negados en `Read`, `Grep` y `Glob`, y sin permisos personales de Claude Code. Tampoco sigue enlaces simbólicos al leer ni al aplicar.
 
 Si el archivo cambió entre la propuesta y el sí, no se aplica nada y se dice. Archivo: `~/.local/state/aunori/encargos-web.json`. **Comprobaciones:** `pruebas/f13-cuentas/encargos_web.py`.
 
-### 11.8 Hacia dónde va cada cosa
+### 11.3 Hacia dónde va cada cosa
 
 En cada vuelta del enlace se trae lo que Aunori web ya calculó, para verlo sin abrirla (`motor/aunori/rumbo.py`, `Rumbo.qml`):
 
@@ -216,7 +216,7 @@ En cada vuelta del enlace se trae lo que Aunori web ya calculó, para verlo sin 
 - **Solo se ve.** Un toque lo abre en Aunori web (`aunori enlace abrir "#/pendiente/…"`), que es donde se cambia.
 - **Sin servidor no existe,** y si el servidor está apagado se ve lo último, con el día bien contado.
 - **Qué baja:** pendientes, exámenes, objetivos y metas. **Qué no baja:** comidas, sueño, hábitos, personas ni la bitácora.
-- **Qué sube:** los apuntes cortos que las IA dejan en `.aunori/conversaciones.jsonl` de las carpetas copiadas (11.6), para la bitácora de la web. Cada uno, una vez.
+- **Qué sube:** los apuntes cortos que las IA dejan en `.aunori/conversaciones.jsonl` de las carpetas copiadas (11.1), para la bitácora de la web. Cada uno, una vez.
 
 Archivo: `~/.local/state/aunori/rumbo.json`. **Comprobaciones:** `pruebas/f13-cuentas/rumbo.py`.
 

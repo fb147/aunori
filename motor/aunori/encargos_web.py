@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Los encargos que se dejan en Aunori web, hechos aquí (12 §11.7).
+"""Los encargos que se dejan en Aunori web, hechos aquí (12 §11.2).
 
 La web no toca archivos: guarda lo que se le pidió. Cuando esta computadora está encendida y tiene esa carpeta
 («También tus carpetas»), lo hace un encargo de siempre (encargos.py): un agente que solo lee y propone. La propuesta

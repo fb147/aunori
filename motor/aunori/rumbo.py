@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Hacia dónde va cada proyecto y qué se debe, según «Aunori web» (12 §11.8). Parte de cada vuelta del enlace: sin servidor no existe.
+"""Hacia dónde va cada proyecto y qué se debe, según «Aunori web» (12 §11.3). Parte de cada vuelta del enlace: sin servidor no existe.
 
 Baja: el objetivo de cada proyecto, su meta de ahora, qué sigue, y si a una tarea le falta algo. Queda en ~/.local/state/aunori/rumbo.json,
 que lee el Inicio (Rumbo.qml): si el servidor se apaga, se ve lo último.

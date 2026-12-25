@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Hacia dónde va un proyecto (12 §11.8): qué va a existir cuando termine, la meta de ahora y con qué se sigue.
+// Hacia dónde va un proyecto (12 §11.3): qué va a existir cuando termine, la meta de ahora y con qué se sigue.
 // Solo se ve: las metas se cambian en Aunori web, y un toque la abre ahí.
 import QtQuick
 import qs.comun
