@@ -54,7 +54,11 @@ PanelWindow {
 
     // Cada llegada a Inicio (o cambio de entorno) repite la cascada
     property int llegada: 0
-    onEnInicioChanged: { if (enInicio) llegada++; else if (editando) Estado.salirEditor() }   // ir a otro lado sale del modo editar
+    // en Modo simple, los tres primeros; el resto, con «Ver todo». Al editar, siempre todos
+    property bool entero: false
+    readonly property var widgets: ent.inicio || []
+    readonly property var aLaVista: Tema.simple && !editando && !entero ? widgets.slice(0, 3) : widgets
+    onEnInicioChanged: { entero = false; if (enInicio) llegada++; else if (editando) Estado.salirEditor() }   // ir a otro lado sale del modo editar
     onNumeroChanged: { llegada++; if (editando) Estado.salirEditor() }
     onElVacioChanged: if (elVacio) llegada++
 
@@ -145,7 +149,7 @@ PanelWindow {
                     width: col.width
                     Repeater {
                         // por tipo: al ordenar, agrandar o quitar uno, los demás siguen siendo los mismos y se acomodan
-                        model: ScriptModel { values: (v.ent.inicio || []).map(x => x.split(":")[0]) }
+                        model: ScriptModel { values: v.aLaVista.map(x => x.split(":")[0]) }
                         Pieza {
                             id: pz
                             required property string modelData
@@ -178,6 +182,12 @@ PanelWindow {
                         etiqueta: Idioma.t("Agregar widget"); etiquetaFija: true
                         onPulsado: Estado.pestanaEditor = "widgets"
                     }
+                }
+
+                Texto {
+                    visible: Tema.simple && !v.editando && v.widgets.length > 3
+                    text: v.entero ? Idioma.t("Ver menos") : Idioma.t("Ver todo"); estilo: "control"; color: Tema.textoSecundario
+                    MouseArea { anchors { fill: parent; margins: -8 } cursorShape: Qt.PointingHandCursor; onClicked: v.entero = !v.entero }
                 }
 
                 Pieza {   // sin widgets: qué es Inicio
@@ -216,7 +226,7 @@ PanelWindow {
     // Botón «Editar Inicio» (09 §2.1): abajo a la derecha, sobre el muelle
     Vidrio {
         visible: v.enInicio
-        opacity: v.editando ? 0 : (ze.containsMouse ? 1 : 0.7)
+        opacity: v.editando ? 0 : ze.containsMouse ? 1 : Tema.simple && Estado.recorrido === 0 ? 0 : 0.7
         Behavior on opacity { NumberAnimation { duration: Tema.tiempo("hover") } }
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 24; bottomMargin: 92 }
         width: fe.implicitWidth + 28; height: 34; radio: 17

@@ -4346,5 +4346,11 @@
   "Aunori web conectada · {n} cosas no pudieron pasar": [
     "Aunori web connected · 1 thing couldn't sync",
     "Aunori web connected · {n} things couldn't sync"
-  ]
+  ],
+  "Modo simple": "Simple mode",
+  "Menos cosas a la vista: la barra resumida, tres widgets en Inicio, el fondo tranquilo y los botones de editar solo al acercarte. No quita nada: el resto está en «Más» y en «Ver todo»": "Less on screen: a compact bar, three widgets on Home, a calm background, and edit buttons only when you hover. Nothing is removed: the rest is in “More” and “Show all”",
+  "En «Suave» ahora por el Modo simple": "Set to “Low” now because of Simple mode",
+  "En pausa por el Modo simple": "Paused by Simple mode",
+  "simple sencillo minimalista limpio sobrio tranquilo menos ordenado": "simple minimal minimalist clean calm less tidy uncluttered",
+  "Ver todo": "Show all"
 }

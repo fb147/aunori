@@ -35,7 +35,8 @@ Vidrio {
         isla.anchos.forEach((w, i) => {
             const lado = (capsula.width - w) / 2 - Medidas.aire
             const iz = Medidas.nivel(izquierda.anchos, lado - izquierda.anchors.leftMargin)
-            const de = Medidas.nivel(derecha.anchos, lado - derecha.anchors.rightMargin)
+            // en Modo simple, la derecha va siempre en lo mínimo: lo demás, en «Más»
+            const de = Tema.simple ? derecha.anchos.length - 1 : Medidas.nivel(derecha.anchos, lado - derecha.anchors.rightMargin)
             // si ni en su último nivel cabe la derecha, que ceda la isla
             const sobra = Math.max(0, derecha.anchos[de] - lado + derecha.anchors.rightMargin)
             const costo = Medidas.isla[i].costo + Medidas.izquierda[iz].costo + Medidas.derecha[de].costo + sobra

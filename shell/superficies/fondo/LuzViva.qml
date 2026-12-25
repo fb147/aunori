@@ -112,6 +112,8 @@ ShaderEffect {
     property real fuerza: Tema.nivel === "ninguno" ? 0.55 : Tema.nivel === "suave" ? 0.8 : 1
     property real estilo: ({ seda: 0, velo: 1, flujo: 2, bruma: 3 })[estiloNombre] ?? 0
     property real climaTipo: clima === "ninguno" ? -1 : (clima === "tormenta" ? 3 : clima === "lluvia" ? 2 : clima === "nublado" ? 1 : (clima === "despejado" ? 0 : -1))
+    property bool simple: Tema.simple
+    property real calma: simple ? 1 : 0          // Modo simple (03 §6.7): solo el cielo y su luz difusa
     property real estiloAnt: 0
     property real trans: 1.0
     property real sereno: serenoActivo ? 1.0 : 0.0

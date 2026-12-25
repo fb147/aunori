@@ -410,6 +410,20 @@ Lo mínimo para la gráfica, para cualquier equipo modesto, sin dejar de parecer
 
 ---
 
+### 6.7 Modo simple
+
+Menos cosas a la vista, para quien quiere un escritorio callado. **Apagado de fábrica y no quita nada:** cada cosa sigue a un toque, y al apagarlo todo vuelve como estaba. Interruptor en Ajustes › Apariencia › Efectos (clave `simple`).
+
+| Dónde | Qué cambia | Dónde queda lo demás |
+|---|---|---|
+| Barra | La derecha va siempre en su nivel mínimo (`05` §2.5): red, sonido, batería y avisos | En el menú «Más» |
+| Inicio | Los tres primeros widgets, en el orden que puso la persona | «Ver todo», abajo; al editar se ven todos |
+| Inicio | «Editar Inicio» y las filas para agregar solo se ven al acercar el puntero o al escribir. Su lugar no cambia: nada salta. Con la lista vacía, la fila sigue a la vista | Clic derecho, dejar presionado o Super + E |
+| Fondo | Solo el cielo del tema y su luz difusa, quieto: sin cintas, disco del sol, agua ni partículas (`calma` en `luz.frag`). Con imagen propia, la imagen | — |
+| Vidrio | Efectos en «Suave», o «Ninguno» si así se eligió | — |
+
+No es el Modo lite (§6.6): ese quita trabajo a la gráfica, este quita ruido a la vista. Se pueden usar juntos.
+
 ## 7. Formas y espacios
 
 | Qué | Valor |

@@ -113,6 +113,21 @@ es("el del árbitro (Ahorro de batería, batería baja) también llega a datos.l
 (T / "run/aunori/energia.json").write_text('{"perfil": "equilibrado", "modo_lite": false}', encoding="utf-8")
 es("y se va al dejar Ahorro", lite_en_datos() == "false")
 
+# Modo simple (03 §6.7): los efectos bajan a «suave» sin perder lo que la persona eligió
+def efectos_en_datos():
+    aunori("hypr", "generar")
+    return subprocess.run(["lua", "-e", f'print(dofile("{datos}").efectos)'], capture_output=True, text=True).stdout.strip()
+
+
+aunori("apariencia", "luz", "fuerte")
+r = aunori("apariencia", "simple", "sí")
+es("el Modo simple baja los efectos a «suave»", r["ok"] and efectos_en_datos() == "suave")
+aunori("apariencia", "luz", "ninguno")
+es("con «Ninguno», se queda en ninguno", efectos_en_datos() == "ninguno")
+aunori("apariencia", "luz", "fuerte")
+aunori("apariencia", "simple", "no")
+es("y al apagarlo vuelve lo elegido", efectos_en_datos() == "fuerte")
+
 r = aunori("apariencia", "mosaicos", "wifi,lite")
 es("el mosaico «lite» se puede poner en el Centro de control", r["ok"])
 

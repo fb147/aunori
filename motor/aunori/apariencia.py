@@ -48,7 +48,7 @@ def _leer(clave: str):
     fabrica = {"bloqueo": "clasico", "profundidad": True, "sonidos": True, "sugerencias": True, "transparencia": 32,
                "estilo_fondo": "seda", "fondo_imagen": "", "imagen_paleta": True, "atmosfera_entorno": True,
                "clima_fondo": "auto", "ritmo": "manual", "botones": {"atajos": True, "apagado": True},
-               "lite": False}
+               "lite": False, "simple": False}
     return lambda: ajustes()["apariencia"].get(clave, fabrica.get(clave))
 
 
@@ -220,6 +220,9 @@ accion(id="apa.bloqueo", area="apariencia", orden="bloqueo", resumen="Estilo del
 accion(id="apa.lite", area="apariencia", orden="lite", resumen="Modo lite",
        uso="<sí|no>", validar=_si_no, leer=_leer("lite"), aplicar=_poner("lite", False),
        verificar=lambda v: _leer("lite")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
+accion(id="apa.simple", area="apariencia", orden="simple", resumen="Modo simple",
+       uso="<sí|no>", validar=_si_no, leer=_leer("simple"), aplicar=_poner("simple", False),
+       verificar=lambda v: _leer("simple")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))
 accion(id="apa.mov", area="apariencia", orden="reducido", resumen="Movimiento reducido",
        uso="<sí|no>", validar=_si_no, leer=_leer("movimiento_reducido"), aplicar=_poner("movimiento_reducido", False),
        verificar=lambda v: _leer("movimiento_reducido")() == v, describir=lambda v: idioma.t("sí") if v else idioma.t("no"))

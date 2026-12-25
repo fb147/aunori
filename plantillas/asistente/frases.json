@@ -820,6 +820,14 @@
       "accion": "aunori sesion salir"
     },
     {
+      "patron": "(?:{{on}} )?{{la}}modo (?:simple|sencillo)",
+      "accion": "aunori apariencia simple sí"
+    },
+    {
+      "patron": "(?:{{off}}|sal|salte|salir) (?:del |el )?modo (?:simple|sencillo)",
+      "accion": "aunori apariencia simple no"
+    },
+    {
       "patron": "(?:{{on}} )?{{la}}modo (?:lite|ligero)",
       "accion": "aunori apariencia lite sí"
     },
@@ -1555,6 +1563,14 @@
     {
       "patron": "(?:log|sign) (?:me )?out",
       "accion": "aunori sesion salir"
+    },
+    {
+      "patron": "{{on}} {{the}}simple mode|simple mode",
+      "accion": "aunori apariencia simple sí"
+    },
+    {
+      "patron": "{{off}} {{the}}simple mode",
+      "accion": "aunori apariencia simple no"
     },
     {
       "patron": "{{on}} {{the}}lite mode|lite mode",

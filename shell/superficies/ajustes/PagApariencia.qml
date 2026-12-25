@@ -128,6 +128,10 @@ Pagina {
     }
     Grupo {
         titulo: Idioma.t("Efectos")
+        // Modo simple (03 §6.7): menos cosas a la vista, sin quitar ninguna
+        Fila { aj: p.aj; clave: "simple"; titulo: Idioma.t("Modo simple")
+               detalle: Idioma.t("Menos cosas a la vista: la barra resumida, tres widgets en Inicio, el fondo tranquilo y los botones de editar solo al acercarte. No quita nada: el resto está en «Más» y en «Ver todo»")
+            Interruptor { encendido: p.ap.simple === true; onCambiado: x => p.hacer(["apariencia", "simple", p.si(x)], "simple") } }
         // Modo lite (03 §6.6): lo mínimo para la gráfica; con batería baja o en Ahorro de batería se pone solo
         Fila { aj: p.aj; clave: "lite"; titulo: Idioma.t("Modo lite")
                detalle: p.ap.lite !== true && Tema.modoLite
@@ -138,6 +142,7 @@ Pagina {
                detalle: Tema.modoLite ? Idioma.t("Con el Modo lite encendido, solo cambia cuánto se ve a través del vidrio")
                       : Tema.reducido ? Idioma.t("En «Ninguno» ahora porque «Movimiento reducido» está activo en Accesibilidad")
                       : Estado.energia.efectos_bajos ? Idioma.t("En «Ninguno» ahora para ahorrar batería (≤ 20 %)")
+                      : Tema.simple && p.ap.efectos !== "ninguno" ? Idioma.t("En «Suave» ahora por el Modo simple")
                       : Idioma.t("Luz y brillos del vidrio; «Ninguno» deja todo opaco")
             Segmentado { readonly property var n: ["fuerte", "equilibrado", "suave", "ninguno"]
                          opciones: [Idioma.t("Fuerte"), Idioma.t("Equilibrado"), Idioma.t("Suave"), Idioma.t("Ninguno")]; actual: Math.max(0, n.indexOf(p.ap.efectos || "fuerte"))
@@ -156,6 +161,7 @@ Pagina {
                          onSoltado: v => p.hacer(["apariencia", "transparencia", String(Math.round(v))], "transparencia") } }
         Fila { aj: p.aj; clave: "profundidad"; titulo: Idioma.t("Fondo vivo")
                detalle: Tema.reducido ? Idioma.t("En pausa porque «Movimiento reducido» está activo en Accesibilidad")
+                      : Tema.simple ? Idioma.t("En pausa por el Modo simple")
                       : Idioma.t("Orbes de luz y cintas de seda que se mueven muy despacio")
             Interruptor { encendido: p.ap.profundidad !== false; onCambiado: x => p.hacer(["apariencia", "profundidad", p.si(x)], "profundidad") } }
     }

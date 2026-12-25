@@ -106,8 +106,12 @@ Column {
         if (!deTareas) { Fechas.editar = x.id; Fechas.abrir = new Date(x.fecha + "T12:00:00"); Estado.abrirPanel("calendario"); return }
         limpiar(); editando = x; que.texto = x.texto; dato.texto = x.fecha ? Idioma.fechaCorta(x.fecha) : ""; para = x.elemento || ""; que.enfocar()
     }
+    HoverHandler { id: cerca }
     Row {
         visible: w.puedeAgregar
+        // en Modo simple aparece al acercarse; su lugar no cambia, para que nada salte
+        opacity: !Tema.simple || cerca.hovered || w.escribiendo || que.foco || dato.foco || w.lista.length === 0 ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Tema.tiempo("hover") } }
         spacing: 8
         Campo { id: que; width: w.width - dato.width - 8
                 pista: w.deTareas ? Idioma.t("+ {tarea}", { tarea: w.modelo.unaTarea }) : Idioma.t("+ Examen")

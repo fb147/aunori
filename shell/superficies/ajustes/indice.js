@@ -99,6 +99,7 @@ var FILAS = [
     ["apariencia", "Cambia cada día", "paisaje diario vuelta"],
     ["apariencia", "Los colores siguen la hora", "hora día noche tema automático"],
     ["apariencia", "Acento", "variante color acento"],
+    ["apariencia", "Modo simple", "simple sencillo minimalista limpio sobrio tranquilo menos ordenado"],
     ["apariencia", "Modo lite", "lite ligero rendimiento sin animaciones equipo modesto lento gráfica gpu batería ahorrar"],
     ["apariencia", "Efectos", "luz brillo efectos animaciones desenfoque"],
     ["apariencia", "Fondo vivo", "fondo vivo movimiento animado orbes cintas seda profundidad"],

@@ -63,6 +63,9 @@
     "lite": {
      "type": "boolean"
     },
+    "simple": {
+     "type": "boolean"
+    },
     "sonidos": {
      "type": "boolean"
     },

@@ -39,6 +39,8 @@ Singleton {
     // fondo está quieto; lo que se abre llega en pocos cuadros contados (Pasos.qml) y el vidrio ya viene hecho.
     // Lo pide Ajustes o el árbitro (batería al 20 % o menos, perfil Ahorro de batería: 08 §3.3)
     readonly property bool modoLite: _ap.lite === true || Energia.datos.modo_lite === true
+    // Modo simple (03 §6.7): menos cosas a la vista. No quita ninguna: esperan en «Más», al acercarse o en «Ver todo»
+    readonly property bool simple: _ap.simple === true
     // Con el juego a la vista en la pantalla que se usa, lo que sale encima del juego (avisos, el
     // indicador, los paneles) va al estilo del Modo lite: al instante y sin efectos (08 §3.2). Lo pone
     // shell.qml: el tema no sabe nada del escritorio, así también lo usa la pantalla de bloqueo
@@ -48,7 +50,8 @@ Singleton {
     readonly property bool conPasos: modoLite && !juegoEncima && !Energia.datos.efectos_bajos && _ap.movimiento_reducido !== true
     readonly property bool vidrioLite: modoLite && !contraste   // con alto contraste, el de capas: casi opaco
     // fuerte · equilibrado · suave · ninguno; con batería al 20 % o menos, ninguno (08 §3.3)
-    property string nivel: sinMovimiento || Energia.datos.efectos_bajos ? "ninguno" : (_ap.efectos || "fuerte")
+    property string nivel: sinMovimiento || Energia.datos.efectos_bajos ? "ninguno"
+                          : simple && _ap.efectos !== "ninguno" ? "suave" : (_ap.efectos || "fuerte")
     property bool reducido: _ap.movimiento_reducido === true || sinMovimiento
     property bool profundidad: _ap.profundidad !== false && !reducido   // 03 §6.5
     // Ajustes › Accesibilidad y Fecha (05 §16)

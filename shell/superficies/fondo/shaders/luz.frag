@@ -44,6 +44,7 @@ layout(std140, binding = 0) uniform buf {
     float pMarea;
     float rafaga;       // 0 calma · 1 racha: cuántas partículas del aliento se ven
     float desvio;       // lo que el viento ya empujó (crece solo mientras sopla)
+    float calma;        // 1 Modo simple: solo el cielo y su luz difusa, sin cintas, disco ni partículas
     vec4 cielo0;        // arriba
     vec4 cielo1;        // en medio
     vec4 cielo2;        // abajo
@@ -417,11 +418,11 @@ void main() {
     float pesoAliento = clamp(pBrasas + pPetalos + pRayos + pMarea, 0.0, 1.0);
     kAliento = pesoAliento;
     kPolvo = mix(1.0, 0.55, pesoAliento) * (0.62 + 0.38 * rafaga);   // en calma, el polvo también baja
-    float kCintas = mix(1.0, 0.52, pesoAliento);   // con aliento, la seda queda discreta y deja hablar al tema
+    float kCintas = mix(1.0, 0.52, pesoAliento) * (1.0 - calma);   // con aliento, la seda queda discreta y deja hablar al tema
     // y sube un poco, al centro del cielo: abajo queda el horizonte encendido (o el mar)
     vec2 uvE = uv + vec2(0.0, 0.10 * pesoAliento);
     vec2 pE = vec2(uvE.x * asp, uvE.y);
-    float bajoMar = pMarea * smoothstep(HORIZONTE - 0.006, HORIZONTE + 0.006, uv.y);
+    float bajoMar = (1.0 - calma) * pMarea * smoothstep(HORIZONTE - 0.006, HORIZONTE + 0.006, uv.y);
 
     // cielo en degradado hondo con atmósfera serena, en la familia de color del tema
     vec3 col = cieloEn(uv.y);
@@ -451,10 +452,10 @@ void main() {
     vec3 astro = mix(cs, luna.rgb, noche);
     col += astro * halo * mix(1.0, 0.35, noche);
     float r = mix(0.052, 0.036, noche);
-    float disco = smoothstep(r, r * 0.52, length(p - s)) * (1.0 - bajoMar);   // en el Mar, el astro se esconde tras el horizonte
+    float disco = smoothstep(r, r * 0.52, length(p - s)) * (1.0 - bajoMar) * (1.0 - calma);   // en el Mar, el astro se esconde tras el horizonte
     float corona = exp(-pow(max(length(p - s) - r * 0.6, 0.0) / (r * 0.9), 2.0));
     col = mix(col, astro, disco * (1.0 - velado * 0.70) * 0.90);
-    col += astro * corona * (0.16 + soleadoExtra * 0.30) * (1.0 - velado * 0.60) * (1.0 - bajoMar);
+    col += astro * corona * (0.16 + soleadoExtra * 0.30) * (1.0 - velado * 0.60) * (1.0 - bajoMar) * (1.0 - calma);
 
     // atardecer y amanecer: sube del horizonte una luz tibia (con aliento, del color del tema y
     // más fuerte bajo el sol)
@@ -463,11 +464,12 @@ void main() {
     col += resplandor * crep * smoothstep(0.58, 1.0, uv.y) * (0.35 + 0.65 * gauss(vec2(p.x, 0.0), vec2(s.x, 0.0), 0.7)) * 0.16 * pesoAliento;
 
     // el aliento del tema; solo un tema sin aliento propio (Cielo) conserva la constelación pastel
-    if (pMarea > 0.01) col = marea(uv, asp, T, col, pMarea, astro, resplandor);
-    if (pBrasas > 0.01) col += brasas(uv, asp, T, resplandor) * pBrasas * fuerza * (0.75 + 0.25 * dia);
-    if (pPetalos > 0.01) col += petalos(uv, asp, T, resplandor) * pPetalos * fuerza * (0.70 + 0.30 * dia);
-    if (pRayos > 0.01) col += rayos(uv, asp, T, astro) * pRayos * fo;
-    if (sereno > 0.5 && pesoAliento < 0.99) {
+    bool viva = calma < 0.5;
+    if (viva && pMarea > 0.01) col = marea(uv, asp, T, col, pMarea, astro, resplandor);
+    if (viva && pBrasas > 0.01) col += brasas(uv, asp, T, resplandor) * pBrasas * fuerza * (0.75 + 0.25 * dia);
+    if (viva && pPetalos > 0.01) col += petalos(uv, asp, T, resplandor) * pPetalos * fuerza * (0.70 + 0.30 * dia);
+    if (viva && pRayos > 0.01) col += rayos(uv, asp, T, astro) * pRayos * fo;
+    if (viva && sereno > 0.5 && pesoAliento < 0.99) {
         // Constelación de partículas pastel redondas de distintos tamaños en armonía con el tema
         float sinAliento = 1.0 - pesoAliento;
         vec3 cContraste = mix(o3.rgb, vec3(0.42, 0.94, 1.0), 0.42);
@@ -484,9 +486,11 @@ void main() {
     // ═══════════════════ ESTILO ACTUAL O TRANSICIÓN ORGÁNICA DIBUJADA EN VIVO ═══════════════════
 #ifdef QUIETA
     // Modo lite: un estilo nunca se funde con otro. Sin esas dos copias de los cuatro estilos, compilado ocupa mucho menos
-    col += capaEstilo(est, uvE, pE, asp, T, dia, fo, bc1, bc2) * kCintas;
+    if (viva) col += capaEstilo(est, uvE, pE, asp, T, dia, fo, bc1, bc2) * kCintas;
 #else
-    if (trans >= 0.999 || est == estAnt) {
+    if (!viva) {
+        // nada: el cielo ya está
+    } else if (trans >= 0.999 || est == estAnt) {
         col += capaEstilo(est, uvE, pE, asp, T, dia, fo, bc1, bc2) * kCintas;
     } else {
         float tr = smoothstep(0.0, 1.0, clamp(trans, 0.0, 1.0));
@@ -529,7 +533,7 @@ void main() {
     // ═══════════════════ REACTIVIDAD DE CLIMA (100% luz y bruma orgánica) ═══════════════════
     if (cli == 0) {
         col += mix(sol_.rgb, calido.rgb, 0.35) * gauss(p, s, 0.65) * 0.08 * dia * fuerza;
-        col += brillos(uv, asp, 28.0, vec2(0.03, -0.012), 0.0022, fuerza * 0.38 * dia, 0.0, sol_.rgb, bc1, 41.0);
+        if (viva) col += brillos(uv, asp, 28.0, vec2(0.03, -0.012), 0.0022, fuerza * 0.38 * dia, 0.0, sol_.rgb, bc1, 41.0);
     }
     if (cli >= 1) {
         vec3 nA = mix(cielo1.rgb, vec3(0.76), 0.24);

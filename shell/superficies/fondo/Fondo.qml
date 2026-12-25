@@ -37,7 +37,8 @@ PanelWindow {
     property string clima: Tema.clima
     property string estiloFondo: Tema.estiloFondo
     property string imagenFondo: Tema.fondoImagen
-    readonly property string clave: Math.round(Tema.sol * 10) + "|" + Tema.clima + "|" + Tema.paisaje + "|" + Tema.temporada + "|" + Tema.estiloFondo + "|" + Tema.fondoImagen
+    property bool simple: Tema.simple
+    readonly property string clave: Math.round(Tema.sol * 10) + "|" + Tema.clima + "|" + Tema.paisaje + "|" + Tema.temporada + "|" + Tema.estiloFondo + "|" + Tema.fondoImagen + "|" + Tema.simple
 
     // Atmósfera por entorno/elemento (opcional, de fábrica encendida): mezcla suave del color del lugar activo
     readonly property var _elemActivo: (mapa.lugar || {}).tipo === "grupo" ? Estado.elementoEn(mapa.entorno || 1, mapa.lugar.posicion) : null
@@ -58,10 +59,10 @@ PanelWindow {
             id: escena
             anchors.fill: parent
             sol: w.sol; clima: w.clima; semilla: w.semilla
-            estiloNombre: w.estiloFondo; imagenFondo: w.imagenFondo
+            estiloNombre: w.estiloFondo; imagenFondo: w.imagenFondo; simple: w.simple
             tinteEntorno: w.tinteEnt
             fuerzaTinte: Tema.atmosferaEntorno ? 1.0 : 0.0
-            vivo: !w.quieto && w.aLaVista && w.enUso && !Latido.bloqueada && Jugando.id === "" && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro o juego, quieto
+            vivo: !w.quieto && !w.simple && w.aLaVista && w.enUso && !Latido.bloqueada && Jugando.id === "" && Tema.profundidad && Tema.nivel !== "ninguno" && Estado.energia.perfil !== "ahorro"   // con ahorro o juego, quieto
         }
         // la foto de la escena anterior, encima, que se desvanece
         ShaderEffectSource {
@@ -85,7 +86,7 @@ PanelWindow {
     }
     onClaveChanged: { if (conJuego) _pendiente = true; else _cambiar() }
     onConJuegoChanged: if (!conJuego && _pendiente) { _pendiente = false; _cambiar() }
-    Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; w.estiloFondo = Tema.estiloFondo; w.imagenFondo = Tema.fondoImagen; fundido.restart(); guardar.restart(); esmerilar.restart() } }
+    Timer { id: cambio; interval: 60; onTriggered: { foto.opacity = 1; w.sol = Tema.sol; w.clima = Tema.clima; w.estiloFondo = Tema.estiloFondo; w.imagenFondo = Tema.fondoImagen; w.simple = Tema.simple; fundido.restart(); guardar.restart(); esmerilar.restart() } }
 
     // fondo-actual.png para SDDM y el bloqueo de respaldo (siempre a resolución completa para máxima nitidez)
     Timer { id: guardar; interval: 4500; onTriggered: w.exportar() }

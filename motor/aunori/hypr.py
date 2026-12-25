@@ -205,6 +205,8 @@ def armar(momento: dt.datetime | None = None) -> dict[str, Any]:
     efectos = ap.get("efectos")
     if efectos not in ("fuerte", "equilibrado", "suave", "ninguno"):
         efectos = "fuerte"
+    if ap.get("simple") is True and efectos != "ninguno":   # Modo simple (03 §6.7)
+        efectos = "suave"
     # Modo lite (03 §6.6): el de Ajustes o el del árbitro (batería baja, perfil Ahorro de batería: 08 §3.3)
     try:
         auto = bool(json.loads((runtime_dir() / "energia.json").read_text(encoding="utf-8")).get("modo_lite"))

@@ -15,6 +15,7 @@ Item {
     property string imagenFondo: Tema.fondoImagen
     property color tinteEntorno: Tema.acento
     property real fuerzaTinte: 0
+    property bool simple: Tema.simple
     property bool forzarAlta: false
     property bool rachas: true            // el viento del fondo (03 §6.5); sin él, siempre lleno
     readonly property bool esImagen: estiloNombre === "imagen" && imagenFondo !== ""
@@ -59,7 +60,7 @@ Item {
         id: luz
         anchors.fill: parent
         sol: e.sol; clima: e.clima; semillaDia: e.semilla; vivo: e.vivo && !e.esImagen
-        estiloNombre: e.estiloNombre; tinteEntorno: e.tinteEntorno; fuerzaTinte: e.fuerzaTinte
+        estiloNombre: e.estiloNombre; tinteEntorno: e.tinteEntorno; fuerzaTinte: e.fuerzaTinte; simple: e.simple
         rachas: e.rachas && !e.forzarAlta   // la foto del bloqueo y de la entrada, siempre llena
         opacity: e.esImagen ? 0 : 1
         visible: opacity > 0.01 && status !== ShaderEffect.Error
