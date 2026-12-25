@@ -194,6 +194,7 @@ var FILAS = [
     ["cuentas", "Drive", "google drive archivos carpetas nube rclone"],
     ["cuentas", "Gmail", "google correo gmail avisos importante"],
     ["cuentas", "Aunori web", "aunori web pagina telefono tablet servidor propio enlace conectar tailscale"],
+    ["cuentas", "También tus carpetas", "carpetas archivos copiar proyectos materias servidor aunori web sincronizar respaldo"],
     ["cuentas", "Conflictos", "conflictos sincronizacion google resolver"],
     ["cuentas", "Desconectar Google", "quitar cuenta cerrar sesion google"],
     ["cuentas", "Dirección iCal secreta", "ical calendario solo lectura ics"]

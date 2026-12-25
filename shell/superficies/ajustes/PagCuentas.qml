@@ -52,6 +52,10 @@ Pagina {
                onFileChanged: { reload(); p.releer() } }
     FileView { path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori/enlace.json"; watchChanges: true; printErrors: false
                onFileChanged: { reload(); p.releer() } }
+    FileView { path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori/carpetas.json"; watchChanges: true; printErrors: false
+               onFileChanged: { reload(); p.releer() } }
+    readonly property var carpetas: (p.web || {}).carpetas || {}
+    readonly property var _copias: Object.keys(carpetas.carpetas || {}).map(k => Object.assign({ id: k }, carpetas.carpetas[k]))
     // conectar (espera al navegador) y sincronizar, sin trabar la cola
     Pedido { id: largo; onRespuesta: (ok, mensaje) => { p.esperando = false; p.avisoMalo = !ok; p.aviso = mensaje; p.releer() } }
     function correrLargo(args) { aviso = ""; avisoMalo = false; esperando = largo.pedir(args) }
@@ -227,6 +231,28 @@ Pagina {
             JuntoACampo {
                 Boton { id: conectaEnlace; mini: true; texto: Idioma.t("Conectar"); enabled: /^(https:\/\/)?\S+\.\S+/.test(enlace.texto.trim())
                         onPulsado: p.hacer(["enlace", "conectar", enlace.texto.trim()], "enlace") }
+            }
+        }
+        Fila {
+            visible: !!p.web.direccion && p.web.estado === "aprobado"
+            aj: p.aj; clave: "carpetas-web"; titulo: Idioma.t("También tus carpetas")
+            detalle: !p.carpetas.activas ? Idioma.t("Tus proyectos quedan iguales aquí y allá. De tus materias sube lo que tengas aquí; lo de allá no se baja. Y lo que le encargues desde el teléfono se hace aquí, y tú lo apruebas.")
+                   : p.carpetas.error || (p._copias.find(x => x.error) || {}).error
+                     || (p.carpetas.ultima ? Idioma.t("{n} archivos al día · {cuando}", { n: p._copias.reduce((s, x) => s + (x.archivos || 0), 0), cuando: p.hace(p.carpetas.ultima) }) : Idioma.t("Copiando…"))
+            Interruptor { encendido: !!p.carpetas.activas; onCambiado: x => p.hacer(["enlace", "carpetas", x ? "sí" : "no"], "carpetas-web") }
+        }
+        // falta mucho de golpe: no se quita nada hasta que la persona diga
+        Repeater {
+            model: p._copias.filter(x => x.faltan > 0)
+            Fila {
+                required property var modelData
+                aj: p.aj; clave: "faltan-" + modelData.id; titulo: Idioma.t("Faltan {n} archivos en «{nombre}»", { n: modelData.faltan, nombre: modelData.nombre })
+                detalle: Idioma.t("Están en un lado y en el otro ya no. ¿Los quitaste o se perdieron?")
+                Row {
+                    spacing: 6
+                    Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Los quité"); onPulsado: p.hacer(["enlace", "faltantes", modelData.id, "quitar"], "faltan-" + modelData.id) }
+                    Boton { mini: true; texto: Idioma.t("Que regresen"); onPulsado: p.hacer(["enlace", "faltantes", modelData.id, "regresar"], "faltan-" + modelData.id) }
+                }
             }
         }
     }

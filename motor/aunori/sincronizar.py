@@ -561,8 +561,12 @@ def main() -> int:
     import signal
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     print("aunori-sincronizar: en marcha.", flush=True)
-    from . import enlace
-    vigia = enlace.Vigia()
+    from . import carpetas as carpetas_web
+    from . import encargos_web, enlace
+    vigia, vigia_c = enlace.Vigia(), carpetas_web.Vigia()
+    vigia_c.avisada = vigia.archivos
+    vigia_e = encargos_web.Vigia(vigia_c.avisada)
+    vigia_e.avisada = vigia.encargos
     ultima, marcas, cambio, red = 0.0, (_mtime("tareas"), _mtime("agenda")), 0.0, True
     carpetas, ultima_d = None, 0.0
     while True:
@@ -601,4 +605,12 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001
             enlazada = False
             print(f"enlace: {e}", file=sys.stderr, flush=True)
+        try:
+            vigia_c.paso(hay_red)
+        except Exception as e:  # noqa: BLE001
+            print(f"carpetas: {e}", file=sys.stderr, flush=True)
+        try:
+            vigia_e.paso(hay_red)
+        except Exception as e:  # noqa: BLE001
+            print(f"encargos de la web: {e}", file=sys.stderr, flush=True)
         vigia.toca.wait(5 if enlazada else 10)      # si la web avisa de un cambio, no se espera

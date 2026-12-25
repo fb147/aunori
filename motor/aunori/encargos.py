@@ -41,6 +41,7 @@ def estado_txt(e: str) -> str:
 ARRANCA_EN = 90                    # segundos para que el agente anote su proceso
 SE_GUARDAN = 30                    # días que se queda uno terminado, con sus copias para Deshacer
 MAX_TEXTOS = 12
+SECRETOS = ("**/.*", "**/.*/**", "**/*.pem", "**/*.key", "**/*.kdbx", "**/id_rsa*", "**/id_ed25519*", "**/*clave*", "**/*contraseña*", "**/*password*", "**/*credential*", "**/*credencial*")
 MAX_TEXTO_DOC = 200_000
 TEXTO = (".md", ".txt", ".markdown", ".rst", ".tex", ".csv", ".json", ".yaml", ".yml", ".toml", ".ini", ".html", ".css",
          ".js", ".ts", ".tsx", ".jsx", ".py", ".lua", ".qml", ".sh", ".c", ".h", ".cpp", ".hpp", ".java", ".kt", ".go",
@@ -288,6 +289,8 @@ def _agente(e: dict[str, Any], textos: Path) -> dict[str, Any]:
            "--tools", "Read,Glob,Grep", "--disallowedTools", "Edit,Write,Bash,NotebookEdit,WebFetch,WebSearch",
            "--add-dir", str(textos), "--output-format", "json",
            "--json-schema", json.dumps(ESQUEMA, ensure_ascii=False), "--append-system-prompt", sistema]
+    if e.get("web"):                             # quien lo pidió no está enfrente: sin permisos personales y sin leer lo que guarda claves
+        cmd += ["--setting-sources", "", "--permission-mode", "default", "--settings", json.dumps({"permissions": {"deny": [f"Read({x})" for x in SECRETOS]}})]
     env = {k: v for k, v in os.environ.items() if not k.startswith("AUNORI_ASISTENTE_")}
     env["AUNORI_CEREBRO"] = "1"   # su respuesta es para Aunori: el gancho de voz no la dice (13 §10.6)
     r = subprocess.run(cmd, input=e["instruccion"], capture_output=True, text=True, cwd=e["carpeta"], env=env,

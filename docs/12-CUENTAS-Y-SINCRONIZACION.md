@@ -171,7 +171,7 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 | Elementos de Escuela | Materias (nombre, sigla, color y horario) |
 | Elementos de Trabajo | Proyectos |
 
-- El resto se queda en el equipo: otros eventos, notas, archivos, correo y los elementos de ejemplo con que nace un entorno.
+- El resto se queda en el equipo: otros eventos, notas, correo y los elementos de ejemplo con que nace un entorno.
 - **Conciliación:** se compara lo de aquí, lo de allá y lo último que tuvieron en común, campo por campo. Si los dos cambiaron lo mismo, queda lo más reciente; lo otro sigue en el historial de la web. La primera vez, si algo ya estaba en los dos lados, queda lo de la web y lo de aquí se guarda en Conflictos.
 - **Borrar:** allá solo se borra lo que la persona borró aquí; «Deshacer» lo regresa a los dos. Una materia o un proyecto quitado aquí se queda allá, y al revés: su carpeta nunca se toca.
 - **Cuándo:** al momento si la web avisa, y a los 5 s de un cambio local. Sin red se anota la hora de cada cambio y sube al volver. Si algo falla, se intenta cada vez con más calma, hasta 15 min.
@@ -180,6 +180,31 @@ Opción de **solo lectura** para el calendario: la «dirección secreta en forma
 - **Desconectar** olvida la dirección y en qué quedó; lo de los dos lados se queda.
 - **Archivos:** `~/.config/aunori/enlace.json` (la dirección) y `~/.local/state/aunori/enlace.json` (en qué quedó). Por terminal: `aunori enlace estado | hoy | sincronizar | abrir | conectar <dirección> | desconectar`.
 - **Comprobaciones:** `pruebas/f13-cuentas/enlace.py`, contra una web falsa con las mismas reglas.
+
+### 11.6 También las carpetas (opcional, apagado de fábrica)
+
+Se enciende en Ajustes › Cuentas › «También tus carpetas».
+
+- **Un proyecto** queda igual en los dos lados. Si allá no tiene carpeta, recibe `Proyectos/<nombre>`.
+- **De una materia** solo sube lo que hay aquí y lo que cambie de eso: lo de allá puede pesar varios GB y no se baja. Quitar o mover algo en un lado no cambia el otro.
+- **Lo que cambió en un lado** pasa al otro con su fecha, y la versión de antes queda en la papelera de ese lado (en la web, una por día).
+- **Lo que cambió en los dos** se queda dos veces: lo de aquí conserva su nombre y lo de allá se guarda junto, con la fecha.
+- **Lo que se quita** va a la papelera del otro lado. Si falta mucho de golpe (todo, o más de 10 archivos y un tercio), no se quita nada y se pregunta. Cambiar de nombre una carpeta no cuenta como perderla.
+- **Nada se quita por perder una carpeta:** si la de aquí no está, no se hace nada; si la de allá no está, o la web volvió a una copia vieja, vuelve a subir.
+- **No van:** lo oculto (`.git`, `.env`), los enlaces, `node_modules` y parecidas, las descargas a medias y las llaves privadas.
+- **Cuándo:** se mira aquí cada 45 s, y se habla con la web solo si algo cambió en un lado o cada 15 min. Un archivo que se está guardando espera. Una subida cortada sigue donde iba.
+- **Archivos:** `~/.local/state/aunori/carpetas.json` (cómo van) y `carpetas/<ficha>.json` (en qué quedó cada una). Por terminal: `aunori enlace carpetas <sí|no>`, `carpetas-ya` y `faltantes <elemento> <quitar|regresar>`.
+- **Comprobaciones:** `pruebas/f13-cuentas/carpetas.py`.
+
+### 11.7 Encargos desde Aunori web
+
+En la página de un proyecto o una materia, Nori puede proponer «un cambio en tus archivos». La web no lo hace: lo guarda, y lo hace esta computadora cuando está encendida y tiene esa carpeta (11.6). Es un encargo de siempre (13 §12), con tres diferencias:
+
+- **Nunca se guarda solo,** aunque en Ajustes esté así. La propuesta se manda a la web para verla desde el teléfono, y se aplica aquí al aprobarla, con Deshacer. También se puede ver y aplicar desde el aviso de esta computadora.
+- **Lo que podría ejecutarse** (oculto o con permiso de ejecución) no se aplica desde lejos: se revisa aquí.
+- **El agente no lee claves:** ni lo oculto, ni llaves, ni archivos que se llamen como tales. Tampoco usa los permisos personales de Claude Code.
+
+Si el archivo cambió entre la propuesta y el sí, no se aplica nada y se dice. Archivo: `~/.local/state/aunori/encargos-web.json`. **Comprobaciones:** `pruebas/f13-cuentas/encargos_web.py`.
 
 ---
 

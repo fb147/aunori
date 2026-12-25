@@ -8,6 +8,7 @@ Sin una dirección guardada no hace nada: Aunori funciona igual sin servidor.
   aunori enlace sincronizar            (lectura) una vuelta ahora
   aunori enlace estado                 (lectura)
   aunori enlace hoy                    (lectura: lo que toca hoy, según la web)
+  aunori enlace carpetas <sí|no>       también las carpetas de proyectos y materias (carpetas.py)
 
 Qué se junta: pendientes ↔ tareas.json · exámenes ↔ los eventos de una materia que dicen «examen», «parcial»… ·
 materias y proyectos ↔ los elementos de los entornos de escuela y de trabajo.
@@ -76,10 +77,11 @@ class Web:
         self.donde = donde
         self._abre = urllib.request.build_opener(_SinDesvios, urllib.request.ProxyHandler({}))
 
-    def abierta(self, metodo: str, ruta: str, cuerpo: Any = None, espera: float = 20, **q: Any) -> Any:
+    def abierta(self, metodo: str, ruta: str, cuerpo: Any = None, /, espera: float = 20, **q: Any) -> Any:
         u = self.donde + ruta + ("?" + urllib.parse.urlencode(q) if q else "")
-        cab = {"User-Agent": "Aunori"} | ({"X-Aunori": "1", "Content-Type": "application/json"} if metodo != "GET" else {})
-        p = urllib.request.Request(u, json.dumps(cuerpo or {}).encode() if metodo != "GET" else None, cab, method=metodo)
+        crudo = isinstance(cuerpo, bytes)
+        cab = {"User-Agent": "Aunori"} | ({"X-Aunori": "1", "Content-Type": "application/octet-stream" if crudo else "application/json"} if metodo != "GET" else {})
+        p = urllib.request.Request(u, (cuerpo if crudo else json.dumps(cuerpo or {}).encode()) if metodo != "GET" else None, cab, method=metodo)
         try:
             return self._abre.open(p, timeout=espera)
         except urllib.error.HTTPError as ex:
@@ -92,8 +94,12 @@ class Web:
         except (OSError, http.client.HTTPException) as ex:
             raise SinRed(str(ex)) from ex
 
-    def pedir(self, metodo: str, ruta: str, datos: Any = None, **q: Any) -> dict[str, Any]:
-        with self.abierta(metodo, ruta, datos, **q) as r:
+    def mandar(self, ruta: str, trozo: bytes, /, **q: Any) -> dict[str, Any]:
+        """Un pedazo de un archivo."""
+        return self.pedir("PATCH", ruta, trozo, espera=120, **q)
+
+    def pedir(self, metodo: str, ruta: str, datos: Any = None, /, espera: float = 20, **q: Any) -> dict[str, Any]:
+        with self.abierta(metodo, ruta, datos, espera, **q) as r:
             try:
                 b = r.read(TOPE + 1)
                 d = json.loads(b) if len(b) <= TOPE else None
@@ -662,6 +668,8 @@ class Vigia:
 
     def __init__(self) -> None:
         self.toca = threading.Event()                   # lo prende quien escucha a la web: despierta al servicio
+        self.archivos = threading.Event()               # y este, cuando allá cambió un archivo (carpetas.py)
+        self.encargos = threading.Event()               # y este, cuando se encargó o se decidió algo (encargos_web.py)
         self.avisada = False
         self.vistas: tuple[float, ...] = ()             # cómo estaban los archivos al anotarlos
         self.enviadas: tuple[float, ...] = ()           # y al empezar la última vuelta que salió bien
@@ -728,6 +736,11 @@ class Vigia:
                             break
                         if linea.startswith(b"data:") and b'"sec"' in linea:
                             self.toca.set()
+                        elif linea.startswith(b"data:") and b'"archivos"' in linea:
+                            self.archivos.set()
+                        elif linea.startswith(b"data:") and b'"encargos"' in linea:
+                            self.encargos.set()
+                            self.toca.set()
             except (Rechazo, OSError, http.client.HTTPException):
                 pass
             time.sleep(pausa)
@@ -755,9 +768,11 @@ def _conectar(donde: str) -> None:
     except SinRed:
         raise RuntimeError(idioma.t("No contesta. Revisa la dirección y que este equipo esté en la misma red privada (Tailscale).")) from None
     with compartido.cerrado("enlace.lock", 10):         # una vuelta en marcha termina antes
-        if direccion() != donde:
+        otra = direccion() != donde
+        if otra:
             _ruta_estado().unlink(missing_ok=True)
-        escribir_json(config_dir() / "enlace.json", {"version": 1, "direccion": donde})
+        if otra or not (config_dir() / "enlace.json").exists():
+            escribir_json(config_dir() / "enlace.json", {"version": 1, "direccion": donde})
         _guardar_estado({**leer_estado(), "estado": str(yo.get("estado") or ""), "codigo": str(yo.get("codigo") or ""), "error": ""})
     from . import cuentas
     cuentas._sincronizar_servicio(True)
@@ -768,7 +783,10 @@ def _desconectar(_v: Any) -> None:
     with compartido.cerrado("enlace.lock", 10):
         _ruta_estado().unlink(missing_ok=True)
         compartido.olvidar_todas("enlace-")
-    from . import cuentas
+    from . import carpetas, cuentas
+    with compartido.cerrado("carpetas.lock", 10):
+        carpetas._ruta_estado().unlink(missing_ok=True)
+        carpetas.olvidar()
     c = cuentas.estado_cuentas()
     cuentas._sincronizar_servicio(bool(c["google"]["conectada"] or c["ical"]))
 
@@ -794,8 +812,10 @@ def _exige() -> str:
 
 
 def estado(args: list[str]) -> Resultado:
+    from . import carpetas
     donde, st = direccion(), leer_estado()
-    d = {"direccion": donde, "estado": st.get("estado", "") if donde else "", "codigo": st.get("codigo", ""), "ultima": st.get("ultima", ""), "error": st.get("error", ""),
+    d = {"carpetas": {"activas": carpetas.activas(), **carpetas.leer_estado()},
+         "direccion": donde, "estado": st.get("estado", "") if donde else "", "codigo": st.get("codigo", ""), "ultima": st.get("ultima", ""), "error": st.get("error", ""),
          "rechazos": st["rechazos"], "enlazadas": len(st["base"]), "por_enviar": len(st["vistos"])}
     if not donde:
         return Resultado(True, idioma.t("Aunori web sin conectar"), d)

@@ -19,8 +19,9 @@
 - **Google sin sustos:** allá solo se borra lo que se borró aquí a propósito, solo viaja lo que cambió, y una vuelta cortada sigue donde iba. iCal con repeticiones y zonas horarias; otros calendarios de la cuenta.
 - **Modo simple** (Ajustes › Apariencia, apagado de fábrica): la barra resumida, tres widgets en Inicio con «Ver todo», el fondo tranquilo y los botones de editar solo al acercarte. No quita nada y al apagarlo todo vuelve como estaba.
 - **Aunori web, si tienes servidor propio** (opcional): pendientes, exámenes, materias y proyectos se juntan con lo que mandas desde el teléfono o la tablet. Se conecta en Ajustes › Cuentas con su dirección y se aprueba una vez, sin contraseñas ([docs/12 §11](docs/12-CUENTAS-Y-SINCRONIZACION.md)).
+- **Tus carpetas, también en Aunori web** (opcional): los proyectos quedan iguales en el equipo y en tu servidor. Lo que se reemplaza o se quita va a la papelera, y si falta mucho de golpe pregunta antes.
+- **Encargos desde el teléfono:** pídele a Nori un cambio en un proyecto y lo hace esta computadora cuando está encendida. Nada se guarda hasta que lo apruebas, y se puede deshacer.
 - **Respaldo cifrado nuevo**, con su página en Ajustes: empieza solo cuando toca, se detiene bien y recupera lo que se elija. También en Google Drive, que con el rclone actual no se podía encender.
-- **Respaldo cifrado nuevo**, con su página en Ajustes: empieza solo cuando toca, se detiene bien y recupera lo que se elija.
 - **Actualizar con el paisaje «Cielo» puesto:** la actualización se detenía a la mitad; ya termina, y «Cielo» se conserva hasta que se elija otro.
 - **Ajustes instala lo que falta:** módulos, programas y la actualización de Aunori, con botones.
 - **Grabar la pantalla:** la isla dice la verdad (tiempo, caídas), hay vista previa y, si se corta, se conserva lo grabado. Lo que se abre ya no se cierra cuando la interfaz se reinicia.

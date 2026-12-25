@@ -9,6 +9,8 @@ correr python3 -I pruebas/f13-cuentas/prueba.py
 correr python3 -I pruebas/f13-cuentas/prueba_conciliar.py
 correr python3 -I pruebas/f13-cuentas/recordatorios.py
 correr python3 -I pruebas/f13-cuentas/enlace.py
+correr python3 -I pruebas/f13-cuentas/carpetas.py
+correr python3 -I pruebas/f13-cuentas/encargos_web.py
 correr python3 -I pruebas/f13-cuentas/drive_cifrado.py
 correr python3 -I pruebas/f11-ajustes/prueba.py
 correr bash pruebas/portabilidad.sh

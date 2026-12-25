@@ -36,7 +36,7 @@ AREAS = {"sonido": "sonido", "apariencia": "apariencia",
          "alm": "preferencias", "priv": "preferencias", "sis": "preferencias", "ajustes": "preferencias"}
 # Áreas con acciones en un segundo módulo (lo fino de Ajustes, 05 §16)
 AREAS_EXTRA = {"apps": "abrir", "red": "preferencias", "bt": "preferencias", "sonido": "preferencias", "energia": "preferencias",
-               "avisos": "paneles", "alm": "memorias"}
+               "avisos": "paneles", "alm": "memorias", "enlace": "carpetas"}
 
 
 @dataclass
