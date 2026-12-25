@@ -18,6 +18,7 @@ Pagina {
     readonly property var oido: cfg.oido || ({})
     readonly property var bit: cfg.bitacora || ({})
     readonly property var ias: a.cerebros || []
+    readonly property bool hayIa: ias.some(c => c.instalado)
     readonly property string vozActual: voz.motor === "piper" || voz.motor === "natural" ? (voz.voz || "") : ""
     readonly property var instaladas: (a.voces || []).map(v => v.voz)
     function nombreIa(c) { return ({ claude: "Claude Code", agy: "Antigravity", opencode: "opencode" })[c] || c }
@@ -175,6 +176,7 @@ Pagina {
         titulo: Idioma.t("Inteligencia")
         Fila { aj: p.aj; clave: "ast-ia"; titulo: Idioma.t("IA preferida")
                detalle: {
+                   if (!p.hayIa) return Idioma.t("La voz y el dictado ya funcionan en tu equipo, pero aún no hay ninguna IA instalada.")
                    const no = p.ias.filter(c => !c.instalado).map(c => p.nombreIa(c.nombre))
                    return Idioma.t("Recibe como texto, con tu cuenta, lo que le pides; tu voz no sale del equipo.") + " "
                         + (no.length ? Idioma.t("Si no responde, prueba la siguiente. No instaladas: {lista}.", { lista: no.join(", ") })
@@ -187,6 +189,8 @@ Pagina {
                            icono: elegido ? "hecho" : ""
                            enabled: modelData.instalado; opacity: enabled ? 1 : 0.45
                            onPulsado: if (!elegido) p.hacer(["asistente", "cerebros", modelData.nombre], "ast-ia") } } } }
+        Fila { visible: !p.hayIa; aj: p.aj; titulo: Idioma.t("Cómo conectar una IA")
+               detalle: Idioma.t("Para responderte, instala e inicia sesión con tu cuenta en uno de estos programas: opencode (incluye modelos con cuota gratuita), Antigravity o Claude Code. En cuanto esté disponible en el sistema, aparecerá activo aquí arriba.") }
         Fila { aj: p.aj; clave: "ast-cosas"; titulo: Idioma.t("Conocer tu agenda y tus tareas")
                detalle: Idioma.t("Le da a la IA tus lugares, eventos, tareas y notas, para que pueda cambiarlos cuando se lo pidas")
                         + (Estado.googleConectada ? ". " + Idioma.t("También los que llegan de Google") : "")
@@ -243,7 +247,7 @@ Pagina {
     }
 
     Grupo {
-        visible: p.listo
+        visible: p.listo && p.hayIa
         titulo: Idioma.t("Modelo y esfuerzo")
         Repeater {      // 13 §4.3: el nombre lo busca el motor en la lista del programa («haiku», «deepseek»)
             model: p.ias.filter(c => c.instalado)

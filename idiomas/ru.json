@@ -4055,5 +4055,10 @@
   "lo que necesita la contraseña del disco": "то, что нужно для пароля диска",
   "lo único que corre como administrador, con una lista cerrada de acciones": "единственное, что работает от администратора, с закрытым списком действий",
   "si se bajó Parakeet": "если загружен Parakeet",
-  "una línea, para abrir el llavero al entrar": "одна строка, чтобы открыть связку ключей при входе"
+  "una línea, para abrir el llavero al entrar": "одна строка, чтобы открыть связку ключей при входе",
+  "Tu voz y el dictado ya funcionan en el equipo, pero no se encontró ninguna IA instalada (opencode, Antigravity o Claude Code).": "Распознавание речи и диктовка уже работают локально на компьютере, но ни одна программа ИИ не найдена (opencode, Antigravity или Claude Code).",
+  "Para que responda, instala una con tu cuenta (opencode tiene cuota gratuita, Antigravity o Claude Code); aparecerá sola en Ajustes › Asistente.": "Чтобы ассистент отвечал, установите одну из них со своей учётной записью (в opencode есть бесплатная квота, Antigravity или Claude Code); она появится сама в Настройки › Ассистент.",
+  "La voz y el dictado ya funcionan en tu equipo, pero aún no hay ninguna IA instalada.": "Распознавание речи и диктовка уже работают на вашем компьютере, но ни одна программа ИИ ещё не установлена.",
+  "Cómo conectar una IA": "Как подключить ИИ",
+  "Para responderte, instala e inicia sesión con tu cuenta en uno de estos programas: opencode (incluye modelos con cuota gratuita), Antigravity o Claude Code. En cuanto esté disponible en el sistema, aparecerá activo aquí arriba.": "Чтобы получать ответы, установите и войдите со своей учётной записью в одну из этих программ: opencode (есть модели с бесплатной квотой), Antigravity или Claude Code. Как только она появится в системе, она станет активна выше."
 }

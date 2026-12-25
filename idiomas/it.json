@@ -3975,5 +3975,10 @@
   "lo que necesita la contraseña del disco": "ciò che serve per la password del disco",
   "lo único que corre como administrador, con una lista cerrada de acciones": "l'unica cosa eseguita come amministratore, con un elenco chiuso di azioni",
   "si se bajó Parakeet": "se è stato scaricato Parakeet",
-  "una línea, para abrir el llavero al entrar": "una riga, per aprire il portachiavi all'accesso"
+  "una línea, para abrir el llavero al entrar": "una riga, per aprire il portachiavi all'accesso",
+  "Tu voz y el dictado ya funcionan en el equipo, pero no se encontró ninguna IA instalada (opencode, Antigravity o Claude Code).": "La voce e la dettatura funzionano già in locale sul computer, ma non è stata trovata nessuna IA installata (opencode, Antigravity o Claude Code).",
+  "Para que responda, instala una con tu cuenta (opencode tiene cuota gratuita, Antigravity o Claude Code); aparecerá sola en Ajustes › Asistente.": "Per ottenere risposte, installane una con il tuo account (opencode offre modelli con quota gratuita, Antigravity o Claude Code); apparirà da sola in Impostazioni › Assistente.",
+  "La voz y el dictado ya funcionan en tu equipo, pero aún no hay ninguna IA instalada.": "La voce e la dettatura funzionano già sul tuo computer, ma non c'è ancora nessuna IA installata.",
+  "Cómo conectar una IA": "Come collegare un'IA",
+  "Para responderte, instala e inicia sesión con tu cuenta en uno de estos programas: opencode (incluye modelos con cuota gratuita), Antigravity o Claude Code. En cuanto esté disponible en el sistema, aparecerá activo aquí arriba.": "Per risponderti, installa e accedi con il tuo account in uno di questi programmi: opencode (include modelli con quota gratuita), Antigravity o Claude Code. Appena sarà disponibile nel sistema, apparirà attivo qui sopra."
 }

@@ -4398,5 +4398,10 @@
   "Meta {n} de {total}": "Goal {n} of {total}",
   "Sigue": "Next",
   "Abrir en Aunori web": "Open in Aunori web",
-  "Ese lugar no existe en Aunori web.": "That place doesn't exist in Aunori web."
+  "Ese lugar no existe en Aunori web.": "That place doesn't exist in Aunori web.",
+  "Tu voz y el dictado ya funcionan en el equipo, pero no se encontró ninguna IA instalada (opencode, Antigravity o Claude Code).": "Voice recognition and dictation already work locally on your computer, but no AI program was found (opencode, Antigravity, or Claude Code).",
+  "Para que responda, instala una con tu cuenta (opencode tiene cuota gratuita, Antigravity o Claude Code); aparecerá sola en Ajustes › Asistente.": "To get replies, install one with your own account (opencode includes free-tier models, Antigravity, or Claude Code); it will appear automatically in Settings › Assistant.",
+  "La voz y el dictado ya funcionan en tu equipo, pero aún no hay ninguna IA instalada.": "Voice recognition and dictation already work locally on your computer, but no AI program is installed yet.",
+  "Cómo conectar una IA": "How to connect an AI",
+  "Para responderte, instala e inicia sesión con tu cuenta en uno de estos programas: opencode (incluye modelos con cuota gratuita), Antigravity o Claude Code. En cuanto esté disponible en el sistema, aparecerá activo aquí arriba.": "To answer you, install and sign in with your own account in one of these programs: opencode (includes models with a free tier), Antigravity, or Claude Code. As soon as it is available on your system, it will become active above."
 }

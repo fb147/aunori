@@ -64,4 +64,8 @@ if [ "$SIMULAR" = 1 ]; then
 else
     decir "$(t "Asistente listo: Super + Espacio para hablarle, Super + Shift + Espacio para dictar.")"
     decir "$(t "Para que hable, elige su voz en Ajustes › Asistente.")"
+    if ! command -v claude >/dev/null 2>&1 && ! command -v opencode >/dev/null 2>&1 && ! command -v agy >/dev/null 2>&1; then
+        aviso "$(t "Tu voz y el dictado ya funcionan en el equipo, pero no se encontró ninguna IA instalada (opencode, Antigravity o Claude Code).")"
+        decir "$(t "Para que responda, instala una con tu cuenta (opencode tiene cuota gratuita, Antigravity o Claude Code); aparecerá sola en Ajustes › Asistente.")"
+    fi
 fi

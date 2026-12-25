@@ -180,7 +180,9 @@ r = aunori("sis", "quitar", "asistente")
 es("ya quitado, no hay qué quitar", not r["ok"] and "no está instalado" in r["mensaje"], r)
 (DATOS / "modelos").mkdir(parents=True)
 (DATOS / "modelos/ggml-small.bin").write_text("modelo")
-modulo("instalar")
+r_inst = modulo("instalar")
+es("sin IA instalada en PATH, el módulo avisa y menciona opencode, Antigravity o Claude Code",
+   r_inst.returncode == 0 and "ninguna IA instalada" in (r_inst.stdout + r_inst.stderr) and "opencode" in (r_inst.stdout + r_inst.stderr), r_inst.stdout + r_inst.stderr)
 r = modulo("quitar", entrada="n\n", AUNORI_DESINSTALAR="1")
 es("al desinstalar Aunori el servicio se va siempre; los modelos, si se dice que sí", not UNIDAD.is_symlink() and not corriendo() and (DATOS / "modelos").exists(), r.stdout + r.stderr)
 
@@ -198,10 +200,13 @@ def elige(m, tecla):
 
 es("el instalador solo lo pone si la persona dice que sí", elige("asistente", "\n") == "" and elige("asistente", "s\n") == "asistente" and elige("raiz", "\n") == "raiz")
 
+
 # ── La política de privacidad nombra cada interruptor de lo que se envía (13 §13.1) ──
 privacidad = (REPO / "PRIVACY.md").read_text(encoding="utf-8")
 ingles = json.loads((REPO / "idiomas/en.json").read_text(encoding="utf-8"))
 pagina = (REPO / "shell/superficies/ajustes/PagAsistente.qml").read_text(encoding="utf-8")
+es("PagAsistente guía cuando no hay IA y oculta Modelo y esfuerzo vacío",
+   "Cómo conectar una IA" in pagina and "visible: p.listo && p.hayIa" in pagina)
 interruptores = {c: m[1] if (m := re.search(rf'clave: "ast-{c}"; titulo: Idioma\.t\("([^"]+)"\)', pagina)) else "" for c in ("cosas", "equipo", "ventana", "leer", "capturas", "bitacora")}
 es("PRIVACY.md dice cómo se apaga cada dato, en los dos idiomas",
    all(t and f"**{t}**" in privacidad and f"**{ingles[t]}**" in privacidad for t in interruptores.values()), interruptores)

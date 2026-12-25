@@ -3975,5 +3975,10 @@
   "lo que necesita la contraseña del disco": "o que a senha do disco precisa",
   "lo único que corre como administrador, con una lista cerrada de acciones": "a única coisa que roda como administrador, com uma lista fechada de ações",
   "si se bajó Parakeet": "se o Parakeet foi baixado",
-  "una línea, para abrir el llavero al entrar": "uma linha, para abrir o chaveiro ao entrar"
+  "una línea, para abrir el llavero al entrar": "uma linha, para abrir o chaveiro ao entrar",
+  "Tu voz y el dictado ya funcionan en el equipo, pero no se encontró ninguna IA instalada (opencode, Antigravity o Claude Code).": "A voz e o ditado já funcionam localmente no computador, mas nenhuma IA instalada foi encontrada (opencode, Antigravity ou Claude Code).",
+  "Para que responda, instala una con tu cuenta (opencode tiene cuota gratuita, Antigravity o Claude Code); aparecerá sola en Ajustes › Asistente.": "Para que responda, instale uma com sua própria conta (opencode oferece cota gratuita, Antigravity ou Claude Code); ela aparecerá sozinha em Ajustes › Assistente.",
+  "La voz y el dictado ya funcionan en tu equipo, pero aún no hay ninguna IA instalada.": "A voz e o ditado já funcionam no seu computador, mas ainda não há nenhuma IA instalada.",
+  "Cómo conectar una IA": "Como conectar uma IA",
+  "Para responderte, instala e inicia sesión con tu cuenta en uno de estos programas: opencode (incluye modelos con cuota gratuita), Antigravity o Claude Code. En cuanto esté disponible en el sistema, aparecerá activo aquí arriba.": "Para responder, instale e entre com sua conta em um destes programas: opencode (inclui modelos com cota gratuita), Antigravity ou Claude Code. Assim que estiver disponível no sistema, ficará ativo acima."
 }
