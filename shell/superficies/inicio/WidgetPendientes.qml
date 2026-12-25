@@ -31,7 +31,7 @@ Column {
     readonly property var esExamen: /exam|parcial|quiz|prueba|final|test|prova|экзам|контрольн/i
     function clave(x) { return (x.fecha || "9999") + (x.hora || "") }
     readonly property var todas: (deTareas
-        ? Estado.tareas.filter(t => !t.hecha && (elemento ? t.elemento === elemento.id : tipo === "pendientes" || ids.indexOf(t.elemento) >= 0))
+        ? Estado.tareas.filter(t => !t.hecha && !Rumbo.sobra(t.id, !!elemento) && (elemento ? t.elemento === elemento.id : tipo === "pendientes" || ids.indexOf(t.elemento) >= 0))
         : Estado.eventos.filter(e => e.fecha >= Semana.fecha && esExamen.test(e.titulo) && ids.indexOf(e.elemento) >= 0)).sort((a, b) => clave(a) < clave(b) ? -1 : clave(a) > clave(b) ? 1 : 0)
     property bool entera: false
     readonly property int tope: 6
@@ -44,7 +44,8 @@ Column {
             required property var modelData
             readonly property var el: w.de(modelData.elemento)
             readonly property string fecha: modelData.fecha || ""
-            width: w.width; height: 34
+            readonly property string nota: Rumbo.nota(modelData.id)      // lo que vio Nori al revisarla (12 §11.8)
+            width: w.width; height: nota ? 50 : 34
             Rectangle {
                 anchors { fill: parent; leftMargin: -6; rightMargin: -6 }
                 radius: 12; color: Tema.alfa(Tema.tinte, w.editando && w.editando.id === f.modelData.id ? 0.12 : zt.containsMouse ? 0.08 : 0)
@@ -69,14 +70,20 @@ Column {
                 }
             }
             Texto {
-                x: casilla.width + 10; anchors.verticalCenter: parent.verticalCenter
+                x: casilla.width + 10; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: f.nota ? -9 : 0
                 width: parent.width - x - fe.width - 8; elide: Text.ElideRight
                 text: (f.el && !w.elemento ? f.el.sigla + " · " : "") + (f.modelData.texto || f.modelData.titulo)
                 estilo: "control"; color: Tema.textoFuerte
             }
             Texto {
+                visible: f.nota !== ""
+                x: casilla.width + 10; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 11
+                width: parent.width - x; elide: Text.ElideRight
+                text: f.nota; estilo: "meta"; color: Tema.textoSecundario
+            }
+            Texto {
                 id: fe
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: f.nota ? -9 : 0
                 text: w.cuando(f.fecha) + (f.modelData.hora ? " · " + Tema.horaDe(f.modelData.hora) : "")
                 estilo: "meta"; tabular: true; font.weight: w.urgente(f.fecha) ? 700 : 400
                 color: w.urgente(f.fecha) ? Tema.acento : Tema.textoSecundario

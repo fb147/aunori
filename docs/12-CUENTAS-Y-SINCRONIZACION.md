@@ -206,6 +206,20 @@ En la página de un proyecto o una materia, Nori puede proponer «un cambio en t
 
 Si el archivo cambió entre la propuesta y el sí, no se aplica nada y se dice. Archivo: `~/.local/state/aunori/encargos-web.json`. **Comprobaciones:** `pruebas/f13-cuentas/encargos_web.py`.
 
+### 11.8 Hacia dónde va cada cosa
+
+En cada vuelta del enlace se trae lo que Aunori web ya calculó, para verlo sin abrirla (`motor/aunori/rumbo.py`, `Rumbo.qml`):
+
+- **En Inicio, lo más urgente:** una sola cosa, bajo el saludo, con su día. Con algo para hoy o mañana tiene un halo; nunca en rojo. Si nada urge, no está.
+- **En un proyecto, «Hacia dónde va»:** su objetivo, la meta de ahora con cuántas lleva, y qué sigue. Las metas son también pendientes; ahí dejan de repetirse en la lista de al lado.
+- **En las entregas:** si Nori vio que a una le falta algo, o si está lista y falta entregarla.
+- **Solo se ve.** Un toque lo abre en Aunori web (`aunori enlace abrir "#/pendiente/…"`), que es donde se cambia.
+- **Sin servidor no existe,** y si el servidor está apagado se ve lo último, con el día bien contado.
+- **Qué baja:** pendientes, exámenes, objetivos y metas. **Qué no baja:** comidas, sueño, hábitos, personas ni la bitácora.
+- **Qué sube:** los apuntes cortos que las IA dejan en `.aunori/conversaciones.jsonl` de las carpetas copiadas (11.6), para la bitácora de la web. Cada uno, una vez.
+
+Archivo: `~/.local/state/aunori/rumbo.json`. **Comprobaciones:** `pruebas/f13-cuentas/rumbo.py`.
+
 ---
 
 ## 12. En resumen

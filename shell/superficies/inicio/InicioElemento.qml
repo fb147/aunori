@@ -15,7 +15,8 @@ Item {
     property int escritorio: 1
     property int llegada: 0
     readonly property var modelo: Estado.modelo(Estado.entorno(entorno).plantilla)
-    readonly property var widgets: (modelo.inicio_elemento || []).length ? modelo.inicio_elemento : ["entregas", "carpetas"]
+    readonly property bool conRumbo: !!Rumbo.deProyecto(elemento)      // solo con Aunori web conectada (12 §11.8)
+    readonly property var widgets: ((modelo.inicio_elemento || []).length ? modelo.inicio_elemento : ["entregas", "carpetas"]).filter(x => x !== "rumbo" || conRumbo)
     readonly property alias marco: col
 
     Flickable {

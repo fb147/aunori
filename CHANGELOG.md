@@ -21,6 +21,7 @@
 - **Aunori web, si tienes servidor propio** (opcional): pendientes, exámenes, materias y proyectos se juntan con lo que mandas desde el teléfono o la tablet. Se conecta en Ajustes › Cuentas con su dirección y se aprueba una vez, sin contraseñas ([docs/12 §11](docs/12-CUENTAS-Y-SINCRONIZACION.md)).
 - **Tus carpetas, también en Aunori web** (opcional): los proyectos quedan iguales en el equipo y en tu servidor. Lo que se reemplaza o se quita va a la papelera, y si falta mucho de golpe pregunta antes.
 - **Encargos desde el teléfono:** pídele a Nori un cambio en un proyecto y lo hace esta computadora cuando está encendida. Nada se guarda hasta que lo apruebas, y se puede deshacer.
+- **Hacia dónde vas, a la vista:** con Aunori web conectada, Inicio dice lo más urgente, cada proyecto enseña su objetivo, su meta de ahora y qué sigue, y las entregas dicen si a una le falta algo.
 - **Respaldo cifrado nuevo**, con su página en Ajustes: empieza solo cuando toca, se detiene bien y recupera lo que se elija. También en Google Drive, que con el rclone actual no se podía encender.
 - **Actualizar con el paisaje «Cielo» puesto:** la actualización se detenía a la mitad; ya termina, y «Cielo» se conserva hasta que se elija otro.
 - **Ajustes instala lo que falta:** módulos, programas y la actualización de Aunori, con botones.

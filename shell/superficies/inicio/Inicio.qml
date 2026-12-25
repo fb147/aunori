@@ -70,7 +70,7 @@ PanelWindow {
     readonly property string proximo: {
         const ahora = Qt.formatTime(reloj.date, "HH:mm"), x = Fechas.marcadas(reloj.date).find(y => y.hora && y.hora > ahora)
         if (x) return Idioma.t("{titulo} a las {hora}", { titulo: x.titulo, hora: Tema.horaDe(x.hora) })
-        const dia = Qt.formatDate(reloj.date, "yyyy-MM-dd"), n = Estado.tareas.filter(t => !t.hecha && t.fecha === dia).length
+        const dia = Qt.formatDate(reloj.date, "yyyy-MM-dd"), n = Rumbo.urge ? 0 : Estado.tareas.filter(t => !t.hecha && t.fecha === dia).length      // si algo urge, ya se dice abajo
         return n ? Idioma.n(n, "1 pendiente para hoy", "{n} pendientes para hoy") : ""
     }
     readonly property string clima: !Clima.fresco ? "" : Clima.temperatura + "° " + Clima.nombre.toLowerCase()
@@ -142,6 +142,12 @@ PanelWindow {
                         Texto { width: col.width; elide: Text.ElideRight; estilo: "base"; color: Tema.textoFuerte
                                 text: [v.fecha, v.clima, v.proximo || v.ent.nombre].filter(x => x).join(" · ") }
                     }
+                }
+
+                Pieza {
+                    visible: !!Rumbo.urge && !v.editando
+                    orden: 1; llegada: v.llegada; width: col.width
+                    LoUrgente { tope: col.width }
                 }
 
                 Encaje {

@@ -4383,5 +4383,17 @@
   "Que regresen": "Bring them back",
   "carpetas archivos copiar proyectos materias servidor aunori web sincronizar respaldo": "folders files copy projects subjects server aunori web sync backup",
   "«{archivo}» puede ejecutarse solo: revísalo y aplícalo en tu computadora.": "“{archivo}” can run on its own: review it and apply it on your computer.",
-  "Se perdió en tu computadora. Pídelo otra vez.": "It got lost on your computer. Ask for it again."
+  "Se perdió en tu computadora. Pídelo otra vez.": "It got lost on your computer. Ask for it again.",
+  "Hacia dónde va": "Where it's going",
+  "Nori vio que falta: {que}": "Nori noticed this is missing: {que}",
+  "Lista. Falta entregarla.": "Ready. Not turned in yet.",
+  "era para el {fecha}": "was due {fecha}",
+  "era para ayer": "was due yesterday",
+  "le falta algo": "something is missing",
+  "falta entregarla": "not turned in yet",
+  "Cumpliste todas sus metas.": "You reached all of its goals.",
+  "Meta {n} de {total}": "Goal {n} of {total}",
+  "Sigue": "Next",
+  "Abrir en Aunori web": "Open in Aunori web",
+  "Ese lugar no existe en Aunori web.": "That place doesn't exist in Aunori web."
 }

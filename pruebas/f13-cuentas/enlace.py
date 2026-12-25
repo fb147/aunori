@@ -58,6 +58,8 @@ class FalsaWeb:
             return {"estado": self.estado, "version": "x", **({"codigo": "123456"} if self.estado == "espera" else {})}
         if self.estado != "aprobado":
             raise enlace.Rechazo(401, "permiso", "no")
+        if ruta == "/api/escritorio":                   # una web de antes no lo sabe (rumbo.py): la vuelta sale bien igual
+            raise enlace.Rechazo(404, "no", "no")
         if metodo == "GET":
             fs = [x for x in self.f.values() if x["sec"] > q["desde"] and (q["desde"] or not x.get("borrada"))]
             return {"sec": self.sec, "mas": False, "epoca": self.epoca, "fichas": json.loads(json.dumps(fs))}

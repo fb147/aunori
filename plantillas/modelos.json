@@ -214,6 +214,7 @@
     "Proveedores"
    ],
    "inicio_elemento": [
+    "rumbo",
     "entregas",
     "agenda",
     "carpetas"

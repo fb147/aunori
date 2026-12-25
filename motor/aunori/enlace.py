@@ -4,7 +4,7 @@ Sin una dirección guardada no hace nada: Aunori funciona igual sin servidor.
 
   aunori enlace conectar <https://…>   pide entrada; la primera vez da un código que se aprueba desde otro aparato
   aunori enlace desconectar            deja de hablarle; lo de aquí y lo de allá se quedan como están
-  aunori enlace abrir                  la página, en el navegador
+  aunori enlace abrir [#/lugar]        la página, en el navegador; con un lugar, ahí mismo
   aunori enlace sincronizar            (lectura) una vuelta ahora
   aunori enlace estado                 (lectura)
   aunori enlace hoy                    (lectura: lo que toca hoy, según la web)
@@ -43,6 +43,7 @@ from .base import Resultado, abrir, config_dir, escribir_json, state_dir
 TOPE = 20 * 1024 * 1024
 DIRECCION = re.compile(r"https://[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?", re.ASCII)
 ID = re.compile(r"[a-z0-9][a-z0-9-]{3,39}", re.ASCII)          # lo que vale como id en los dos lados
+LUGAR = re.compile(r"#/(hoy|escuela|proyectos|yo|(pendiente|examen|proyecto|materia)/[a-z0-9][a-z0-9-]{3,39})", re.ASCII)
 SIGLA = re.compile(r"[A-ZÁÉÍÓÚÑ0-9]{1,4}")
 EXAMEN = re.compile(r"exam|parcial|quiz|prueba|final|test|prova|экзам|контрольн", re.I)   # el mismo de WidgetPendientes.qml
 PLANTILLA = {"materia": "escuela", "proyecto": "trabajo"}
@@ -585,6 +586,7 @@ def vuelta(web: Remoto | None = None) -> Resultado:
         st, inf = leer_estado(), {k: 0 for k in ("subidas", "bajadas", "borradas", "devueltas", "conflictos")}
         nuevas: list[tuple[str, str]] = []
         web = web or Web(donde)
+        from . import rumbo
         try:
             _anotar_vistos(st)
             yo = web.pedir("GET", "/api/yo")
@@ -598,6 +600,8 @@ def vuelta(web: Remoto | None = None) -> Resultado:
                 st["sec"] = sec
                 if todo:
                     st["completa"] = time.time()
+                rumbo.traer(web, st)
+                rumbo.mandar_apuntes(web, st)
                 st["ultima"] = dt.datetime.now().astimezone().isoformat(timespec="seconds")
             st["error"] = ""
         except SinRed:
@@ -783,7 +787,8 @@ def _desconectar(_v: Any) -> None:
     with compartido.cerrado("enlace.lock", 10):
         _ruta_estado().unlink(missing_ok=True)
         compartido.olvidar_todas("enlace-")
-    from . import carpetas, cuentas
+    from . import carpetas, cuentas, rumbo
+    rumbo.olvidar()
     with compartido.cerrado("carpetas.lock", 10):
         carpetas._ruta_estado().unlink(missing_ok=True)
         carpetas.olvidar()
@@ -800,8 +805,15 @@ accion(id="enlace.conectar", area="enlace", orden="conectar", resumen="Aunori we
        verificar=lambda v: direccion() == v, describir=_como_quedo, deshacible=False, persona=True)
 accion(id="enlace.desconectar", area="enlace", orden="desconectar", resumen="Aunori web desconectada", uso="", validar=lambda a: "", leer=direccion, aplicar=_desconectar,
        verificar=lambda v: not direccion(), describir=lambda v: "", deshacible=False, persona=True)
-accion(id="enlace.abrir", area="enlace", orden="abrir", resumen="Aunori web", uso="", validar=lambda a: _exige(), leer=lambda: None, aplicar=abrir,
+accion(id="enlace.abrir", area="enlace", orden="abrir", resumen="Aunori web", uso="[#/lugar]", validar=lambda a: _lugar(a), leer=lambda: None, aplicar=abrir,
        verificar=lambda v: True, describir=lambda v: idioma.t("abierta"), deshacible=False, inocua=True)
+
+
+def _lugar(args: list[str]) -> str:
+    d, r = _exige(), (args[0] if args else "").strip()
+    if r and not LUGAR.fullmatch(r):
+        raise ValueError(idioma.t("Ese lugar no existe en Aunori web."))
+    return f"{d}/{r}" if r else d
 
 
 def _exige() -> str:

@@ -31,13 +31,13 @@ Tarjeta {
         biblioteca: Idioma.t("Biblioteca"), clima: Idioma.t("Clima"), notas: Idioma.t("Notas rápidas"), sistema: Idioma.t("Sistema"),
         examenes: Idioma.t("Próximos exámenes"), entregas: Idioma.t("Entregas"), misiones: Idioma.t("Misiones y notas"),
         promedios: Idioma.t("Promedios"), promedio: Idioma.t("Promedio"), carpetas: Idioma.t("Carpetas"),
-        mes: Idioma.t("Mes"), recientes: Idioma.t("Archivos recientes"), sonando: Idioma.t("Sonando"), concentracion: Idioma.t("Concentración")
+        mes: Idioma.t("Mes"), recientes: Idioma.t("Archivos recientes"), sonando: Idioma.t("Sonando"), concentracion: Idioma.t("Concentración"), rumbo: Idioma.t("Hacia dónde va")
     })
     readonly property var iconos: ({ agenda: "calendario", hoy: "calendario", "proxima-clase": "libro", pendientes: "hecho",
         elementos: "carpeta", proyectos: "maletin", colecciones: "estrella", sugerencias: "estrella",
         "seguir-viendo": "video", "seguir-jugando": "mando", biblioteca: "mando", clima: "sol", notas: "lapiz", sistema: "pantalla",
         examenes: "calendario", entregas: "hecho", misiones: "estrella", promedios: "estrella", promedio: "estrella", carpetas: "carpeta",
-        mes: "calendario", recientes: "archivo", sonando: "musica", concentracion: "reloj" })
+        mes: "calendario", recientes: "archivo", sonando: "musica", concentracion: "reloj", rumbo: "lugar" })
     // «Entregas» es de la escuela: cada plantilla dice cómo llama a sus tareas
     titulo: tipo === "entregas" ? modelo.tareas :
             deJuegos ? (elemento ? Idioma.t("Juegos de {nombre}", { nombre: elemento.nombre }) : Idioma.t("Juegos"))
@@ -111,6 +111,9 @@ Tarjeta {
         // ── Misiones y notas de cada juego ──
         Loader { active: w.tipo === "misiones"; visible: active; width: parent.width
                  sourceComponent: WidgetMisiones { width: w.width - 36; elemento: w.elemento } }
+        // ── Objetivo, meta de ahora y qué sigue de un proyecto ──
+        Loader { active: w.tipo === "rumbo"; visible: active; width: parent.width
+                 sourceComponent: WidgetRumbo { width: w.width - 36; elemento: w.elemento } }
         // ── Carpetas de un elemento ──
         Loader { active: w.tipo === "carpetas"; visible: active; width: parent.width
                  sourceComponent: WidgetCarpetas { width: w.width - 36; elemento: w.elemento; llegada: w.llegada } }
