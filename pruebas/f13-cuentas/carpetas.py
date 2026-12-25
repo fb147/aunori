@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""F13: las carpetas en Aunori web (12 §11.6) contra una web falsa en memoria, con las mismas reglas que la de verdad:
+"""F13: las carpetas en Aunori web (12 §11.1) contra una web falsa en memoria, con las mismas reglas que la de verdad:
 no numera, solo reemplaza lo que sigue igual, y lo que se quita va a su papelera."""
 import hashlib
 import io
@@ -70,6 +70,8 @@ class FalsaWeb:
             self.partes.setdefault(d["id"], {**d, "b": b""})
             return {"desde": len(self.partes[d["id"]]["b"])}
         if ruta == "/api/subidas/cancelar":
+            if d["id"] not in self.partes:
+                raise enlace.Rechazo(404, "no-esta", "")
             self.partes.pop(d["id"])
             return {}
         if ruta == "/api/subidas/terminar":
@@ -138,10 +140,14 @@ es("una segunda vuelta no hace nada", carpetas.vuelta(W).mensaje == "Carpetas al
 W.pon(f"{R}/plan.txt", "corregido en el teléfono")
 W.pon(f"{R}/../fuera.txt", "no")
 W.pon(f"{R}/.oculto", "no")
+W.pon(f"{R}/~$borrador.docx", "temp")
+W.pon(f"{R}/bajada.part", "temp")
 carpetas.vuelta(W)
 es("baja lo que cambió allá", (AQUI / "plan.txt").read_text() == "corregido en el teléfono")
 es("nunca fuera de su carpeta ni oculto", not (AQUI.parent / "fuera.txt").exists() and not (AQUI / ".oculto").exists())
-W.a.pop(f"{R}/../fuera.txt"), W.a.pop(f"{R}/.oculto")
+es("temporales de allá no se bajan ni se borran", not (AQUI / "~$borrador.docx").exists() and not (AQUI / "bajada.part").exists()
+   and f"{R}/~$borrador.docx" in W.a and f"{R}/bajada.part" in W.a)
+W.a.pop(f"{R}/../fuera.txt"), W.a.pop(f"{R}/.oculto"), W.a.pop(f"{R}/~$borrador.docx"), W.a.pop(f"{R}/bajada.part")
 pon(AQUI / "plan.txt", "de aquí", 30)
 W.pon(f"{R}/plan.txt", "de allá", 20)
 carpetas.vuelta(W)

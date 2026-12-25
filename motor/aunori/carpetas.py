@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Las carpetas de tus proyectos y materias, también en Aunori web (12 §11.6). Apagado de fábrica.
+"""Las carpetas de tus proyectos y materias, también en Aunori web (12 §11.1). Apagado de fábrica.
 
   aunori enlace carpetas <sí|no>                     tener aquí y allá las mismas carpetas
   aunori enlace carpetas-ya                          (lectura) una vuelta ahora
@@ -17,6 +17,7 @@ Cada vuelta parte de cómo quedó la anterior, aquí («l») y allá («w»), ca
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import hashlib
 import http.client
@@ -80,6 +81,10 @@ def _vale(nombre: str) -> bool:
             and not any(unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") for c in nombre))
 
 
+def _ignorable(nombre: str) -> bool:
+    return nombre.startswith((".", "~$")) or nombre in PESADAS or nombre.endswith(A_MEDIAS)
+
+
 def mirar(raiz: Path) -> tuple[Foto, int]:
     """(cada archivo con su tamaño y su fecha, cuántos tienen un nombre que allá no se puede)."""
     from .entornos import _RE_CONTEXTO
@@ -89,7 +94,7 @@ def mirar(raiz: Path) -> tuple[Foto, int]:
         aqui = cola.pop()
         with os.scandir(aqui) as it:
             for e in it:
-                if e.name.startswith((".", "~$")) or e.name in PESADAS or e.name.endswith(A_MEDIAS) or e.is_symlink():
+                if _ignorable(e.name) or e.is_symlink():
                     continue
                 s = e.stat(follow_symlinks=False)
                 carpeta = stat.S_ISDIR(s.st_mode)
@@ -210,7 +215,7 @@ class Vuelta:
             return {}
         if d.get("mas") or not isinstance(d.get("cosas"), list):
             raise ValueError(idioma.t("«{carpeta}» tiene demasiados archivos para copiarla.", carpeta=self.ruta.rpartition("/")[2]))
-        return {r: [t, f] for r, t, f in d["cosas"] if all(_vale(x) for x in r.split("/"))}
+        return {r: [t, f] for r, t, f in d["cosas"] if all(_vale(x) and not _ignorable(x) for x in r.split("/"))}
 
     def todo(self, permiso: str = "") -> dict[str, int]:
         if not self.raiz.is_dir():                      # un disco sin conectar no es una carpeta vacía
@@ -319,7 +324,8 @@ class Vuelta:
         except (Cambio, enlace.Rechazo) as ex:
             if isinstance(ex, Cambio) or ex.estado == 409 and ex.que in ("cambio", "repetido"):
                 self.a_medias.pop(r, None)
-                self.web.pedir("POST", "/api/subidas/cancelar", {"id": x["id"]})
+                with contextlib.suppress(enlace.Rechazo):
+                    self.web.pedir("POST", "/api/subidas/cancelar", {"id": x["id"]})
             raise
         self.a_medias.pop(r, None)
         self.base[r] = {"l": l, "w": [d["tamano"], d["fecha"]]}
@@ -560,6 +566,9 @@ def _poner(si: bool) -> None:
     p = enlace.config_dir() / "enlace.json"
     escribir_json(p, {**enlace._leer(p), "carpetas": si})
     if not si:
+        if donde := enlace.direccion():
+            with contextlib.suppress(enlace.SinRed, enlace.Rechazo, OSError):
+                enlace.Web(donde).pedir("POST", "/api/carpetas", {"carpetas": {}}, espera=3)
         with compartido.cerrado("carpetas.lock", 10):   # lo que ya se copió se queda en los dos lados
             _ruta_estado().unlink(missing_ok=True)
             olvidar()

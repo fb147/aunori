@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""F13: un encargo dejado en Aunori web (12 §11.7), de ida y vuelta, contra una web falsa y con un agente simulado."""
+"""F13: un encargo dejado en Aunori web (12 §11.2), de ida y vuelta, contra una web falsa y con un agente simulado."""
 import json
 import os
 import shutil
@@ -112,7 +112,7 @@ y["pide"] = "descartar"
 encargos_web.vuelta(W)
 es("descartado", y["estado"] == "descartado" and encargos.leer(lanzados[1])["estado"] == "descartado")
 
-# lo que podría ejecutarse no se aplica desde lejos
+# lo que podría ejecutarse (incluso sin +x: scripts y archivos de compilación) no se aplica desde lejos
 (raiz / "riega.sh").write_text("#!/bin/sh\necho uno\n")
 (raiz / "riega.sh").chmod(0o755)
 z = W.nuevo("w4")
@@ -124,6 +124,30 @@ es("avisa que se revisa aquí", "riega.sh" in z.get("aqui", ""), z)
 z["pide"] = "aplicar"
 encargos_web.vuelta(W)
 es("y no lo aplica aunque lo pidan", z["estado"] == "listo" and "uno" in (raiz / "riega.sh").read_text(), z)
+es("scripts sin +x y Makefile también son de cuidado",
+   encargos.de_cuidado({"carpeta": str(raiz), "archivos": {"auto.py": {}}}) == "auto.py"
+   and encargos.de_cuidado({"carpeta": str(raiz), "archivos": {"Makefile": {}}}) == "Makefile"
+   and encargos.de_cuidado({"carpeta": str(raiz), "archivos": {"notas.md": {}}}) == "")
+
+# enlaces simbólicos no entran a _recorrer ni se pueden aplicar
+secreto = T / "secreto.txt"
+secreto.write_text("no-leer\n")
+(raiz / "trampa.txt").symlink_to(secreto)
+es("_recorrer omite enlaces simbólicos", (raiz / "trampa.txt") not in list(encargos._recorrer(raiz)))
+e_sym = encargos.nuevo("Huerto", str(raiz), "x", "simulado")
+encargos.armar(e_sym, {"resumen": "ok", "cambios": [{"archivo": "trampa.txt", "antes": "", "despues": "pwn", "motivo": ""}], "correcciones": []})
+es("armar descarta enlaces simbólicos", "trampa.txt" not in e_sym["archivos"] and any("trampa.txt" in x for x in e_sym["descartados"]))
+e_sym["estado"] = "listo"
+e_sym["archivos"] = {"trampa.txt": {"antes": None, "propuesta": "x"}}
+encargos.guardar(e_sym)
+bloqueo_sym = False
+try:
+    encargos._aplicar({"id": e_sym["id"], "aplicado": True})
+except ValueError:
+    bloqueo_sym = True
+es("_aplicar bloquea enlaces simbólicos", bloqueo_sym and secreto.read_text() == "no-leer\n")
+encargos._poner_estado({"id": e_sym["id"], "estado": "descartado"})
+(raiz / "trampa.txt").unlink()
 
 # se detuvo, se perdió, o no hay con qué
 v = W.nuevo("w5")
@@ -147,14 +171,30 @@ encargos_web.vuelta(W)
 es("si es de otra computadora, no se atora", True)
 W.falla = 0
 
-# el agente de verdad: sin permisos personales y sin leer claves
-visto = []
-encargos.subprocess = type("S", (), {"run": staticmethod(lambda cmd, **k: visto.append(cmd) or type("R", (), {"stdout": json.dumps({"structured_output": {"resumen": "", "cambios": [], "correcciones": []}}), "stderr": "", "returncode": 0})()), "TimeoutExpired": TimeoutError})
+# el agente de verdad: sin permisos personales, sin claves (Read/Grep/Glob) y con bwrap si existe
+visto, envs = [], []
+real_subprocess = encargos.subprocess
+encargos.subprocess = type("S", (), {"run": staticmethod(lambda cmd, **k: (visto.append(cmd), envs.append(k.get("env") or {})) and type("R", (), {"stdout": json.dumps({"structured_output": {"resumen": "", "cambios": [], "correcciones": []}}), "stderr": "", "returncode": 0})()), "TimeoutExpired": TimeoutError})
+os.environ["SSH_AUTH_SOCK"] = "/tmp/falso-ssh.sock"
 encargos._agente({"id": "0" * 8, "cerebro": "claude", "instruccion": "x", "carpeta": str(raiz), "web": "w9"}, T)
 encargos._agente({"id": "0" * 8, "cerebro": "claude", "instruccion": "x", "carpeta": str(raiz)}, T)
+encargos.subprocess = real_subprocess
+os.environ.pop("SSH_AUTH_SOCK", None)
 ajustes = json.loads(visto[0][visto[0].index("--settings") + 1])
-es("con las claves cerradas", "Read(**/.*)" in ajustes["permissions"]["deny"] and visto[0][visto[0].index("--setting-sources") + 1] == "")
-es("los de aquí siguen como estaban", "--settings" not in visto[1])
+deny = ajustes["permissions"]["deny"]
+es("con las claves cerradas en Read, Grep y Glob",
+   all(f"{h}(**/.*)" in deny for h in ("Read", "Grep", "Glob")) and visto[0][visto[0].index("--setting-sources") + 1] == "")
+es("sin SSH_AUTH_SOCK ni sockets de sesión en el entorno web", "SSH_AUTH_SOCK" not in envs[0])
+es("los de aquí siguen como estaban", "--settings" not in visto[1] and visto[1][0] == "claude")
+if shutil.which("bwrap"):
+    es("web usa bwrap en solo lectura", os.path.basename(visto[0][0]) == "bwrap" and "--ro-bind" in visto[0] and "--tmpfs" in visto[0])
+    (T / "casa/.ssh").mkdir(exist_ok=True)
+    (T / "casa/.ssh/id_ed25519").write_text("SECRETO")
+    textos_bw = T / "state/textos-bw"
+    textos_bw.mkdir(parents=True, exist_ok=True)
+    prueba_cmd = encargos._envolver_bwrap(["sh", "-c", f"test ! -e \"$HOME/.ssh/id_ed25519\" && test -r {json.dumps(str(plan))} && ! touch {json.dumps(str(raiz / 'no-debe'))} 2>/dev/null"], raiz, textos_bw)
+    r_bw = real_subprocess.run(prueba_cmd, capture_output=True, text=True, timeout=15)
+    es("bwrap aísla $HOME y monta la carpeta en solo lectura", r_bw.returncode == 0, r_bw.stderr)
 
 # apagado no hace nada, y el vigía solo pregunta cuando toca
 prendidas[0] = False

@@ -4,6 +4,7 @@ versiones, campo por campo gana lo más reciente, y lo borrado se queda borrado.
 import datetime as dt
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -391,5 +392,6 @@ enlace.vuelta = real
 enlace._desconectar("")
 es("desconectada, no hace nada", v.paso(True, True) is False and len(hechas) == 5)
 
+shutil.rmtree(T, ignore_errors=True)
 print(f"F13 enlace: {bien} de {total} bien.")
 sys.exit(bien != total)

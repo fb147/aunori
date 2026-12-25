@@ -42,6 +42,16 @@ ARRANCA_EN = 90                    # segundos para que el agente anote su proces
 SE_GUARDAN = 30                    # días que se queda uno terminado, con sus copias para Deshacer
 MAX_TEXTOS = 12
 SECRETOS = ("**/.*", "**/.*/**", "**/*.pem", "**/*.key", "**/*.kdbx", "**/id_rsa*", "**/id_ed25519*", "**/*clave*", "**/*contraseña*", "**/*password*", "**/*credential*", "**/*credencial*")
+CUIDADO_EXT = frozenset({
+    ".sh", ".bash", ".zsh", ".fish", ".ksh", ".csh", ".py", ".pl", ".rb", ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts",
+    ".lua", ".php", ".ps1", ".bat", ".cmd", ".desktop", ".service", ".timer", ".socket", ".rules", ".hook",
+})
+CUIDADO_NOMBRES = frozenset({
+    "makefile", "gnumakefile", "dockerfile", "containerfile", "compose.yaml", "compose.yml", "docker-compose.yaml",
+    "docker-compose.yml", "package.json", "pyproject.toml", "setup.py", "setup.cfg", "justfile", "cmakelists.txt",
+    "meson.build", "cargo.toml", "go.mod", "rakefile", "gemfile", "vagrantfile", "taskfile.yml", "taskfile.yaml",
+})
+_ENTORNO_WEB_FUERA = ("SSH_AUTH_SOCK", "SSH_AGENT_PID", "GPG_AGENT_INFO", "DBUS_SESSION_BUS_ADDRESS", "HYPRLAND_INSTANCE_SIGNATURE")
 MAX_TEXTO_DOC = 200_000
 TEXTO = (".md", ".txt", ".markdown", ".rst", ".tex", ".csv", ".json", ".yaml", ".yml", ".toml", ".ini", ".html", ".css",
          ".js", ".ts", ".tsx", ".jsx", ".py", ".lua", ".qml", ".sh", ".c", ".h", ".cpp", ".hpp", ".java", ".kt", ".go",
@@ -235,6 +245,19 @@ def _dentro(base: Path, rel: str) -> Path | None:
     return p
 
 
+def _sin_enlace(base: Path, rel: str) -> Path | None:
+    """Como _dentro, y además exige que ningún tramo dentro de «base» sea un enlace simbólico."""
+    p = _dentro(base, rel)
+    if p is None:
+        return None
+    cur = base
+    for parte in Path(rel).parts:
+        cur = cur / parte
+        if cur.is_symlink():
+            return None
+    return p
+
+
 def _textos(e: dict[str, Any]) -> Path:
     """El texto de los Word y PDF del lugar, en textos/, para que el agente los lea."""
     dest = _ruta(e["id"]) / "textos"
@@ -244,6 +267,8 @@ def _textos(e: dict[str, Any]) -> Path:
     for p in _recorrer(base):
         if n >= MAX_TEXTOS:
             break
+        if p.is_symlink() or _sin_enlace(base, str(p.relative_to(base))) is None:
+            continue
         if p.suffix.lower() in (".docx", ".pdf"):
             t = texto_de(p, MAX_TEXTO_DOC)
             if t:
@@ -258,20 +283,69 @@ PESADAS = {"node_modules", "venv", ".venv", "__pycache__", "build", "dist", "tar
 
 
 def _recorrer(base: Path, hondo: int = 4, maximo: int = 5000):
-    """Los archivos del lugar, sin ocultos ni carpetas pesadas, hasta 4 niveles y 5000 entradas."""
+    """Los archivos del lugar, sin ocultos, enlaces ni carpetas pesadas, hasta 4 niveles y 5000 entradas."""
     vistos = 0
     for raiz, dirs, archivos in os.walk(base):
         prof = len(Path(raiz).relative_to(base).parts)
-        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in PESADAS and prof < hondo)
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in PESADAS and prof < hondo and not (Path(raiz) / d).is_symlink())
         for a in sorted(archivos):
             vistos += 1
             if vistos > maximo:
                 return
             if not a.startswith("."):
-                yield Path(raiz) / a
+                p = Path(raiz) / a
+                if not p.is_symlink() and p.is_file():
+                    yield p
 
 
 # ── El agente ────────────────────────────────────────────────────────────────────────────
+
+def _envolver_bwrap(cmd: list[str], carpeta: Path, textos: Path) -> list[str]:
+    """Encierra un encargo remoto en solo lectura sobre su carpeta y textos/, ocultando el resto de $HOME y sockets de sesión."""
+    bwrap = shutil.which("bwrap")
+    if not bwrap or os.environ.get("AUNORI_ENCARGO_SIN_BWRAP") == "1":
+        return cmd
+    home = Path.home().resolve()
+    carpeta_r = carpeta.resolve()
+    textos_r = textos.resolve()
+    args = [bwrap, "--die-with-parent", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]
+    xdg_run = os.environ.get("XDG_RUNTIME_DIR", "")
+    if xdg_run and Path(xdg_run).is_dir():
+        args += ["--tmpfs", xdg_run]
+    args += ["--tmpfs", str(home)]
+    vistos_ro: set[Path] = set()
+
+    def _ro(p: Path) -> None:
+        if p not in vistos_ro and p.exists():
+            vistos_ro.add(p)
+            args.extend(["--ro-bind", str(p), str(p)])
+
+    for nombre_bin in (cmd[0], "node"):
+        exe = shutil.which(nombre_bin)
+        if not exe:
+            continue
+        raw, real = Path(exe), Path(exe).resolve()
+        candidatos = [raw.parent, real.parent]
+        if "node_modules" in real.parts:
+            idx = real.parts.index("node_modules")
+            candidatos.append(Path(*real.parts[:idx + 1]))
+        for p in candidatos:
+            if p == home or home in p.parents:
+                _ro(p)
+    if (home / ".claude").is_dir():
+        args += ["--bind", str(home / ".claude"), str(home / ".claude")]
+    if (home / ".claude.json").is_file():
+        _ro(home / ".claude.json")
+    _ro(carpeta_r)
+    _ro(textos_r)
+    # Si por configuración rara carpeta o textos abarcan $HOME, vuelve a ocultar secretos del usuario
+    if any(p == home or p in home.parents for p in (carpeta_r, textos_r)):
+        for oculto in (".ssh", ".gnupg", ".aws", ".kube", ".config/aunori", ".local/share/keyrings"):
+            if (home / oculto).exists():
+                args += ["--tmpfs", str(home / oculto)]
+    args += ["--chdir", str(carpeta_r), "--", *cmd]
+    return args
+
 
 def _agente(e: dict[str, Any], textos: Path) -> dict[str, Any]:
     sistema = INSTRUCCIONES.format(idioma=_idioma(), textos=str(textos))
@@ -289,9 +363,13 @@ def _agente(e: dict[str, Any], textos: Path) -> dict[str, Any]:
            "--tools", "Read,Glob,Grep", "--disallowedTools", "Edit,Write,Bash,NotebookEdit,WebFetch,WebSearch",
            "--add-dir", str(textos), "--output-format", "json",
            "--json-schema", json.dumps(ESQUEMA, ensure_ascii=False), "--append-system-prompt", sistema]
-    if e.get("web"):                             # quien lo pidió no está enfrente: sin permisos personales y sin leer lo que guarda claves
-        cmd += ["--setting-sources", "", "--permission-mode", "default", "--settings", json.dumps({"permissions": {"deny": [f"Read({x})" for x in SECRETOS]}})]
     env = {k: v for k, v in os.environ.items() if not k.startswith("AUNORI_ASISTENTE_")}
+    if e.get("web"):                             # quien lo pidió no está enfrente: sin permisos personales, sin claves y encerrado en su carpeta
+        deny = [f"{h}({x})" for h in ("Read", "Grep", "Glob") for x in SECRETOS]
+        cmd += ["--setting-sources", "", "--permission-mode", "default", "--settings", json.dumps({"permissions": {"deny": deny}})]
+        cmd = _envolver_bwrap(cmd, Path(e["carpeta"]), textos)
+        for k in _ENTORNO_WEB_FUERA:
+            env.pop(k, None)
     env["AUNORI_CEREBRO"] = "1"   # su respuesta es para Aunori: el gancho de voz no la dice (13 §10.6)
     r = subprocess.run(cmd, input=e["instruccion"], capture_output=True, text=True, cwd=e["carpeta"], env=env,
                        timeout=int(e.get("minutos") or 20) * 60)
@@ -331,7 +409,7 @@ def armar(e: dict[str, Any], d: dict[str, Any]) -> dict[str, Any]:
     for c in d.get("cambios") or []:
         rel = str(c.get("archivo") or "").strip()
         rel = rel[2:] if rel.startswith("./") else rel
-        p = _dentro(base, rel)
+        p = _sin_enlace(base, rel)
         if p is None:
             descartados.append(idioma.t("«{archivo}»: fuera de la carpeta del lugar.", archivo=c.get("archivo")))
             continue
@@ -430,10 +508,14 @@ def correr(id_: str) -> dict[str, Any]:
 
 
 def de_cuidado(e: dict[str, Any]) -> str:
-    """El primer archivo del encargo que podría ejecutarse solo (oculto, o con permiso de ejecución): eso se revisa."""
+    """El primer archivo del encargo que podría ejecutarse o alterar el entorno/compilación: eso se revisa."""
     base = Path(e["carpeta"])
     for rel in e["archivos"]:
-        if any(x.startswith(".") for x in Path(rel).parts) or os.access(base / rel, os.X_OK):
+        p = Path(rel)
+        if (any(x.startswith(".") for x in p.parts)
+                or p.suffix.lower() in CUIDADO_EXT
+                or p.name.lower() in CUIDADO_NOMBRES
+                or os.access(base / rel, os.X_OK)):
             return rel
     return ""
 
@@ -509,14 +591,20 @@ def _leer_aplicado(v: dict[str, Any]) -> dict[str, Any]:
 def _aplicar(v: dict[str, Any]) -> None:
     e = leer(v["id"])
     base, dir_ = Path(e["carpeta"]), _ruta(e["id"])
+    destinos: dict[str, Path] = {}
+    for rel in e["archivos"]:
+        dest = _sin_enlace(base, rel)
+        if dest is None:
+            raise ValueError(idioma.t("«{archivo}»: fuera de la carpeta del lugar.", archivo=rel))
+        destinos[rel] = dest
     if v["aplicado"]:
         for rel, h in e["archivos"].items():
-            if _huella(base / rel) != h["antes"]:
+            if _huella(destinos[rel]) != h["antes"]:
                 raise ValueError(idioma.t("«{archivo}» cambió desde el encargo: no apliqué nada.", archivo=rel))
         hechos: list[str] = []
         try:
             for rel in e["archivos"]:
-                dest = base / rel
+                dest = destinos[rel]
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 hechos.append(rel)
                 shutil.copy2(dir_ / "propuesta" / rel, dest)
@@ -528,7 +616,7 @@ def _aplicar(v: dict[str, Any]) -> None:
         e["estado"] = "aplicado"
     else:
         for rel, h in e["archivos"].items():
-            if _huella(base / rel) != h.get("aplicado"):
+            if _huella(destinos[rel]) != h.get("aplicado"):
                 raise ValueError(idioma.t("«{archivo}» cambió después de aplicar: no deshice nada.", archivo=rel))
         for rel, h in e["archivos"].items():
             _regresar(base, dir_, rel, h["antes"])
@@ -537,10 +625,13 @@ def _aplicar(v: dict[str, Any]) -> None:
 
 
 def _regresar(base: Path, dir_: Path, rel: str, antes: str | None) -> None:
+    dest = _sin_enlace(base, rel)
+    if dest is None:
+        return
     if antes is None:
-        (base / rel).unlink(missing_ok=True)
-    elif _huella(base / rel) != antes:
-        shutil.copy2(dir_ / "antes" / rel, base / rel)
+        dest.unlink(missing_ok=True)
+    elif _huella(dest) != antes:
+        shutil.copy2(dir_ / "antes" / rel, dest)
 
 
 def _validar_descartar(args: list[str]) -> dict[str, Any]:
