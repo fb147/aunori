@@ -493,7 +493,7 @@ Cápsula de 38 px de alto (radio 19). El relleno es otra cápsula que crece con 
 Recursos, batería, progreso de copias y descargas, calificaciones:
 - **Pista:** 8 px, radio 4, `tinte` a 0.08, sombra interior de `sombra` a 0.6.
 - **Relleno:** `acento → acento2` con resplandor de 10 px de `acento` a 0.55 × `luz`.
-- **Barrido:** una franja blanca a 0.45 cruza el relleno en 1.2 s cuando cambia el valor y al entrar el puntero. **Nunca en bucle.**
+- **Barrido:** una franja blanca a 0.45 cruza el relleno en 1.2 s cuando cambia el valor y al entrar el puntero. **Nunca en bucle:** lo que se mide cada pocos segundos no barre en cada lectura (`barre: false`); el panel de Rendimiento, al abrirse, y el widget Sistema, al entrar el puntero.
 - **Estados:** batería bajo 20 % o disco sobre 90 % → `aviso → error`; cargando → `exito`.
 
 ### 8.7 Campos de texto

@@ -122,9 +122,11 @@ Singleton {
             } else if (p[0] === "proc" && Number(p[1]) >= 0.1)
                 procs.push({ cpu: Number(p[1]), nombre: ({ qs: Idioma.t("Shell de Aunori"), "aunori-sesion": Idioma.t("Sesión de Aunori") })[p[2]] || p.slice(2).join(" ") })
         }
-        dedicada = detalle ? dedic : dedicada
+        // la primera al abrir el panel puede venir sin lo suyo (se pidió antes): no borra lo que ya se ve
+        const entera = detalle && nuc.length > 0
+        if (entera) dedicada = dedic
         swapUsada = Math.max(0, swT - swL)
-        if (detalle) { procesos = procs; if (nuc.length) { nucleos = nuc; _antesN = antesN } }
-        else { _antesN = []; _antesRed = null }
+        if (entera) { procesos = procs; nucleos = nuc; _antesN = antesN }
+        else if (!detalle) { _antesN = []; _antesRed = null }
     }
 }

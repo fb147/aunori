@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../.."
 bien=0; total=0
 correr() { total=$((total + 1)); if "$@"; then bien=$((bien + 1)); fi; }
 correr bash pruebas/f16-publicacion/rendimiento.sh
+correr bash pruebas/f16-publicacion/reposo.sh
 correr bash pruebas/colores.sh
 correr bash pruebas/portabilidad.sh
 echo

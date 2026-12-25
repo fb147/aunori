@@ -101,7 +101,8 @@
   "bloqueo_tecla": 900,
   "bloqueo_duda": 4000,
   "cuenta": 1000,
-  "paso_lento": 90
+  "paso_lento": 90,
+  "paso_suave": 33
  },
  "detalles_ms": {
   "onda": 900,

@@ -97,17 +97,18 @@ Column {
                 spacing: Recursos.nucleos.length > 24 ? 2 : 3
                 readonly property real ancho: (width - spacing * (Recursos.nucleos.length - 1)) / Math.max(1, Recursos.nucleos.length)
                 Repeater {
-                    model: Recursos.nucleos
+                    model: Recursos.nucleos.length      // por número: con la lista, cada lectura los creaba todos de nuevo
                     Rectangle {
-                        required property real modelData
+                        id: nucleo
+                        required property int index
+                        readonly property real uso: Recursos.nucleos[index] || 0
                         width: parent.ancho; height: parent.height; radius: Math.min(3, width / 2)
                         color: Tema.alfa(Tema.tinte, 0.08)
                         Rectangle {
                             anchors.bottom: parent.bottom; width: parent.width; radius: parent.radius
-                            height: Math.max(2, parent.height * modelData)
-                            Behavior on height { Mov { clave: "contenido"; curvaNombre: "entra" } }
+                            height: Math.max(2, Math.round(parent.height * nucleo.uso))
                             gradient: Gradient {
-                                GradientStop { position: 0; color: modelData > 0.85 ? Tema.aviso : Tema.acento2 }
+                                GradientStop { position: 0; color: nucleo.uso > 0.85 ? Tema.aviso : Tema.acento2 }
                                 GradientStop { position: 1; color: Tema.acento }
                             }
                         }
@@ -118,16 +119,18 @@ Column {
     }
 
     Repeater {
-        model: p.filas
+        model: p.filas.length      // por número: con la lista, cada lectura las creaba de nuevo y su barrido no paraba nunca
         Column {
-            required property var modelData
+            id: fila
+            required property int index
+            readonly property var dato: p.filas[index] || ({ n: "", t: "", v: 0, e: "" })
             width: p.width; spacing: 4
             Row {
                 width: parent.width
-                Texto { text: modelData.n; estilo: "meta"; color: Tema.texto; width: parent.width - v.implicitWidth }
-                Texto { id: v; text: modelData.t; estilo: "meta"; color: Tema.textoSecundario; tabular: true }
+                Texto { text: fila.dato.n; estilo: "meta"; color: Tema.texto; width: parent.width - v.implicitWidth }
+                Texto { id: v; text: fila.dato.t; estilo: "meta"; color: Tema.textoSecundario; tabular: true }
             }
-            BarraDatos { width: parent.width; valor: modelData.v; estado: modelData.e }
+            BarraDatos { width: parent.width; barre: false; desliza: false; valor: fila.dato.v; estado: fila.dato.e; Component.onCompleted: barrer() }   // al abrir
         }
     }
 
@@ -139,16 +142,24 @@ Column {
     }
 
     Column {
-        visible: Recursos.procesos.length > 0
+        id: usan
+        // cada lectura trae de 0 a 5: el hueco no se encoge, o el panel entero cambiaría de alto cada 2 s
+        readonly property int hay: Recursos.procesos.length
+        property int filas: 0
+        onHayChanged: filas = Math.max(filas, hay)
+        Component.onCompleted: filas = Math.max(filas, hay)
+        visible: filas > 0
         width: parent.width; spacing: 6
         Texto { text: Idioma.t("Lo que más usa ahora"); estilo: "meta"; font.weight: 600; color: Tema.textoFuerte }
         Repeater {
-            model: Recursos.procesos
+            model: usan.filas
             Row {
-                required property var modelData
+                id: uno
+                required property int index
+                readonly property var dato: Recursos.procesos[index] || null
                 width: p.width
-                Texto { text: modelData.nombre; estilo: "meta"; color: Tema.texto; elide: Text.ElideRight; width: parent.width - u.implicitWidth - 8 }
-                Texto { id: u; text: Idioma.pct(Idioma.num(modelData.cpu, modelData.cpu < 9.95 ? 1 : 0)); estilo: "meta"; tabular: true; color: Tema.textoSecundario }
+                Texto { text: uno.dato ? uno.dato.nombre : ""; estilo: "meta"; color: Tema.texto; elide: Text.ElideRight; width: parent.width - u.implicitWidth - 8 }
+                Texto { id: u; text: uno.dato ? Idioma.pct(Idioma.num(uno.dato.cpu, uno.dato.cpu < 9.95 ? 1 : 0)) : ""; estilo: "meta"; tabular: true; color: Tema.textoSecundario }
             }
         }
     }

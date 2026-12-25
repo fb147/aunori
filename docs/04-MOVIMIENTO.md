@@ -97,6 +97,7 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 | `bloqueo_duda` | 4 000 | Con el velo del bloqueo puesto y sin noticias, la interfaz le pregunta a Hyprland si de verdad está bloqueado (§6.5) |
 | `cuenta` | 1 000 | Un paso de una cuenta atrás que se lee (la espera del bloqueo) |
 | `paso_lento` | 90 | Cada paso de lo diminuto que se mueve sin parar: las barritas de la música, el punto de «Grabando» (`Vaiven`). Con una animación normal, la barra entera se redibujaría a la frecuencia del monitor mientras suene algo |
+| `paso_suave` | 33 | Cada paso de una luz que respira mientras se ve (el halo de lo urgente en Inicio, con `Vaiven`): 30 por segundo, como el fondo vivo. Se ve continuo; a 240 Hz, ese halo solo gastaba 23 W de gráfica |
 
 ### 3.3 Detalles (`detalles_ms`)
 

@@ -37,10 +37,21 @@ print(" ".join(f"{c["ventana"]}@{c["pantalla"]}:{c["porSegundo"]}" for c in d if
     # dos intentos, como en F6: justo después de otra fase (F15 abre la bienvenida) el primero puede caer
     # en lo que esa dejó andando; el segundo mide solo el fondo
     for intento in 1 2; do
+        qs -c aunori ipc call revisor cuadros empezar >/dev/null 2>&1
         f1=$(awk '{print $14 + $15}' "/proc/$pid/stat"); sleep 10; f2=$(awk '{print $14 + $15}' "/proc/$pid/stat")
         fondo=$(( (f2 - f1) * 1000 / (10 * $(getconf CLK_TCK)) ))
         [ "$fondo" -lt 40 ] && break
     done
+    # lo que respira va a pasos (30 por segundo), nunca a la frecuencia del monitor: un halo a 240 Hz gastaba 23 W de gráfica.
+    # Hasta 70: con batería, el fondo al 75 % (Escena.qml, layer) dibuja dos cuadros por paso
+    rapidas=$(qs -c aunori ipc call revisor cuadros leer 2>/dev/null | python3 -I -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except ValueError:
+    d = []
+print(" ".join(f"{c["ventana"]}@{c["pantalla"]}:{c["porSegundo"]}" for c in d if c["porSegundo"] > 70) or "ok")')
+    if [ "$rapidas" = ok ]; then echo "  OK    sin tocar nada, ninguna ventana dibuja más de 70 cuadros por segundo"; else echo "  FALLA se dibuja sin parar: $rapidas"; fallos=$((fallos + 1)); fi
     if [ "$fondo" -lt 40 ]; then echo "  OK    con el fondo vivo (si se ve): $((fondo / 10)).$((fondo % 10)) % de CPU"; else echo "  FALLA con el fondo vivo: $((fondo / 10)).$((fondo % 10)) % de CPU (máximo 4 %)"; fallos=$((fallos + 1)); fi
     anon=$(awk '/^Pss_Anon:/{print int($2 / 1024)}' "/proc/$pid/smaps_rollup")
     if [ "$cpu" -lt 10 ]; then echo "  OK    shell en reposo: $((cpu / 10)).$((cpu % 10)) % de CPU"; else echo "  FALLA shell en reposo: $((cpu / 10)).$((cpu % 10)) % de CPU (máximo 1 %)"; fallos=$((fallos + 1)); fi

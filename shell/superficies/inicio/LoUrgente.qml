@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Lo más urgente, bajo el saludo de Inicio (12 §11.8): una sola cosa, con su día. Lo de hoy o mañana tiene un halo que respira;
+// Lo más urgente, bajo el saludo de Inicio (12 §11.8): una sola cosa, con su día. Lo de hoy o mañana tiene un halo que respira
+// en la pantalla que se usa (en otra, encendido y quieto);
 // nunca en rojo. Un toque la abre en Aunori web. Si nada urge, no está.
 import QtQuick
 import qs.comun
@@ -10,6 +11,7 @@ Item {
     readonly property var el: cosa && cosa.elemento ? Estado.elementos.find(e => e.id === cosa.elemento) || null : null
     readonly property bool ya: Rumbo.nivel(cosa) >= 3
     property real tope: 900
+    property bool enUso: true
     width: caja.width; height: caja.height
 
     Rectangle {
@@ -18,11 +20,13 @@ Item {
         radius: height / 2; color: "transparent"
         border.width: 4; border.color: Tema.alfa(Tema.acento, 0.30)
         visible: u.ya
-        SequentialAnimation on opacity {
-            running: u.ya && u.visible && !Tema.reducido && Tema.conEfectos; loops: Animation.Infinite
-            onRunningChanged: if (!running) halo.opacity = 1
-            NumberAnimation { to: 0.25; duration: Tema.tiempo("latido"); easing.type: Easing.InOutQuad }
-            NumberAnimation { to: 1; duration: Tema.tiempo("latido"); easing.type: Easing.InOutQuad }
+        opacity: 1 - 0.75 * aliento.va(Tema.tiempo("latido") || 1)
+        Vaiven {   // a pasos: una animación normal redibujaba Inicio entero 240 veces por segundo, y eran 23 W
+            id: aliento
+            property bool aMedias: false      // al dejar de usarse la pantalla, el aliento empezado se termina
+            interval: Tema.espera("paso_suave")
+            running: u.ya && u.visible && !Tema.reducido && Tema.conEfectos && (u.enUso || aMedias)
+            onTriggered: aMedias = va(Tema.tiempo("latido") || 1) > 0.02
         }
     }
     Vidrio {

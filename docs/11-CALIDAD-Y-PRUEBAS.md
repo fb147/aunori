@@ -78,6 +78,8 @@ Se miden con `pruebas/f16-publicacion/rendimiento.sh`.
 
 **En reposo, nada se dibuja.** `qs -c aunori ipc call revisor cuadros empezar` y, unos segundos después, `… cuadros leer` dicen cuántos cuadros por segundo dibujó cada ventana visible del shell (`todas` incluye las que no dibujaron). Sin tocar nada y con el fondo vivo quieto, solo la barra dibuja: un cuadro cada 5 s, al medir la cápsula de Rendimiento.
 
+**Lo que respira va a pasos** (`Vaiven`), nunca con una animación infinita en una ventana que siempre está a la vista: a 240 Hz, un solo halo en Inicio redibujaba la pantalla entera 240 veces por segundo y gastaba 23 W. `pruebas/f16-publicacion/reposo.sh` lo comprueba sin sesión, con una tarea inventada para mañana.
+
 ---
 
 ## 5. Errores que se evitan

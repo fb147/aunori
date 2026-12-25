@@ -57,7 +57,7 @@ Column {
                 Texto { text: nom; estilo: "meta"; color: Tema.texto; width: parent.width - v.implicitWidth }
                 Texto { id: v; text: txt; estilo: "meta"; color: Tema.textoSecundario; tabular: true }
             }
-            BarraDatos { width: parent.width; valor: val
+            BarraDatos { width: parent.width; barre: false; valor: val
                          estado: index === 3 && val < 0.2 ? "bajo" : "" }
         }
     }

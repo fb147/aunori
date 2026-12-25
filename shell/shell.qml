@@ -255,7 +255,7 @@ ShellRoot {
     }
     Variants { id: sup2
         model: Quickshell.screens
-        Inicio {}
+        Inicio { quieto: raiz.fondoQuieto }
     }
     Variants { id: sup3
         model: Quickshell.screens

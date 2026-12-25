@@ -10,6 +10,7 @@ Item {
     property real valor: 0.5               // 0–1
     property string estado: ""             // "" · bajo · cargando
     property bool barre: true              // false: el avance de algo que cambia cada segundo (barrería sin parar)
+    property bool desliza: true            // false: con cada lectura cambia de una vez, sin animar el ancho
     implicitWidth: 220; implicitHeight: 8
     readonly property color c1: estado === "bajo" ? Tema.aviso : (estado === "cargando" ? Tema.exito : Tema.acento)
     readonly property color c2: estado === "bajo" ? Tema.error : (estado === "cargando" ? Tema.mezcla(Tema.exito, Tema.brilloFin, 0.4) : Tema.acento2)
@@ -32,8 +33,8 @@ Item {
     }
     Item {
         id: relleno
-        width: Math.max(b.height, b.valor * b.width); height: b.height
-        Behavior on width { Mov { clave: "paneles"; curvaNombre: "entra" } }
+        width: Math.max(b.height, Math.round(b.valor * b.width)); height: b.height      // en puntos enteros: un cambio que no se ve no se anima
+        Behavior on width { enabled: b.desliza; Mov { clave: "paneles"; curvaNombre: "entra" } }
         clip: true
         Relleno { width: b.width; height: b.height; radio: 4; angulo: 90; desde: b.c1; hasta: b.c2 }
         Rectangle {   // barrido

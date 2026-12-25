@@ -31,6 +31,10 @@ PanelWindow {
     readonly property int numero: mapa.entorno || 1
     readonly property var ent: Estado.entorno(numero)
     readonly property bool editando: Estado.editando === modelData.name
+    property bool quieto: false             // con el fondo vivo: «qs ipc call fondo quieto <s>» (pruebas de reposo)
+    // lo que respira aquí sigue la regla del fondo vivo (Fondo.qml): solo en la pantalla que se usa; con juego o ahorro, quieto
+    readonly property bool enUso: !quieto && (Quickshell.screens.length < 2 || !Estado.pantallaFoco || Estado.pantallaFoco === modelData.name)
+                                  && !Latido.bloqueada && Jugando.id === "" && Estado.energia.perfil !== "ahorro"
     readonly property var rejilla: Calculo.rejilla(width - 160, Tema.ancho(342), 16, (ent.inicio || []).map(x => x.split(":")[1] || "m"))
     // Un widget nuevo entra con 14 partículas (09 §2.4); se lanzan donde estaba el (+)
     readonly property int nWidgets: (ent.inicio || []).length
@@ -147,7 +151,7 @@ PanelWindow {
                 Pieza {
                     visible: !!Rumbo.urge && !v.editando
                     orden: 1; llegada: v.llegada; width: col.width
-                    LoUrgente { tope: col.width }
+                    LoUrgente { tope: col.width; enUso: v.enUso }
                 }
 
                 Encaje {
