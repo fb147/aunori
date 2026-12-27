@@ -79,6 +79,13 @@ es("otra vez no cambia nada", preferencias.sensatas() == [] and LISTA.read_text(
 LISTA.write_text("[Default Applications]\nvideo/mp4=mi-video.desktop\n")
 preferencias.sensatas()
 es("quien eligió otro para el .mp4 lo conserva, y el .webm va con ese", abre("video/mp4") == abre("video/webm") == "mi-video.desktop", (abre("video/mp4"), abre("video/webm")))
+app("mi-navegador.desktop", "Mi navegador", ["text/html", "x-scheme-handler/https", "x-scheme-handler/http", "x-scheme-handler/mailto"])
+LISTA.write_text("[Default Applications]\nx-scheme-handler/http=mi-navegador.desktop\nx-scheme-handler/https=mi-navegador.desktop\ntext/html=mi-navegador.desktop\n")
+accesos._ABRE_DE[0] = ()
+preferencias.sensatas()
+es("el correo va con el navegador que eligió, no con Zen", abre("x-scheme-handler/mailto") == "mi-navegador.desktop", abre("x-scheme-handler/mailto"))
+LISTA.write_text("[Default Applications]\nvideo/mp4=mi-video.desktop\n")
+preferencias.sensatas()
 es("y las fotos, sin elegir, son de Gwenview: también la .heic del teléfono", abre("image/png") == abre("image/heif") == "org.kde.gwenview.desktop", (abre("image/png"), abre("image/heif")))
 
 # 2 · lo que ninguna app abre

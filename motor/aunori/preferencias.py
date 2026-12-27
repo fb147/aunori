@@ -627,7 +627,10 @@ def _elegidas() -> dict[str, str]:
 def sensatas() -> list[str]:
     """Pone una app adecuada en los tipos que nadie eligió; nunca cambia una elección. Devuelve lo hecho."""
     elegidas, hecho = _elegidas(), []
+    navega = elegidas.get(CATEGORIAS["navegador"][0], "")
     for tipo, apps in SENSATAS.items():
+        if tipo == "correo" and accesos.buscar(navega) and CATEGORIAS["correo"][0] in accesos.tipos_de(navega):
+            apps = [*apps[:-1], navega]      # sin app de correo, el navegador que eligió; Zen solo si no eligió otro
         # si la persona ya eligió con qué abre lo principal (el .mp4), lo demás de esa familia va con la misma
         suya = next((elegidas[m] for m in CATEGORIAS[tipo] if m in elegidas and accesos.buscar(elegidas[m])), None)
         app = suya or next((a for a in apps if accesos.buscar(a)), None)
