@@ -959,7 +959,8 @@ if [ "$SIMULAR" = 0 ] && [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
             else
                 preguntar_sn "$(t "¿Reiniciar ahora?")" && reinicia=1 || reinicia=0
             fi
-            if [ $reinicia = 1 ]; then systemctl reboot; else decir "$(t "Cuando quieras: escribe «reboot».")"; fi
+            # si no se puede (por ssh pide otra contraseña), Aunori ya quedó puesto: no es un fallo de la instalación
+            { [ $reinicia = 1 ] && systemctl reboot; } || decir "$(t "Cuando quieras: escribe «reboot».")"
         fi
     fi
 fi
