@@ -12,7 +12,7 @@ Column {
     property int entorno: 1
     property var elemento: null     // el del Inicio de un elemento; null en el del entorno
     spacing: 8
-    readonly property var modelo: Estado.modelo(Estado.entorno(entorno).plantilla)
+    readonly property var modelo: Estado.modelo(Estado.entorno(entorno))
     readonly property bool deTareas: tipo !== "examenes"
     readonly property var suyos: elemento ? [elemento] : Estado.elementosDe(entorno)
     readonly property var ids: suyos.map(x => x.id)
@@ -99,7 +99,7 @@ Column {
         visible: w.lista.length === 0
         width: w.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
         text: !w.deTareas ? Idioma.t("Sin exámenes próximos. Agrégalos abajo y aparecerán con cuánto falta.")
-            : !w.puedeAgregar ? Idioma.t("Nada pendiente. Primero agrega un {elemento}.", { elemento: Idioma.t(w.modelo.elemento || "elemento") }) : Idioma.t("Nada pendiente. Lo que agregues abajo aparece aquí.")
+            : !w.puedeAgregar ? Idioma.t("Nada pendiente. Primero agrega {elementos}.", { elementos: w.modelo.enFrase }) : Idioma.t("Nada pendiente. Lo que agregues abajo aparece aquí.")
     }
 
     // ── Agregar, o cambiar el que se tocó ──

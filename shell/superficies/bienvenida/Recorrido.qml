@@ -26,15 +26,15 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
 
-    readonly property string elementos: { const m = Estado.modelo(Estado.entorno(Estado.pantalla(modelData.name).entorno || 1).plantilla); return Idioma.t((m && m.elementos) || "Elementos") }
+    readonly property string elementos: Estado.modelo(Estado.entorno(Estado.pantalla(modelData.name).entorno || 1)).enFrase
     readonly property var pasos: [
         { c: "entornos", d: "entornos", i: "casa", t: Idioma.t("Entornos: un escritorio para cada parte de tu vida"), p: "entorno",
-          x: Idioma.t("Escuela, Trabajo, Juegos… Cada entorno trae su Inicio, sus apps y sus {elementos}. Cambiar de entorno es cambiar de contexto sin cerrar nada.", { elementos: r.elementos.toLowerCase() }),
+          x: Idioma.t("Escuela, Trabajo, Juegos… Cada entorno trae su Inicio, sus apps y sus {elementos}. Cambiar de entorno es cambiar de contexto sin cerrar nada.", { elementos: r.elementos }),
           h: Idioma.t("Pruébalo: Super + Ctrl + ↓, o pasa el puntero por el nombre del entorno.") },
         { c: "entornos", d: "escritorios", i: "apps", t: Idioma.t("Inicio, grupos y Libre"), p: "lugar",
           x: Idioma.t("La casa es Inicio. Cada elemento abierto tiene su grupo: primero su propio Inicio (su casita, con sus exámenes, entregas y carpetas) y luego sus escritorios 1, 2, 3… Libre está siempre al final para lo suelto."),
           h: Idioma.t("Pruébalo: Super + Alt + → o un clic en «Li».") },
-        { c: "lateral", d: "lateral", i: "libro", t: Idioma.t("Barra lateral: {elementos}", { elementos: r.elementos.toLowerCase() }), p: "grupo",
+        { c: "lateral", d: "lateral", i: "libro", t: Idioma.t("Barra lateral: {elementos}", { elementos: r.elementos }), p: "grupo",
           x: Idioma.t("Acerca el puntero y se despliega con los nombres. Un clic abre su grupo, con sus apps y su carpeta; si ya estás ahí, abre su tarjeta con pendientes y horario. Clic derecho: ir, editar, quitar o cerrar su grupo. Con el teclado: Super + Alt + ↑/↓ elige y al soltar Super se abre; Super + Alt + ←/→ pasa entre los abiertos."),
           h: Idioma.t("Pruébalo: abre uno.") },
         { c: "muelle", d: "muelle", i: "apps", t: Idioma.t("Muelle"), p: "",

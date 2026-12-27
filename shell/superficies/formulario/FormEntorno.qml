@@ -15,6 +15,10 @@ Column {
     readonly property var plantillas: Object.keys(Estado.modelos.plantillas || {})
     property string plantilla: actual ? actual.plantilla : ((pedido.valores || {}).plantilla || "escuela")
     readonly property var modelo: Estado.modelo(plantilla)
+    readonly property var palabras: (actual || {}).palabras || ({ varios: "", uno: "" })      // cómo les dice a sus elementos (06 §2); vacío, como su plantilla
+    readonly property bool conPalabras: plantilla !== "juegos"                                // ahí son tiendas
+    readonly property bool otras: conPalabras && (varios.texto.trim() !== palabras.varios || uno.texto.trim() !== palabras.uno)
+    function ordenPalabras(id) { return ["entorno", "editar", id, "elementos", varios.texto.trim() || "normal"].concat(varios.texto.trim() && uno.texto.trim() ? [uno.texto.trim()] : []) }
     property string icono: actual ? actual.icono : ((pedido.valores || {}).icono || modelo.icono)
     property string color: actual ? actual.color : ((pedido.valores || {}).color || modelo.color)
     property bool tocado: !!(pedido.valores && (pedido.valores.icono || pedido.valores.color))
@@ -51,7 +55,7 @@ Column {
         const tarNom = ({ pendiente: Idioma.t("pendientes"), entrega: Idioma.t("entregas"), tarea: Idioma.t("tareas"), "misión": Idioma.t("misiones") })[modelo.tarea] || Idioma.t("pendientes")
         const w = (modelo.inicio || []).map(x => x === "entregas" ? tarNom : nombresWidget[x]).filter(x => x)
         const y = w.length > 1 ? Idioma.t("{lista} y {ultimo}", { lista: w.slice(0, -1).join(", "), ultimo: w[w.length - 1] }) : (w[0] || Idioma.t("lo básico"))
-        return Idioma.t("Trae: una barra lateral de {elementos} y, en su Inicio, {widgets}.", { elementos: Idioma.t(modelo.elementos || "Elementos").toLowerCase(), widgets: y })
+        return Idioma.t("Trae: una barra lateral de {elementos} y, en su Inicio, {widgets}.", { elementos: conPalabras && varios.texto.trim() ? Estado.enFrase(varios.texto.trim()) : modelo.enFrase, widgets: y })
     }
     readonly property string error: {
         const n = nombre.texto.trim()
@@ -80,16 +84,18 @@ Column {
         errorGuardar = ""
         if (!actual) {
             enviando = true
+            const entra = () => { f.enviando = false; Estado.orden(["entorno", "entrar", n]); f.listo() }
             Estado.ordenLuego(["entorno", "crear", plantilla, n, icono, color], (ok, msg) => {
-                f.enviando = false
-                if (ok) { Estado.orden(["entorno", "entrar", n]); f.listo() }
-                else f.errorGuardar = msg
+                if (!ok) { f.enviando = false; f.errorGuardar = msg }
+                else if (f.otras) Estado.ordenLuego(f.ordenPalabras(n), entra)
+                else entra()
             })
         } else {
             const l = []
             if (n !== actual.nombre) l.push(["entorno", "editar", actual.id, "nombre", n])
             if (icono !== actual.icono) l.push(["entorno", "editar", actual.id, "icono", icono])
             if (color !== actual.color) l.push(["entorno", "editar", actual.id, "color", color])
+            if (otras) l.push(ordenPalabras(actual.id))
             if (!l.length) { f.listo(); return }
             enviando = true
             function paso(i) {
@@ -147,6 +153,15 @@ Column {
 
     Campo { id: nombre; width: 440; pista: Idioma.t("Nombre"); texto: f.actual ? f.actual.nombre : ""; error: f.error
             onAceptado: f.guardar(); Component.onCompleted: enfocar() }
+
+    Texto { visible: f.conPalabras; text: Idioma.t("Cómo les dices a sus elementos"); estilo: "meta"; color: Tema.textoSecundario }
+    Row {   // «Pacientes» y «paciente»; vacío, la palabra de la plantilla (06 §2)
+        visible: f.conPalabras
+        spacing: 8
+        Campo { id: varios; width: 216; pista: f.modelo.elementos; texto: f.palabras.varios; onAceptado: f.guardar() }
+        Campo { id: uno; width: 216; enabled: varios.texto.trim() !== ""; pista: varios.texto.trim() ? Idioma.t("Uno solo (opcional)") : f.modelo.elemento
+                texto: f.palabras.uno; onAceptado: f.guardar() }
+    }
 
     Texto { text: Idioma.t("Ícono"); estilo: "meta"; color: Tema.textoSecundario }
     Flow {

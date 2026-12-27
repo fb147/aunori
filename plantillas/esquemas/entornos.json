@@ -83,6 +83,25 @@
       "type": "string",
       "maxLength": 40
      },
+     "palabras": {
+      "type": "object",
+      "required": [
+       "varios",
+       "uno"
+      ],
+      "properties": {
+       "varios": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 24
+       },
+       "uno": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 24
+       }
+      }
+     },
      "reglas": {
       "type": "object",
       "properties": {

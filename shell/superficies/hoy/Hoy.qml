@@ -292,7 +292,7 @@ PanelWindow {
                         entorno: modelData
                         subtitulo: !modelData ? Idioma.t("sin entorno, todo suelto")
                                  : modelData.retomar ? h.resumenGuardada()
-                                 : (Estado.elementosDe(modelData.numero).map(x => x.nombre).join(" · ") || Estado.cuantos(0, modelData.plantilla))
+                                 : (Estado.elementosDe(modelData.numero).map(x => x.nombre).join(" · ") || Estado.cuantos(0, modelData))
                         foco: h.fi === index && Llegada.fase !== "llegada"
                         elegida: h.abierto === index
                         apagada: h.abierto >= 0 && h.abierto !== index

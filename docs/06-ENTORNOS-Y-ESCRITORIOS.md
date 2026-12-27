@@ -45,6 +45,8 @@ Entorno  (Escuela)                         ← un ámbito de la vida
 | **Juegos** | Juegos o tiendas (Steam, emuladores, otra tienda) | Juegos, Mensajes, Música | Seguir jugando, Colecciones, **Sugerencias** | — | Perfil Juego al abrir un juego (`08`); los avisos llegan encima del juego |
 | **Vacía** | Elementos | Archivos, Navegador | Agenda de hoy | Documentos | — |
 
+**Cada entorno llama a lo suyo como quiera.** Un médico tiene «Pacientes», un despacho «Obras» o «Casos», y no «Proyectos». Se escribe al crear o editar el entorno: el plural y, si hace falta, el singular (Aunori lo propone: «Pacientes» → «paciente»). Vale en todos lados: la barra lateral, el Inicio, el modo editar, el selector y Nori. Vacío, vuelve a la palabra de la plantilla. Con palabra propia, las propuestas de la plantilla («Ventas», «Marketing») no salen, porque ya no vienen al caso. En Juegos no se cambia: ahí los elementos son tiendas. Orden: `aunori entorno editar <entorno> elementos "Pacientes" ["paciente"]`, o `elementos normal`.
+
 ### 2.1 El widget «Sugerencias»
 
 Cada plantilla (menos Vacía) trae en su Inicio un widget que **propone, nunca hace solo**. Cada sugerencia es una tarjeta con un botón y una ×; la × la descarta para siempre en ese entorno. El widget se quita como cualquier otro.
@@ -194,7 +196,7 @@ Persona que estudia y trabaja en proyectos; laptop y una pantalla externa a rato
 
 | Archivo | Qué guarda |
 |---|---|
-| `entornos.json` | Entornos: id, nombre, ícono, color, plantilla, época, reglas (No molestar, perfil), widgets de Inicio, apps del muelle, orden de los elementos, estado (activo, pausado, archivado) |
+| `entornos.json` | Entornos: id, nombre, ícono, color, plantilla, cómo se llaman sus elementos (`palabras`), época, reglas (No molestar, perfil), widgets de Inicio, apps del muelle, orden de los elementos, estado (activo, pausado, archivado) |
 | `elementos.json` | Elementos: id, entorno, nombre, sigla, color, carpeta, apps propias, arranque, horario, lista de Google Tasks y carpeta de Drive vinculadas |
 | `grupos.json` (estado) | Por pantalla: entorno activo, grupos abiertos, último escritorio de cada grupo, qué apps había en cada escritorio |
 | `agenda.json` | Clases y eventos (fuente única; Google Calendar se concilia con ella, `12`). `recordar`: minutos de sus recordatorios (`05` §5) |

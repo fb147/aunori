@@ -35,13 +35,6 @@ PanelWindow {
         cerrar()
         if (x.numero !== actual) Estado.orden(["entorno", "entrar", x.id])
     }
-    function cuantosTexto(n, plantilla) {
-        if (plantilla === "juegos") return Estado.juegosInstalados === 0 ? Idioma.t("sin juegos") : Idioma.n(Estado.juegosInstalados, "1 juego", "{n} juegos")
-        if (plantilla === "escuela") return n === 0 ? Idioma.t("sin materias") : Idioma.n(n, "1 materia", "{n} materias")
-        if (plantilla === "trabajo") return n === 0 ? Idioma.t("sin proyectos") : Idioma.n(n, "1 proyecto", "{n} proyectos")
-        if (plantilla === "medios") return n === 0 ? Idioma.t("sin colecciones") : Idioma.n(n, "1 colección", "{n} colecciones")
-        return n === 0 ? Idioma.t("sin elementos") : Idioma.n(n, "1 elemento", "{n} elementos")
-    }
 
     MouseArea { anchors.fill: parent; enabled: v.abierto && !Estado.selectorTeclado; onClicked: v.cerrar() }
 
@@ -123,7 +116,7 @@ PanelWindow {
                             Texto { width: parent.width; elide: Text.ElideRight; text: fila.modelData.nombre; estilo: "control"; font.weight: fila.aqui ? 700 : 500; color: Tema.textoFuerte }
                             Texto {
                                 width: parent.width; elide: Text.ElideRight
-                                text: v.cuantosTexto(fila.cuantos, fila.modelData.plantilla)
+                                text: Estado.cuantos(fila.cuantos, fila.modelData)
                                 estilo: "meta"; color: Tema.textoSecundario
                             }
                         }

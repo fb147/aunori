@@ -21,7 +21,7 @@ Pagina {
                 aj: p.aj; clave: "ent-" + modelData.id
                 titulo: "· " + modelData.nombre
                 readonly property int n: Estado.elementos.filter(x => x.entorno === modelData.id).length
-                readonly property string cant: Estado.cuantos(n, modelData.plantilla)
+                readonly property string cant: Estado.cuantos(n, modelData)
                 detalle: Idioma.t("{cantidad} · {estado}", {
                     cantidad: cant.charAt(0).toUpperCase() + cant.slice(1),
                     estado: ({ activo: Idioma.t("Activo"), pausado: Idioma.t("En pausa"), archivado: Idioma.t("Archivado") })[modelData.estado] || Idioma.t("Activo")

@@ -16,7 +16,7 @@ Column {
     readonly property var suyo: Estado.elementos.find(x => x.id === (pedido.elemento || pedido.id)) || null
     readonly property int numero: pedido.entorno || (Estado.entornos.find(x => x.id === (suyo || {}).entorno) || {}).numero || 1
     readonly property var ent: Estado.entorno(numero)
-    readonly property var modelo: Estado.modelo(ent.plantilla)
+    readonly property var modelo: Estado.modelo(ent)
     readonly property var elementos: Estado.elementosDe(numero)
     readonly property var codigos: ["lun", "mar", "mie", "jue", "vie", "sab", "dom"]
     readonly property var dias: Fechas.empiezaDomingo ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7]
@@ -91,7 +91,7 @@ Column {
             Texto { width: parent.width; elide: Text.ElideRight; text: Idioma.t("Horario de {nombre}", { nombre: f.ent.nombre }); estilo: "titulo_panel"; color: Tema.textoFuerte }
             Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "meta"; color: Tema.textoSecundario
                     text: f.elementos.length ? Idioma.t("Arrastra sobre un día para poner una clase, o toca una para cambiarla.")
-                                             : Idioma.t("Primero agrega un {elemento}: sus clases se ponen aquí.", { elemento: Idioma.t(f.modelo.elemento || "elemento") }) }
+                                             : Idioma.t("Primero agrega {elementos}: sus clases se ponen aquí.", { elementos: f.modelo.enFrase }) }
         }
         Row {
             id: arriba

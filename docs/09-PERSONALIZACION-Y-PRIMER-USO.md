@@ -7,7 +7,7 @@ Cómo se cambia Aunori **a la vista, sin archivos**: el modo editar, los (+) y (
 2. **Todo tiene Deshacer** (aviso de 10 s y registro, `07` §5).
 3. **Quitar no borra.** Quitar una app del muelle no la desinstala; quitar un elemento de la barra lateral no borra su carpeta.
 4. **Cada cambio es una acción del motor** (`07` §4), con registro y Deshacer.
-5. **Concordancia:** los textos usan el vocabulario de la plantilla con su género («la primera materia», «el primer proyecto»).
+5. **Concordancia:** los textos usan el vocabulario de la plantilla, o la palabra propia del entorno (`06` §2). Como esa puede ser cualquiera, donde va la palabra **no se pone nada que dependa de su género**: «Agregar paciente», «Primero agrega materias», nunca «agrega un…» ni «este…».
 
 | Plantilla | Singular | El primero | Plural |
 |---|---|---|---|
@@ -32,7 +32,7 @@ Cómo se cambia Aunori **a la vista, sin archivos**: el modo editar, los (+) y (
 | Luz del teclado RGB (solo si hay uno compatible, `10` §6) | — | — | Teclado y atajos |
 | Atajos | Pestaña Atajos (resumen) | Panel de Atajos (`Super + F8` o su botón) | Teclado y atajos |
 | Centro de control | — | Lápiz al pie del Centro de control | — |
-| Entornos | — | Pie del selector: «Entorno nuevo», «Editar entornos» | Entornos |
+| Entornos, y cómo se llaman sus elementos | — | Pie del selector: «Entorno nuevo», «Editar entornos» | Entornos |
 | Eventos y tareas | — | «+ Evento» del Calendario, «+ Pendiente» de la tarjeta | — |
 
 ---
@@ -88,7 +88,7 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 | `proxima-clase` | Próxima clase | La clase en curso o la que sigue, hoy u otro día, y cuánto falta; un toque va a su escritorio. Sin horario, el botón que lo pone | Escuela |
 | `hoy` | Hoy | Clases, entregas, eventos y tareas del día | Escuela |
 | `entregas` | Entregas, Tareas o Pendientes, como los llame la plantilla | Los de este entorno, lo más próximo primero; se marcan, se agregan y se cambian aquí (un toque en su texto). De más de seis, «y {n} más» | Escuela, Trabajo, Personal |
-| `pendientes` | Todos tus pendientes | Los de todos los entornos y los que no son de ninguno | Personal |
+| `pendientes` | Tus pendientes | Los de todos los entornos y los que no son de ninguno | Personal |
 | `examenes` · `promedios` | Próximos exámenes · Promedios | Los exámenes de todas las materias; el promedio general y el de cada materia **que ya tenga calificaciones**, y cuántas faltan | Escuela |
 | `proyectos` | Proyectos | Cada proyecto con sus pendientes | Trabajo |
 | `agenda` | Agenda de hoy | Eventos de hoy, también de Google | Personal, Trabajo |

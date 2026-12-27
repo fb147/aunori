@@ -13,7 +13,7 @@ Column {
     property string pantalla
     property var elemento: null             // en el Inicio de un elemento: solo lo suyo
     readonly property var ent: Estado.entorno(entorno)
-    readonly property var modelo: Estado.modelo(ent.plantilla)
+    readonly property var modelo: Estado.modelo(ent)
     readonly property var elementos: elemento ? [elemento] : Estado.elementosDe(entorno)
     readonly property bool deClase: tipo === "proxima-clase"
     spacing: 10
@@ -58,7 +58,7 @@ Column {
     Texto {
         visible: w.deClase ? !w.proxima : !w.lista.length
         width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoSecundario
-        text: w.deClase ? (w.vuelta ? Semana.vuelven(w.vuelta) + "." : w.elementos.length ? Idioma.t("Sin horario todavía.") : Idioma.t("Aquí sale tu próxima clase cuando agregues un {elemento} y su horario.", { elemento: Idioma.t(w.modelo.elemento || "elemento") }))
+        text: w.deClase ? (w.vuelta ? Semana.vuelven(w.vuelta) + "." : w.elementos.length ? Idioma.t("Sin horario todavía.") : Idioma.t("Aquí sale tu próxima clase cuando agregues {elementos} con su horario.", { elementos: w.modelo.enFrase }))
             : w.delDia.length ? (w.elemento ? Idioma.t("Nada más de {nombre} hoy.", { nombre: w.elemento.nombre }) : Idioma.t("Nada más hoy."))
             : w.elemento ? Idioma.t("Nada de {nombre} hoy. Los eventos ligados a {nombre} aparecen aquí.", { nombre: w.elemento.nombre })
             : Idioma.t("Nada hoy. Tus eventos del calendario y los horarios de cada {elemento} aparecen aquí.", { elemento: Idioma.t(w.modelo.elemento || "elemento") })

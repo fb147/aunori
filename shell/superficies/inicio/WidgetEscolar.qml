@@ -11,7 +11,7 @@ Column {
     property int entorno: 1
     property var elemento: null     // el del Inicio de un elemento; null en el del entorno
     spacing: 8
-    readonly property var modelo: Estado.modelo(Estado.entorno(entorno).plantilla)
+    readonly property var modelo: Estado.modelo(Estado.entorno(entorno))
     readonly property var suyos: elemento ? [elemento] : Estado.elementosDe(entorno)
     readonly property real escalaMax: {
         const todas = suyos.reduce((acc, el) => acc.concat(el.calificaciones || []), [])

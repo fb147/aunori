@@ -47,18 +47,24 @@ Singleton {
     readonly property var modelos: (_json(fMod) || { plantillas: {}, colores: [], iconos: [] })
     readonly property var sugerencias: (_json(fSug) || {})
     function entorno(numero) { return entornos.find(x => x.numero === numero) || { id: "", numero: numero, nombre: Idioma.t("Personal"), icono: "casa", color: "", plantilla: "personal", muelle: [], inicio: [], descartadas: [], estado: "activo" } }
-    function cuantos(n, plantilla) {
+    function cuantos(n, ent) {   // «3 materias», «sin proyectos»; con palabra propia (06 §2), «3 pacientes»
+        const plantilla = ent.plantilla
+        if (ent.palabras) return n === 0 ? Idioma.t("sin {elementos}", { elementos: enFrase(ent.palabras.varios) }) : n + " " + (n === 1 ? ent.palabras.uno : enFrase(ent.palabras.varios))
         if (plantilla === "juegos") return juegosInstalados === 0 ? Idioma.t("sin juegos") : Idioma.n(juegosInstalados, "1 juego", "{n} juegos")
         if (plantilla === "escuela") return n === 0 ? Idioma.t("sin materias") : Idioma.n(n, "1 materia", "{n} materias")
         if (plantilla === "trabajo") return n === 0 ? Idioma.t("sin proyectos") : Idioma.n(n, "1 proyecto", "{n} proyectos")
         if (plantilla === "medios") return n === 0 ? Idioma.t("sin colecciones") : Idioma.n(n, "1 colección", "{n} colecciones")
         return n === 0 ? Idioma.t("sin elementos") : Idioma.n(n, "1 elemento", "{n} elementos")
     }
-    function modelo(plantilla) {   // la plantilla con sus palabras en el idioma activo
+    function enFrase(palabra) { return /^.[A-ZÁÉÍÓÚÑ]/.test(palabra) ? palabra : palabra.toLowerCase() }   // «Pacientes» → «pacientes»; una sigla, igual
+    function modelo(de) {   // una plantilla, o un entorno, con sus palabras en el idioma activo; las propias del entorno mandan (06 §2)
+        const plantilla = typeof de === "string" ? de : (de || {}).plantilla, propias = typeof de === "object" && de ? de.palabras : null
         const base = (modelos.plantillas || {})[plantilla] || { nombre: "Personal", elemento: "elemento", elementos: "Elementos", agregar: "Agregar elemento", tarea: "pendiente" }
         const cual = base.tarea || "pendiente"    // la clave no se traduce: con ella eligen su frase los widgets
-        return Object.assign({}, base, { nombre: base.nombre ? Idioma.t(base.nombre) : "", elemento: Idioma.t(base.elemento || "elemento"),
-            elementos: Idioma.t(base.elementos || "Elementos"), agregar: Idioma.t(base.agregar || "Agregar elemento"), tarea: cual,
+        return Object.assign({}, base, { nombre: base.nombre ? Idioma.t(base.nombre) : "", tarea: cual, propias: !!propias,
+            elemento: propias ? propias.uno : Idioma.t(base.elemento || "elemento"), elementos: propias ? propias.varios : Idioma.t(base.elementos || "Elementos"),
+            enFrase: enFrase(propias ? propias.varios : Idioma.t(base.elementos || "Elementos")), propuestas: propias ? [] : base.propuestas || [],
+            agregar: propias ? Idioma.t("Agregar {elemento}", { elemento: propias.uno }) : Idioma.t(base.agregar || "Agregar elemento"),
             tareas: cual === "entrega" ? Idioma.t("Entregas") : cual === "tarea" ? Idioma.t("Tareas") : cual === "misión" ? Idioma.t("Misiones") : Idioma.t("Pendientes"),
             unaTarea: cual === "entrega" ? Idioma.t("Entrega") : cual === "tarea" ? Idioma.t("Tarea") : cual === "misión" ? Idioma.t("Misión") : Idioma.t("Pendiente") })
     }

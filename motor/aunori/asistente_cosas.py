@@ -23,7 +23,7 @@ def _lugares(f: dict[str, Any]) -> str:
         suyos = ", ".join(f"{x['id']} «{_limpio(x['nombre'], 60)}»" for x in entornos.de_entorno(f, e))
         estado = "" if e.get("estado", "activo") == "activo" else f" ({e['estado']})"
         lin.append(f"- {e['id']} «{_limpio(e['nombre'], 60)}»{estado} · widgets del Inicio: {', '.join(e.get('inicio') or []) or 'ninguno'}"
-                   + (f" · elementos: {suyos}" if suyos else ""))
+                   + (f" · les dice «{_limpio(e['palabras']['varios'], 24)}»" if e.get("palabras") else "") + (f" · elementos: {suyos}" if suyos else ""))
     return "Entornos y sus elementos (id «nombre»):\n" + "\n".join(lin)
 
 

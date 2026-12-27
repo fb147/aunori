@@ -418,7 +418,35 @@ def _sembrar(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     return f
 
 
-CAMPOS_ENT = ("nombre", "icono", "color", "epoca", "muelle", "inicio", "no_molestar", "perfil", "descartar", "recuperar")
+def singular(varios: str) -> str:
+    """«Pacientes» → «paciente», «Habitaciones» → «habitación»: una propuesta, en español y en inglés; la persona la cambia."""
+    p = varios.strip()
+    b = p.lower()
+    if idioma.activo() == "es":
+        reglas = ((r"ones$", "ón"), (r"ces$", "z"), (r"(dad|tud)es$", r"\1"), (r"([aeiou])(l|r|n)es$", r"\1\2"), (r"([aeouáéíóú])s$", r"\1"))
+    elif idioma.activo() == "en":
+        reglas = ((r"([^aeiou])ies$", r"\1y"), (r"(ch|sh|x|ss|z)es$", r"\1"), (r"([^s])s$", r"\1"))
+    else:
+        reglas = ()
+    for viejo, nuevo in reglas:
+        if re.search(viejo, b):
+            return re.sub(viejo, nuevo, p, flags=re.I)
+    return p
+
+
+def _palabras(args: list[str]) -> dict[str, str] | None:
+    """Cómo se llaman los elementos de un entorno (06 §2): «Pacientes», y uno solo, «paciente». «normal», los de su plantilla."""
+    varios, uno = (" ".join((args + ["", ""])[i].split()) for i in (0, 1))
+    if _plano(varios) in ("", "-", "normal"):
+        return None
+    if max(len(varios), len(uno)) > 24:
+        raise ValueError(idioma.t("Es muy largo: hasta {n} letras.", n=24))
+    uno = uno or singular(varios)
+    # «Pacientes» y «paciente», como los de fábrica; una sigla («RFC») se queda igual
+    return {"varios": varios[:1].upper() + varios[1:], "uno": uno if uno[1:2].isupper() else uno[:1].lower() + uno[1:]}
+
+
+CAMPOS_ENT = ("nombre", "icono", "color", "elementos", "epoca", "muelle", "inicio", "no_molestar", "perfil", "descartar", "recuperar")
 
 
 def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
@@ -434,6 +462,13 @@ def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
         else:
             lista = [x.strip() for x in valor.split(",") if x.strip()]
         e[campo] = lista
+    elif campo == "elementos":
+        if e.get("plantilla") == "juegos":
+            raise ValueError(idioma.t("En un entorno de juegos los elementos son tiendas: su nombre no se cambia."))
+        propias = _palabras(args[2:])
+        e.pop("palabras", None)
+        if propias:
+            e["palabras"] = propias
     elif campo == "no_molestar":
         e["reglas"]["no_molestar"] = valor.lower() in ("si", "sí", "on", "true", "yes", "y", "sim", "sì", "да", "д")
     elif campo == "epoca":
@@ -473,6 +508,9 @@ def _editar_ent(f: dict[str, Any], args: list[str]) -> dict[str, Any]:
     else:
         e[campo] = valor
     f["_que"] = idioma.t("«{nombre}»: {campo}", nombre=e["nombre"], campo=idioma.t(campo.replace("_", " ")))
+    if campo == "elementos":
+        f["_que"] = (idioma.t("«{nombre}»: ahora dice «{palabra}»", nombre=e["nombre"], palabra=e["palabras"]["varios"]) if e.get("palabras")
+                     else idioma.t("«{nombre}»: las palabras de siempre", nombre=e["nombre"]))
     if campo == "epoca":
         f["_que"] = (idioma.t("«{nombre}», con clases", nombre=e["nombre"]) if not e["epoca"] else idioma.t("«{nombre}», de vacaciones", nombre=e["nombre"]) if " " not in e["epoca"]
                      else idioma.t("«{nombre}», de vacaciones hasta el {fecha}", nombre=e["nombre"], fecha=idioma.fecha_corta(dt.date.fromisoformat(e["epoca"].split()[1]))))

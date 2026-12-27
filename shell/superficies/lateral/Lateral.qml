@@ -59,7 +59,7 @@ PanelWindow {
     // En Juegos también son elementos: uno por tienda (Epic, Steam); los juegos van al muelle
     readonly property int activa: dentro ? fichas.findIndex(x => x.posicion === lugar.posicion) : -1
     readonly property var abiertos: (mapa.grupos || []).map(g => g.posicion)
-    readonly property var modelo: Estado.modelo(Estado.entorno(mapa.entorno || 1).plantilla)
+    readonly property var modelo: Estado.modelo(Estado.entorno(mapa.entorno || 1))
 
     MenuVidrio { id: menu; lado: "derecha"; anchoCerca: 52; corrimientoY: 48 }   // bajo la barra (su zona de 48)   // clic derecho en una ficha (09 §3.2)
 
@@ -218,7 +218,7 @@ PanelWindow {
     Pista {
         clave: "lateral"; cerca: columna
         cuando: v.aLaVista && v.modelData.name === Estado.pantallaFoco
-        titulo: Idioma.t("Tus {elementos}, aquí", { elementos: Idioma.t(v.modelo.elementos || "Elementos").toLowerCase() })
+        titulo: Idioma.t("Tus {elementos}, aquí", { elementos: v.modelo.enFrase })
         texto: v.fichas.length ? Idioma.t("Acerca el puntero y verás sus nombres. Un clic abre su grupo de escritorios, con sus apps y su carpeta; otro clic, su tarjeta.")
                                : Idioma.t("Con el (+) agregas la primera: tendrá su grupo de escritorios, su carpeta y sus apps.")
     }

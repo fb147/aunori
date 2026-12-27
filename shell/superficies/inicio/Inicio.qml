@@ -209,7 +209,7 @@ PanelWindow {
                         Texto {
                             width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
                             text: Idioma.t("Aquí nunca hay ventanas: lo que abras va a Libre. Arriba están tus grupos; a la izquierda, al entrar a un grupo, tus {elementos}; abajo, el muelle. Agrega widgets con «Editar Inicio».",
-                                           { elementos: Idioma.t(Estado.modelo(v.ent.plantilla).elementos || "Elementos").toLowerCase() })
+                                           { elementos: Estado.modelo(v.ent).enFrase })
                         }
                     }
                 }

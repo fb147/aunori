@@ -19,7 +19,7 @@ Tarjeta {
     readonly property string _carpeta: elemento && elemento.carpeta ? elemento.carpeta.replace(/^~/, Quickshell.env("HOME")) : ""
     readonly property var videosAqui: _carpeta ? videos.filter(v => String(v.ruta || "").indexOf(_carpeta + "/") === 0) : videos
     readonly property var ent: Estado.entorno(entorno)
-    readonly property var modelo: Estado.modelo(ent.plantilla)
+    readonly property var modelo: Estado.modelo(ent)
     readonly property var elementos: Estado.elementosDe(entorno)
     readonly property var _tiendaEl: elemento ? Estado.tiendaDe(elemento) : null
     readonly property var juegosLista: !deJuegos ? [] : elemento ? (_tiendaEl ? Estado.juegos.filter(j => (j.origen || "").toLowerCase() === _tiendaEl.id) : []) : Estado.juegos
@@ -41,7 +41,7 @@ Tarjeta {
     // «Entregas» es de la escuela: cada plantilla dice cómo llama a sus tareas
     titulo: tipo === "entregas" ? modelo.tareas :
             deJuegos ? (elemento ? Idioma.t("Juegos de {nombre}", { nombre: elemento.nombre }) : Idioma.t("Juegos"))
-                     : tipo === "elementos" ? Idioma.t(modelo.elementos || "Elementos") : (nombres[tipo] || tipo)
+                     : tipo === "elementos" || (modelo.propias && deElementos) ? modelo.elementos : (nombres[tipo] || tipo)
     icono: deJuegos ? "mando" : (iconos[tipo] || "")
 
     onVisibleChanged: if (visible && (tipo === "seguir-jugando" || tipo === "biblioteca" || tipo === "misiones" || deJuegos)) Estado.contarJuegos()

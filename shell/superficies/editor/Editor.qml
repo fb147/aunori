@@ -37,7 +37,7 @@ PanelWindow {
     readonly property var mapa: Estado.pantalla(modelData.name)
     readonly property int numero: mapa.entorno || 1
     readonly property var ent: Estado.entorno(numero)
-    readonly property var modelo: Estado.modelo(ent.plantilla)
+    readonly property var modelo: Estado.modelo(ent)
     // el widget «elementos»: en Juegos muestra los juegos (sus elementos son tiendas)
     readonly property string nombreElementos: ent.plantilla === "juegos" ? Idioma.t("Juegos") : Idioma.t(modelo.elementos || "Elementos")
     readonly property var pestanas: [
@@ -153,11 +153,11 @@ PanelWindow {
         ["sugerencias", Idioma.t("Sugerencias"), "estrella", Idioma.t("Apps para este entorno"), ["escuela", "trabajo", "personal", "medios", "juegos"]],
         ["proxima-clase", Idioma.t("Próxima clase"), "libro", Idioma.t("La clase que sigue y cuánto falta"), ["escuela"]],
         ["hoy", Idioma.t("Hoy"), "calendario", Idioma.t("Clases, entregas, eventos y tareas del día"), ["escuela"]],
-        ["pendientes", Idioma.t("Todos tus pendientes"), "hecho", Idioma.t("Los de todos tus entornos y los sueltos"), ["personal"]],
-        ["examenes", Idioma.t("Próximos exámenes"), "calendario", Idioma.t("Los exámenes de todas tus materias, con cuánto falta"), ["escuela"]],
+        ["pendientes", Idioma.t("Tus pendientes"), "hecho", Idioma.t("Los de todos tus entornos y los sueltos"), ["personal"]],
+        ["examenes", Idioma.t("Próximos exámenes"), "calendario", Idioma.t("Todos los que vienen, con cuánto falta"), ["escuela"]],
         ["entregas", Idioma.t("Entregas"), "hecho", Idioma.t("Los de este entorno, lo más próximo primero"), ["escuela", "trabajo", "personal"]],
-        ["promedios", Idioma.t("Promedios"), "estrella", Idioma.t("El promedio de cada materia"), ["escuela"]],
-        ["proyectos", Idioma.t("Proyectos"), "maletin", Idioma.t("Cada proyecto con sus pendientes"), ["trabajo"]],
+        ["promedios", Idioma.t("Promedios"), "estrella", Idioma.t("Cómo vas en cada {elemento}", { elemento: modelo.elemento }), ["escuela"]],
+        ["proyectos", modelo.propias ? modelo.elementos : Idioma.t("Proyectos"), "maletin", Idioma.t("Cada {elemento} con sus pendientes", { elemento: modelo.elemento }), ["trabajo"]],
         ["agenda", Idioma.t("Agenda de hoy"), "calendario", Idioma.t("Los eventos de hoy"), ["personal", "trabajo"]],
         ["seguir-viendo", Idioma.t("Seguir viendo"), "video", Idioma.t("Lo último que viste o escuchaste"), ["medios"]],
         ["biblioteca", Idioma.t("Biblioteca"), "mando", Idioma.t("Tus tiendas, actualizar juegos y el modo juegos"), ["juegos"]],

@@ -35,7 +35,7 @@ PanelWindow {
     color: "transparent"
 
     readonly property var tienda: Estado.tiendaDe(el)   // en Juegos, el elemento es una tienda
-    readonly property var modelo: el ? Estado.modelo((Estado.entornos.find(x => x.id === el.entorno) || {}).plantilla) : ({})
+    readonly property var modelo: el ? Estado.modelo(Estado.entornos.find(x => x.id === el.entorno)) : ({})
     readonly property var pendientes: el ? Estado.tareas.filter(x => x.elemento === el.id)
         .sort((a, b) => (a.hecha - b.hecha) || ((a.fecha || "9") < (b.fecha || "9") ? -1 : ((a.fecha || "9") > (b.fecha || "9") ? 1 : 0))) : []
     readonly property string proxima: Semana.textoProxima(el)
@@ -234,7 +234,7 @@ PanelWindow {
                 Seccion { titulo: Idioma.t("Notas"); icono: "estrella"
                           accion: Idioma.t("Editar"); onAccionPulsada: { const id = t.el.id; t.cerrar(); Estado.orden(["elemento", "contexto", id]) } }
                 Texto { width: col.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
-                        text: contexto.inicio || Idioma.t("Aún nada. Anota aquí lo importante de este {elemento}: queda en su contexto, en su carpeta.", { elemento: Idioma.t(t.modelo.elemento || "elemento") }) }
+                        text: contexto.inicio || Idioma.t("Aún nada. Anota aquí lo importante: queda en su contexto, en su carpeta.") }
             }
         }
     }

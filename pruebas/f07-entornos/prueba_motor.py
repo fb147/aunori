@@ -196,5 +196,23 @@ es("un pendiente y un evento quedan ligados por el id, no por el nombre",
    datos("tareas")["tareas"][-1].get("elemento") == "fisica" and datos("agenda")["eventos"][-1].get("elemento") == "fisica")
 es("si el elemento no existe, lo dice y no guarda nada", not aunori("tareas", "agregar", "x", "-", "Nadie")["ok"] and len(datos("tareas")["tareas"]) == 1)
 
+# ── La palabra propia para los elementos (06 §2): «Pacientes» en vez de «Proyectos» ──
+def palabras(i):
+    return next(x for x in datos("entornos")["entornos"] if x["id"] == i).get("palabras")
+
+
+es("un entorno para la prueba", aunori("entorno", "crear", "trabajo", "Consulta")["ok"])
+r = aunori("entorno", "editar", "consulta", "elementos", "pacientes")
+es("«pacientes»: el singular lo propone Aunori", r["ok"] and palabras("consulta") == {"varios": "Pacientes", "uno": "paciente"})
+es("con su singular dicho", aunori("entorno", "editar", "consulta", "elementos", "Casos clínicos", "caso clínico")["ok"]
+   and palabras("consulta") == {"varios": "Casos clínicos", "uno": "caso clínico"})
+es("Deshacer vuelve a la palabra anterior", aunori("accion", "deshacer")["ok"] and palabras("consulta")["uno"] == "paciente")
+es("una sigla se queda como es", aunori("entorno", "editar", "consulta", "elementos", "RFC", "RFC")["ok"] and palabras("consulta")["uno"] == "RFC")
+r = aunori("entorno", "editar", "consulta", "elementos", "x" * 25)
+es("muy larga: no, y lo dice", not r["ok"] and "24" in r["mensaje"] and palabras("consulta")["uno"] == "RFC")
+es("«normal»: vuelve la de la plantilla", aunori("entorno", "editar", "consulta", "elementos", "normal")["ok"] and palabras("consulta") is None)
+aunori("entorno", "crear", "juegos", "Partidas")
+es("en Juegos no: son tiendas", not aunori("entorno", "editar", "partidas", "elementos", "Consolas")["ok"])
+
 print(f"Motor de entornos: {bien} de {total}.")
 raise SystemExit(0 if bien == total else 1)

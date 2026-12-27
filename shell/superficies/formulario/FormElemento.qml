@@ -16,7 +16,7 @@ Column {
     readonly property var actual: pedido.tipo === "editar-elemento" ? Estado.elementos.find(x => x.id === pedido.id) : null
     readonly property int numero: actual ? (Estado.entornos.find(x => x.id === actual.entorno) || { numero: 1 }).numero : (pedido.entorno || Estado.pantalla(pedido.pantalla || Estado.pantallaFoco).entorno || 1)
     readonly property var ent: Estado.entorno(numero)
-    readonly property var modelo: Estado.modelo(ent.plantilla)
+    readonly property var modelo: Estado.modelo(ent)
     readonly property var hermanos: Estado.elementosDe(numero).filter(x => !actual || x.id !== actual.id)
     property string color: actual ? actual.color
         : ((Estado.modelos.colores || []).find(c => hermanos.every(x => x.color !== c)) || "Cielo")
@@ -101,7 +101,7 @@ Column {
         Campo {
             id: nombre
             width: 300
-            pista: Idioma.t("Nombre (por ejemplo, {ejemplo})", { ejemplo: ({ materia: Idioma.t("Álgebra"), proyecto: Idioma.t("Tienda"), tienda: "GOG", "colección": Idioma.t("Documentales") })[f.modelo.elemento] || Idioma.t("Viaje") })
+            pista: f.modelo.propias ? Idioma.t("Nombre") : Idioma.t("Nombre (por ejemplo, {ejemplo})", { ejemplo: ({ materia: Idioma.t("Álgebra"), proyecto: Idioma.t("Tienda"), tienda: "GOG", "colección": Idioma.t("Documentales") })[f.modelo.elemento] || Idioma.t("Viaje") })
             texto: f.actual ? f.actual.nombre : ((f.pedido.valores || {}).nombre || "")   // puede llegar prellenado
             error: f.error
             onTextoChanged: if (!f.siglaEditada && !f.actual) sigla.texto = f.siglaDe(texto)
