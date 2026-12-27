@@ -250,6 +250,19 @@ enchufar(table.unpack(EXT)); esperar(1500)
 es("al volver a ponerla, todo queda como estaba", retrato() == antes, retrato() .. "\n     antes " .. antes)
 es("… y también se dice", #mundo.pildoras == 2 and mundo.pildoras[2]:find("volvieron", 1, true) ~= nil, mundo.pildoras[2])
 
+-- ── Una app que se trae sola al frente: otro archivo en la que ya está, un enlace, su aviso ───────────
+local function motor_en() local f = io.open(T .. "/state/aunori/entorno"); local t = f and f:read("n"); if f then f:close() end; return t end
+hl.dsp.focus({ window = "address:" .. d.address })(); esperar(300)       -- d vive en el entorno 2 de la externa
+es("una app de otro entorno que se activa sola lleva su pantalla a ese entorno, y solo la suya",
+   E.entorno["HDMI-9"] == 2 and E.entorno["eDP-9"] == 1 and motor_en() == 2, E.entorno["HDMI-9"] .. " " .. E.entorno["eDP-9"] .. " " .. tostring(motor_en()))
+E.volver(); esperar(300)
+es("… y «volver» regresa al escritorio y al entorno de antes", visible(E.id(1, 1, 1, 2)) ~= nil and E.entorno["HDMI-9"] == 1, retrato())
+hl.dsp.focus({ window = "address:" .. d.address })(); hl.dsp.focus({ window = "address:" .. a.address })(); esperar(300)
+desenchufar("HDMI-9"); esperar(1500)
+es("… y al desconectar la que mostraba otro entorno, la que queda sigue en el suyo", E.entorno["eDP-9"] == 1 and visible(1011) ~= nil and sano() == nil, retrato())
+enchufar(table.unpack(EXT)); esperar(1500)
+hl.dsp.focus({ window = "address:" .. c.address })(); esperar(300)
+
 hl.dsp.focus({ window = "address:" .. c2.address })(); esperar(300); antes = retrato()
 desenchufar("HDMI-9"); esperar(1500)
 es("si usabas la que se va, te sigue a la principal", mundo.activa == c2 and visible(c2.workspace.id) and visible(c2.workspace.id).name == "eDP-9" and sano() == nil, retrato())

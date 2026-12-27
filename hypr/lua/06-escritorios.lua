@@ -1634,7 +1634,17 @@ end)
 on("window.move_to_workspace", function(w) despues(function() rescatar(w); E.exportar() end) end)
 on("window.destroy", function() despues(function() grupo_vacio(); compactar(); E.exportar() end) end)
 on("workspace.removed", function() despues(function() compactar(); E.exportar() end) end)
+-- Una app puede traerse sola al frente (otro archivo en la que ya está, un enlace, tocar su aviso) y estar en otro
+-- entorno: la pantalla pasa a él, como en «Ir a la ventana» (06 §5). Un escritorio de otra pantalla no cuenta: al
+-- desconectarla, los suyos pasan por esta un instante
+local function seguir_a_la_ventana()
+    local a = E.aqui()
+    local d = a and a.d
+    if not d or d.tipo ~= "grupo" or d.k ~= a.k or d.e == a.e then return end
+    for _, e in ipairs(E.lista) do if e == d.e then E.entorno[a.m.name] = e; E.recordar(); return end end
+end
 on("workspace.active", function()
+    seguir_a_la_ventana()
     local a = E.aqui()
     if a and a.d and a.d.tipo ~= "inicio" then E.ultimo[clave(a.k, a.e, a.d.p)] = a.d.n end
     if a and a.d and a.d.tipo == "libre" and not a.d.viejo then E.libre_de[a.m.name] = a.d.n end
@@ -1645,7 +1655,7 @@ on("workspace.active", function()
     borde()
     E.exportar()
 end)
-on("monitor.focused", function() despues(function() E.recordar(); borde(); E.exportar() end) end)
+on("monitor.focused", function() despues(function() seguir_a_la_ventana(); E.recordar(); borde(); E.exportar() end) end)
 
 -- Tras recargar Hyprland, cada pantalla sigue en su entorno y cada grupo en su último escritorio
 local antes = B.conservado("escritorios")
