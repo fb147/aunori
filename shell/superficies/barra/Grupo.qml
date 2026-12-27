@@ -15,7 +15,7 @@ Item {
     property var detalle: Medidas.izquierda[0]
     readonly property var escritorios: Medidas.lista(datos.escritorios)
     readonly property bool punto: detalle.punto && !activo && !inicio
-    function iconoDe(clase) { const e = Estado.entrada(clase); return Quickshell.iconPath(e ? e.icon : clase.toLowerCase(), "application-x-executable") }
+    function iconoDe(clase) { const e = Estado.entrada(clase); return IconosApps.de(e ? e.icon : clase.toLowerCase()) }
     property bool activo: false
     property int actual: 0
     // Inmersión (06 §6.2): dentro de un elemento, la cápsula toma su color mezclado con el acento

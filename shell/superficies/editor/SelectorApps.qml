@@ -47,7 +47,7 @@ Column {
         width: parent.width; spacing: 6
         Repeater {
             model: s.lista
-            Chip { required property var modelData; texto: modelData.name; imagen: Quickshell.iconPath(modelData.icon, "application-x-executable")
+            Chip { required property var modelData; texto: modelData.name; imagen: IconosApps.de(modelData.icon)
                    onPulsado: s.elegida(modelData.id) }
         }
     }

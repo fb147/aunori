@@ -127,7 +127,7 @@ Item {
     }
     // Los que no caben, en un menú; en Juegos, los primeros y la biblioteca entera
     function verResto() {
-        const imagen = x => x.juego ? Estado.iconoJuego(x.juego) : Quickshell.iconPath((Estado.entrada(x.app) || { icon: "" }).icon || x.app.split(" ")[0].toLowerCase(), "application-x-executable")
+        const imagen = x => x.juego ? Estado.iconoJuego(x.juego) : IconosApps.de((Estado.entrada(x.app) || { icon: "" }).icon || x.app.split(" ")[0].toLowerCase())
         const abrir = x => () => { if (x.juego) Estado.jugar(x.juego); else if (x.tienda) Estado.irA((x.tienda.elementos || [])[0], v.pantalla)
                                    else Estado.hypr(x.id ? "AUNORI.atajos.correr(" + JSON.stringify(x.id) + ")" : "AUNORI.atajos.abrir(" + JSON.stringify(x.app) + ")") }
         const ops = resto.slice(0, 12).map(x => ({ texto: x.nombre, imagen: imagen(x), hacer: abrir(x) }))

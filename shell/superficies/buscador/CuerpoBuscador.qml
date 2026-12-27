@@ -274,7 +274,7 @@ Emergente {
                     }
                     opacity: celda.modelData.instalar ? 0.55 : 1
                     source: celda.modelData.instalar ? Quickshell.iconPath(celda.modelData.instalar.icono, true)
-                          : celda.modelData.app.juego ? Estado.iconoJuego(celda.modelData.app.juego) : Quickshell.iconPath(celda.modelData.app.icon, "application-x-executable")
+                          : celda.modelData.app.juego ? Estado.iconoJuego(celda.modelData.app.juego) : IconosApps.de(celda.modelData.app.icon)
                 }
                 Icono { visible: !!celda.modelData.instalar && String(icApp.source) === ""; anchors.centerIn: icApp; nombre: "descargar"; lado: 34 }
                 Rectangle {   // la que no está lleva un «+»

@@ -41,6 +41,7 @@ def app(id_, nombre, tipos, oculta=False):
 
 
 # Lo que de verdad dicen abrir (basicas.txt), con sus trampas: Okular también acepta imágenes, y Haruna usa el nombre viejo del .mkv
+app("org.kde.dolphin.desktop", "Dolphin", ["inode/directory"])
 app("org.kde.okular.desktop", "Okular", ["application/vnd.kde.okular-archive"])
 app("okularApplication_pdf.desktop", "Okular", ["application/pdf"], oculta=True)
 app("okularApplication_kimgio.desktop", "Okular", ["image/png", "image/jpeg", "image/heif"], oculta=True)
@@ -72,6 +73,7 @@ mal = {t: abre(t) for t, a in espera.items() if abre(t) != a}
 es("cada cosa se abre con la suya, sin que nadie elija", not mal, mal)
 es("lo que la persona eligió no se cambia", abre("image/png") == "otra-que-elegi.desktop", abre("image/png"))
 antes = LISTA.read_text()
+es("una carpeta de red se abre en Dolphin, no en un navegador", all(f"x-scheme-handler/{x}=org.kde.dolphin.desktop" in LISTA.read_text() for x in ("smb", "sftp", "ftp")))
 es("otra vez no cambia nada", preferencias.sensatas() == [] and LISTA.read_text() == antes)
 LISTA.write_text("[Default Applications]\nvideo/mp4=mi-video.desktop\n")
 preferencias.sensatas()

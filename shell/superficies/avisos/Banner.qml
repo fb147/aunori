@@ -180,7 +180,7 @@ Item {
                         anchors.fill: parent
                         visible: b.aviso.app !== "Aunori" && !b.recordatorio
                         source: b.aviso.icono.indexOf("/") === 0 ? "file://" + b.aviso.icono
-                                : Quickshell.iconPath(b.aviso.icono || (Estado.entrada(b.aviso.app.toLowerCase()) || { icon: "" }).icon, "dialog-information")
+                                : IconosApps.de(b.aviso.icono || (Estado.entrada(b.aviso.app.toLowerCase()) || { icon: "" }).icon, "dialog-information")
                     }
                     Icono { visible: b.aviso.app === "Aunori" && !b.recordatorio; anchors.centerIn: parent; nombre: b.aviso.dibujo || "casa"; lado: 22 }
                 }

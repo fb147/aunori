@@ -112,7 +112,7 @@ PanelWindow {
                                 anchors { left: parent.left; leftMargin: 12; right: parent.right; rightMargin: 12; bottom: parent.bottom; bottomMargin: 8 }
                                 spacing: 6
                                 IconoImagen { width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter
-                                            source: Quickshell.iconPath(c.entrada ? c.entrada.icon : (c.o.class || ""), "application-x-executable") }
+                                            source: IconosApps.de(c.entrada ? c.entrada.icon : (c.o.class || "")) }
                                 Texto { width: parent.width - 24; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter
                                         text: c.modelData.title || c.o.class || ""; estilo: "meta"; color: Tema.textoFuerte }
                             }

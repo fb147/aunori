@@ -56,7 +56,7 @@ Rectangle {
                 visible: lado >= 10
                 anchors { right: parent.right; bottom: parent.bottom; margins: 5 }
                 width: lado; height: lado; sourceSize: Qt.size(44, 44); mipmap: true
-                source: visible ? Quickshell.iconPath(entrada ? entrada.icon : (parent.o.class || "").toLowerCase(), "application-x-executable") : ""
+                source: visible ? IconosApps.de(entrada ? entrada.icon : (parent.o.class || "").toLowerCase()) : ""
             }
         }
     }

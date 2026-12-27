@@ -98,7 +98,7 @@ PanelWindow {
         const bin = (app || "").split(" ")[0]
         if (!bin) return ""
         const d = Estado.entrada(app)
-        return Quickshell.iconPath(d ? d.icon : bin, "application-x-executable")
+        return IconosApps.de(d ? d.icon : bin)
     }
     function rol(r) { const a = Estado.atajos.find(x => x.id === "rol-" + r && x.activo && x.app); return a ? a.app : "" }
     function opciones(e) {

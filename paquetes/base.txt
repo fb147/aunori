@@ -25,6 +25,7 @@ pipewire
 pipewire-audio
 pipewire-pulse
 wireplumber
+rtkit               # prioridad para el sonido: sin él se corta con el equipo ocupado (los escritorios completos lo traen; «No Desktop», no)
 libpulse
 playerctl
 networkmanager

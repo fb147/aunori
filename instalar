@@ -267,15 +267,6 @@ if [ ${#PIEZAS[@]} -gt 0 ]; then
     root pacman -S --needed --noconfirm "${PIEZAS[@]}" || root pacman -Syu --needed --noconfirm "${PIEZAS[@]}"
     [ "$SIMULAR" = 0 ] || { decir "[simular] …"; exit 0; }
 fi
-if ! command -v paru >/dev/null; then
-    if pacman -Si paru >/dev/null 2>&1; then
-        decir "$(t "Falta paru (para AUR); está en los repositorios.")"
-        pedir_clave
-        root pacman -S --needed --noconfirm paru || true
-    fi
-    command -v paru >/dev/null || [ "$SIMULAR" = 1 ] ||
-        aviso "$(t "Falta paru: lo que solo está en AUR no se va a instalar. Se puede después: https://github.com/Morganamilo/paru")"
-fi
 decir "$(t "sudo, jq y python3: sí")"
 
 if [ "$SIMULAR" = 0 ]; then
@@ -285,7 +276,7 @@ fi
 if [ "$SIMULAR" = 1 ]; then
     printf '%s\n' "$(t "===== Aunori · instalar {args} · {fecha} · SIMULACIÓN: no se cambia nada" args="$ARGS" fecha="$(date -Is)")"
 else
-    printf '%s\n' "$(t "===== Aunori · instalar {args} · {fecha}" args="$ARGS" fecha="$(date -Is)")"
+    printf '%s\n' "$(t "===== Aunori · instalar {args} · {fecha}" args="$ARGS" fecha="$(date -Is)")" >>"$LOG"      # solo en la bitácora
 fi
 decir "$(t "Repositorio: {ruta}" ruta="$AUNORI_DIR")"
 decir "$(t "Idioma: {idioma}" idioma="$AUNORI_IDIOMA")"
@@ -548,7 +539,8 @@ faltan_de() {
         [ $esta = 1 ] || printf '%s\n' "$x"
     done
 }
-en_repos() { [ $# -eq 0 ] || LC_ALL=C pacman -Si "$@" 2>/dev/null | sed -n 's/^Name *: //p' | sort -u; }
+# pacman sale con 1 si uno no está, aunque enseñe los demás: eso no es un fallo
+en_repos() { [ $# -eq 0 ] || { LC_ALL=C pacman -Si "$@" 2>/dev/null || true; } | sed -n 's/^Name *: //p' | sort -u; }
 # Sin preguntas. Si algo de lo que ya hay no puede convivir con lo nuevo, eso sí lo decide la persona: suena y pregunta
 poner() {
     local dijo
@@ -559,6 +551,19 @@ poner() {
         return
     fi
     a_la_vista root pacman -S --needed --noconfirm "$@"
+}
+# «No Desktop» no trae paru, y aquí no se pone hasta que hace falta: en medio de las preguntas estorbaba
+SIN_PARU=0
+hay_paru() {
+    command -v paru >/dev/null && return
+    [ $SIN_PARU = 0 ] || return 1
+    if pacman -Si paru >/dev/null 2>&1; then
+        decir "$(t "Falta paru (para AUR); está en los repositorios.")"
+        poner paru && return
+    fi
+    SIN_PARU=1
+    aviso "$(t "Falta paru: lo que solo está en AUR no se va a instalar. Se puede después: https://github.com/Morganamilo/paru")"
+    return 1
 }
 AUR_RESPONDE=""
 aur_responde() {
@@ -571,7 +576,7 @@ aur_responde() {
 }
 de_aur() {   # un paquete; con límites, para que un servidor que se queda callado no la detenga
     [ "$SIMULAR" = 0 ] || { hacer paru -S --needed --noconfirm --skipreview "$1"; return 0; }
-    command -v paru >/dev/null && aur_responde || return 1
+    hay_paru && aur_responde || return 1
     a_la_vista env GIT_HTTP_LOW_SPEED_LIMIT=500 GIT_HTTP_LOW_SPEED_TIME=60 timeout --foreground 60m paru -S --needed --noconfirm --skipreview "$1"
 }
 # Pone lo que falta de una lista. Lo que falle no detiene lo demás: al final se vuelve a mirar qué faltó
@@ -607,6 +612,7 @@ ESENCIALES=() EXTRAS=() DADOS=()
 if [ "$SOLO" = 0 ]; then
     mapfile -t ESENCIALES < <(lista_paquetes "$AUNORI_DIR/paquetes/base.txt" "$AUNORI_DIR/paquetes/aur.txt"; proveedores)
     if [ "${ID:-}" = "cachyos" ] && pacman -Si cachy-update >/dev/null 2>&1; then ESENCIALES+=(cachy-update); fi
+    if pacman -Si paru >/dev/null 2>&1; then ESENCIALES+=(paru); fi          # con todo lo demás, y no aparte
 fi
 mapfile -t FALTAN < <(faltan_de "${ESENCIALES[@]}")
 if [ "$ACTUALIZAR_SISTEMA" = 1 ]; then
@@ -650,7 +656,7 @@ mapfile -t FALTAN < <(faltan_de "${EXTRAS[@]}")
 if [ ${#FALTAN[@]} -gt 0 ]; then
     necesita_red
     pedir_clave
-    poner_lista "${FALTAN[@]}"
+    poner_lista "${FALTAN[@]}" || true       # lo que no se pudo se dice al final
 elif [ ${#EXTRAS[@]} -gt 0 ]; then
     decir "$(tn "${#EXTRAS[@]}" "El paquete ya está instalado." "Los {n} paquetes ya están instalados.")"
 else
@@ -849,7 +855,7 @@ cuenta() {
 if [ "$SOLO" = 0 ]; then cuenta; fi   # «--solo»: ya está, y así la interfaz no se reinicia a media sesión
 
 # ── 8. Módulos de sistema ───────────────────────────────────────────────────────────────
-paso "$(t "10. Módulos de sistema")"
+[ $((SOLO == 1 && ${#MOD_APLICAR[@]} == 0)) = 1 ] || paso "$(t "10. Módulos de sistema")"
 SISTEMA=() MOD_INSTALADOS=() AVISOS=0
 for m in "${MOD_ELEGIDOS[@]}"; do
     if ! en_lista "$m" "${MOD_APLICAR[@]}"; then   # con «--solo», los demás se quedan como están
@@ -889,7 +895,7 @@ motor_aunori instalacion registrar "${SIM[@]}" --version "$VERSION" \
     --modulos "$(IFS=,; echo "${MOD_INSTALADOS[*]}")" --sistema "$(IFS=,; echo "${SISTEMA[*]}")" "${PROGS[@]}" | sangrar
 
 # ── 10. Verificación ────────────────────────────────────────────────────────────────────
-paso "$(t "12. Verificación")"
+[ $((SOLO == 1 && ${#MOD_APLICAR[@]} == 0)) = 1 ] || paso "$(t "12. Verificación")"
 if [ "$SIMULAR" = 1 ]; then
     decir "$(t "[simular] Hyprland --verify-config · probar de cada módulo · pruebas/portabilidad.sh")"
 else

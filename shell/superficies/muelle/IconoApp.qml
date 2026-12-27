@@ -87,7 +87,7 @@ Item {
         ]
         source: a.juego ? Estado.iconoJuego(a.juego)
               : a.carpeta ? Quickshell.iconPath("folder-documents", "folder")
-                         : Quickshell.iconPath(a.entrada ? a.entrada.icon : a.clase, "application-x-executable")
+                         : IconosApps.de(a.entrada ? a.entrada.icon : a.clase)
         sourceSize: Qt.size(a.pixeles, a.pixeles)
         fillMode: a.juego ? Image.PreserveAspectCrop : Image.PreserveAspectFit
         clip: !!a.juego

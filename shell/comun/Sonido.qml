@@ -67,7 +67,7 @@ Singleton {
         const e = Estado.entrada(orden) || Estado.entrada(p["application.process.binary"] || "")
         return { nombre: e && !p["aunori.uso"] ? e.name : suyo, orden: orden, detalle: p["media.name"] || "", espera: p["aunori.uso"] === "nombre", nodo: n }
     }
-    function imagenDe(orden) { const e = Estado.entrada(orden); return Quickshell.iconPath(e ? e.icon : String(orden || "").toLowerCase(), "application-x-executable") }
+    function imagenDe(orden) { const e = Estado.entrada(orden); return IconosApps.de(e ? e.icon : String(orden || "").toLowerCase()) }
 
     // su ventana, si tiene una, para ir a ella con un clic
     function ventanaDe(orden) {

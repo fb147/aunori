@@ -593,6 +593,8 @@ SENSATAS = {
 _FAMILIA = {"imagenes": lambda t: t.startswith("image/") and not re.search(r"eps|djvu|fax|xcf|openraster|psd", t),
             "video": lambda t: t.startswith("video/"), "musica": lambda t: t.startswith("audio/"),
             "pdf": lambda t: "epub" in t or "cb" in t.rsplit("/", 1)[-1][:4]}
+# Una dirección de red («smb://servidor/carpeta») la abre el administrador de archivos; sin esto se iba a un navegador
+REDES = [f"x-scheme-handler/{x}" for x in ("smb", "sftp", "ftp", "nfs", "webdav", "webdavs")]
 INSTALADORES = ["application/vnd.debian.binary-package", "application/x-deb", "application/x-rpm"]
 _TEXTOS = ["application/json", "application/xml", "text/xml", "application/yaml", "application/toml", "application/x-shellscript"]
 
@@ -633,6 +635,9 @@ def sensatas() -> list[str]:
         if faltan and app:
             if ejecutar(["xdg-mime", "default", app, *faltan], timeout=30).returncode == 0:
                 hecho.append(f"{tipo} → {app}")
+    carpetas = next((a for a in (predeterminada("archivos"), "org.kde.dolphin.desktop") if a and accesos.buscar(a)), "")
+    if carpetas and (faltan := [m for m in REDES if m not in elegidas]):
+        ejecutar(["xdg-mime", "default", carpetas, *faltan], timeout=30)
     # El instalador de otro Linux que se baja de una página: Aunori lo explica, en vez de enseñar sus tripas en Ark
     if accesos.buscar(accesos.SIN_APP[0]) and (faltan := [m for m in INSTALADORES if m not in elegidas]):
         ejecutar(["xdg-mime", "default", accesos.SIN_APP[0], *faltan], timeout=30)

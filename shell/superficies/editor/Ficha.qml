@@ -53,7 +53,7 @@ Item {
         Image {
             visible: f.app !== ""
             anchors.centerIn: parent; width: 42; height: 42; sourceSize: Qt.size(84, 84)
-            source: f.app ? Quickshell.iconPath((DesktopEntries.byId(f.app) || DesktopEntries.heuristicLookup(f.app) || { icon: f.app }).icon, "application-x-executable") : ""
+            source: f.app ? IconosApps.de((DesktopEntries.byId(f.app) || DesktopEntries.heuristicLookup(f.app) || { icon: f.app }).icon) : ""
         }
         Icono { visible: f.icono !== ""; anchors.centerIn: parent; nombre: f.icono; lado: 28; resplandor: true }
         Rectangle {
