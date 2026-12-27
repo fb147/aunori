@@ -20,7 +20,7 @@
 | Sensación | Qué significa en la práctica |
 |---|---|
 | **Calma** | Nada parpadea, nada rebota, nada interrumpe sin motivo. En reposo nada se mueve. Los avisos se van solos; No molestar se respeta |
-| **Calidez** | Colores cálidos, en cinco paisajes que cambian con la hora, del día al atardecer y la noche. Un fondo de luz que cambia con la hora y el clima. Sonidos suaves de madera y campana |
+| **Calidez** | Colores cálidos, en cuatro paisajes que cambian con la hora, del día al atardecer y la noche. Un fondo de luz que cambia con la hora y el clima. Sonidos suaves de madera y campana |
 | **Claridad** | Cada cosa está en un solo lugar y se entiende sin leer un manual. Una barra, un nivel. Los errores se explican donde ocurren |
 | **Respuesta** | Todo gesto responde: el puntero ilumina, pulsar hunde, arrastrar atrae. Nunca se espera a una animación |
 | **Confianza** | Lo que se cambia se puede deshacer. Lo que se borra va a la papelera. Lo delicado se confirma. Ninguna contraseña queda en un registro |

@@ -2,7 +2,7 @@
 
 *[Read in English](README.md)* · [YouTube](https://www.youtube.com/@fb147-v) · [Ko-fi](https://ko-fi.com/fb147)
 
-Aunori es un escritorio para Linux hecho sobre **Hyprland** y **Quickshell**. Organiza el trabajo por **entornos** (estudiar, trabajar, descansar, jugar), con superficies de vidrio traslúcido, luz viva, y cinco paisajes que siguen la hora y el clima.
+Aunori es un escritorio para Linux hecho sobre **Hyprland** y **Quickshell**. Organiza el trabajo por **entornos** (estudiar, trabajar, descansar, jugar), con superficies de vidrio traslúcido, luz viva, y cuatro paisajes que siguen la hora y el clima.
 
 Se reparte como *dotfile*: un repositorio con instalador que detecta el equipo (pantallas, GPU, portátil, teclado) y no lleva datos de nadie. Todo lo personal vive en `~/.config/aunori/`, fuera del repositorio.
 
@@ -36,7 +36,7 @@ Cada idioma vive en un solo archivo JSON al estilo de gettext en [`idiomas/`](id
 
 - **Entornos.** `Personal` de fábrica, más los que agregues desde plantillas: **Escuela**, **Trabajo**, **Medios**, **Juegos** y **Vacía**. Cada uno tiene su Inicio con widgets, su muelle, su barra lateral con sus elementos (materias, proyectos, colecciones, tiendas de juegos) y sus reglas. Cada elemento abre su propio grupo de escritorios, y **Libre** es común a todos.
 - **Barra con isla dinámica.** Muestra la hora, los grupos con sus escritorios e íconos, el entorno, la música, las grabaciones y los temporizadores, y la cápsula de **rendimiento** (CPU, memoria y temperatura, con su panel: perfil de energía y lo que más consume). Desde la barra se abren el Centro de control, los avisos, el calendario, el portapapeles y los atajos.
-- **Cinco paisajes vivos.** **Ámbar**, **Flor**, **Bosque**, **Mar** y **Cielo**. El fondo de luz (orbes, cintas de seda y el sol, o la luna de noche) se dibuja en GPU según la hora (amanecer, día, atardecer y noche) y el clima, y de la paleta activa nacen todos los colores del escritorio, incluidas las apps GTK, Qt/KDE y kitty. Pueden rotar cada día o quedar fijos.
+- **Cuatro paisajes vivos.** **Ámbar**, **Flor**, **Bosque** y **Mar**. El fondo de luz (orbes, cintas de seda y el sol, o la luna de noche) se dibuja en GPU según la hora (amanecer, día, atardecer y noche) y el clima, y de la paleta activa nacen todos los colores del escritorio, incluidas las apps GTK, Qt/KDE y kitty. Pueden rotar cada día o quedar fijos.
 - **Ajustes (18 páginas).** Una ventana normal, con buscador por sinónimos en los cinco idiomas, deshacer con cuenta atrás de 15 s en cambios críticos de pantalla o teclado, y errores mostrados en la misma fila donde ocurrieron.
 - **Modo editar (`Super + E`).** Permite agregar, mover, redimensionar o quitar widgets, apps del muelle, barra lateral y cambiar de paisaje, siempre con Deshacer.
 - **Google opcional (con tu propio cliente).** Sincroniza agenda (Google Calendar + iCal de solo lectura) y pendientes (Google Tasks) en dos direcciones, avisa del correo importante sin leer el cuerpo (solo metadatos) y vincula una carpeta de Drive por elemento con `rclone`.
@@ -119,7 +119,7 @@ Todos los atajos salen de [`hypr/lua/07-atajos.lua`](hypr/lua/07-atajos.lua) y s
 
 ## Paisajes
 
-Aunori incluye cinco paisajes dinámicos en oscuro, cada uno con dos variantes de acento:
+Aunori incluye cuatro paisajes dinámicos en oscuro, cada uno con dos variantes de acento:
 
 | Paisaje | Paleta y carácter |
 |---|---|
@@ -127,7 +127,6 @@ Aunori incluye cinco paisajes dinámicos en oscuro, cada uno con dos variantes d
 | **Flor** | Rosa y durazno sobre ciruela honda |
 | **Bosque** | Esmeralda y brote sobre verde profundo |
 | **Mar** | Turquesa y espuma sobre azul abismo |
-| **Cielo** | Azul y lavanda sobre pizarra nocturna |
 
 ---
 

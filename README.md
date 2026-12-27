@@ -2,7 +2,7 @@
 
 *[Leer en español](README.es.md)* · [YouTube](https://www.youtube.com/@fb147-v) · [Ko-fi](https://ko-fi.com/fb147)
 
-**Aunori** is a Linux desktop built on **Hyprland** (≥ 0.57, Lua config) and **Quickshell**. It organizes your work into dedicated **environments** (studying, working, relaxing, gaming), with translucent glass surfaces, living light, and five landscapes that follow the time of day and weather.
+**Aunori** is a Linux desktop built on **Hyprland** (≥ 0.57, Lua config) and **Quickshell**. It organizes your work into dedicated **environments** (studying, working, relaxing, gaming), with translucent glass surfaces, living light, and four landscapes that follow the time of day and weather.
 
 It ships as a *dotfile*: a single repository with an installer that detects your hardware (displays, GPU, laptop, keyboard) and contains zero personal data. Everything personal lives in `~/.config/aunori/`, outside the repository.
 
@@ -36,7 +36,7 @@ Every language lives in a single gettext-style JSON file in [`idiomas/`](idiomas
 
 - **Environments.** `Personal` by default, plus templates you can add anytime: **School**, **Work**, **Media**, **Games**, and **Blank**. Each has its own Home with widgets, Dock, Sidebar of items (subjects, projects, collections, game stores), and rules. Every item opens its own workspace group, while **Libre** is shared across all environments.
 - **Top bar with dynamic Island.** Shows the clock, workspace groups with icons, active environment, media playback, recordings, timers, and a **Performance** pill (CPU, memory, temperature, power profile, and top consumers). From the bar you open Control Center, Notification Center, Calendar, Clipboard, and Shortcuts.
-- **Five living landscapes.** **Amber**, **Blossom**, **Forest**, **Sea**, and **Sky**. The GPU light background (orbs, silk ribbons, and sun/moon) shifts smoothly with the time of day (dawn, day, sunset, night) and weather, and its active palette drives every desktop color — including GTK, Qt/KDE, kitty, and the cursor. Landscapes can rotate daily or stay fixed.
+- **Four living landscapes.** **Amber**, **Blossom**, **Forest**, and **Sea**. The GPU light background (orbs, silk ribbons, and sun/moon) shifts smoothly with the time of day (dawn, day, sunset, night) and weather, and its active palette drives every desktop color — including GTK, Qt/KDE, kitty, and the cursor. Landscapes can rotate daily or stay fixed.
 - **Settings (18 pages).** A normal tiled or floating window with synonym search in all five languages, 15-second countdown undo on critical display/keyboard changes, and inline errors right on the affected row.
 - **Edit mode (`Super + E`).** Add, move, resize, or remove widgets, Dock apps, Sidebar items, and landscapes — always undoable.
 - **Optional Google integration (with your own OAuth client).** Two-way sync for Calendar (plus read-only iCal) and Tasks, important-mail notifications using metadata only (never reading message bodies), and per-item Drive folders via `rclone`.
@@ -119,7 +119,7 @@ All shortcuts come from [`hypr/lua/07-atajos.lua`](hypr/lua/07-atajos.lua) and c
 
 ## Landscapes
 
-Aunori includes five dynamic dark landscapes, each with two accent variants:
+Aunori includes four dynamic dark landscapes, each with two accent variants:
 
 | Landscape | Palette and mood |
 |---|---|
@@ -127,7 +127,6 @@ Aunori includes five dynamic dark landscapes, each with two accent variants:
 | **Blossom** | Rose and peach over deep plum |
 | **Forest** | Emerald and leaf sprout over deep green |
 | **Sea** | Turquoise and foam over abyssal blue |
-| **Sky** | Blue and lavender over night slate |
 
 ---
 

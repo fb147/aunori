@@ -77,7 +77,7 @@ Pestañas a la izquierda; **Deshacer (n)** y **Listo** a la derecha. El cuerpo s
 | **Muelle** | Fichas de las apps del muelle con (−), ordenables; al final, (+) «Fijar app». Nota: «Muelle de <entorno> · n de 12. (−) la quita del muelle; la app sigue instalada.» |
 | **Barra lateral** | Fichas de los elementos con (−), ordenables; al final, (+) «Agregar <uno>». Nota: «(−) lo quita del entorno; su carpeta y sus archivos se quedan.» |
 | **Barra superior** | «Siempre a la vista» (izquierda, isla, derecha: no se quitan) y «Botones opcionales»: Rendimiento, Atajos, Portapapeles y Menú de apagado (los mismos de Ajustes › Apariencia) |
-| **Paisaje y fondo** | Cinco tarjetas de paisaje con vista previa viva **a la hora actual**; «Cambia cada día» (interruptor) y qué paisajes entran en la vuelta; variantes de acento; nivel de efectos (Fuerte · Equilibrado · Suave · Ninguno); interruptores «Los colores siguen la hora», «Profundidad del fondo» |
+| **Paisaje y fondo** | Cuatro tarjetas de paisaje con vista previa viva **a la hora actual**; «Cambia cada día» (interruptor) y qué paisajes entran en la vuelta; variantes de acento; nivel de efectos (Fuerte · Equilibrado · Suave · Ninguno); interruptores «Los colores siguen la hora», «Profundidad del fondo» |
 | **Atajos** | Resumen y botones **Abrir Atajos** y **+ Agregar uno** |
 
 ### 2.4 Widgets
@@ -337,7 +337,7 @@ Aparece en la primera sesión mientras `ajustes.json` no diga `primer_uso.hecho`
 | 0 | **Idioma** | Pantalla inicial: título que cicla suavemente entre los cinco idiomas cada ~2 s (se detiene al elegir y respeta movimiento reducido) y lista con el nombre propio de cada idioma (`English`, `Español`, `Português`, `Italiano`, `Русский`), con el del instalador/sistema ya marcado. Al elegir uno, toda la bienvenida cambia al instante y se guarda con `aunori ajustes idioma` |
 | 1 | **Hola** | «Hola, <nombre>» (de la cuenta; editable) y la **ciudad** (buscador de Open-Meteo) para el clima y el sol. «Sin ubicación» deja el clima apagado y el sol en horas fijas |
 | 2 | **Red** | Wi-Fi con contraseña, 802.1X (escuela o empresa), o «Ya tengo red» si hay cable o ya está conectada |
-| 3 | **Paisaje** | Las cinco tarjetas con vista previa viva a la hora actual; «Cambia cada día» encendido; nivel de efectos |
+| 3 | **Paisaje** | Las cuatro tarjetas con vista previa viva a la hora actual; «Cambia cada día» encendido; nivel de efectos |
 | 4 | **Para qué lo usarás** | «Personal» ya está (se puede borrar después). Casillas para agregar cascarones: Escuela, Trabajo, Medios, Juegos (se crean en el idioma elegido). Cada uno dice qué trae y que sus sugerencias aparecerán en su Inicio |
 | 5 | **Cuentas** (opcional) | Google: casillas Calendar, Tasks, Drive, Gmail y «Conectar» (`12`). «Después» salta todo |
 | 6 | **Listo** | Resumen de lo elegido y **Empezar** |

@@ -39,7 +39,7 @@ Entorno  (Escuela)                         ← un ámbito de la vida
 | Plantilla | Sus elementos se llaman | Apps del muelle (roles) | Widgets de Inicio | Carpetas de cada elemento | Al entrar |
 |---|---|---|---|---|---|
 | **Personal** (la de fábrica) | Elementos (lo que sea: un viaje, la casa, un pasatiempo) | Archivos, Navegador, Mensajes, Música | Agenda de hoy, Pendientes, Elementos, **Sugerencias** | Documentos | — |
-| **Escuela** | Materias (horario, entregas, calificaciones) | Archivos, PDF, Notas, Navegador | Próxima clase, Hoy, Pendientes, **Sugerencias** | Apuntes, Tareas, Exámenes, Recursos | Perfil Equilibrado; aviso 15 min antes de cada clase |
+| **Escuela** | Materias (horario, entregas, calificaciones) | Archivos, PDF, Notas, Navegador | Próxima clase, Hoy, Pendientes, **Sugerencias** | Apuntes, Tareas, Exámenes, Recursos | Perfil Equilibrado; aviso 10 min antes de cada clase |
 | **Trabajo** | Proyectos (repositorio, pendientes, entregas) | Código, Terminal, Navegador, Archivos | Proyectos, Agenda de hoy, Pendientes, **Sugerencias** | Documentos, Entregables, Reuniones | Perfil Rendimiento |
 | **Medios** | Colecciones (Videos, Fotos, Música) | Video, Imágenes, Música, Navegador | Seguir viendo, Colecciones, **Sugerencias** | Las de siempre (`~/Videos`, `~/Imágenes`, `~/Música`) | — (los avisos siguen llegando) |
 | **Juegos** | Juegos o tiendas (Steam, emuladores, otra tienda) | Juegos, Mensajes, Música | Seguir jugando, Colecciones, **Sugerencias** | — | Perfil Juego al abrir un juego (`08`); los avisos llegan encima del juego |
