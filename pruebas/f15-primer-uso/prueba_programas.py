@@ -88,6 +88,24 @@ LISTA.write_text("[Default Applications]\nvideo/mp4=mi-video.desktop\n")
 preferencias.sensatas()
 es("y las fotos, sin elegir, son de Gwenview: también la .heic del teléfono", abre("image/png") == abre("image/heif") == "org.kde.gwenview.desktop", (abre("image/png"), abre("image/heif")))
 
+# quien actualiza: Aunori ya había repartido lo principal, y el .mov y el .json los abre otra app sin que nadie la eligiera
+app("mi-editor.desktop", "Mi editor", ["video/quicktime", "application/json", "application/vnd.debian.binary-package"])
+app("mi-correo.desktop", "Mi correo", ["x-scheme-handler/mailto"])
+subprocess.run(["update-desktop-database", str(APPS)], check=False, capture_output=True)
+LISTA.write_text("[Default Applications]\nvideo/mp4=org.kde.haruna.desktop\ntext/plain=org.kde.kate.desktop\nimage/png=org.kde.gwenview.desktop\n[Added Associations]\nx-scheme-handler/mailto=mi-correo.desktop;\n")
+accesos._ABRE_DE[0] = ()
+preferencias.sensatas()
+puestas = preferencias._elegidas()
+es("al actualizar, lo que ya se abría con otra app se queda igual", not {"video/quicktime", "application/json", "application/vnd.debian.binary-package"} & set(puestas), puestas)
+es("y se completa lo que no abría nadie", puestas.get("application/yaml") == "org.kde.kate.desktop" and puestas.get("x-scheme-handler/smb") == "org.kde.dolphin.desktop" and puestas.get("video/matroska") == "org.kde.haruna.desktop", puestas)
+es("la app de correo que ya lo abría se queda", abre("x-scheme-handler/mailto") == "mi-correo.desktop", abre("x-scheme-handler/mailto"))
+for x in ("mi-editor.desktop", "mi-correo.desktop"):
+    (APPS / x).unlink()
+subprocess.run(["update-desktop-database", str(APPS)], check=False, capture_output=True)
+LISTA.write_text("[Default Applications]\nvideo/mp4=mi-video.desktop\n")
+accesos._ABRE_DE[0] = ()
+preferencias.sensatas()
+
 # 2 · lo que ninguna app abre
 D = T / "archivos"
 D.mkdir()

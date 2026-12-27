@@ -160,7 +160,7 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | 5. Foto y video | GIMP, Kdenlive y OBS Studio | — |
 
 - Lo elegido queda en `instalacion.json` (`usos`). Ajustes › Sistema › **Programas por uso** enseña cuáles están (se mira en el equipo) y agrega otro (`aunori sis uso <uso>`, que abre `instalar --solo-usos` en una terminal).
-- **Con qué se abre cada cosa** lo pone la sesión al entrar (`preferencias.sensatas`), solo en los tipos que nadie eligió, y todos los de la familia: el `.mov` va con el `.mp4` y la `.heic` con el `.png`. Si la persona ya eligió otra app para lo principal, lo demás va con esa.
+- **Con qué se abre cada cosa** lo pone la sesión al entrar (`preferencias.sensatas`), solo en los tipos que nadie eligió. La primera vez reparte la familia entera: el `.mov` va con el `.mp4` y la `.heic` con el `.png`. Después (quien actualiza, o quien ya había elegido lo principal) solo completa lo que ninguna app abre: nada que ya se abría cambia de app. El correo va con su app de correo o, si no hay, con el navegador que la persona eligió.
 - **Lo que ninguna app abre** (`motor/aunori/sin_app.py`): dos accesos escondidos (`sistema/apps/`) reciben el doble clic, y Aunori dice qué es y ofrece instalar con qué (`plantillas/tipos.json`); al terminar, el archivo se abre solo. En cuanto hay una app de verdad para ese tipo, se usa ella.
 - **Cualquier otra app:** el buscador (`05` §12) ofrece «Instalar» al escribir el nombre de una que no está.
 

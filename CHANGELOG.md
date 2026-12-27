@@ -27,6 +27,7 @@
 - **Actualizar con el paisaje «Cielo» puesto:** la actualización se detenía a la mitad; ya termina, y «Cielo» se conserva hasta que se elija otro.
 - **Instalar es más fácil:** sobre CachyOS «No Desktop», dos líneas, cinco preguntas al principio y ninguna después. Lo recomendado se acepta de una vez, y al final ofrece reiniciar. Se lee bien en la consola de texto, y si AUR no responde la instalación termina igual y dice qué faltó.
 - **Programas según el uso:** lo de todos los días (internet, carpetas, PDF, fotos, video, música, texto y comprimidos) viene siempre, y cada cosa se abre ya con su app. Al instalar dices para qué la vas a usar (estudiar, oficina, programar, jugar, foto y video) y llega lo de eso, con su entorno marcado en la bienvenida. Después, en Ajustes › Sistema › «Programas por uso». Al actualizar llega lo que falte, sin cambiar las apps que ya elegiste.
+- **Al actualizar, tus archivos se abren con lo mismo que antes:** Aunori solo pone app a lo que no abría ninguna.
 - **Un archivo que ninguna app abre ya no se queda callado:** Aunori dice qué es y ofrece instalar con qué; al terminar, lo abre.
 - **Instalar y quitar apps desde el buscador:** escribe el nombre de una que no tienes y sale «Instalar»; en una que sí, clic derecho › «Quitar del equipo…». El ícono de lo recién instalado se ve al momento, no hasta la siguiente sesión.
 - **Desinstalar deja el equipo como estaba:** si no había pantalla de entrada, vuelve la consola de texto, y los ajustes de GTK regresan a los de antes.

@@ -625,24 +625,38 @@ def _elegidas() -> dict[str, str]:
 
 
 def sensatas() -> list[str]:
-    """Pone una app adecuada en los tipos que nadie eligió; nunca cambia una elección. Devuelve lo hecho."""
+    """Pone una app adecuada en los tipos que nadie eligió; nunca cambia una elección. Devuelve lo hecho.
+
+    Una familia se reparte entera una sola vez, cuando nadie ha elegido nada de ella. Después (quien actualiza, o quien
+    instaló otra app) solo se completa lo que no abre nadie: el .mov que ya se abría en un editor se sigue abriendo ahí."""
     elegidas, hecho = _elegidas(), []
     navega = elegidas.get(CATEGORIAS["navegador"][0], "")
+    de_antes = any(t in elegidas for x in ("texto", "imagenes", "pdf") for t in CATEGORIAS[x])      # aquí ya se repartió
+    nadie = lambda t: t not in elegidas and not (de_antes and accesos.quien_abre(t))
     for tipo, apps in SENSATAS.items():
-        if tipo == "correo" and accesos.buscar(navega) and CATEGORIAS["correo"][0] in accesos.tipos_de(navega):
-            apps = [*apps[:-1], navega]      # sin app de correo, el navegador que eligió; Zen solo si no eligió otro
-        # si la persona ya eligió con qué abre lo principal (el .mp4), lo demás de esa familia va con la misma
+        if tipo == "correo" and CATEGORIAS[tipo][0] not in elegidas:
+            hoy = accesos.abre_con(CATEGORIAS[tipo][0])
+            if hoy and not {"x-scheme-handler/http", "x-scheme-handler/https"} & set(accesos.tipos_de(hoy)):
+                continue                         # ya lo abre una app de correo, esté o no en la lista
+            if accesos.buscar(navega) and CATEGORIAS[tipo][0] in accesos.tipos_de(navega):
+                apps = [*apps[:-1], navega]      # sin app de correo, el navegador que eligió; Zen solo si no eligió otro
+        # si la persona ya eligió con qué abre lo principal (el .mp4), lo que falte de lo principal va con la misma
         suya = next((elegidas[m] for m in CATEGORIAS[tipo] if m in elegidas and accesos.buscar(elegidas[m])), None)
         app = suya or next((a for a in apps if accesos.buscar(a)), None)
-        faltan = [m for m in tipos_mime(tipo, app) if m not in elegidas] if app else []
+        if suya:
+            ellos = [*CATEGORIAS[tipo], *([t for t in _TEXTOS if nadie(t)] if tipo == "texto" else [])]
+            ellos = list(dict.fromkeys(x for t in ellos for x in (t, accesos.tipo_real(t))))
+        else:
+            ellos = tipos_mime(tipo, app) if app else []
+        faltan = [m for m in ellos if m not in elegidas]
         if faltan and app:
             if ejecutar(["xdg-mime", "default", app, *faltan], timeout=30).returncode == 0:
                 hecho.append(f"{tipo} → {app}")
     carpetas = next((a for a in (predeterminada("archivos"), "org.kde.dolphin.desktop") if a and accesos.buscar(a)), "")
-    if carpetas and (faltan := [m for m in REDES if m not in elegidas]):
+    if carpetas and (faltan := [m for m in REDES if nadie(m)]):
         ejecutar(["xdg-mime", "default", carpetas, *faltan], timeout=30)
     # El instalador de otro Linux que se baja de una página: Aunori lo explica, en vez de enseñar sus tripas en Ark
-    if accesos.buscar(accesos.SIN_APP[0]) and (faltan := [m for m in INSTALADORES if m not in elegidas]):
+    if accesos.buscar(accesos.SIN_APP[0]) and (faltan := [m for m in INSTALADORES if nadie(m)]):
         ejecutar(["xdg-mime", "default", accesos.SIN_APP[0], *faltan], timeout=30)
     return hecho
 
