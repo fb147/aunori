@@ -52,6 +52,6 @@ Estos documentos son la **especificación de Aunori**: qué hace cada pieza, có
 
 | Campo | Valor |
 |---|---|
-| Versión de estos documentos | Especificación completa de Aunori 0.1.0 |
+| Versión de estos documentos | Especificación completa de Aunori 0.2.0 |
 | Fecha | Diciembre de 2026 |
 | Qué compone Aunori | Instalador, motor Python sin dependencias, Hyprland en Lua, shell en Quickshell, temas de SDDM y Plymouth, y pruebas en `pruebas/` |
