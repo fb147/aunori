@@ -338,7 +338,7 @@ def generar(paisaje: str, variante: int, momento: dt.datetime, aplicar: bool) ->
     # se escribe si falta o si es el nuestro y quedó de otra versión (uno propio de la persona no se toca)
     if actual == "" or (actual is not None and actual.startswith(f"# {MARCA}") and actual != KITTY_CONF):
         _escribir(kc, KITTY_CONF)
-    hecho.append(f"kitty: {_recargar_kitty()} ventanas recargadas")
+    hecho.append(_t("kitty: colores al día (ventanas abiertas: {n})", n=_recargar_kitty()))
     icono = _icono_oscuro()
     gtk_set = {"gtk-theme-name": "adw-gtk3-dark", "gtk-application-prefer-dark-theme": "1"}
     if icono:
@@ -377,11 +377,11 @@ def solo_kitty(paisaje: str, variante: int, momento: dt.datetime) -> list[str]:
     destino = CONFIG / "kitty" / "aunori-colores.conf"
     try:
         if destino.read_text(encoding="utf-8") == texto:
-            return ["kitty: sin cambios"]
+            return [_t("kitty: sin cambios")]
     except OSError:
         pass
     _escribir(destino, texto)
-    return [f"kitty: {_recargar_kitty()} ventanas recargadas"]
+    return [_t("kitty: colores al día (ventanas abiertas: {n})", n=_recargar_kitty())]
 
 
 def main(argv: list[str]) -> int:

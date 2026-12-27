@@ -2562,6 +2562,8 @@
   ],
   "Sonidos: {n} en {destino}.": "Sounds: {n} in {destino}.",
   "en caché: {ruta}": "cached: {ruta}",
+  "kitty: colores al día (ventanas abiertas: {n})": "kitty: colors up to date (open windows: {n})",
+  "kitty: sin cambios": "kitty: no changes",
   "GTK: gtk.css escrito (las apps lo toman al volver a abrirse)": "GTK: gtk.css written (apps pick it up when reopened)",
   "Qt/KDE: esquema escrito y aplicado": "Qt/KDE: color scheme written and applied",
   "Qt/KDE: esquema escrito": "Qt/KDE: color scheme written",
