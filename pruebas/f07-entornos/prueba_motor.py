@@ -214,5 +214,20 @@ es("«normal»: vuelve la de la plantilla", aunori("entorno", "editar", "consult
 aunori("entorno", "crear", "juegos", "Partidas")
 es("en Juegos no: son tiendas", not aunori("entorno", "editar", "partidas", "elementos", "Consolas")["ok"])
 
+# ── Deshacer no deja elementos sueltos, sin entorno donde verlos (07 §5) ──
+def hay(nombre):
+    return any(e["nombre"] == nombre for e in datos("entornos")["entornos"])
+
+
+creado = aunori("entorno", "crear", "vacia", "Obras")["datos"]["registro"]
+agregado = aunori("elemento", "agregar", "obras", "Casa", "", "", str(T / "docs/Casa"))["datos"]["registro"]
+r = aunori("accion", "deshacer", creado)
+es("deshacer un entorno que ya tiene elementos: lo dice y no toca nada", not r["ok"] and "primero" in r["mensaje"] and hay("Obras") and el("casa"))
+es("en orden, sí", aunori("accion", "deshacer", agregado)["ok"] and aunori("accion", "deshacer", creado)["ok"] and not hay("Obras"))
+quitado = aunori("elemento", "quitar", "fisica")["datos"]["registro"]
+borrado = aunori("entorno", "borrar", "escuela")["datos"]["registro"]
+es("un elemento no vuelve si su entorno ya no está", not aunori("accion", "deshacer", quitado)["ok"] and not hay("Escuela"))
+es("y en orden vuelven los dos", aunori("accion", "deshacer", borrado)["ok"] and aunori("accion", "deshacer", quitado)["ok"] and hay("Escuela") and el("fisica"))
+
 print(f"Motor de entornos: {bien} de {total}.")
 raise SystemExit(0 if bien == total else 1)

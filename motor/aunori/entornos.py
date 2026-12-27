@@ -349,6 +349,12 @@ def _que(v: Any) -> str:
     return (v.get("_que") or idioma.t("como estaba")) if isinstance(v, dict) else str(v)
 
 
+def _sueltos(f: dict[str, Any]) -> set[str]:
+    """Los elementos cuyo entorno no está: siguen guardados, pero nadie los vería (07 §5)."""
+    hay = {e["id"] for e in f["entornos"]["entornos"]}
+    return {x["id"] for x in f["elementos"]["elementos"] if x["entorno"] not in hay}
+
+
 def _cambio(id_: str, area: str, orden: str, resumen: str, uso: str, hacer) -> None:
     """Una acción de datos: «hacer(foto, args)» devuelve la foto nueva con «_que»."""
     def validar(args: list[str]) -> dict[str, Any]:
@@ -360,7 +366,8 @@ def _cambio(id_: str, area: str, orden: str, resumen: str, uso: str, hacer) -> N
             raise ValueError(idioma.t("No quedaría bien guardado: {problemas}.", problemas="; ".join(problemas[:3])))
         return nueva
     accion(id=id_, area=area, orden=orden, resumen=resumen, uso=uso,
-           validar=validar, leer=foto, aplicar=_poner, verificar=_igual, describir=_que, entero=True)
+           validar=validar, leer=foto, aplicar=_poner, verificar=_igual, describir=_que, entero=True,
+           cuadra=lambda queda, hoy: _sueltos(queda) <= _sueltos(hoy))
 
 
 def _opcion(args: list[str], nombre: str) -> bool:

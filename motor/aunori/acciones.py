@@ -58,6 +58,7 @@ class Accion:
     pedir_si: Callable[[Any], bool] | None = None   # se confirma según el valor: cerrar una ventana no; cinco, sí
     avisar: Callable[[Any, str], str] | None = None   # (valor, origen) → lo que hay que saber además del resultado
     entero: bool = False                      # su valor es el archivo entero (tareas, agenda, entornos): se anota lo que cambió, y Deshacer toca solo eso
+    cuadra: Callable[[Any, Any], bool] | None = None  # (lo que quedaría al deshacer, lo de hoy) → ¿nada queda suelto? (un elemento sin su entorno)
     nota: str = ""                            # aclara la orden a quien la lee en el catálogo («sí lo silencia»)
     persona: bool = False                     # solo la persona: no entra en el catálogo del asistente (apagarlo, quitarlo: 13 §13.1)
 
@@ -335,7 +336,10 @@ def deshacer(id_: str = "", origen: str = "cli", simular: bool = False) -> Resul
             hoy, puesto = a.leer(), {k: x for k, x in linea["valor"].items() if not k.startswith("_")}
             if compartido.chocan(puesto, valor, hoy):
                 return Resultado(False, _cambio_despues())
-            return _deshecho(ejecutar(a, [], origen=origen, simular=simular, deshace=linea["id"], valor=compartido.juntar(puesto, valor, hoy)), simular)
+            queda = compartido.juntar(puesto, valor, hoy)
+            if a.cuadra and not a.cuadra(queda, hoy):
+                return Resultado(False, _cambio_despues())
+            return _deshecho(ejecutar(a, [], origen=origen, simular=simular, deshace=linea["id"], valor=queda), simular)
     # Los demás datos que se guardan enteros (atajos, secciones de ajustes): si después de esa línea hubo otro
     # cambio de lo mismo, volver a su foto lo borraría. Primero lo más reciente.
     if isinstance(valor, dict):

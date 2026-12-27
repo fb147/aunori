@@ -33,9 +33,10 @@ cumple "grupo ir entra al grupo del elemento" 'aunori grupo ir prb >/dev/null &&
 sleep 2
 cumple "su arranque se abrió ahí" 'hyprctl clients -j | python3 -I -c "import json,sys;sys.exit(0 if any(c[\"title\"]==\"aunori-prueba-f7\" and c[\"workspace\"][\"name\"]==\"PRB-1\" for c in json.load(sys.stdin)) else 1)"'
 cumple "el borde toma el color del elemento" '! hyprctl getoption general:col.active_border | grep -q "$(python3 -I -c "import sys;sys.path.insert(0,\"$AUNORI_DIR/motor\");from aunori import hypr;print(hypr.armar()[\"colores\"][\"borde_activo\"][0][5:11])")"'
-cumple "la barra lateral y el Inicio existen por pantalla" '[ "$(hyprctl layers -j | grep -c "\"namespace\": \"aunori-inicio\"")" -ge 1 ]'
+cumple "la barra lateral existe por pantalla" '[ "$(hyprctl layers -j | grep -c "\"namespace\": \"aunori-lateral\"")" -eq "$(hyprctl monitors -j | python3 -I -c "import json,sys;print(len(json.load(sys.stdin)))")" ]'
 cumple "su carpeta con su «CONTEXTO Radio.md»" '[ -f "$T/Radio/CONTEXTO Radio.md" ]'
-cumple "cerrar el grupo cierra sus ventanas y vuelve a Inicio" 'aunori grupo cerrar prb >/dev/null && sleep 1 && [ "$(lugar)" = "inicio" ]'
+# el Inicio solo se dibuja a la vista: con una ventana delante, su capa no está (a propósito)
+cumple "cerrar el grupo cierra sus ventanas y vuelve a Inicio" 'aunori grupo cerrar prb >/dev/null && sleep 1 && [ "$(lugar)" = "inicio" ] && hyprctl layers -j | grep -q "\"namespace\": \"aunori-inicio\""'
 cumple "deshacer la creación antes que lo de después se rechaza" '! aunori accion deshacer "$CREADO" >/dev/null 2>&1'
 cumple "deshacer en orden quita el entorno y su elemento" 'aunori accion deshacer "$ARRANQUE" >/dev/null && aunori accion deshacer "$AGREGADO" >/dev/null && aunori accion deshacer "$CREADO" >/dev/null; ! aunori entorno listar | grep -q "Prueba F7"'
 rmdir "$HOME/Prueba F7" 2>/dev/null   # la carpeta vacía que el entorno de prueba dejó en la raíz
