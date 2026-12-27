@@ -24,7 +24,7 @@ def es(texto, espera, ingles=False):
 
 # Enlaces
 es("https://archlinux.org/packages/?q=qt6", ("https://archlinux.org/packages/?q=qt6", "archlinux.org"))
-es("  www.unam.mx/becas\n", ("https://www.unam.mx/becas", "unam.mx"))
+es("  www.escuela.ejemplo/becas\n", ("https://www.escuela.ejemplo/becas", "escuela.ejemplo"))
 _con_clave = "https://usuario:clave" + "@" + "www.ejemplo.org/a"          # partida: no es un correo
 es(_con_clave, (_con_clave, "ejemplo.org"))
 for no in ("mira https://a.org y dime", "notas.txt", "http://", "ftp://x.org/a", "https://a.org https://b.org", "import os.path"):
