@@ -189,7 +189,7 @@ es("al desinstalar Aunori el servicio se va siempre; los modelos, si se dice que
 # ── El instalador: «no» de fábrica (10 §7) ──
 t = (REPO / "instalar").read_text(encoding="utf-8")
 ofrecer = re.search(r"(?ms)^    ofrecer\(\) \{.*?^    \}\n", t)[0]
-fila = lambda m: re.search(rf"(?m)^ *ofrecer {m} .*$", t)[0]  # noqa: E731
+fila = lambda m: f[0] if (f := re.search(rf"(?m)^ *ofrecer {m} .*$", t)) else f'ofrecer {m} "¿{m}?"'  # noqa: E731
 
 
 def elige(m, tecla):
@@ -201,17 +201,33 @@ def elige(m, tecla):
 es("el instalador solo lo pone si la persona dice que sí", elige("asistente", "\n") == "" and elige("asistente", "s\n") == "asistente" and elige("raiz", "\n") == "raiz")
 
 
+# ── Para qué se va a usar (10 §7) ──
+usos = re.search(r"(?ms)^preguntar_usos\(\) \{.*?^\}\n", t)[0]
+titulo = re.search(r"(?m)^titulo\(\) .*$", t)[0]
+dice = re.search(r"(?m)^uso_dice\(\) .*$", t)[0]
+
+
+def elige_usos(tecla):
+    r = corre(BIN / "bash", "-c", f'. "{REPO}/modulos/comun.sh"; en_lista() {{ local x="$1" y; shift; for y in "$@"; do [ "$x" = "$y" ] && return 0; done; return 1; }}\n'
+              f'USOS_DISPONIBLES=(estudiar oficina programar jugar foto); USOS_ELEGIDOS=(); elegir_uso() {{ USOS_ELEGIDOS+=("$1"); }}\n{titulo}\n{dice}\n{usos}\npreguntar_usos\n'
+              f'echo "eligió: ${{USOS_ELEGIDOS[*]}}"', entrada=tecla, AUNORI_DIR=str(REPO))
+    return r.stdout.rsplit("eligió:", 1)[-1].strip()
+
+
+es("para qué se usa: Enter es «nada más lo de siempre», valen varios números, y uno que no existe se vuelve a preguntar",
+   elige_usos("\n") == "" and elige_usos("1 4\n") == "estudiar jugar" and elige_usos("4,1\n") == "jugar estudiar" and elige_usos("9\n2\n") == "oficina" and elige_usos("hola\n\n") == "",
+   [elige_usos(x) for x in ("\n", "1 4\n", "4,1\n", "9\n2\n", "hola\n\n")])
+
+
 def elige_prog(g, tecla):
-    r = corre(BIN / "bash", "-c", f'. "{REPO}/modulos/comun.sh"; programa_defecto_no() {{ grep -q "^# defecto: no$" "{REPO}/paquetes/programas/$1.txt"; }}\n'
+    r = corre(BIN / "bash", "-c", f'. "{REPO}/modulos/comun.sh"; \n'
               f'_preg_txt="$(sed -n "s/^# pregunta: //p" "{REPO}/paquetes/programas/{g}.txt")"\n'
-              f'if programa_defecto_no "{g}"; then fn=preguntar_sN; else fn=preguntar_sn; fi\n'
-              f'if "$fn" "$(t "¿{{pregunta}}?" pregunta="$(t "$_preg_txt")")"; then echo "eligió: {g}"; else echo "eligió: "; fi',
+              f'if preguntar_sn "$(t "¿{{pregunta}}?" pregunta="$(t "$_preg_txt")")"; then echo "eligió: {g}"; else echo "eligió: "; fi',
               entrada=tecla, AUNORI_DIR=str(REPO))
     return r.stdout.rsplit("eligió:", 1)[-1].strip()
 
 
-es("oficina viene en «no» por defecto y se instala si la persona dice sí",
-   elige_prog("oficina", "\n") == "" and elige_prog("oficina", "s\n") == "oficina" and elige_prog("kde", "\n") == "kde")
+es("lo recomendado, uno por uno: Enter es «sí»", elige_prog("ocr", "\n") == "ocr" and elige_prog("ocr", "n\n") == "")
 
 # ── La política de privacidad nombra cada interruptor de lo que se envía (13 §13.1) ──
 privacidad = (REPO / "PRIVACY.md").read_text(encoding="utf-8")

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# corto: Impresoras y escáneres
 # pregunta: Instalar impresoras y escáneres (CUPS y SANE)
 cups
 sane

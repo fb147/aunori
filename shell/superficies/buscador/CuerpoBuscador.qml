@@ -3,6 +3,8 @@
 // búsqueda con foco al abrir. Sin escribir, por grupos (Recientes, Todas, Internet…; Ctrl + ←/→ o un
 // clic los cambian); escribiendo, la mejor coincidencia primero. Las flechas recorren la cuadrícula,
 // Intro abre, Ctrl + Intro o clic derecho › Fijar la ponen en el muelle, Esc cierra.
+// Al escribir, después de las que tienes salen las que se llaman así y no están: «Instalar Discord». Clic derecho en una
+// que sí está › «Quitar del equipo…». Las dos cosas se hacen a la vista, en una terminal (13 §5.11).
 // Solo apps; el portapapeles es de la barra (Super + V).
 // La ventana la pone Buscador o, en Modo lite, Colgadas (superficies/paneles).
 import QtQuick
@@ -101,9 +103,25 @@ Emergente {
         buscar()
     }
 
-    // ── Resultados: [{ titulo, sub, app }] ──
+    // ── Las que no están: se le preguntan al motor cuando se deja de escribir ──
+    property var paraInstalar: []; property string _pedido: ""
+    Timer { id: pausaInstalar; interval: 180; onTriggered: { b._pedido = campo.texto.trim(); if (b._pedido.length > 1 && !buscaInstalar.running) buscaInstalar.running = true } }
+    Process {
+        id: buscaInstalar
+        command: ["aunori", "apps", "disponibles", b._pedido, "--json"]
+        stdout: StdioCollector { onStreamFinished: {
+            let l = []
+            try { l = JSON.parse(text).datos.apps || [] } catch (x) { }
+            const ahora = campo.texto.trim()
+            if (ahora !== b._pedido) { if (ahora.length > 1) pausaInstalar.restart(); return }
+            b.paraInstalar = l; b.buscar(true)
+        } }
+    }
+
+    // ── Resultados: [{ titulo, sub, app }] y, al final, [{ titulo, sub, instalar }] ──
     property var resultados: []
-    function buscar() {
+    function buscar(llego) {
+        if (!llego) { paraInstalar = []; if (campo.texto.trim().length > 1) pausaInstalar.restart(); else pausaInstalar.stop() }
         const q = campo.texto.trim().toLowerCase()
         // empate: primero las que abres seguido
         const rec = a => { const i = recientes.indexOf(a); return i < 0 ? 99 : i }
@@ -111,14 +129,18 @@ Emergente {
                 : grupo === "Recientes" ? recientes
                 : grupo === "Todas" || !grupo ? todas
                 : todas.filter(a => categoria(a) === grupo)
-        resultados = l.slice(0, 400).map(a => { const s = b.subJuego(a); return { titulo: a.name, sub: s || a.genericName || a.comment || "", app: a, esJuego: s !== "" } })
-        elegido = 0
+        const tienes = l.slice(0, 400).map(a => { const s = b.subJuego(a); return { titulo: a.name, sub: s || a.genericName || a.comment || "", app: a, esJuego: s !== "" } })
+        const nombres = tienes.map(r => r.titulo.toLowerCase())
+        resultados = tienes.concat(q ? paraInstalar.filter(x => nombres.indexOf(x.nombre.toLowerCase()) < 0)
+            .map(x => ({ titulo: Idioma.t("Instalar {app}", { app: x.nombre }), sub: x.nota || Idioma.t("No está en tu equipo: se instala en una terminal"), instalar: x })) : [])
+        if (!llego) elegido = 0
     }
     onRecientesChanged: if (abierto && grupo === "Recientes" && !campo.texto) buscar()
 
     function hacer(i) {
         const x = resultados[i]
         if (!x) return
+        if (x.instalar) { Estado.ordenes([["apps", "instalar", x.instalar.nombre, "abrir"]], true); cerrar(); return }
         recordar(x.app)
         if (x.app.juego) Estado.jugar(x.app.juego)
         else if (x.app.runInTerminal) {
@@ -250,7 +272,15 @@ Emergente {
                         y: (celda.marcada || zc.containsMouse) && !zc.pressed ? -4 : 0
                         Behavior on y { Mov { clave: "hover"; curvaNombre: "calma" } }
                     }
-                    source: celda.modelData.app.juego ? Estado.iconoJuego(celda.modelData.app.juego) : Quickshell.iconPath(celda.modelData.app.icon, "application-x-executable")
+                    opacity: celda.modelData.instalar ? 0.55 : 1
+                    source: celda.modelData.instalar ? Quickshell.iconPath(celda.modelData.instalar.icono, "system-software-install")
+                          : celda.modelData.app.juego ? Estado.iconoJuego(celda.modelData.app.juego) : Quickshell.iconPath(celda.modelData.app.icon, "application-x-executable")
+                }
+                Rectangle {   // la que no está lleva un «+»
+                    visible: !!celda.modelData.instalar
+                    x: icApp.x + 34; y: icApp.y + 32; width: 22; height: 22; radius: 11
+                    color: Tema.acento
+                    Icono { anchors.centerIn: parent; nombre: "mas"; lado: 12; color: Tema.sobreAcento }
                 }
                 Texto {
                     anchors.horizontalCenter: parent.horizontalCenter; y: 72
@@ -264,9 +294,11 @@ Emergente {
                     onClicked: ev => {
                         if (ev.button === Qt.RightButton) {
                             b.elegido = celda.index
+                            if (celda.modelData.instalar) { menu.abrir(celda, [{ texto: celda.modelData.titulo, icono: "mas", hacer: () => b.hacer(celda.index) }]); return }
                             menu.abrir(celda, [
                                 { texto: Idioma.t("Abrir"), icono: "reproducir", hacer: () => b.hacer(celda.index) },
-                                ...(celda.modelData.app.juego ? [] : [{ texto: Idioma.t("Fijar en el muelle"), icono: "mas", hacer: () => b.fijar(celda.index) }])])
+                                ...(celda.modelData.app.juego ? [] : [{ texto: Idioma.t("Fijar en el muelle"), icono: "mas", hacer: () => b.fijar(celda.index) },
+                                    { texto: Idioma.t("Quitar del equipo…"), icono: "cerrar", hacer: () => { Estado.ordenes([["apps", "quitar", celda.modelData.app.name]], true); b.cerrar() } }])])
                         } else { ondaAppB.lanzar(ev.x, ev.y); b.hacer(celda.index) }
                     }
                 }
@@ -276,7 +308,8 @@ Emergente {
         Texto {
             visible: b.resultados.length === 0
             width: parent.width; horizontalAlignment: Text.AlignHCenter; topPadding: 8; bottomPadding: 8
-            text: !campo.texto && b.grupo === "Recientes" ? Idioma.t("Aún no abres apps desde aquí.") : Idioma.t("Nada coincide.")
+            text: !campo.texto && b.grupo === "Recientes" ? Idioma.t("Aún no abres apps desde aquí.")
+                : campo.texto.trim().length > 1 && (pausaInstalar.running || buscaInstalar.running) ? Idioma.t("Buscando…") : Idioma.t("Nada coincide.")
             estilo: "base"; color: Tema.textoSecundario
         }
 
@@ -286,7 +319,8 @@ Emergente {
             Texto { width: parent.width - ayuda.implicitWidth - 12; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario
                     text: b.teclado || campo.texto ? ((b.resultados[b.elegido] || {}).sub || "") : "" }
             Texto { id: ayuda; estilo: "meta"; color: Tema.textoTenue
-                    text: (b.resultados[b.elegido] || {}).esJuego
+                    text: (b.resultados[b.elegido] || {}).instalar ? Idioma.t("Intro la instala")
+                          : (b.resultados[b.elegido] || {}).esJuego
                           ? Idioma.t("Intro juega · Ctrl + ←/→ grupo") : Idioma.t("Intro abre · Ctrl + ←/→ grupo · Ctrl + Intro fija en el muelle") }
         }
     }

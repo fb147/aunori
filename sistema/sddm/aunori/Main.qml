@@ -33,7 +33,7 @@ Rectangle {
     readonly property var _textos: ({
         es: {
             sesion: "Sesión", clave: "Contraseña", mal: "Contraseña incorrecta", espera: "Demasiados intentos: espera {n} min",
-            mayus: "Bloq Mayús está activado", respaldo: "Respaldo", respaldoPar: "(respaldo)", sesionRespaldo: "Sesión de respaldo",
+            mayus: "Bloq Mayús está activado", sesionRespaldo: "Sesión de respaldo",
             otros: "Otros escritorios",
             reiniciar: "Reiniciar", apagar: "Apagar",
             dias: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
@@ -42,7 +42,7 @@ Rectangle {
         },
         en: {
             sesion: "Session", clave: "Password", mal: "Incorrect password", espera: "Too many attempts: wait {n} min",
-            mayus: "Caps Lock is on", respaldo: "Fallback", respaldoPar: "(fallback)", sesionRespaldo: "Fallback session",
+            mayus: "Caps Lock is on", sesionRespaldo: "Fallback session",
             otros: "Other desktops",
             reiniciar: "Restart", apagar: "Shut down",
             dias: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
@@ -51,7 +51,7 @@ Rectangle {
         },
         pt: {
             sesion: "Sessão", clave: "Senha", mal: "Senha incorreta", espera: "Muitas tentativas: aguarde {n} min",
-            mayus: "Caps Lock está ativado", respaldo: "Alternativa", respaldoPar: "(alternativa)",
+            mayus: "Caps Lock está ativado",
             reiniciar: "Reiniciar", apagar: "Desligar",
             dias: ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"],
             meses: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
@@ -59,7 +59,7 @@ Rectangle {
         },
         it: {
             sesion: "Sessione", clave: "Password", mal: "Password errata", espera: "Troppi tentativi: attendi {n} min",
-            mayus: "Bloc Maiusc è attivo", respaldo: "Ripiego", respaldoPar: "(ripiego)",
+            mayus: "Bloc Maiusc è attivo",
             reiniciar: "Riavvia", apagar: "Spegni",
             dias: ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"],
             meses: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
@@ -67,7 +67,7 @@ Rectangle {
         },
         ru: {
             sesion: "Сессия", clave: "Пароль", mal: "Неверный пароль", espera: "Слишком много попыток: подождите {n} мин",
-            mayus: "Включён Caps Lock", respaldo: "Резерв", respaldoPar: "(резерв)",
+            mayus: "Включён Caps Lock",
             reiniciar: "Перезагрузить", apagar: "Выключить",
             dias: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
             meses: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
@@ -104,8 +104,8 @@ Rectangle {
 
     // ── Sesión (04 §6.2): Aunori y su respaldo. Las que solo vienen de rebote con un programa no son un escritorio y no
     // salen: «Hyprland» y «Niri» a secas (los motores de las dos) y un «Plasma» sin sus paneles, que llega de rebote con
-    // algunas apps de KDE. Un escritorio de verdad (GNOME, Plasma completo) va en «Otros escritorios». Sin el
-    // módulo «niri», Aunori es «Hyprland» y el respaldo, Plasma si está completo ──
+    // algunas apps de KDE. Un escritorio completo, el que sea, va en «Otros escritorios», sin trato especial. Sin el
+    // módulo «niri» no hay sesión de respaldo y Aunori es «Hyprland» ──
     FolderListModel { id: paneles; folder: raiz.dePlasma; nameFilters: ["metadata.json"]; showDirs: false }
     FolderListModel { id: niriPropio; folder: raiz.delRespaldo; nameFilters: ["con-niri"]; showDirs: false }
     property url dePlasma: "file:///usr/share/plasma/shells/org.kde.plasma.desktop"      // de plasma-desktop, no de sus bibliotecas
@@ -130,7 +130,7 @@ Rectangle {
             || (x.archivo.startsWith("plasma") && !conPlasma)
     }
     readonly property var visibles: { const v = sesiones.filter(x => !deRebote(x)); return v.length ? v : sesiones }
-    readonly property var aLaVista: visibles.filter(x => x.lugar < 2 || esPlasma(x) || (!conAunori && x.lugar === 2))
+    readonly property var aLaVista: visibles.filter(x => x.lugar < 2 || (!conAunori && x.lugar === 2))
     readonly property var otras: aLaVista.length ? visibles.filter(x => !aLaVista.includes(x)) : []
     property bool otrasAbiertas: false
     onListaAbiertaChanged: if (listaAbierta) otrasAbiertas = otras.some(x => x.i === sesion)
@@ -144,8 +144,7 @@ Rectangle {
         return ultima ? ultima.i : 0
     }
     readonly property var elegida: sesiones.find(x => x.i === sesion) || ({ archivo: "", nombre: "", lugar: 3 })
-    function esPlasma(x) { return !conRespaldo && x.nombre.toLowerCase().indexOf("plasma") >= 0 }
-    readonly property bool respaldo: elegida.lugar === 1 || esPlasma(elegida)
+    readonly property bool respaldo: elegida.lugar === 1
 
     property string usuario: userModel.lastUser || (userModel.count > 0 ? userModel.data(userModel.index(0, 0), Qt.UserRole + 1) : "")
     property bool fallo: false
@@ -617,7 +616,7 @@ Rectangle {
                     spacing: 6
                     Text {
                         font.family: "Nunito"; font.pixelSize: 14; color: raiz.cTexto
-                        text: (raiz.elegida.nombre || raiz.txt.sesion) + (raiz.esPlasma(raiz.elegida) ? " · " + raiz.txt.respaldo : "")
+                        text: raiz.elegida.nombre || raiz.txt.sesion
                     }
                     Text {
                         font.family: "Nunito"; font.pixelSize: 14; color: raiz.cSec
@@ -745,7 +744,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter; x: fila.ajena ? 26 : 14
                 width: parent.width - x - 10; elide: Text.ElideRight
-                text: fila.modelData.nombre + (raiz.esPlasma(fila.modelData) ? " " + raiz.txt.respaldoPar : "")
+                text: fila.modelData.nombre
                 font.family: "Nunito"; font.pixelSize: fila.ajena ? 14 : 15; color: fila.ajena ? raiz.cSec : raiz.cTexto
             }
             MouseArea {

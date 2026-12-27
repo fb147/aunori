@@ -55,12 +55,9 @@ Singleton {
             return d && (d.ventanas || []).length > 0 ? d : null
         } catch (x) { return null }
     }
-    // Abajo a la derecha: la sesión de respaldo, si a esta la abrió «entrar» (02 §5.1); si no, Plasma, si está
-    // completo: su sesión también la trae una biblioteca de KDE que Aunori usa, y sin paneles no es un escritorio
+    // Abajo a la derecha: la sesión de respaldo, si a esta la abrió «entrar» (02 §5.1)
     readonly property bool hayRespaldo: fEntrar.loaded
     FileView { id: fEntrar; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori-entrada/pid"; blockLoading: true; printErrors: false }
-    readonly property bool hayPlasma: fPlasma.loaded
-    FileView { id: fPlasma; path: "/usr/share/plasma/shells/org.kde.plasma.desktop/metadata.json"; blockLoading: true; printErrors: false }
 
     // El entorno que se propone: la sesión guardada si la hay; si no, Libre o el último entorno
     function propuesta() {
@@ -119,12 +116,10 @@ Singleton {
         if (Estado.pantalla(pantalla).entorno === x.entorno.numero) Estado.hypr("AUNORI.escritorios.inicio()")
         else Estado.orden(["entorno", "entrar", x.entorno.id])
     }
-    // La de respaldo se abre en el acto; Plasma se elige en la pantalla de entrada
-    function aOtra() {
-        if (prueba) { Avisos.propio(hayRespaldo ? Idioma.t("En la sesión de verdad, esto abriría la sesión de respaldo.")
-                                                : Idioma.t("En la sesión de verdad, esto cerraría la sesión para elegir Plasma en la pantalla de entrada.")); return }
+    function alRespaldo() {
+        if (prueba) { Avisos.propio(Idioma.t("En la sesión de verdad, esto abriría la sesión de respaldo.")); return }
         fase = "entrando"
-        Estado.orden(["sesion", hayRespaldo ? "respaldo" : "salir", "--confirmado"])
+        Estado.orden(["sesion", "respaldo", "--confirmado"])
     }
     ParallelAnimation {
         id: salida

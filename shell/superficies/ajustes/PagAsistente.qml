@@ -10,8 +10,10 @@ import qs.controles
 Pagina {
     id: p
     titulo: Idioma.t("Asistente")
-    explica: listo ? Idioma.t("Para peticiones rápidas del equipo y para pensar tus proyectos; no para platicar. Háblale con Super + Espacio, escríbele con Super + Alt + Espacio y dicta con Super + Shift + Espacio. El audio nunca sale del equipo.")
-                   : Idioma.t("Una IA para peticiones rápidas del equipo (ajustes, abrir, instalar) y para pensar tus proyectos, y dictado. No es para platicar. Es opcional.")
+    // De qué IA depende va siempre arriba, no solo cuando falta (13 §13.1); es el mismo mensaje del instalador y del README
+    explica: Idioma.t("Nori no trae una IA propia ni usa una en tu computadora: responde con la que tú ya tengas (Claude Code, Antigravity con Gemini, u opencode), con tu cuenta y por internet. Tu voz se convierte en texto aquí. A esa IA le llega texto, y una imagen de la pantalla solo si preguntas por algo que ves. Lo de todos los días, como subir el volumen, funciona sin IA.") + "\n\n"
+             + (listo ? Idioma.t("Para peticiones rápidas del equipo y para pensar tus proyectos; no para platicar. Háblale con Super + Espacio, escríbele con Super + Alt + Espacio y dicta con Super + Shift + Espacio.")
+                      : Idioma.t("Sirve para peticiones rápidas del equipo (ajustes, abrir, instalar), para pensar tus proyectos y para dictar. No es para platicar. Es opcional."))
     readonly property var a: (p.est || {}).asistente || ({})
     readonly property var cfg: a.ajustes || ({})
     readonly property var voz: cfg.voz || ({})
@@ -195,8 +197,12 @@ Pagina {
                            icono: elegido ? "hecho" : ""
                            enabled: modelData.instalado; opacity: enabled ? 1 : 0.45
                            onPulsado: if (!elegido) p.hacer(["asistente", "cerebros", modelData.nombre], "ast-ia") } } } }
-        Fila { visible: !p.hayIa; aj: p.aj; titulo: Idioma.t("Cómo conectar una IA")
-               detalle: Idioma.t("Para responderte, instala e inicia sesión con tu cuenta en uno de estos programas: opencode (incluye modelos con cuota gratuita), Antigravity o Claude Code. En cuanto esté disponible en el sistema, aparecerá activo aquí arriba.") }
+        Fila { visible: !p.hayIa; aj: p.aj; clave: "ast-conectar"; titulo: Idioma.t("Cómo conectar una IA")
+               detalle: Idioma.t("Instala una y entra con tu cuenta; aparecerá activa aquí arriba. opencode trae modelos con cuota gratuita")
+            Fluye { maximo: Math.min(440, p.width - 60)
+                Repeater { model: ["opencode", "Antigravity", "Claude Code"]
+                    Boton { required property var modelData; mini: true; tipo: "secundario"; texto: Idioma.t("Instalar {app}", { app: modelData })
+                            onPulsado: p.hacer(["apps", "instalar", modelData], "ast-conectar") } } } }
         Fila { aj: p.aj; clave: "ast-cosas"; titulo: Idioma.t("Conocer tu agenda y tus tareas")
                detalle: Idioma.t("Le da a la IA tus lugares, eventos, tareas y notas, para que pueda cambiarlos cuando se lo pidas")
                         + (Estado.googleConectada ? ". " + Idioma.t("También los que llegan de Google") : "")

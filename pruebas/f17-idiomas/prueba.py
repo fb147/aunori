@@ -289,8 +289,11 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
         sing.update(l.split(" # ", 1)[1].strip() for l in f.read_text(encoding="utf-8").splitlines() if " # " in l)
     for f in sorted((raiz / "paquetes/programas").glob("*.txt")):
         for line in f.read_text(encoding="utf-8").splitlines():
-            if line.startswith("# pregunta: "):
-                sing.add(line[len("# pregunta: "):].strip())
+            for que in ("# pregunta: ", "# corto: "):
+                if line.startswith(que):
+                    sing.add(line[len(que):].strip())
+    for f in sorted((raiz / "paquetes/usos").glob("*.txt")):         # «¿Para qué la vas a usar?» (10 §7)
+        sing.update(m.group(1).strip() for m in re.finditer(r"^# (?:nombre|trae): (.+)$", f.read_text(encoding="utf-8"), re.M))
 
     # 4. Datos de fábrica (plantillas, tema, 07-atajos.lua)
     mod = json.loads((raiz / "plantillas/modelos.json").read_text(encoding="utf-8"))
@@ -312,6 +315,7 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
                     sing.add(it["boton"])
     prog = json.loads((raiz / "plantillas/programas.json").read_text(encoding="utf-8"))
     sing.update(a["nota"] for a in prog["programas"] if a.get("nota"))
+    sing.update(x["que"] for x in json.loads((raiz / "plantillas/tipos.json").read_text(encoding="utf-8"))["tipos"])
     for f in sorted((raiz / "plantillas/guias").glob("*.json")):      # las guías paso a paso (13 §5.12)
         g = json.loads(f.read_text(encoding="utf-8"))
         sing.update(x for x in (g["nombre"], g.get("pregunta"), (g.get("ya") or {}).get("texto")) if x)

@@ -2,16 +2,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # instalar — instala Aunori desde esta carpeta (10 §7). Se puede repetir: lo que ya está bien no se toca.
 #
-#   ./instalar                 instala y pregunta por los módulos y los programas opcionales
+#   ./instalar                 instala, con cinco preguntas al principio y ninguna después
 #   ./instalar --simular       dice cada paso sin hacer nada
+#   ./instalar --usos a,b      para qué se va a usar (paquetes/usos: estudiar, oficina, programar, jugar, foto; o «ninguno»), sin preguntar
 #   ./instalar --modulos a,b   agrega esos módulos (10 §6) sin preguntar
 #   ./instalar --solo a,b      nada más esos módulos, en un Aunori ya instalado: lo usa Ajustes › Sistema
-#   ./instalar --programas a,b agrega esos programas (paquetes/programas: navegador, kde…) sin preguntar
+#   ./instalar --solo-usos a,b nada más los programas de esos usos, en un Aunori ya instalado: también lo usa Ajustes
+#   ./instalar --programas a,b agrega esos programas (paquetes/programas: ocr, impresion…) sin preguntar
 #   ./instalar --idioma cod    elige el idioma (es, en, pt, it, ru) sin preguntar
 #   ./instalar --personal      instala también las apps de ~/.config/aunori/personal/paquetes.txt
 #   ./instalar --actualizar    lo usa «actualizar»: sin preguntas y con los mismos módulos
 #
-# Pasos: comprobaciones, paquetes, respaldo de lo que se reemplaza, enlaces y datos generados,
+# Pasos: comprobaciones, preguntas, paquetes, programas, respaldo de lo que se reemplaza, enlaces y datos generados,
 # módulos con sudo y registro. Lo que ya está bien no se vuelve a hacer.
 set -Eeuo pipefail
 
@@ -24,17 +26,19 @@ _AUNORI_IDIOMA_ENV="${AUNORI_IDIOMA:-}"
 
 uso() {
     printf '%s\n' \
-        "$(t "./instalar                 instala y pregunta por los módulos y los programas opcionales")" \
+        "$(t "./instalar                 instala, con cinco preguntas al principio y ninguna después")" \
         "$(t "./instalar --simular       dice cada paso sin hacer nada")" \
+        "$(t "./instalar --usos a,b      para qué se va a usar, sin preguntar: estudiar, oficina, programar, jugar, foto (o ninguno)")" \
         "$(t "./instalar --modulos a,b   agrega esos módulos sin preguntar")" \
         "$(t "./instalar --solo a,b      nada más esos módulos, en un Aunori ya instalado")" \
-        "$(t "./instalar --programas a,b agrega esos programas (paquetes/programas: navegador, kde…) sin preguntar")" \
+        "$(t "./instalar --solo-usos a,b nada más los programas de esos usos, en un Aunori ya instalado")" \
+        "$(t "./instalar --programas a,b agrega esos programas (paquetes/programas: ocr, impresion…) sin preguntar")" \
         "$(t "./instalar --idioma cod    elige el idioma (es, en, pt, it, ru) sin preguntar")" \
         "$(t "./instalar --personal      instala también las apps de ~/.config/aunori/personal/paquetes.txt")" \
         "$(t "./instalar --actualizar    lo usa «actualizar»: sin preguntas y con los mismos módulos")"
 }
 
-SIMULAR=0 MODULOS_PEDIDOS="" PROGRAMAS_PEDIDOS="" PERSONAL=0 ACTUALIZAR=0 SOLO=0 IDIOMA_PEDIDO="" MOSTRAR_USO=0
+SIMULAR=0 MODULOS_PEDIDOS="" PROGRAMAS_PEDIDOS="" USOS_PEDIDOS="" PERSONAL=0 ACTUALIZAR=0 SOLO=0 IDIOMA_PEDIDO="" MOSTRAR_USO=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --simular) SIMULAR=1 ;;
@@ -46,8 +50,16 @@ while [ $# -gt 0 ]; do
             [ $# -ge 2 ] || { echo "$(t "«--solo» necesita una lista, por ejemplo: --solo asistente")" >&2; exit 2; }
             MODULOS_PEDIDOS="$2" SOLO=1 ACTUALIZAR=1; shift ;;
         --solo=*) MODULOS_PEDIDOS="${1#*=}" SOLO=1 ACTUALIZAR=1 ;;
+        --usos)
+            [ $# -ge 2 ] || { echo "$(t "«--usos» necesita una lista, por ejemplo: --usos estudiar,jugar")" >&2; exit 2; }
+            USOS_PEDIDOS="$2"; shift ;;
+        --usos=*) USOS_PEDIDOS="${1#*=}" ;;
+        --solo-usos)
+            [ $# -ge 2 ] || { echo "$(t "«--solo-usos» necesita una lista, por ejemplo: --solo-usos foto")" >&2; exit 2; }
+            USOS_PEDIDOS="$2" SOLO=1 ACTUALIZAR=1; shift ;;
+        --solo-usos=*) USOS_PEDIDOS="${1#*=}" SOLO=1 ACTUALIZAR=1 ;;
         --programas)
-            [ $# -ge 2 ] || { echo "$(t "«--programas» necesita una lista, por ejemplo: --programas navegador,kde")" >&2; exit 2; }
+            [ $# -ge 2 ] || { echo "$(t "«--programas» necesita una lista, por ejemplo: --programas ocr,impresion")" >&2; exit 2; }
             PROGRAMAS_PEDIDOS="$2"; shift ;;
         --programas=*) PROGRAMAS_PEDIDOS="${1#*=}" ;;
         --idioma)
@@ -88,8 +100,10 @@ if [ -z "$IDIOMA_PEDIDO" ]; then
                 ru) _num_def=5 ;;
                 *) _idioma_def=en; _num_def=1 ;;
             esac
-            printf '\n\033[1mLanguage · Idioma · Idioma · Lingua · Язык\033[0m\n'
-            printf '  1) English   2) Español   3) Português   4) Italiano   5) Русский\n'
+            _ruso="Русский" _yazyk=" · Язык"
+            [ "${TERM:-}" != linux ] || { _ruso="Russian" _yazyk=""; }      # la letra de la consola de texto no trae cirílico
+            printf '\n\033[1mLanguage · Idioma · Lingua%s\033[0m\n' "$_yazyk"
+            printf '  1) English   2) Español   3) Português   4) Italiano   5) %s\n' "$_ruso"
             while true; do
                 read -r -p "  [${_num_def}] " _resp || _resp=""
                 _resp="${_resp,,}"
@@ -192,6 +206,44 @@ escribir() {
 }
 
 # ── 1. Comprobaciones (antes de usar python3, jq o tocar archivos) ──────────────────────
+PRIMERA=0; [ -f "$CFG/aunori/instalacion.json" ] || PRIMERA=1
+# Con una pantalla delante: los textos se acomodan a su ancho, y las barras de avance de pacman se ven (a través de la
+# bitácora no salen)
+PANTALLA=0
+if [ -t 1 ]; then
+    AUNORI_ANCHO="$(stty size 2>/dev/null </dev/tty | cut -d' ' -f2 || true)"
+    [ "${AUNORI_ANCHO:-0}" -ge 40 ] 2>/dev/null || AUNORI_ANCHO=80
+    [ "$AUNORI_ANCHO" -le 100 ] || AUNORI_ANCHO=100
+    export AUNORI_ANCHO
+    [ "$SIMULAR" = 1 ] || PANTALLA=1
+fi
+a_la_vista() { if [ "$PANTALLA" = 1 ]; then "$@" >/dev/tty; else "$@"; fi; }
+ORDEN_OTRA_VEZ="${0/#$HOME/\~}${ARGS:+ $ARGS}"
+
+hay_red() { getent ahosts archlinux.org >/dev/null 2>&1; }
+sin_red() {
+    aviso "$(t "No hay internet. Escribe «nmtui», elige tu red y vuelve a intentar: «{cmd}»" cmd="$ORDEN_OTRA_VEZ")"
+    exit 1
+}
+# La contraseña se pide una vez, al principio, y se mantiene viva: sudo la olvida a los 5 minutos, y una descarga larga
+# se quedaría esperándola sin que nadie lo note. Si aun así la vuelve a pedir (el equipo se suspendió), suena.
+CLAVE_VIVA=""
+pedir_clave() {
+    [ "$SIMULAR" = 0 ] && [ -z "$CLAVE_VIVA" ] || return 0
+    if ! sudo -n true 2>/dev/null; then
+        decir "$(t "Escribe la contraseña de tu cuenta: hace falta para instalar. No se ve mientras la escribes.")"
+        if ! sudo -v -p "  $(t "Contraseña:") "; then
+            aviso "$(t "Sin la contraseña no se puede instalar. Para volver a intentarlo: «{cmd}»" cmd="$ORDEN_OTRA_VEZ")"
+            exit 1
+        fi
+    fi
+    SUDO_PROMPT="$(printf '\a  %s ' "$(t "Contraseña, otra vez, para seguir:")")"
+    export SUDO_PROMPT
+    (while kill -0 $$ 2>/dev/null; do sudo -n -v || true; sleep 45; done) >/dev/null 2>&1 </dev/null &
+    CLAVE_VIVA=$!
+    trap 'kill "$CLAVE_VIVA" 2>/dev/null || true' EXIT
+}
+
 paso "$(t "1. Comprobaciones")"
 if [ "$(id -u)" -eq 0 ]; then
     aviso "$(t "No corras el instalador como root: pide sudo él mismo, solo cuando lo necesita.")"
@@ -204,18 +256,27 @@ case " ${ID:-} ${ID_LIKE:-} " in
     *) aviso "$(t "Aunori necesita Arch Linux o CachyOS (este equipo tiene {sistema})." sistema="${PRETTY_NAME:-$(t "otro sistema")}")"; exit 1 ;;
 esac
 command -v sudo >/dev/null || { aviso "$(t "Falta sudo.")"; exit 1; }
-command -v jq >/dev/null || { aviso "$(t "Falta jq: instálalo con «sudo pacman -S jq» y vuelve a correr el instalador.")"; exit 1; }
-command -v python3 >/dev/null || { aviso "$(t "Falta python3: instálalo con «sudo pacman -S python» y vuelve a correr el instalador.")"; exit 1; }
+[ "$PRIMERA" = 0 ] || [ "$SIMULAR" = 1 ] || hay_red || sin_red
+[ "$ACTUALIZAR" = 1 ] || pedir_clave
+PIEZAS=()
+command -v python3 >/dev/null || PIEZAS+=(python)      # sin él tampoco hay traducciones: esto se dice en dos idiomas
+command -v jq >/dev/null || PIEZAS+=(jq)
+if [ ${#PIEZAS[@]} -gt 0 ]; then
+    decir "Primero hace falta / Needed first: ${PIEZAS[*]}"
+    pedir_clave
+    root pacman -S --needed --noconfirm "${PIEZAS[@]}" || root pacman -Syu --needed --noconfirm "${PIEZAS[@]}"
+    [ "$SIMULAR" = 0 ] || { decir "[simular] …"; exit 0; }
+fi
 if ! command -v paru >/dev/null; then
     if pacman -Si paru >/dev/null 2>&1; then
         decir "$(t "Falta paru (para AUR); está en los repositorios.")"
-        root pacman -S --needed paru
-    else
-        aviso "$(t "Falta paru (para AUR). Instálalo siguiendo https://github.com/Morganamilo/paru y vuelve a correr el instalador.")"
-        exit 1
+        pedir_clave
+        root pacman -S --needed --noconfirm paru || true
     fi
+    command -v paru >/dev/null || [ "$SIMULAR" = 1 ] ||
+        aviso "$(t "Falta paru: lo que solo está en AUR no se va a instalar. Se puede después: https://github.com/Morganamilo/paru")"
 fi
-decir "$(t "sudo, jq, python3 y paru: sí")"
+decir "$(t "sudo, jq y python3: sí")"
 
 if [ "$SIMULAR" = 0 ]; then
     mkdir -p "$EST"
@@ -229,8 +290,11 @@ fi
 decir "$(t "Repositorio: {ruta}" ruta="$AUNORI_DIR")"
 decir "$(t "Idioma: {idioma}" idioma="$AUNORI_IDIOMA")"
 
-# ── 0. Módulos (10 §6): se eligen antes, porque traen sus paquetes ──────────────────────
-paso "$(t "2. Módulos")"
+# ── 2. Preguntas: todas juntas, y después ninguna (10 §7) ───────────────────────────────
+[ "$SOLO" = 1 ] || paso "$(t "2. Preguntas")"
+elegir_modulo() { en_lista "$1" "${MOD_ELEGIDOS[@]}" || MOD_ELEGIDOS+=("$1"); }
+
+# Módulos (10 §6)
 MOD_DISPONIBLES=()
 for d in "$AUNORI_DIR"/modulos/*/; do
     [ -x "$d/instalar" ] && MOD_DISPONIBLES+=("$(basename "$d")")
@@ -247,10 +311,122 @@ if [ -n "$MODULOS_PEDIDOS" ]; then
             aviso "$(t "No hay un módulo «{m}». Disponibles: {lista}" m="$m" lista="${MOD_DISPONIBLES[*]}")"
             exit 2
         fi
-        en_lista "$m" "${MOD_ELEGIDOS[@]}" || MOD_ELEGIDOS+=("$m")
+        elegir_modulo "$m"
         MOD_PEDIDOS+=("$m")
     done
-elif [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
+fi
+
+# Usos (paquetes/usos): para qué es el equipo. Lo elegido marca también los entornos de la bienvenida
+USOS_DISPONIBLES=()
+for u in estudiar oficina programar jugar foto; do [ -f "$AUNORI_DIR/paquetes/usos/$u.txt" ] && USOS_DISPONIBLES+=("$u"); done
+for f in "$AUNORI_DIR"/paquetes/usos/*.txt; do en_lista "$(basename "$f" .txt)" "${USOS_DISPONIBLES[@]}" || USOS_DISPONIBLES+=("$(basename "$f" .txt)"); done
+uso_dice() { sed -n "s/^# $2: //p" "$AUNORI_DIR/paquetes/usos/$1.txt"; }
+USOS_ELEGIDOS=() USOS_NUEVOS=()
+elegir_uso() {   # uno nuevo, o el mismo otra vez si se pide por su nombre: así se reintenta lo que faltó
+    en_lista "$1" "${USOS_ELEGIDOS[@]}" || USOS_ELEGIDOS+=("$1")
+    en_lista "$1" "${USOS_NUEVOS[@]}" || USOS_NUEVOS+=("$1")
+    local m; m="$(uso_dice "$1" modulo)"
+    [ -z "$m" ] || { elegir_modulo "$m"; en_lista "$m" "${MOD_PEDIDOS[@]}" || MOD_PEDIDOS+=("$m"); }
+}
+
+# Programas (paquetes/programas): «basicas» va siempre; los demás se ofrecen con lo recomendado
+PROG_DISPONIBLES=()   # un grupo nuevo sin lugar va al final
+for g in basicas ocr impresion logitech; do [ -f "$AUNORI_DIR/paquetes/programas/$g.txt" ] && PROG_DISPONIBLES+=("$g"); done
+for f in "$AUNORI_DIR"/paquetes/programas/*.txt; do en_lista "$(basename "$f" .txt)" "${PROG_DISPONIBLES[@]}" || PROG_DISPONIBLES+=("$(basename "$f" .txt)"); done
+PROG_ELEGIDOS=() PROG_NUEVOS=()
+elegir_programa() { en_lista "$1" "${PROG_ELEGIDOS[@]}" || PROG_ELEGIDOS+=("$1"); [ -n "${2:-}" ] || en_lista "$1" "${PROG_NUEVOS[@]}" || PROG_NUEVOS+=("$1"); }
+
+REGISTRO="$(motor_aunori instalacion programas --json 2>/dev/null | jq -c '.datos' 2>/dev/null || echo '{}')"
+YA_DADOS=()           # lo que Aunori ya instaló una vez: si falta es porque la persona lo quitó, y no se le vuelve a poner
+mapfile -t YA_DADOS < <(jq -r '.dados[]?' <<<"$REGISTRO" 2>/dev/null || true)
+if [ "$PRIMERA" = 0 ]; then
+    if [ "$(jq -r '.programas == null' <<<"$REGISTRO")" = true ]; then      # instalado antes de que se pudiera elegir
+        for g in ocr impresion; do elegir_programa "$g" ya; done
+    fi
+    while IFS= read -r g; do
+        case "$g" in
+            "" | kde | navegador) ;;                  # hasta 0.1.0 se preguntaban; hoy son «basicas»
+            oficina) USOS_ELEGIDOS+=(oficina) ;;
+            *) en_lista "$g" "${PROG_DISPONIBLES[@]}" && elegir_programa "$g" ya ;;
+        esac
+    done < <(jq -r '.programas[]?' <<<"$REGISTRO" 2>/dev/null || true)
+    while IFS= read -r u; do
+        if en_lista "$u" "${USOS_DISPONIBLES[@]}" && ! en_lista "$u" "${USOS_ELEGIDOS[@]}"; then USOS_ELEGIDOS+=("$u"); fi
+    done < <(jq -r '.usos[]?' <<<"$REGISTRO" 2>/dev/null || true)
+    for u in "${USOS_DISPONIBLES[@]}"; do             # quien ya tenía el módulo de un uso, ya tenía ese uso
+        m="$(uso_dice "$u" modulo)"
+        if [ -n "$m" ] && en_lista "$m" "${MOD_ELEGIDOS[@]}" && ! en_lista "$u" "${USOS_ELEGIDOS[@]}"; then USOS_ELEGIDOS+=("$u"); fi
+    done
+fi
+elegir_programa basicas ya
+if [ -n "$USOS_PEDIDOS" ]; then
+    IFS=', ' read -r -a pedidos <<<"$USOS_PEDIDOS"
+    for u in "${pedidos[@]}"; do
+        case "$u" in "" | ninguno | none) continue ;; esac
+        en_lista "$u" "${USOS_DISPONIBLES[@]}" || { aviso "$(t "No hay un uso «{u}». Disponibles: {lista}" u="$u" lista="${USOS_DISPONIBLES[*]}")"; exit 2; }
+        elegir_uso "$u"
+    done
+fi
+if [ -n "$PROGRAMAS_PEDIDOS" ]; then
+    IFS=',' read -r -a pedidos <<<"$PROGRAMAS_PEDIDOS"
+    for g in "${pedidos[@]}"; do
+        g="${g// /}"
+        case "$g" in "") continue ;; kde | navegador) g=basicas ;; oficina) elegir_uso oficina; continue ;; esac     # como se llamaban antes
+        en_lista "$g" "${PROG_DISPONIBLES[@]}" || { aviso "$(t "No hay un grupo de programas «{g}». Disponibles: {lista}" g="$g" lista="${PROG_DISPONIBLES[*]}")"; exit 2; }
+        elegir_programa "$g"
+    done
+fi
+# «--solo» y «--solo-usos» agregan a lo que ya hay: sin la instalación no hay de dónde colgarse
+if [ "$SOLO" = 1 ]; then
+    if [ "$PRIMERA" = 1 ]; then
+        aviso "$(t "Aunori aún no está instalado en esta cuenta: corre primero «./instalar».")"
+        exit 1
+    fi
+    [ $((${#MOD_PEDIDOS[@]} + ${#USOS_NUEVOS[@]})) -gt 0 ] || { aviso "$(t "«--solo» necesita una lista, por ejemplo: --solo asistente")"; exit 2; }
+    PROG_ELEGIDOS=()   # lo que se pidió y nada más
+fi
+
+# Una lista de paquetes vieja pide versiones que los servidores ya borraron (404). Se actualiza el sistema entero;
+# nunca solo la lista, que deja el equipo a medias.
+dias_lista() {
+    local nueva
+    nueva="$(stat -c %Y "${AUNORI_PACMAN_SYNC:-/var/lib/pacman/sync}"/*.db 2>/dev/null | sort -n | tail -1 || true)"
+    [ -n "$nueva" ] && echo $((($(date +%s) - nueva) / 86400)) || echo 0
+}
+DIAS_LISTA="$(dias_lista)" ACTUALIZAR_SISTEMA=0
+hay_entrada() { [ -e /etc/systemd/system/display-manager.service ]; }
+
+titulo() { printf '\n'; plegar $'  \033[1m' '  ' "$1"; printf '\033[0m'; }
+preguntar_usos() {
+    local i u nombre largo=0 r x malo relleno="                              "
+    titulo "$(t "¿Para qué la vas a usar?")"
+    decir "$(t "Lo de todos los días ya viene: internet, carpetas, PDF, fotos, video, música y texto. Aquí se agrega lo demás.")"
+    printf '\n'
+    for u in "${USOS_DISPONIBLES[@]}"; do nombre="$(t "$(uso_dice "$u" nombre)")"; [ ${#nombre} -le $largo ] || largo=${#nombre}; done
+    i=0
+    for u in "${USOS_DISPONIBLES[@]}"; do
+        i=$((i + 1)); nombre="$(t "$(uso_dice "$u" nombre)")"
+        x="$(t "$(uso_dice "$u" trae)") · $(t "unos {n} MB" n="$(uso_dice "$u" descarga)")"
+        en_lista "$u" "${USOS_ELEGIDOS[@]}" && x="$(t "ya está")"
+        decir "$i) $nombre${relleno:0:$((largo - ${#nombre} + 2))}$x"
+    done
+    printf '\n'
+    while true; do
+        decir_junto "$(t "Escribe los números, por ejemplo «1 4». Con Intro, solo lo de todos los días:")"
+        read -r r || r=""
+        malo=0
+        for x in ${r//[,.;]/ }; do [[ "$x" =~ ^[0-9]{1,2}$ ]] && [ "$x" -ge 1 ] && [ "$x" -le $i ] || malo=1; done
+        [ $malo = 1 ] || break
+        decir "$(t "Son números del 1 al {n}, separados por espacios." n="$i")"
+    done
+    for x in ${r//[,.;]/ }; do u="${USOS_DISPONIBLES[$((x - 1))]}"; en_lista "$u" "${USOS_ELEGIDOS[@]}" || elegir_uso "$u"; done
+}
+if [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
+    [ -n "$USOS_PEDIDOS" ] || preguntar_usos
+
+    # Lo recomendado: se acepta de una vez, o uno por uno con la pregunta de cada cosa
+    REC=() REC_CORTO=() REC_PREGUNTA=()
+    recomendar() { REC+=("$1"); REC_CORTO+=("$2"); REC_PREGUNTA+=("$3"); }
     ofrecer() {   # con «no» al final, Enter es «no»: lo que solo entra si la persona lo pide
         local m="$1" pregunta="$2" pide=preguntar_sn
         [ "${3:-}" = no ] && pide=preguntar_sN
@@ -259,178 +435,234 @@ elif [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
         if "$pide" "$pregunta"; then
             MOD_ELEGIDOS+=("$m")
         else
-            decir "$(t "Sin «{m}» (se agrega después con --modulos {m})." m="$m")"
+            [ "$m" = asistente ] && decir "$(t "Se puede poner después, en Ajustes › Asistente.")" ||
+                decir "$(t "Sin «{m}» (se agrega después con --modulos {m})." m="$m")"
         fi
     }
-    ofrecer raiz "$(t "¿Instalar «raiz» (recomendado): energía e instantáneas sin contraseña, solo en la sesión local?")"
-    ofrecer arranque "$(t "¿Instalar «arranque»: Plymouth y pantalla de entrada de Aunori; con el disco cifrado, entrada directa a Hyprland?")"
-    ofrecer niri "$(t "¿Instalar «niri» (recomendado): una sesión de respaldo sencilla, por si un día Aunori no abre (unos 56 MB)?")"
-    ofrecer juegos "$(t "¿Instalar «juegos»: Steam y Epic Games Launcher para el entorno Juegos (sus juegos aparecen solos en el muelle)?")"
-    ofrecer asistente "$(t "¿Instalar «asistente»? Es opcional y usa IA: peticiones rápidas del equipo con Super + Espacio, pensar tus proyectos, y dictar; no es para platicar. La voz se reconoce en el equipo (unos 500 MB); lo que le pides va, como texto, a la IA que ya tengas (detalles en PRIVACY.md).")" no
-    hay_nvidia && ofrecer nvidia "$(t "¿Instalar «nvidia»: hay una GPU NVIDIA (aceleración de video y GLX en Hyprland)?")"
-    hay_teclado_rgb && ofrecer teclado-rgb "$(t "¿Instalar «teclado-rgb»: hay un teclado MSI con luz RGB (su color sigue al tema)?")"
-    if es_portatil; then
-        if hay_swap_disco; then
-            ofrecer hibernacion "$(t "¿Instalar «hibernacion»: hibernar como apagado real; suspender pasa a hibernar a los 10 min?")"
+    modulo_recomendado() { if en_lista "$1" "${MOD_DISPONIBLES[@]}" && ! en_lista "$1" "${MOD_ELEGIDOS[@]}"; then recomendar "$@"; fi; }
+    if [ -z "$MODULOS_PEDIDOS" ]; then
+        modulo_recomendado arranque "$(t "La pantalla de arranque y la de entrada, de Aunori")" "$(t "¿Instalar «arranque»: Plymouth y pantalla de entrada de Aunori; con el disco cifrado, entrada directa a Hyprland?")"
+        modulo_recomendado niri "$(t "Una sesión de respaldo, por si un día Aunori no abre")" "$(t "¿Instalar «niri» (recomendado): una sesión de respaldo sencilla, por si un día Aunori no abre (unos 56 MB)?")"
+        modulo_recomendado raiz "$(t "Energía y copias del sistema sin pedir la contraseña cada vez")" "$(t "¿Instalar «raiz» (recomendado): energía e instantáneas sin contraseña, solo en la sesión local?")"
+        if tiene_bateria; then
+            modulo_recomendado reposo "$(t "Tapa, batería baja, y bloquear el equipo cuando no lo usas")" "$(t "¿Instalar «reposo»: tapa, botón, batería al 5 %, USB que no despierta e inactividad?")"
         else
-            decir "$(t "Sin swap en disco suficiente para hibernar (zram no cuenta): se omite «hibernacion».")"
+            modulo_recomendado reposo "$(t "Apagar la pantalla y bloquear el equipo cuando no lo usas")" "$(t "¿Instalar «reposo»: atenuar y apagar la pantalla, y bloquear el equipo cuando no lo usas?")"
         fi
-        ofrecer guardian "$(t "¿Instalar «guardian»: guardián de la funda y diario del reposo?")"
-    fi
-    if tiene_bateria; then
-        ofrecer reposo "$(t "¿Instalar «reposo»: tapa, botón, batería al 5 %, USB que no despierta e inactividad?")"
-    else
-        ofrecer reposo "$(t "¿Instalar «reposo»: atenuar y apagar la pantalla, y bloquear el equipo cuando no lo usas?")"
-    fi
-fi
-[ "$SOLO" = 1 ] || decir "$(t "Módulos de esta instalación: {lista}" lista="${MOD_ELEGIDOS[*]:-$(t "ninguno")}")"
-# «--solo» agrega a lo que ya hay: sin la instalación no hay de dónde colgarse
-if [ "$SOLO" = 1 ]; then
-    if [ ! -f "$CFG/aunori/instalacion.json" ]; then
-        aviso "$(t "Aunori aún no está instalado en esta cuenta: corre primero «./instalar».")"
-        exit 1
-    fi
-    [ ${#MOD_PEDIDOS[@]} -gt 0 ] || { aviso "$(t "«--solo» necesita una lista, por ejemplo: --solo asistente")"; exit 2; }
-fi
-
-# ── Programas opcionales (paquetes/programas): cada grupo con su pregunta ───────────────
-[ "$SOLO" = 1 ] || paso "$(t "3. Programas")"
-PROG_DISPONIBLES=()   # en este orden se pregunta; un grupo nuevo sin lugar va al final
-for g in navegador kde oficina ocr impresion logitech; do [ -f "$AUNORI_DIR/paquetes/programas/$g.txt" ] && PROG_DISPONIBLES+=("$g"); done
-for f in "$AUNORI_DIR"/paquetes/programas/*.txt; do en_lista "$(basename "$f" .txt)" "${PROG_DISPONIBLES[@]}" || PROG_DISPONIBLES+=("$(basename "$f" .txt)"); done
-programa_defecto_no() { grep -q '^# defecto: no$' "$AUNORI_DIR/paquetes/programas/$1.txt"; }
-PROG_REGISTRO="$(motor_aunori instalacion programas --json 2>/dev/null | jq -c '.datos.programas' 2>/dev/null || echo null)"
-PROG_ELEGIDOS=() PROG_NUEVOS=()
-if [ "$PROG_REGISTRO" = null ] && [ -f "$CFG/aunori/instalacion.json" ]; then
-    for g in "${PROG_DISPONIBLES[@]}"; do programa_defecto_no "$g" || PROG_ELEGIDOS+=("$g"); done   # instalado antes de que se pudiera elegir: traía los de fábrica
-else
-    while IFS= read -r g; do [ -n "$g" ] && PROG_ELEGIDOS+=("$g"); done < <(jq -r '.[]?' <<<"$PROG_REGISTRO" 2>/dev/null || true)
-fi
-# del registro, solo los grupos que existen hoy
-r=()
-for g in "${PROG_ELEGIDOS[@]}"; do
-    if en_lista "$g" "${PROG_DISPONIBLES[@]}" && ! en_lista "$g" "${r[@]}"; then r+=("$g"); fi
-done
-PROG_ELEGIDOS=("${r[@]}")
-[ "$SOLO" = 0 ] || PROG_ELEGIDOS=()   # lo de esos módulos y nada más
-[ ${#PROG_ELEGIDOS[@]} -eq 0 ] || decir "$(t "Ya elegidos: {lista}" lista="${PROG_ELEGIDOS[*]}")"
-elegir_programa() { en_lista "$1" "${PROG_ELEGIDOS[@]}" || { PROG_ELEGIDOS+=("$1"); PROG_NUEVOS+=("$1"); }; }
-if [ -n "$PROGRAMAS_PEDIDOS" ]; then
-    IFS=',' read -r -a pedidos <<<"$PROGRAMAS_PEDIDOS"
-    for g in "${pedidos[@]}"; do
-        g="${g// /}"; [ -n "$g" ] || continue
-        en_lista "$g" "${PROG_DISPONIBLES[@]}" || { aviso "$(t "No hay un grupo de programas «{g}». Disponibles: {lista}" g="$g" lista="${PROG_DISPONIBLES[*]}")"; exit 2; }
-        elegir_programa "$g"
-    done
-elif [ "$ACTUALIZAR" = 0 ]; then
-    for g in "${PROG_DISPONIBLES[@]}"; do
-        en_lista "$g" "${PROG_ELEGIDOS[@]}" && continue
-        programa_viene "$g" || continue
-        if [ -t 0 ]; then
-            _preg_txt="$(sed -n 's/^# pregunta: //p' "$AUNORI_DIR/paquetes/programas/$g.txt")"
-            if programa_defecto_no "$g"; then _preg_fn=preguntar_sN; else _preg_fn=preguntar_sn; fi
-            if "$_preg_fn" "$(t "¿{pregunta}?" pregunta="$(t "$_preg_txt")")"; then
-                elegir_programa "$g"
-            else
-                decir "$(t "Sin «{g}» (se agrega después con --programas {g})." g="$g")"
+        if es_portatil; then
+            if hay_swap_disco; then
+                modulo_recomendado hibernacion "$(t "Hibernar: apagarse del todo y volver como estaba")" "$(t "¿Instalar «hibernacion»: hibernar como apagado real; suspender pasa a hibernar a los 10 min?")"
             fi
-        elif ! programa_defecto_no "$g"; then
-            elegir_programa "$g"   # sin terminal: solo los de fábrica
+            modulo_recomendado guardian "$(t "Que no se caliente despierta dentro de la funda")" "$(t "¿Instalar «guardian»: guardián de la funda y diario del reposo?")"
         fi
-    done
-fi
-[ "$SOLO" = 1 ] || decir "$(t "Programas de esta instalación: {lista}" lista="${PROG_ELEGIDOS[*]:-$(t "ninguno opcional")}")"
+        hay_nvidia && modulo_recomendado nvidia "$(t "Tu gráfica NVIDIA: video acelerado y suspender bien")" "$(t "¿Instalar «nvidia»: hay una GPU NVIDIA (aceleración de video y GLX en Hyprland)?")"
+        hay_teclado_rgb && modulo_recomendado teclado-rgb "$(t "La luz de tu teclado MSI, del color del paisaje")" "$(t "¿Instalar «teclado-rgb»: hay un teclado MSI con luz RGB (su color sigue al tema)?")"
+    fi
+    if [ -z "$PROGRAMAS_PEDIDOS" ]; then
+        for g in "${PROG_DISPONIBLES[@]}"; do
+            if en_lista "$g" "${PROG_ELEGIDOS[@]}" || ! programa_viene "$g"; then continue; fi
+            _preg_txt="$(sed -n 's/^# pregunta: //p' "$AUNORI_DIR/paquetes/programas/$g.txt")"
+            recomendar "programa:$g" "$(t "$(sed -n 's/^# corto: //p' "$AUNORI_DIR/paquetes/programas/$g.txt")")" "$(t "¿{pregunta}?" pregunta="$(t "$_preg_txt")")"
+        done
+    fi
+    [ "$DIAS_LISTA" -lt 3 ] || recomendar sistema "$(t "Actualizar antes el sistema: su lista de programas tiene {n} días" n="$DIAS_LISTA")" \
+        "$(t "La lista de programas de este equipo tiene {n} días y la descarga podría fallar. ¿Actualizar antes el sistema (recomendado)?" n="$DIAS_LISTA")"
+    if [ ${#REC[@]} -gt 0 ]; then
+        titulo "$(t "¿Instalar lo recomendado?")"
+        for x in "${REC_CORTO[@]}"; do plegar '  · ' '    ' "$x"; done
+        _todo=0
+        preguntar_sn "$(t "Con «no» eliges uno por uno.")" && _todo=1
+        for i in "${!REC[@]}"; do
+            x="${REC[$i]}"
+            case "$x" in
+                sistema) if [ $_todo = 1 ] || preguntar_sn "${REC_PREGUNTA[$i]}"; then ACTUALIZAR_SISTEMA=1; fi ;;
+                programa:*)
+                    g="${x#programa:}"
+                    if [ $_todo = 1 ] || preguntar_sn "${REC_PREGUNTA[$i]}"; then elegir_programa "$g"
+                    else decir "$(t "Sin «{g}» (se agrega después con --programas {g})." g="$g")"; fi ;;
+                arranque)
+                    # sobre un sistema sin escritorio no hay otra pantalla de entrada: sin esta no habría por dónde entrar
+                    if [ $_todo = 1 ] || ! hay_entrada; then
+                        [ $_todo = 1 ] || decir "$(t "«arranque» se instala siempre aquí: este equipo no tiene otra pantalla de entrada.")"
+                        elegir_modulo arranque
+                    else ofrecer arranque "${REC_PREGUNTA[$i]}"; fi ;;
+                *) if [ $_todo = 1 ]; then elegir_modulo "$x"; else ofrecer "$x" "${REC_PREGUNTA[$i]}"; fi ;;
+            esac
+        done
+    fi
 
-# ── 2. Paquetes ─────────────────────────────────────────────────────────────────────────
-paso "$(t "4. Paquetes")"
-LISTAS=("$AUNORI_DIR/paquetes/base.txt" "$AUNORI_DIR/paquetes/aur.txt")
+    if [ -z "$MODULOS_PEDIDOS" ] && ! en_lista asistente "${MOD_ELEGIDOS[@]}"; then
+        titulo "$(t "Nori, el asistente (opcional)")"
+        decir "$(t "Nori no trae una IA propia ni usa una en tu computadora: responde con la que tú ya tengas (Claude Code, Antigravity con Gemini, u opencode), con tu cuenta y por internet. Tu voz se convierte en texto aquí. A esa IA le llega texto, y una imagen de la pantalla solo si preguntas por algo que ves. Lo de todos los días, como subir el volumen, funciona sin IA.")"
+        ofrecer asistente "$(t "¿Instalar Nori? Para entender tu voz baja unos 500 MB más.")" no
+    fi
+    printf '\n'
+    decir "$(t "Eso es todo: ya no hay más preguntas. Lo que sigue tarda según tu internet, y puedes dejarlo solo.")"
+elif [ "$ACTUALIZAR" = 0 ] && [ -z "$PROGRAMAS_PEDIDOS" ]; then
+    for g in "${PROG_DISPONIBLES[@]}"; do programa_viene "$g" && elegir_programa "$g"; done   # sin terminal: los de fábrica
+fi
+if [ "$SOLO" = 0 ]; then
+    [ ${#USOS_ELEGIDOS[@]} -eq 0 ] || decir "$(t "Usos: {lista}" lista="${USOS_ELEGIDOS[*]}")"
+    decir "$(t "Módulos de esta instalación: {lista}" lista="${MOD_ELEGIDOS[*]:-$(t "ninguno")}")"
+    decir "$(t "Programas de esta instalación: {lista}" lista="${PROG_ELEGIDOS[*]}")"
+fi
+
+# ── 3. Paquetes: lo que Aunori necesita ─────────────────────────────────────────────────
+paso "$(t "3. Paquetes")"
 MOD_APLICAR=("${MOD_ELEGIDOS[@]}")
-[ "$SOLO" = 0 ] || { LISTAS=(); MOD_APLICAR=("${MOD_PEDIDOS[@]}"); }
+[ "$SOLO" = 0 ] || MOD_APLICAR=("${MOD_PEDIDOS[@]}")
+USOS_APLICAR=("${USOS_ELEGIDOS[@]}")
+[ "$SOLO" = 0 ] || USOS_APLICAR=("${USOS_NUEVOS[@]}")
+
+# Cuando un programa pide «alguno de estos», pacman toma el primero de su lista: aquí se le dice cuál
+proveedores() {
+    pacman -T jack >/dev/null 2>&1 || echo pipewire-jack             # no jack2: el sonido ya lo lleva pipewire
+    pacman -T opengl-driver >/dev/null 2>&1 || echo mesa             # no mesa-git
+    pacman -T qt6-multimedia-backend >/dev/null 2>&1 || echo qt6-multimedia-ffmpeg
+}
+# Lo que un grupo o un uso lleva además según el idioma de la persona
+paquetes_de_idioma() {
+    local region x
+    case "$1" in
+        ocr) case "$AUNORI_IDIOMA" in en) echo tesseract-data-eng ;; es) echo tesseract-data-spa ;; pt) echo tesseract-data-por ;; it) echo tesseract-data-ita ;; ru) echo tesseract-data-rus ;; esac ;;
+        estudiar | oficina)
+            region="${LANG:-}"; region="${region%%.*}"; region="${region#*_}"; region="${region,,}"
+            case "$AUNORI_IDIOMA" in
+                es) echo libreoffice-fresh-es hyphen-es mythes-es; x="hunspell-es_$region"; pacman -Si "$x" >/dev/null 2>&1 && echo "$x" || echo hunspell-es_any ;;
+                en) echo hyphen-en mythes-en; x="hunspell-en_$region"; pacman -Si "$x" >/dev/null 2>&1 && echo "$x" || echo hunspell-en_us ;;
+                pt) echo libreoffice-fresh-pt-br ;;                  # su corrector solo está en AUR
+                it) echo libreoffice-fresh-it hunspell-it hyphen-it mythes-it ;;
+                ru) echo libreoffice-fresh-ru hunspell-ru ;;
+            esac ;;
+    esac
+}
+# De una lista, lo que falta. «a|b» es cualquiera de los dos; sale entero, para poder probar el segundo
+faltan_de() {
+    local x y esta
+    [ $# -gt 0 ] || return 0
+    local -A no=()
+    while IFS= read -r x; do [ -n "$x" ] && no["$x"]=1; done < <(printf '%s\n' "$@" | tr '|' '\n' | xargs -d '\n' pacman -T 2>/dev/null || true)
+    for x in "$@"; do
+        esta=0
+        for y in ${x//|/ }; do [ -n "${no[$y]:-}" ] || esta=1; done
+        [ $esta = 1 ] || printf '%s\n' "$x"
+    done
+}
+en_repos() { [ $# -eq 0 ] || LC_ALL=C pacman -Si "$@" 2>/dev/null | sed -n 's/^Name *: //p' | sort -u; }
+# Sin preguntas. Si algo de lo que ya hay no puede convivir con lo nuevo, eso sí lo decide la persona: suena y pregunta
+poner() {
+    local dijo
+    if [ "$SIMULAR" = 0 ] && [ -t 0 ] && ! dijo="$(LC_ALL=C pacman -Sp --noconfirm "$@" 2>&1)" && grep -q 'conflict' <<<"$dijo"; then
+        printf '\a'
+        aviso "$(t "Algo que ya tienes no puede convivir con lo que se va a instalar. Lee lo que dice pacman y decide:")"
+        a_la_vista root pacman -S --needed "$@"
+        return
+    fi
+    a_la_vista root pacman -S --needed --noconfirm "$@"
+}
+AUR_RESPONDE=""
+aur_responde() {
+    if [ -z "$AUR_RESPONDE" ]; then
+        AUR_RESPONDE=no
+        curl -fsS -m 20 -o /dev/null 'https://aur.archlinux.org/rpc/v5/info?arg%5B%5D=paru' 2>/dev/null && AUR_RESPONDE=si
+        [ $AUR_RESPONDE = si ] || aviso "$(t "AUR no responde ahora: lo que viene de ahí se salta y la instalación sigue.")"
+    fi
+    [ $AUR_RESPONDE = si ]
+}
+de_aur() {   # un paquete; con límites, para que un servidor que se queda callado no la detenga
+    [ "$SIMULAR" = 0 ] || { hacer paru -S --needed --noconfirm --skipreview "$1"; return 0; }
+    command -v paru >/dev/null && aur_responde || return 1
+    a_la_vista env GIT_HTTP_LOW_SPEED_LIMIT=500 GIT_HTTP_LOW_SPEED_TIME=60 timeout --foreground 60m paru -S --needed --noconfirm --skipreview "$1"
+}
+# Pone lo que falta de una lista. Lo que falle no detiene lo demás: al final se vuelve a mirar qué faltó
+poner_lista() {
+    local x y repos=() aur=() hay
+    hay=" $(printf '%s\n' "$@" | sed 's/|.*//' | sort -u | tr '\n' ' ') "
+    # shellcheck disable=SC2086
+    hay=" $(en_repos $hay | tr '\n' ' ') "
+    for x in "$@"; do if [[ "$hay" == *" ${x%%|*} "* ]]; then repos+=("${x%%|*}"); else aur+=("$x"); fi; done
+    if [ ${#repos[@]} -gt 0 ]; then
+        decir "$(t "De los repositorios ({n}): {lista}" n="${#repos[@]}" lista="${repos[*]}")"
+        if ! poner "${repos[@]}"; then
+            [ "${ESENCIAL:-0}" = 0 ] || return 1
+            aviso "$(t "No se pudieron instalar todos juntos: se prueba uno por uno.")"
+            for x in "${repos[@]}"; do poner "$x" || aviso "$(t "«{p}» no se instaló." p="$x")"; done
+        fi
+    fi
+    for x in "${aur[@]}"; do
+        decir "$(t "De AUR: {p}" p="${x%%|*}")"
+        if de_aur "${x%%|*}"; then continue; fi
+        y=""
+        [[ "$x" != *"|"* ]] || y="$(en_repos "${x#*|}")"
+        if [ -n "$y" ]; then
+            decir "$(t "En su lugar, de los repositorios: {p}" p="$y")"
+            poner "$y" && continue
+        fi
+        aviso "$(t "«{p}» no se instaló." p="${x%%|*}")"
+    done
+}
+necesita_red() { [ "$SIMULAR" = 1 ] || hay_red || sin_red; }
+
+ESENCIALES=() EXTRAS=() DADOS=()
+if [ "$SOLO" = 0 ]; then
+    mapfile -t ESENCIALES < <(lista_paquetes "$AUNORI_DIR/paquetes/base.txt" "$AUNORI_DIR/paquetes/aur.txt"; proveedores)
+    if [ "${ID:-}" = "cachyos" ] && pacman -Si cachy-update >/dev/null 2>&1; then ESENCIALES+=(cachy-update); fi
+fi
+mapfile -t FALTAN < <(faltan_de "${ESENCIALES[@]}")
+if [ "$ACTUALIZAR_SISTEMA" = 1 ]; then
+    necesita_red
+    a_la_vista root pacman -Syu --noconfirm || aviso "$(t "El sistema no se actualizó; se sigue con lo que hay.")"
+fi
+if [ ${#FALTAN[@]} -gt 0 ]; then
+    necesita_red
+    pedir_clave
+    ESENCIAL=1 poner_lista "${FALTAN[@]}" ||
+        fallo "$(t "Los paquetes no se instalaron. Si arriba dice «404», la lista de paquetes de este equipo es vieja: «sudo pacman -Syu» y otra vez.")"
+elif [ "$SOLO" = 0 ]; then
+    decir "$(tn "${#ESENCIALES[@]}" "El paquete ya está instalado." "Los {n} paquetes ya están instalados.")"
+else
+    decir "$(t "No necesita paquetes de más.")"
+fi
+
+# ── 4. Programas: los de todos los días, los de cada uso y los de los módulos ───────────
+[ $((SOLO == 1 && ${#USOS_APLICAR[@]} + ${#PROG_ELEGIDOS[@]} == 0)) = 1 ] || paso "$(t "4. Programas")"
 for m in "${MOD_APLICAR[@]}"; do
-    [ -f "$AUNORI_DIR/paquetes/opcionales/$m.txt" ] && LISTAS+=("$AUNORI_DIR/paquetes/opcionales/$m.txt")
+    [ -f "$AUNORI_DIR/paquetes/opcionales/$m.txt" ] && mapfile -t -O "${#EXTRAS[@]}" EXTRAS < <(lista_paquetes "$AUNORI_DIR/paquetes/opcionales/$m.txt")
 done
-for g in "${PROG_ELEGIDOS[@]}"; do LISTAS+=("$AUNORI_DIR/paquetes/programas/$g.txt"); done
 PERSONALES="$CFG/aunori/personal/paquetes.txt"
 if [ "$PERSONAL" = 1 ]; then
-    if [ -f "$PERSONALES" ]; then LISTAS+=("$PERSONALES"); else aviso "$(t "No existe {ruta}: no hay apps personales que instalar." ruta="${PERSONALES/#$HOME/\~}")"; fi
+    if [ -f "$PERSONALES" ]; then mapfile -t -O "${#EXTRAS[@]}" EXTRAS < <(lista_paquetes "$PERSONALES"); else aviso "$(t "No existe {ruta}: no hay apps personales que instalar." ruta="${PERSONALES/#$HOME/\~}")"; fi
 fi
-TODOS=()
-[ ${#LISTAS[@]} -eq 0 ] || mapfile -t TODOS < <(lista_paquetes "${LISTAS[@]}")
-if [ "$SOLO" = 0 ] && [ "${ID:-}" = "cachyos" ] && pacman -Si cachy-update >/dev/null 2>&1; then
-    en_lista cachy-update "${TODOS[@]}" || TODOS+=(cachy-update)
-fi
-if en_lista ocr "${PROG_ELEGIDOS[@]}"; then
-    case "$AUNORI_IDIOMA" in
-        en) _tess_pkg="tesseract-data-eng" ;;
-        es) _tess_pkg="tesseract-data-spa" ;;
-        pt) _tess_pkg="tesseract-data-por" ;;
-        it) _tess_pkg="tesseract-data-ita" ;;
-        ru) _tess_pkg="tesseract-data-rus" ;;
-        *)  _tess_pkg="" ;;
-    esac
-    if [ -n "$_tess_pkg" ] && pacman -Si "$_tess_pkg" >/dev/null 2>&1; then
-        en_lista "$_tess_pkg" "${TODOS[@]}" || TODOS+=("$_tess_pkg")
-    fi
-fi
-if en_lista oficina "${PROG_ELEGIDOS[@]}"; then
-    case "$AUNORI_IDIOMA" in
-        es) _lo_pkg="libreoffice-fresh-es" ;;
-        pt) _lo_pkg="libreoffice-fresh-pt-br" ;;
-        it) _lo_pkg="libreoffice-fresh-it" ;;
-        ru) _lo_pkg="libreoffice-fresh-ru" ;;
-        *)  _lo_pkg="" ;;
-    esac
-    if [ -n "$_lo_pkg" ] && pacman -Si "$_lo_pkg" >/dev/null 2>&1; then
-        en_lista "$_lo_pkg" "${TODOS[@]}" || TODOS+=("$_lo_pkg")
-    fi
-fi
-# Una lista de paquetes vieja pide versiones que los servidores ya borraron (404). Se ofrece actualizar el
-# sistema entero; nunca solo la lista, que deja el equipo a medias.
-ACTUALIZADO=0
-ofrecer_actualizar() {
-    local nueva dias
-    [ "$ACTUALIZADO" = 0 ] || return 0
-    ACTUALIZADO=1
-    nueva="$(stat -c %Y "${AUNORI_PACMAN_SYNC:-/var/lib/pacman/sync}"/*.db 2>/dev/null | sort -n | tail -1 || true)"
-    [ -n "$nueva" ] || return 0
-    dias=$((($(date +%s) - nueva) / 86400))
-    [ "$dias" -ge 3 ] || return 0
-    decir "$(t "La lista de paquetes de este equipo tiene {n} días: los servidores ya pudieron borrar esas versiones, y la descarga fallaría." n="$dias")"
-    [ -t 0 ] && preguntar_sn "$(t "¿Actualizar antes el sistema (recomendado)?")" || return 0
-    root pacman -Syu || aviso "$(t "El sistema no se actualizó; se sigue con lo que hay.")"
-}
-FALTAN=()
-[ ${#TODOS[@]} -eq 0 ] || mapfile -t FALTAN < <(pacman -T "${TODOS[@]}" 2>/dev/null || true)
-if [ ${#TODOS[@]} -eq 0 ]; then
-    decir "$(t "No necesita paquetes de más.")"
-elif [ ${#FALTAN[@]} -eq 0 ]; then
-    decir "$(tn "${#TODOS[@]}" "El paquete ya está instalado." "Los {n} paquetes ya están instalados.")"
-else
-    if ! getent ahosts archlinux.org >/dev/null 2>&1; then
-        aviso "$(tn "${#FALTAN[@]}" "Falta {n} paquete y no hay red. Conéctate y vuelve a correr el instalador." "Faltan {n} paquetes y no hay red. Conéctate y vuelve a correr el instalador.")"
-        exit 1
-    fi
-    ofrecer_actualizar
-    DE_REPO=() DE_AUR=()
-    for p in "${FALTAN[@]}"; do
-        if pacman -Si "$p" >/dev/null 2>&1; then DE_REPO+=("$p"); else DE_AUR+=("$p"); fi
+# Los de grupos y usos se anotan: si más adelante falta uno que ya se había puesto, es que la persona lo quitó, y solo
+# vuelve si pide ese grupo o ese uso por su nombre
+de_grupo() {   # archivo · grupo o uso · ¿se acaba de pedir?
+    local x lista
+    mapfile -t lista < <({ lista_paquetes "$1"; paquetes_de_idioma "$2" | tr ' ' '\n'; } | sed '/^$/d' | sort -u)
+    for x in "${lista[@]}"; do
+        DADOS+=("$x")
+        if [ "$3" = 0 ] && en_lista "$x" "${YA_DADOS[@]}"; then continue; fi
+        en_lista "$x" "${EXTRAS[@]}" || EXTRAS+=("$x")
     done
-    if [ ${#DE_REPO[@]} -gt 0 ]; then
-        decir "$(t "De los repositorios ({n}): {lista}" n="${#DE_REPO[@]}" lista="${DE_REPO[*]}")"
-        root pacman -S --needed "${DE_REPO[@]}" ||
-            fallo "$(t "Los paquetes no se instalaron. Si arriba dice «404», la lista de paquetes de este equipo es vieja: «sudo pacman -Syu» y otra vez.")"
-    fi
-    if [ ${#DE_AUR[@]} -gt 0 ]; then
-        decir "$(t "De AUR con paru ({n}): {lista}" n="${#DE_AUR[@]}" lista="${DE_AUR[*]}")"
-        hacer paru -S --needed --noconfirm --skipreview "${DE_AUR[@]}"
-    fi
+}
+for g in "${PROG_ELEGIDOS[@]}"; do de_grupo "$AUNORI_DIR/paquetes/programas/$g.txt" "$g" "$(en_lista "$g" "${PROG_NUEVOS[@]}" && echo 1 || echo 0)"; done
+for u in "${USOS_APLICAR[@]}"; do de_grupo "$AUNORI_DIR/paquetes/usos/$u.txt" "$u" "$(en_lista "$u" "${USOS_NUEVOS[@]}" && echo 1 || echo 0)"; done
+mapfile -t FALTAN < <(faltan_de "${EXTRAS[@]}")
+if [ ${#FALTAN[@]} -gt 0 ]; then
+    necesita_red
+    pedir_clave
+    poner_lista "${FALTAN[@]}"
+elif [ ${#EXTRAS[@]} -gt 0 ]; then
+    decir "$(tn "${#EXTRAS[@]}" "El paquete ya está instalado." "Los {n} paquetes ya están instalados.")"
+else
+    decir "$(t "No necesita paquetes de más.")"
 fi
-if en_lista juegos "${MOD_APLICAR[@]}" && ! command -v steam >/dev/null; then ofrecer_actualizar; fi   # Steam baja sus paquetes aparte
 # Lo que ya había llegado con otro programa se apunta como pedido: si no, se iría al quitar ese programa (o Plasma)
-AJENOS=()
+AJENOS=() TODOS=()
+mapfile -t TODOS < <(printf '%s\n' "${ESENCIALES[@]}" "${EXTRAS[@]}" | tr '|' '\n' | sed '/^$/d' | sort -u)
 [ ${#TODOS[@]} -eq 0 ] || mapfile -t AJENOS < <(pacman -Qdq "${TODOS[@]}" 2>/dev/null || true)
 if [ ${#AJENOS[@]} -gt 0 ]; then
     decir "$(t "Se apuntan como pedidos, para que no se vayan al quitar otro programa: {lista}" lista="${AJENOS[*]}")"
+    pedir_clave
     root pacman -D -q --asexplicit "${AJENOS[@]}" || true
 fi
 # Hasta 0.1.0 los colores de las apps de KDE traían media sesión de Plasma. Si no es el escritorio de nadie, ya sobra
@@ -496,17 +728,6 @@ if command -v qs >/dev/null; then
     fi
     decir "$(t "Quickshell {ver}: sí" ver="$(qs --version | sed -n '1s/^[Qq]uickshell \([0-9.]*\).*/\1/p')")"
 fi
-# Zen queda como navegador predeterminado solo si se eligió en esta instalación:
-# al actualizar no se toca el que haya escogido la persona después
-if en_lista navegador "${PROG_NUEVOS[@]}"; then
-    zen="$(cd /usr/share/applications 2>/dev/null && ls zen*.desktop 2>/dev/null | head -1)"
-    if [ -n "$zen" ]; then
-        hacer "$AUNORI_DIR/motor/bin/aunori" apps predeterminada navegador "$zen" --origen cli | sed 's/^/  /' || true
-    elif [ "$SIMULAR" = 1 ]; then
-        decir "$(t "[simular] Zen quedaría como navegador predeterminado.")"
-    fi
-fi
-
 SIM=()
 [ "$SIMULAR" = 1 ] && SIM=(--simular)
 DATOS="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -519,12 +740,14 @@ cuenta() {
     # Se copian los archivos que tocan los generadores del tema; se apartan los que van a ser enlaces
     # (motor/bin, ~/.config/hypr, el shell y los servicios).
     paso "$(t "5. Respaldo (en ~/.local/state/aunori/antes-de-aunori/)")"
+    # con qué se abre cada cosa: solo al instalar; al actualizar ya puede haber elecciones hechas con Aunori puesto
+    PREDET=(); [ "$PRIMERA" = 0 ] || PREDET=("$CFG/mimeapps.list")
     motor_aunori instalacion respaldar "$FECHA" "${SIM[@]}" \
-        --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$BIN/aunori-asistente" "$BIN/aunori-bloquear" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$UNIDADES/aunori-bloqueo.service" "$UNIDADES/aunori-bloqueo-respaldo.service" "$UNIDADES/aunori-apps.target" "$CFG/hypr" "$CFG/quickshell/aunori" \
+        --mover "$BIN/aunori" "$BIN/aunori-sesion" "$BIN/aunori-sincronizar" "$BIN/aunori-asistente" "$BIN/aunori-bloquear" "$UNIDADES/aunori-sesion.service" "$UNIDADES/aunori-shell.service" "$UNIDADES/aunori-portapapeles.service" "$UNIDADES/aunori-sincronizar.service" "$UNIDADES/aunori-bloqueo.service" "$UNIDADES/aunori-bloqueo-respaldo.service" "$UNIDADES/aunori-apps.target" "$CFG/hypr" "$CFG/quickshell/aunori" "$DATOS/applications/zz-aunori-documentos.desktop" "$DATOS/applications/zz-aunori-sin-app.desktop" \
         --copiar "$CFG/environment.d/90-aunori.conf" "$CFG/environment.d/90-aunori-path.conf" "$CFG/fish/conf.d/90-aunori-path.fish" \
         "$CFG/kitty/kitty.conf" "$CFG/kitty/aunori-colores.conf" "$CFG/gtk-3.0/gtk.css" "$CFG/gtk-4.0/gtk.css" \
-        "$CFG/kdeglobals" "$CFG/qt6ct/qt6ct.conf" "$CFG/qt6ct/colors/Aunori.conf" "$DATOS/color-schemes/Aunori.colors" "$HOME/.icons/default/index.theme" | sed 's/^/  /'
-    motor_aunori instalacion gsettings-antes "${SIM[@]}" | sed 's/^/  /'
+        "${PREDET[@]}" "$CFG/kdeglobals" "$CFG/qt6ct/qt6ct.conf" "$CFG/qt6ct/colors/Aunori.conf" "$DATOS/color-schemes/Aunori.colors" "$HOME/.icons/default/index.theme" | sangrar
+    motor_aunori instalacion gsettings-antes "${SIM[@]}" | sangrar
 
     # ── 4. Enlaces y archivos (10 §3) ───────────────────────────────────────────────────────
     paso "$(t "6. Enlaces y archivos")"
@@ -543,13 +766,13 @@ cuenta() {
     if [ "$SIMULAR" = 1 ]; then
         decir "$(t "[simular] guardar idioma «{idioma}» en ajustes.json" idioma="$AUNORI_IDIOMA")"
     else
-        AUNORI_SIN_SISTEMA=1 "$AUNORI_DIR/motor/bin/aunori" ajustes idioma "$AUNORI_IDIOMA" --origen cli | sed 's/^/  /' || fallo "$(t "no se guardó el idioma.")"
+        AUNORI_SIN_SISTEMA=1 "$AUNORI_DIR/motor/bin/aunori" ajustes idioma "$AUNORI_IDIOMA" --origen cli | sangrar || fallo "$(t "no se guardó el idioma.")"
     fi
     # Hyprland: primero sus datos, para que al recargar por el enlace nunca arranque sin ellos.
     if [ "$SIMULAR" = 1 ]; then
         decir "$(t "[simular] aunori hypr generar → ~/.cache/aunori/hypr/datos.lua")"
     else
-        "$AUNORI_DIR/motor/bin/aunori" hypr generar --sin-aplicar | sed 's/^/  /' || fallo "$(t "no se generaron los datos de Hyprland.")"
+        "$AUNORI_DIR/motor/bin/aunori" hypr generar --sin-aplicar | sangrar || fallo "$(t "no se generaron los datos de Hyprland.")"
     fi
     enlazar "$AUNORI_DIR/hypr" "$CFG/hypr"
     # Hyprland no nota solo que su carpeta pasó a ser un enlace: se recarga si hay sesión.
@@ -561,18 +784,32 @@ cuenta() {
         fi
     fi
     enlazar "$AUNORI_DIR/shell" "$CFG/quickshell/aunori"
+    # Los archivos que ninguna app abre: Aunori dice qué son y ofrece instalar con qué (motor/aunori/sin_app.py)
+    for d in zz-aunori-documentos zz-aunori-sin-app; do enlazar "$AUNORI_DIR/sistema/apps/$d.desktop" "$DATOS/applications/$d.desktop"; done
+    ! command -v update-desktop-database >/dev/null || hacer update-desktop-database -q "$DATOS/applications" || true
+
+    # Los predeterminados. Zen, solo la primera vez: después manda el que escoja la persona. Los demás (PDF, imágenes,
+    # video…) los pone la sesión al entrar, y solo los que nadie haya elegido (preferencias.sensatas)
+    if [ "$PRIMERA" = 1 ] || en_lista basicas "${PROG_NUEVOS[@]}"; then
+        if [ "$SIMULAR" = 1 ]; then
+            decir "$(t "[simular] Zen quedaría como navegador predeterminado.")"
+        else
+            zen="$(cd /usr/share/applications 2>/dev/null && ls zen*.desktop 2>/dev/null | head -1 || true)"
+            [ -z "$zen" ] || "$AUNORI_DIR/motor/bin/aunori" apps predeterminada navegador "$zen" --origen cli | sangrar || true
+        fi
+    fi
 
     # ── 5. Detección (10 §4) ────────────────────────────────────────────────────────────────
     paso "$(t "7. Detección del equipo")"
     if [ "$SIMULAR" = 1 ]; then
         decir "$(t "[simular] detectar el equipo → ~/.config/aunori/hardware.json")"
     else
-        motor_aunori hardware detectar | sed 's/^/  /'
+        motor_aunori hardware detectar | sangrar
     fi
     if [ "$SIMULAR" = 1 ]; then
         decir "$(t "[simular] detectar las pantallas → ~/.config/aunori/pantallas.json")"
     else
-        "$AUNORI_DIR/motor/bin/aunori" hypr pantallas | sed 's/^/  /'
+        "$AUNORI_DIR/motor/bin/aunori" hypr pantallas | sangrar
     fi
 
     # ── 6. Generadores ──────────────────────────────────────────────────────────────────────
@@ -585,15 +822,15 @@ cuenta() {
     else
         for gen in "generar_paletas.py --tablas" "generar_iconos.py" "generar_sonidos.py" "generar_apps.py --paisaje $PAISAJE --variante $VARIANTE --aplicar"; do
             # shellcheck disable=SC2086
-            python3 -I "$AUNORI_DIR/tema/"$gen | sed 's/^/  /' || fallo "$(t "el generador {gen} no terminó." gen="${gen%% *}")"
+            python3 -I "$AUNORI_DIR/tema/"$gen | sangrar || fallo "$(t "el generador {gen} no terminó." gen="${gen%% *}")"
         done
         # Datos de Hyprland con las pantallas detectadas; Hyprland exporta atajos.json al cargarlos.
-        "$AUNORI_DIR/motor/bin/aunori" hypr generar | sed 's/^/  /' || fallo "$(t "no se generaron los datos de Hyprland.")"
+        "$AUNORI_DIR/motor/bin/aunori" hypr generar | sangrar || fallo "$(t "no se generaron los datos de Hyprland.")"
     fi
 
     # ── 7. Servicios ────────────────────────────────────────────────────────────────────
     paso "$(t "9. Servicios")"
-    # Cuelgan de hyprland-session.target (02 §5): Plasma no los arranca.
+    # Cuelgan de hyprland-session.target (02 §5): otro escritorio no los arranca.
     for u in aunori-sesion aunori-shell aunori-portapapeles aunori-sincronizar aunori-bloqueo aunori-bloqueo-respaldo; do enlazar "$AUNORI_DIR/systemd/$u.service" "$UNIDADES/$u.service"; done
     enlazar "$AUNORI_DIR/systemd/aunori-apps.target" "$UNIDADES/aunori-apps.target"      # las apps del inicio: la arranca Hyprland al entrar
     hacer systemctl --user daemon-reload
@@ -637,8 +874,19 @@ paso "$(t "11. Registro")"
 VERSION="$(git -C "$AUNORI_DIR" describe --tags --always --dirty 2>/dev/null || echo desconocida)"
 PROGS=()
 [ "$SOLO" = 1 ] || PROGS=(--programas "$(IFS=,; echo "${PROG_ELEGIDOS[*]}")")
+# De los programas, qué quedó de verdad: con eso se sabe después si uno falta porque falló o porque la persona lo quitó
+FALTARON=()
+if [ "$SIMULAR" = 0 ]; then
+    mapfile -t FALTARON < <(faltan_de "${ESENCIALES[@]}" "${EXTRAS[@]}" | sort -u)
+    en_lista juegos "${MOD_APLICAR[@]}" && ! command -v steam >/dev/null && FALTARON+=(steam)
+    en_lista juegos "${MOD_APLICAR[@]}" && ! command -v epic-games-launcher >/dev/null && FALTARON+=(epic-games-launcher-bin)
+    r=()
+    for x in "${DADOS[@]}"; do en_lista "$x" "${FALTARON[@]}" || r+=("$x"); done
+    DADOS=("${r[@]}")
+fi
+PROGS+=(--usos "$(IFS=,; echo "${USOS_ELEGIDOS[*]}")" --dados "$(IFS=,; echo "${DADOS[*]}")")
 motor_aunori instalacion registrar "${SIM[@]}" --version "$VERSION" \
-    --modulos "$(IFS=,; echo "${MOD_INSTALADOS[*]}")" --sistema "$(IFS=,; echo "${SISTEMA[*]}")" "${PROGS[@]}" | sed 's/^/  /'
+    --modulos "$(IFS=,; echo "${MOD_INSTALADOS[*]}")" --sistema "$(IFS=,; echo "${SISTEMA[*]}")" "${PROGS[@]}" | sangrar
 
 # ── 10. Verificación ────────────────────────────────────────────────────────────────────
 paso "$(t "12. Verificación")"
@@ -666,7 +914,7 @@ else
     # trae lo mismo que el repositorio publicado, y el nombre de la cuenta puede ser una palabra común.
     if [ "$SOLO" = 0 ] && { [ -n "$(git -C "$AUNORI_DIR" status --porcelain 2>/dev/null)" ] ||
         [ -n "$(git -C "$AUNORI_DIR" rev-list '@{u}..HEAD' 2>/dev/null)" ]; }; then
-        "$AUNORI_DIR/pruebas/portabilidad.sh" | tail -n 1 | sed 's/^/  /' || AVISOS=$((AVISOS + 1))
+        "$AUNORI_DIR/pruebas/portabilidad.sh" | tail -n 1 | sangrar || AVISOS=$((AVISOS + 1))
     fi
 fi
 
@@ -678,16 +926,34 @@ elif [ "$AVISOS" -gt 0 ]; then
 else
     decir "$(t "Instalado. Bitácora: {log}" log="${LOG/#$HOME/\~}")"
 fi
+if [ ${#FALTARON[@]} -gt 0 ]; then
+    aviso "$(t "No se pudo instalar: {lista}. Aunori funciona sin eso. Para reintentarlo, con internet: «{cmd}»" \
+        lista="$(printf '%s, ' "${FALTARON[@]%%|*}" | sed 's/, $//')" cmd="${AUNORI_DIR/#$HOME/\~}/instalar --actualizar")"
+fi
 # Lo que sigue, si aún no se está en Hyprland (la primera vez, desde una consola u otra sesión)
 if [ "$SIMULAR" = 0 ] && [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     # con los datos de una instalación anterior la bienvenida ya está hecha: se vuelve a lo de antes
     if [ -n "${NIRI_SOCKET:-}" ] && [ -e "${XDG_RUNTIME_DIR:-/nada}/aunori-entrada/pid" ]; then      # desde la sesión de respaldo (02 §5.1)
         decir "$(t "Ya puedes regresar: «Volver a Aunori», en la barra.")"
-    elif [ -x /usr/lib/aunori/entrar ]; then
-        decir "$(t "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Aunori».")"
-    elif jq -e '.primer_uso.hecho == true' "$CFG/aunori/ajustes.json" >/dev/null 2>&1; then
-        decir "$(t "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Hyprland». Tus ajustes de antes siguen ahí.")"
+    elif ! hay_entrada; then
+        aviso "$(t "Este equipo no tiene pantalla de entrada, y sin ella no se abre Aunori. Agrégala con: «{cmd}»" cmd="${AUNORI_DIR/#$HOME/\~}/instalar --modulos arranque")"
     else
-        decir "$(t "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Hyprland». Al entrar verás la bienvenida.")"
+        if ! en_lista arranque "${MOD_INSTALADOS[@]}"; then
+            decir "$(t "Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «{sesion}»." sesion="$([ -x /usr/lib/aunori/entrar ] && echo Aunori || echo Hyprland)")"
+        elif jq -e '.primer_uso.hecho == true' "$CFG/aunori/ajustes.json" >/dev/null 2>&1; then
+            decir "$(t "Al encender, escribe tu contraseña y Aunori abre solo. Tus ajustes de antes siguen ahí.")"
+        else
+            decir "$(t "Al encender, escribe tu contraseña: Aunori abre solo y te da la bienvenida.")"
+        fi
+        if [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
+            printf '\n'
+            # en otro escritorio puede haber algo abierto sin guardar: ahí Intro no reinicia
+            if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+                preguntar_sN "$(t "¿Reiniciar ahora? Guarda antes lo que tengas abierto.")" && reinicia=1 || reinicia=0
+            else
+                preguntar_sn "$(t "¿Reiniciar ahora?")" && reinicia=1 || reinicia=0
+            fi
+            if [ $reinicia = 1 ]; then systemctl reboot; else decir "$(t "Cuando quieras: escribe «reboot».")"; fi
+        fi
     fi
 fi

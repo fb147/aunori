@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+# corto: Los botones de tu ratón o teclado Logitech
 # pregunta: Instalar Solaar para tu ratón o teclado Logitech
 # si: hay un receptor o equipo Logitech conectado (USB 046d)
 solaar

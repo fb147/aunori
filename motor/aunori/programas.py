@@ -3,6 +3,7 @@
 
   aunori apps instalar "<app>" [abrir]     de los repositorios o, si no está, de AUR
   aunori apps quitar "<app>"               con lo que ya nadie más usa
+  aunori apps disponibles "<nombre>"       las que se llaman así y no están: lo que ofrece el buscador (05 §12)
 
 Las dos trabajan a la vista, en una terminal que enseña lo que cambia y pide la contraseña: Aunori nunca la ve. Al
 terminar, la terminal llama a «apps terminado», que comprueba si de verdad quedó, avisa y, si se pidió, abre la app."""
@@ -17,10 +18,12 @@ import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
-from . import abrir, accesos, acciones, idioma
+from . import abrir, accesos, acciones, idioma, sin_app
 from .acciones import accion
 from .base import Resultado, config_dir, lanzar, ruta_repo
+from .base import abrir as abrir_archivo
 
 
 def _correr(cmd: list[str], espera: float = 20) -> subprocess.CompletedProcess[str]:
@@ -74,7 +77,7 @@ def _limpio(dicho: str) -> str:
 
 
 def _de_lista(p: dict[str, Any]) -> dict[str, Any]:
-    base = {"nombre": p["nombre"], "nota": p.get("nota") or "", "conocida": True, "votos": 0}
+    base = {"nombre": p["nombre"], "nota": p.get("nota") or "", "conocida": True, "votos": 0, **{k: p[k] for k in ("uso", "inicia") if p.get(k)}}
     repos = next((x for x in p["paquetes"] if _en_repos(x)), "")
     if repos:
         return {**base, "paquete": repos, "via": "pacman"}
@@ -111,6 +114,31 @@ def buscar(dicho: str) -> dict[str, Any]:
         nombres += sorted((x for x in _correr(["pacman", "-Ssq", "--", re.escape(posibles[-1])]).stdout.split() if posibles[-1] in x), key=len)[:4]
     raise ValueError(idioma.t("No encuentro «{app}» para instalar. Se parecen: {lista}.", app=dicho, lista=", ".join(dict.fromkeys(nombres))) if nombres
                      else idioma.t("No encuentro «{app}» para instalar.", app=dicho))
+
+
+def disponibles(args: list[str]) -> Resultado:
+    """Para el buscador, mientras se escribe: rápido y sin internet. Las conocidas que se llaman así y no están, y el
+    paquete de los repositorios que se llame justo así."""
+    q = _limpio(" ".join(args))
+    if len(q) < 2:
+        return Resultado(True, "", {"apps": []})
+    puestos = set(_correr(["pacman", "-Qq"]).stdout.split())
+    def pega(p: dict[str, Any]) -> bool:
+        return any(n.startswith(q) or (len(q) > 2 and f" {q}" in n) for n in _nombres(p))
+    apps: dict[str, dict[str, str]] = {}
+    exacta = False
+    for p in conocidas():
+        if pega(p):
+            exacta = exacta or q in _nombres(p)
+            if not puestos & set(p["paquetes"]):
+                apps.setdefault(p["nombre"], {"nombre": p["nombre"], "nota": idioma.t(p["nota"]) if p.get("nota") else "", "icono": p["paquetes"][0].removesuffix("-bin")})
+    suelto = q.replace(" ", "-")
+    if not exacta and len(q) > 2 and suelto not in puestos and re.fullmatch(r"[a-z0-9][a-z0-9+._-]*", suelto):
+        r = _correr(["pacman", "-Si", "--", suelto])
+        m = re.search(r"^Description\s*: (.+)$", r.stdout, re.M) if r.returncode == 0 else None
+        if m:
+            apps.setdefault(suelto, {"nombre": suelto, "nota": m[1], "icono": suelto})
+    return Resultado(True, "", {"apps": list(apps.values())[:4]})
 
 
 def conocida(dicho: str) -> bool:
@@ -160,6 +188,8 @@ def _terminal(titulo: str, dice: str, orden: list[str], trabajo: dict[str, Any])
 
 def _val_instalar(args: list[str]) -> dict[str, Any]:
     from . import juegos
+    archivo = unquote(args[-1].removeprefix("file://")) if len(args) > 1 and args[-1].startswith("file://") else ""      # el que se quería abrir (sin_app.py)
+    args = args[:-1] if archivo else args
     al_final = len(args) > 1 and args[-1].lower() in ("abrir", "open")
     dicho = " ".join(args[:-1] if al_final else args).strip()
     if not dicho:
@@ -170,7 +200,7 @@ def _val_instalar(args: list[str]) -> dict[str, Any]:
     v = buscar(dicho)
     if instalado(v["paquete"]):
         raise ValueError(idioma.t("«{app}» ya está en tu equipo.", app=v["nombre"]))
-    return {**v, "abrir": al_final}
+    return {**v, "abrir": al_final, "archivo": archivo}
 
 
 def _instalar(v: dict[str, Any]) -> None:
@@ -183,8 +213,11 @@ def _instalar(v: dict[str, Any]) -> None:
     if aur:
         dice += "\n" + idioma.t("Viene de AUR: lo mantiene la comunidad, no tu distribución. Puede tardar unos minutos.")
     orden = ["paru", "-S", "--needed", *(["--skipreview"] if v["conocida"] else []), "--", v["paquete"]] if aur else ["sudo", "pacman", "-S", "--needed", "--", v["paquete"]]
+    if v.get("uso"):                                # LibreOffice: en el idioma de la persona, con su corrector y sus letras
+        from . import modulos
+        orden = modulos.orden_uso(v["uso"])
     _terminal(idioma.t("Instalar «{app}»", app=v["nombre"]), dice, orden,
-              {"que": "instalar", "nombre": v["nombre"], "paquete": v["paquete"], "abrir": v["abrir"]})
+              {"que": "instalar", "nombre": v["nombre"], "paquete": v["paquete"], "abrir": v["abrir"], "archivo": v.get("archivo", ""), "inicia": v.get("inicia", "")})
 
 
 def _aviso_instalar(v: dict[str, Any], _origen: str) -> str:
@@ -325,6 +358,13 @@ def terminado(args: list[str]) -> Resultado:
     acceso = _su_acceso(t["paquete"]) if instalar else ""
     if instalar:
         texto = idioma.t("Listo: ya tienes «{app}».", app=app)
+        if t.get("archivo") and Path(t["archivo"]).exists():      # lo que se quería abrir cuando faltaba la app
+            abrir_archivo(t["archivo"])
+            acceso = ""
+        if t.get("inicia"):                                       # una IA: falta entrar con la cuenta, y eso se hace en su terminal
+            texto += " " + idioma.t("Falta entrar con tu cuenta: se abre en una terminal.")
+            if not abrir._sin_sistema():
+                lanzar(["kitty", "--title", app, t["inicia"]])
         if t.get("abrir") and acceso:
             r = acciones.ejecutar(acciones.buscar("apps", "abrir"), [acceso.removesuffix(".desktop")], t.get("origen") or "cli")
             texto = idioma.t("Listo: ya tienes «{app}», y te la abrí.", app=app) if r.ok else texto
@@ -338,4 +378,4 @@ def terminado(args: list[str]) -> Resultado:
     return Resultado(True, texto, {"quedo": True, "acceso": acceso})
 
 
-LECTURAS = {"terminado": terminado}
+LECTURAS = {"terminado": terminado, "disponibles": disponibles, "sin-app": sin_app.sin_app}

@@ -6,8 +6,39 @@ AUNORI_DIR="${AUNORI_DIR:-$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/
 SIMULAR="${AUNORI_SIMULAR:-0}"
 export AUNORI_DIR AUNORI_SIMULAR="$SIMULAR"
 
-decir() { printf '  %s\n' "$*"; }
-aviso() { printf '  ⚠ %s\n' "$*" >&2; }
+# La consola de texto (TERM=linux, donde se instala sobre un sistema sin escritorio) no trae estos signos en su letra:
+# se cambian por los que sí tiene. Los acentos, «» y ¿¡ se ven bien.
+consola() {
+    local x="$*"
+    if [ "${TERM:-}" = linux ]; then
+        x="${x//✓/√}"; x="${x//✗/x}"; x="${x//⚠/!}"; x="${x//›/>}"; x="${x//→/->}"; x="${x//…/...}"; x="${x//—/-}"; x="${x//“/\"}"; x="${x//”/\"}"; x="${x//•/·}"
+    fi
+    printf '%s' "$x"
+}
+
+# Un texto a lo ancho de la pantalla, con sangría y sin partir palabras. «instalar» pone AUNORI_ANCHO si hay una
+# pantalla; sin él (una bitácora, una prueba) sale en una sola línea.
+plegar() {
+    local sangria="$1" siguiente="$2" ancho="${AUNORI_ANCHO:-0}" parrafo linea palabra; shift 2
+    while IFS= read -r parrafo || [ -n "$parrafo" ]; do
+        if [ "$ancho" -lt 20 ] || [ $((${#sangria} + ${#parrafo})) -lt "$ancho" ]; then
+            printf '%s%s\n' "$sangria" "$parrafo"
+        else
+            linea=""
+            while IFS= read -r -d ' ' palabra || [ -n "$palabra" ]; do
+                if [ -z "$linea" ]; then linea="$sangria$palabra"
+                elif [ $((${#linea} + ${#palabra} + 1)) -lt "$ancho" ]; then linea+=" $palabra"
+                else printf '%s\n' "$linea"; linea="$siguiente$palabra"; fi
+            done <<<"$parrafo"
+            printf '%s\n' "${linea%$'\n'}"
+        fi
+        sangria="$siguiente"
+    done <<<"$(consola "$*")"
+}
+decir() { plegar '  ' '  ' "$*"; }
+aviso() { plegar "  $(consola ⚠) " '    ' "$*" >&2; }
+# Lo que escribe otra orden, con la misma sangría
+sangrar() { local l; while IFS= read -r l || [ -n "$l" ]; do decir "$l"; done; }
 
 # Orden de root: dice qué hace y lo corre con sudo (con --simular solo lo dice).
 root() {
@@ -105,12 +136,16 @@ idioma_meta() {
     _idioma_py meta "$1" || { [ "$1" = "sn" ] && printf '[S/n]' || printf '[s/N]'; }
 }
 
+# Una pregunta: sin saltar de renglón al final, para que la respuesta quede junto a ella
+decir_junto() { local x; x="$(plegar '  ' '  ' "$*")"; printf '%s ' "$x" >&2; }
+
 # Pregunta sí/no con «sí» por defecto (Enter acepta). Devuelve 0 si sí, 1 si no.
 # Sin respuesta posible (sin terminal o fin de la entrada) es «no», como antes de los idiomas.
 preguntar_sn() {
-    local pregunta="$1" sn r
+    local sn r
     sn="$(idioma_meta sn)"
-    read -r -p "  ${pregunta} ${sn} " r || return 1
+    decir_junto "$1 $sn"
+    read -r r || return 1
     [ -z "$r" ] && return 0
     if _idioma_py es-no "$r"; then return 1; fi
     return 0
@@ -118,9 +153,10 @@ preguntar_sn() {
 
 # Pregunta sí/no con «no» por defecto (Enter cancela). Devuelve 0 si sí, 1 si no.
 preguntar_sN() {
-    local pregunta="$1" sn r
+    local sn r
     sn="$(idioma_meta sN)"
-    read -r -p "  ${pregunta} ${sn} " r || return 1
+    decir_junto "$1 $sn"
+    read -r r || return 1
     [ -z "$r" ] && return 1
     _idioma_py es-si "$r"
 }

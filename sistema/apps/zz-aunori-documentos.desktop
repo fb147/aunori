@@ -1,0 +1,12 @@
+[Desktop Entry]
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Los que por dentro son otra cosa, y sin su app se abrirían en una que no sirve (motor/aunori/sin_app.py).
+# Va en ~/.local/share/applications; «zz-» lo deja al final: en cuanto hay una app de verdad para el tipo, gana ella.
+Type=Application
+Name=Aunori: buscar con qué abrirlo
+Name[en]=Aunori: find an app to open it
+Exec=aunori apps sin-app %F
+Icon=system-search
+NoDisplay=true
+StartupNotify=false
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/msword;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/vnd.ms-word.document.macroenabled.12;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel;application/vnd.oasis.opendocument.spreadsheet;application/vnd.ms-excel.sheet.macroenabled.12;application/vnd.openxmlformats-officedocument.spreadsheetml.template;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.ms-powerpoint;application/vnd.oasis.opendocument.presentation;application/vnd.openxmlformats-officedocument.presentationml.slideshow;application/vnd.openxmlformats-officedocument.presentationml.template;application/vnd.oasis.opendocument.graphics;application/vnd.ms-visio.drawing.main+xml;application/vnd.visio;application/vnd.ms-publisher;application/x-blender;application/x-kdenlive;application/x-krita;application/x-audacity-project;application/x-extension-fcstd;model/stl;model/step;model/iges;image/vnd.dxf;application/x-bittorrent;application/x-apkg;application/x-keepass2;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;application/x-ms-dos-executable;application/x-msdos-program;application/vnd.debian.binary-package;application/x-rpm;application/vnd.android.package-archive;

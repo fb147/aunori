@@ -3,10 +3,31 @@
 # Módulo «juegos»: Steam y Epic Games Launcher para el entorno Juegos. Al instalarse,
 # Aunori los ve solos: cada tienda en la barra lateral de Juegos y sus juegos en el muelle.
 # - Steam vive en el repositorio multilib; si está apagado, se activa en /etc/pacman.conf (con copia).
+# - Steam pide el controlador de Vulkan de 32 bits y pacman preguntaría cuál: se elige aquí, por la tarjeta del equipo.
 # - Epic: epic-games-launcher-bin del repositorio de CachyOS; en otro Arch, del AUR con paru.
 # Si una tienda no se instala, el resto de la instalación sigue: se puede después desde el widget Biblioteca.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
+
+# Los controladores de Vulkan (64 y 32 bits) de cada tarjeta de video. Sin una conocida, el que dibuja con el procesador
+vulkan_del_equipo() {
+    local d v p hay=0
+    for d in "${AUNORI_PCI:-/sys/bus/pci/devices}"/*; do
+        [[ "$(cat "$d/class" 2>/dev/null)" == 0x03* ]] || continue
+        v="$(cat "$d/vendor" 2>/dev/null)"
+        case "$v" in
+            0x8086) echo vulkan-intel lib32-vulkan-intel ;;
+            0x1002) echo vulkan-radeon lib32-vulkan-radeon ;;
+            0x10de)      # el de 32 bits tiene que ser de la misma rama que el controlador puesto
+                p="$(pacman -Qqs '^nvidia-(.*-)?utils$' 2>/dev/null | head -1 || true)"
+                if [ -n "$p" ]; then echo "lib32-$p"; else echo vulkan-nouveau lib32-vulkan-nouveau; fi ;;
+            0x1af4) echo vulkan-virtio lib32-vulkan-virtio ;;
+            *) continue ;;
+        esac
+        hay=1
+    done
+    [ $hay = 1 ] || echo vulkan-swrast lib32-vulkan-swrast
+}
 
 # ── Steam ──
 if command -v steam >/dev/null; then
@@ -18,14 +39,16 @@ else
             decir "$(t "Se piden permisos de administrador para activarlo en /etc/pacman.conf (copia en /etc/pacman.conf.antes-de-aunori).")"
             [ -f /etc/pacman.conf.antes-de-aunori ] || root cp -a /etc/pacman.conf /etc/pacman.conf.antes-de-aunori
             root sed -i '/^#\[multilib\]$/{s/^#//;n;s/^#[[:space:]]*Include/Include/}' /etc/pacman.conf
-            root pacman -Syu --needed
+            root pacman -Syu --needed --noconfirm
         else
             aviso "$(t "No encuentro la sección [multilib] en /etc/pacman.conf: actívala a mano y vuelve a correr «./instalar --modulos juegos».")"
         fi
     fi
     if [ "$SIMULAR" = 1 ] || pacman -Si steam >/dev/null 2>&1; then
-        decir "$(t "Instalando Steam (si pregunta por el controlador de Vulkan de 32 bits, elige el de tu tarjeta).")"
-        root pacman -S --needed steam || aviso "$(t "Steam no se instaló. Si arriba dice «404», actualiza el sistema («sudo pacman -Syu») e instálalo desde Juegos › Biblioteca › Instalar.")"
+        mapfile -t vulkan < <(vulkan_del_equipo | tr ' ' '\n' | sort -u)
+        mapfile -t vulkan < <(LC_ALL=C pacman -Si "${vulkan[@]}" 2>/dev/null | sed -n 's/^Name *: //p' | sort -u)
+        decir "$(t "Instalando Steam, con el controlador de video de tu tarjeta: {lista}" lista="${vulkan[*]}")"
+        root pacman -S --needed --noconfirm steam "${vulkan[@]}" || aviso "$(t "Steam no se instaló. Si arriba dice «404», actualiza el sistema («sudo pacman -Syu») e instálalo desde Juegos › Biblioteca › Instalar.")"
     else
         aviso "$(t "Steam no está disponible: activa multilib y vuelve a correr «./instalar --modulos juegos».")"
     fi
@@ -36,7 +59,7 @@ if command -v epic-games-launcher >/dev/null; then
     decir "$(t "Epic Games Launcher: ya está instalado.")"
 elif [ "$SIMULAR" = 1 ] || pacman -Si epic-games-launcher-bin >/dev/null 2>&1; then
     decir "$(t "Instalando Epic Games Launcher (repositorio de CachyOS).")"
-    root pacman -S --needed epic-games-launcher-bin || aviso "$(t "Epic no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar.")"
+    root pacman -S --needed --noconfirm epic-games-launcher-bin || aviso "$(t "Epic no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar.")"
 elif command -v paru >/dev/null; then
     decir "$(t "Epic Games Launcher no está en tus repositorios: se instala del AUR con paru.")"
     hacer paru -S --needed --noconfirm --skipreview epic-games-launcher-bin || aviso "$(t "Epic no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar.")"

@@ -82,6 +82,8 @@ for extra in "$CFG/environment.d/90-aunori-path.conf" "$CFG/fish/conf.d/90-aunor
         fi
     fi
 done
+DATOS="${XDG_DATA_HOME:-$HOME/.local/share}"
+[ ! -d "$DATOS/applications" ] || ! command -v update-desktop-database >/dev/null || hacer update-desktop-database -q "$DATOS/applications" || true
 hacer systemctl --user unset-environment AUNORI_DIR
 hacer systemctl --user daemon-reload
 
@@ -95,7 +97,7 @@ fi
 
 echo
 echo "$(t "Paquetes: no se desinstalan solos para no romper otras cosas. Los de Aunori están en:")"
-for f in "$AUNORI_DIR"/paquetes/base.txt "$AUNORI_DIR"/paquetes/aur.txt "$AUNORI_DIR"/paquetes/opcionales/*.txt; do
+for f in "$AUNORI_DIR"/paquetes/base.txt "$AUNORI_DIR"/paquetes/aur.txt "$AUNORI_DIR"/paquetes/opcionales/*.txt "$AUNORI_DIR"/paquetes/programas/*.txt "$AUNORI_DIR"/paquetes/usos/*.txt; do
     echo "  ${f#"$AUNORI_DIR"/}"
 done
 echo "$(t "Cierra sesión para volver al escritorio de antes.")"

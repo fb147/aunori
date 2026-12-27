@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# nombre: Foto y video
+# trae: GIMP, Kdenlive y OBS Studio
+# descarga: 260
+gimp
+kdenlive
+obs-studio

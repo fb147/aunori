@@ -122,6 +122,8 @@ SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia",
              "al-entrar",     # la llama Hyprland, una vez por sesión
              "terminado",     # la llama la terminal de una instalación al acabar
              "conectadas",    # las memorias sin abrir: «alm abrir» ya dice cuáles hay
+             "sin-app",       # el doble clic en un archivo que ninguna app abre
+             "disponibles",   # lo que ofrece el buscador al escribir: «apps instalar» ya lo busca
              "unirse",        # con una contraseña que solo la persona escribe
              "medios",        # «música control» hace lo mismo, con cualquier reproductor
              "aparatos",      # por dónde puede sonar: el asistente ya lo recibe en el resumen del equipo

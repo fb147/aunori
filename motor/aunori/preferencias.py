@@ -579,15 +579,29 @@ def candidatas() -> dict[str, list[dict[str, str]]]:
     return r
 
 
-# Lo que se propone cuando nadie eligió: sin esto, xdg-mime cae en la primera app
-# que acepta el tipo y los PDF se abrían en GIMP y el texto en LibreOffice Writer.
+# Lo que se propone cuando nadie eligió, en orden: sin esto manda la primera app que acepta el tipo, y las fotos se
+# abrían en Okular, los PDF en GIMP y el texto en LibreOffice Writer. Los primeros son los de «basicas» (10 §7).
 SENSATAS = {
     "pdf": ["org.kde.okular.desktop", "org.gnome.Papers.desktop", "org.gnome.Evince.desktop", "org.pwmt.zathura.desktop"],
-    "imagenes": ["org.gnome.Loupe.desktop", "org.kde.gwenview.desktop", "org.gnome.eog.desktop", "imv.desktop"],
-    "video": ["org.gnome.Showtime.desktop", "vlc.desktop", "mpv.desktop", "org.kde.haruna.desktop"],
-    "musica": ["vlc.desktop", "mpv.desktop", "org.kde.elisa.desktop"],
+    "imagenes": ["org.kde.gwenview.desktop", "org.gnome.Loupe.desktop", "org.gnome.eog.desktop", "imv.desktop"],
+    "video": ["org.kde.haruna.desktop", "org.gnome.Showtime.desktop", "vlc.desktop", "mpv.desktop"],
+    "musica": ["org.kde.haruna.desktop", "vlc.desktop", "mpv.desktop", "org.kde.elisa.desktop"],
     "texto": ["org.kde.kate.desktop", "org.kde.kwrite.desktop", "org.gnome.TextEditor.desktop", "com.microsoft.VSCode.desktop"],
+    "correo": ["org.mozilla.Thunderbird.desktop", "thunderbird.desktop", "org.gnome.Evolution.desktop", "org.kde.kmail2.desktop", "zen.desktop"],
 }
+# Lo demás que abre la misma app: el .mov y el .avi van con el .mp4, y la foto del teléfono (.heic) con el .png
+_FAMILIA = {"imagenes": lambda t: t.startswith("image/") and not re.search(r"eps|djvu|fax|xcf|openraster|psd", t),
+            "video": lambda t: t.startswith("video/"), "musica": lambda t: t.startswith("audio/"),
+            "pdf": lambda t: "epub" in t or "cb" in t.rsplit("/", 1)[-1][:4]}
+INSTALADORES = ["application/vnd.debian.binary-package", "application/x-deb", "application/x-rpm"]
+_TEXTOS = ["application/json", "application/xml", "text/xml", "application/yaml", "application/toml", "application/x-shellscript"]
+
+
+def tipos_mime(tipo: str, app: str) -> list[str]:
+    """Todos los tipos de una categoría que esa app abre, con su nombre de antes y el de hoy."""
+    va = _FAMILIA.get(tipo)
+    suyos = [*CATEGORIAS[tipo], *([t for t in accesos.tipos_de(app) if va(t)] if va else _TEXTOS if tipo == "texto" else [])]
+    return list(dict.fromkeys(x for t in suyos for x in (t, accesos.tipo_real(t))))
 
 
 def _elegidas() -> dict[str, str]:
@@ -612,11 +626,16 @@ def sensatas() -> list[str]:
     """Pone una app adecuada en los tipos que nadie eligió; nunca cambia una elección. Devuelve lo hecho."""
     elegidas, hecho = _elegidas(), []
     for tipo, apps in SENSATAS.items():
-        faltan = [m for m in CATEGORIAS[tipo] if m not in elegidas]
-        app = next((a for a in apps if accesos.buscar(a)), None)
+        # si la persona ya eligió con qué abre lo principal (el .mp4), lo demás de esa familia va con la misma
+        suya = next((elegidas[m] for m in CATEGORIAS[tipo] if m in elegidas and accesos.buscar(elegidas[m])), None)
+        app = suya or next((a for a in apps if accesos.buscar(a)), None)
+        faltan = [m for m in tipos_mime(tipo, app) if m not in elegidas] if app else []
         if faltan and app:
-            if ejecutar(["xdg-mime", "default", app, *faltan], timeout=5).returncode == 0:
+            if ejecutar(["xdg-mime", "default", app, *faltan], timeout=30).returncode == 0:
                 hecho.append(f"{tipo} → {app}")
+    # El instalador de otro Linux que se baja de una página: Aunori lo explica, en vez de enseñar sus tripas en Ark
+    if accesos.buscar(accesos.SIN_APP[0]) and (faltan := [m for m in INSTALADORES if m not in elegidas]):
+        ejecutar(["xdg-mime", "default", accesos.SIN_APP[0], *faltan], timeout=30)
     return hecho
 
 
@@ -660,7 +679,8 @@ def _leer_pred():
 
 
 def _poner_pred(v):
-    _correr(["xdg-mime", "default", v["app"], *CATEGORIAS[v["tipo"]]], "elegir la app")
+    tipos = tipos_mime(v["tipo"], v["app"])
+    _correr(["xdg-mime", "default", v["app"], *tipos], "elegir la app")
 
 
 accion(id="apps.predeterminada", area="apps", orden="predeterminada", resumen="App predeterminada",
@@ -1225,6 +1245,14 @@ def _val_preparar(args: list[str]) -> str:
     return modulos.validar_preparar(args)
 
 
+def _val_uso(args: list[str]) -> str:
+    from . import modulos
+    return modulos.validar_uso(args)
+
+
+accion(id="sis.uso", area="sis", orden="uso", resumen="Instalación de los programas de un uso", uso="<estudiar|oficina|programar|jugar|foto>",
+       nota="los instala en una terminal que pide la contraseña", validar=_val_uso, leer=lambda: None, aplicar=_de_modulos("instalar_uso"),
+       deshacible=False, inocua=True, verificar=lambda v: True, describir=lambda v: idioma.t("{paquete} en una terminal", paquete=v) if v else "")
 accion(id="sis.actualizar", area="sis", orden="actualizar", resumen="Actualización abierta", uso="", nota="abre una terminal que pide la contraseña",
        validar=lambda a: True, leer=lambda: None, aplicar=_de_modulos("actualizar_sistema"), deshacible=False, inocua=True,
        verificar=lambda v: True, describir=lambda v: idioma.t("en una terminal") if v else "")
@@ -1254,6 +1282,7 @@ def _v_bienvenida(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:
     antes["hecho"] = args[0] == "hecha"
     if len(args) > 1:
         antes["nombre"] = args[1].strip()[:40]
+        antes["sin_nombre"] = not antes["nombre"]      # se le saluda sin nombre (shell/comun/Persona.qml)
     return antes
 
 
@@ -1432,6 +1461,11 @@ def _modulos() -> list[dict[str, Any]]:
     return modulos.estado()
 
 
+def _usos() -> list[dict[str, Any]]:
+    from . import modulos
+    return modulos.usos()
+
+
 def _relevo() -> dict[str, Any]:
     from . import relevo
     return relevo.estado()
@@ -1464,7 +1498,7 @@ def estado(args: list[str]) -> Resultado:
               "cortafuegos": _cortafuegos_activo, "cups": _cups_activo, "idioma": _idioma_sistema,
               "reposo_config": _reposo_config, "reposo_diario": _reposo_diario,
               "inactividad": lambda: ejecutar(["systemctl", "--user", "is-active", "--quiet", "aunori-inactividad"], timeout=5).returncode == 0,
-              "asistente": _asistente, "modulos": _modulos, "sesion_respaldo": _relevo}
+              "asistente": _asistente, "modulos": _modulos, "usos": _usos, "sesion_respaldo": _relevo}
     with ThreadPoolExecutor(max_workers=len(tareas)) as ex:
         fut = {k: ex.submit(f) for k, f in tareas.items()}
         pred_raw = dict(zip(CATEGORIAS, ex.map(predeterminada, list(CATEGORIAS))))
@@ -1486,7 +1520,7 @@ def estado(args: list[str]) -> Resultado:
         "raiz_disponible": AUNORI_RAIZ.exists(), "tiene_tapa": _tiene_tapa(),
         "reposo_config": r["reposo_config"], "reposo_diario": r["reposo_diario"],
         "discos": r["discos"], "cups": r["cups"], "cups_instalado": bool(shutil.which("lpstat")),
-        "inactividad_activa": r["inactividad"], "asistente": r["asistente"], "modulos": r["modulos"], "sesion_respaldo": r["sesion_respaldo"],
+        "inactividad_activa": r["inactividad"], "asistente": r["asistente"], "modulos": r["modulos"], "usos": r["usos"], "sesion_respaldo": r["sesion_respaldo"],
         "sistema": {"nombre": so.get("PRETTY_NAME", "").strip('"'), "nucleo": Path("/proc/sys/kernel/osrelease").read_text().strip(),
                     "cpu": cpu, "memoria": mem, "equipo": Path("/proc/sys/kernel/hostname").read_text().strip(), "aunori": r["aunori_v"]},
         "vpn": activa_vpn["nombre"] if activa_vpn else "", "vpn_activa": bool(activa_vpn and activa_vpn["activa"]), "vpns": lista_vpns,

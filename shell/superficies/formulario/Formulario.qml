@@ -71,6 +71,7 @@ PanelWindow {
                             if (t === "borrar-entorno" || t === "quitar-elemento" || t === "cerrar-grupo") return cConfirmar
                             if (t === "ciudad") return cCiudad
                             if (t === "horario") return cHorario
+                            if (t === "sin-app") return cSinApp
                             return null
                         }
                     }
@@ -85,5 +86,6 @@ PanelWindow {
     Component { id: cEntorno; FormEntorno { pedido: v.ultimo; onListo: v.cerrar() } }
     Component { id: cAdministrar; Administrar { pedido: v.ultimo; onListo: v.cerrar(); onPedir: p => v.otro(p) } }
     Component { id: cCiudad; FormCiudad { onListo: v.cerrar() } }
+    Component { id: cSinApp; SinApp { pedido: v.ultimo; onListo: v.cerrar() } }
     Component { id: cConfirmar; Confirmar { pedido: v.ultimo; onListo: v.cerrar() } }
 }

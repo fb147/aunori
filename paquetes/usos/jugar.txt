@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# nombre: Jugar
+# trae: Steam y Epic Games
+# descarga: 250
+# entorno: juegos
+# modulo: juegos

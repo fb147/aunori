@@ -1,0 +1,12 @@
+[Desktop Entry]
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Lo que ninguna app abre (motor/aunori/sin_app.py): de este tipo heredan todos los que no son texto.
+# Va en ~/.local/share/applications; «zz-» lo deja al final: en cuanto hay una app de verdad para el tipo, gana ella.
+Type=Application
+Name=Aunori: buscar con qué abrirlo
+Name[en]=Aunori: find an app to open it
+Exec=aunori apps sin-app %F
+Icon=system-search
+NoDisplay=true
+StartupNotify=false
+MimeType=application/octet-stream;

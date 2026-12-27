@@ -5,7 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 bien=0; pids=()
 # a la vez: no se tocan entre sí, y la del respaldo tarda un minuto (cada orden de restic deriva su clave)
-for p in "python3 -I pruebas/f15-primer-uso/prueba.py" "python3 -I pruebas/f15-primer-uso/prueba_respaldo.py" "python3 -I pruebas/f11-ajustes/prueba.py" \
+for p in "python3 -I pruebas/f15-primer-uso/prueba.py" "python3 -I pruebas/f15-primer-uso/prueba_respaldo.py" "python3 -I pruebas/f15-primer-uso/prueba_programas.py" "python3 -I pruebas/f11-ajustes/prueba.py" \
          "bash pruebas/colores.sh" "bash pruebas/portabilidad.sh"; do
     $p & pids+=($!)
 done

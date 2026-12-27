@@ -1322,6 +1322,16 @@ def _atender(frase: str, *, simular: bool, confirmar: Callable[[list[dict[str, A
         r.update(ok=x["ok"], tipo="respuesta", decir=x["mensaje"])
         return _cerrar(r, ctx, aj, hilo)
 
+    if pend and pend.get("tipo") == "instalar_ia":     # «¿Instalo opencode?», más abajo
+        queda = si_o_no(frase)
+        if queda:
+            x = _aunori(["apps", "instalar", "opencode"], simular=simular)
+            r.update(ok=x["ok"], tipo="accion", decir=x["mensaje"])
+            return _cerrar(r, ctx, aj, hilo)
+        if queda is False:
+            r.update(tipo="respuesta", decir=idioma.t("Está bien. Cuando quieras, está en Ajustes › Asistente."))
+            return _cerrar(r, ctx, aj, hilo)
+
     if despide:                                    # 13 §10.2: ahí termina la conversación
         r.update(tipo="respuesta", fin=True, decir=idioma.t("Aquí estoy cuando me necesites."))
         return _cerrar(r, ctx, aj, hilo)
@@ -1348,8 +1358,13 @@ def _atender(frase: str, *, simular: bool, confirmar: Callable[[list[dict[str, A
         return {"ok": True, "sistema": sistema, "mensaje": armar_mensaje(frase, ctx, modo, aj, hilo["turnos"], notas),
                 "cerebros": usar, "modo": modo, "lugar": nombre_lugar(ctx)}
     if not usar:
-        r.update(ok=False, decir=idioma.t("Para eso necesito una IA y no hay ninguna instalada ({lista}). "
-                                          "Las frases locales sí funcionan.", lista=", ".join(orden_c)))
+        if not cerebros.disponibles(list(cerebros.PROGRAMAS)):      # no es un error: se dice cuáles sirven y se ofrece una
+            hilo["pendiente"] = {"tipo": "instalar_ia"}
+            r.update(tipo="pregunta", decir=idioma.t("Para eso necesito una IA y todavía no tienes ninguna. Funciono con Claude Code, con Antigravity (Gemini) "
+                                                     "o con opencode, que trae modelos con cuota gratuita. ¿Instalo opencode?"))
+            return _cerrar(r, ctx, aj, hilo)
+        r.update(ok=False, decir=idioma.t("La IA que elegiste no está instalada ({lista}). Elige otra en Ajustes › Asistente.",
+                                          lista=", ".join(cerebros.NOMBRES.get(c, c) for c in orden_c)))
         return _cerrar(r, ctx, aj, hilo)
 
     vueltas_buscar = vueltas_leer = vueltas_ver = 0

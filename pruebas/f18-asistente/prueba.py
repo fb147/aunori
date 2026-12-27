@@ -84,7 +84,9 @@ personal.mkdir(parents=True)
 # ── El candado: en las pruebas ninguna IA real ───────────────────────────────────────────
 r = asis("¿qué hora es en Tokio?")
 es("sin cerebro simulado elegido, en pruebas no hay IA: lo dice y no llama a ninguna",
-   not r["ok"] and "ninguna" in r["decir"] and not r.get("cerebro"))
+   r["tipo"] == "pregunta" and "Claude Code" in r["decir"] and "opencode" in r["decir"] and "Gemini" in r["decir"] and not r.get("cerebro"))
+r = asis("no")
+es("a «¿Instalo opencode?», «no» lo deja como estaba", r["ok"] and r["tipo"] == "respuesta" and not r["pasos"])
 es("los programas de IA no cuentan como instalados en pruebas",
    motor("from aunori import cerebros; print([cerebros.instalado(c) for c in ('claude', 'agy', 'opencode', 'simulado')])")
    == "[False, False, False, True]")

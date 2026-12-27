@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Quien usa el equipo: su nombre (el que eligió en la bienvenida o, si no, el de su cuenta), su foto
-// (~/.face, si la puso) y cómo se le saluda a cada hora, igual en Inicio, al entrar y en el bloqueo.
+// Quien usa el equipo: el nombre con que pidió que se le salude (en la bienvenida, y es opcional: sin él, «Buenos
+// días»), su foto (~/.face, si la puso) y cómo se le saluda a cada hora, igual en Inicio, al entrar y en el bloqueo.
+// Hasta la 0.1.0, dejarlo vacío usaba el de su cuenta: quien hizo así la bienvenida conserva su saludo («sin_nombre»
+// solo lo escribe la bienvenida de ahora).
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -10,8 +12,9 @@ Singleton {
     id: p
     property string _cuenta: ""
     property string foto: ""                 // la ruta, o «» si no hay
-    readonly property string nombre: ((Tema.ajustes.primer_uso || {}).nombre || "").trim() || _cuenta
-    readonly property string inicial: (nombre || "A").charAt(0).toUpperCase()
+    readonly property var _pu: Tema.ajustes.primer_uso || {}
+    readonly property string nombre: (_pu.nombre || "").trim() || (_pu.hecho && !_pu.sin_nombre ? _cuenta : "")
+    readonly property string inicial: (nombre || _cuenta || "A").charAt(0).toUpperCase()
 
     Process {
         running: true

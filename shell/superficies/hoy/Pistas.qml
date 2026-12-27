@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Abajo en «¿Qué haremos hoy?» (05 §19): las teclas, al centro, y en la esquina «Sesión de respaldo», que la
-// abre; sin ella, «Plasma» si está instalado (cierra la sesión y se elige en la pantalla de entrada).
+// Abajo en «¿Qué haremos hoy?» (05 §19): las teclas, al centro, y en la esquina «Sesión de respaldo», que la abre.
 import QtQuick
 import qs.comun
 import qs.controles
@@ -41,7 +40,7 @@ Item {
     }
 
     Rectangle {
-        visible: Llegada.hayRespaldo || Llegada.hayPlasma
+        visible: Llegada.hayRespaldo
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 24; bottomMargin: 22 }
         width: otra.implicitWidth + 26; height: otra.implicitHeight + 14; radius: height / 2
         color: Tema.alfa(Tema.tinte, zona.containsMouse ? 0.06 : 0)
@@ -52,8 +51,8 @@ Item {
             anchors.centerIn: parent
             spacing: 8
             Icono { anchors.verticalCenter: parent.verticalCenter; nombre: "salir"; lado: 15; color: zona.containsMouse ? Tema.texto : Tema.textoTenue }
-            Texto { anchors.verticalCenter: parent.verticalCenter; estilo: "meta"; color: zona.containsMouse ? Tema.texto : Tema.textoTenue; text: Llegada.hayRespaldo ? Idioma.t("Sesión de respaldo") : "Plasma" }
+            Texto { anchors.verticalCenter: parent.verticalCenter; estilo: "meta"; color: zona.containsMouse ? Tema.texto : Tema.textoTenue; text: Idioma.t("Sesión de respaldo") }
         }
-        MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Llegada.aOtra() }
+        MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Llegada.alRespaldo() }
     }
 }

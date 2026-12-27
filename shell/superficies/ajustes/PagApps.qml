@@ -8,7 +8,6 @@ import qs.controles
 Pagina {
     id: p
     titulo: Idioma.t("Apps")
-    explica: Idioma.t("Para instalar o quitar apps, usa la tienda de tu distribución.")
     readonly property var tipos: [["navegador", Idioma.t("Navegador"), "text/html"], ["correo", Idioma.t("Correo"), "x-scheme-handler/mailto"],
         ["pdf", "PDF", "application/pdf"], ["imagenes", Idioma.t("Imágenes"), "image/png"], ["video", Idioma.t("Video"), "video/mp4"],
         ["musica", Idioma.t("Música"), "audio/mpeg"], ["archivos", Idioma.t("Carpetas"), "inode/directory"], ["texto", Idioma.t("Texto"), "text/plain"]]
@@ -41,6 +40,14 @@ Pagina {
         function onHecha(clave, ok) { if (clave === "inicio" && ok) campoInicio.texto = "" }
     }
 
+    Grupo {
+        titulo: Idioma.t("Instalar y quitar")
+        Fila { aj: p.aj; clave: "app-instalar"; titulo: Idioma.t("Instalar una app"); detalle: Idioma.t("Escribe su nombre en el buscador (Super): si no la tienes, sale «Instalar»")
+            Boton { mini: true; texto: Idioma.t("Abrir el buscador"); onPulsado: Estado.abrirPanel("apps") } }
+        Fila { aj: p.aj; clave: "app-quitar"; titulo: Idioma.t("Quitar una app"); detalle: Idioma.t("En el buscador, clic derecho sobre ella › «Quitar del equipo…». Tus archivos se quedan") }
+        Fila { aj: p.aj; clave: "app-usos"; titulo: Idioma.t("Programas por uso"); detalle: Idioma.t("Los de estudiar, oficina, programar, jugar, y foto y video, de una vez")
+            Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Ver"); onPulsado: Estado.abrirAjustes("sistema", "usos") } }
+    }
     Grupo {
         titulo: Idioma.t("Apps predeterminadas")
         Fila { aj: p.aj; clave: "pred"; titulo: Idioma.t("Apps predeterminadas"); detalle: Idioma.t("Con cuál se abre cada cosa") }

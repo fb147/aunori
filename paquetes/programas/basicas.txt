@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Los programas de todos los días (10 §7). Vienen siempre, sin preguntar, y cada uno queda como el predeterminado de lo suyo.
+# Dolphin y kitty están en base.txt: Aunori los necesita para funcionar. La calculadora, las capturas, el portapapeles, el calendario y las notas los trae Aunori.
+zen-browser-bin          # internet y correo
+okular                   # PDF, ePub y cómics; subraya, llena formularios y firma
+gwenview                 # imágenes
+kate                     # texto
+haruna                   # video y música
+ark                      # comprimidos,
+7zip                     #   .7z
+unrar                    #   y .rar
+ffmpegthumbs             # vistas previas de Dolphin: video,
+kdegraphics-thumbnailers #   PDF
+kimageformats            #   y las fotos de teléfonos y cámaras
+qt6-imageformats
+libheif                  # .heic
+noto-fonts
+noto-fonts-emoji
+wqy-microhei             # chino, japonés y coreano en 5 MB (noto-fonts-cjk pesa 300 y sin ninguna salen cuadritos)

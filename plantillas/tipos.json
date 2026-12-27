@@ -1,0 +1,227 @@
+{
+ "_": "Qué decir de un archivo que ninguna app abre (motor/aunori/sin_app.py): por cómo termina su nombre o por su tipo. «app» es una de programas.json, y es la que se ofrece instalar; «buscar» ofrece el buscador. «siempre»: aunque otra app diga abrirlo. Los «tipos» van también en sistema/apps/zz-aunori-documentos.desktop.",
+ "tipos": [
+  {
+   "terminan": [
+    ".docx",
+    ".doc",
+    ".odt",
+    ".rtf",
+    ".dotx",
+    ".docm"
+   ],
+   "tipos": [
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword",
+    "application/vnd.oasis.opendocument.text",
+    "application/rtf",
+    "text/rtf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+    "application/vnd.ms-word.document.macroenabled.12"
+   ],
+   "que": "Es un documento de texto. LibreOffice lo abre, y también lo guarda como Word.",
+   "app": "LibreOffice"
+  },
+  {
+   "terminan": [
+    ".xlsx",
+    ".xls",
+    ".ods",
+    ".xlsm",
+    ".xltx"
+   ],
+   "tipos": [
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-excel",
+    "application/vnd.oasis.opendocument.spreadsheet",
+    "application/vnd.ms-excel.sheet.macroenabled.12",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.template"
+   ],
+   "que": "Es una hoja de cálculo. LibreOffice la abre, y también la guarda como Excel.",
+   "app": "LibreOffice"
+  },
+  {
+   "terminan": [
+    ".pptx",
+    ".ppt",
+    ".odp",
+    ".ppsx",
+    ".potx"
+   ],
+   "tipos": [
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.ms-powerpoint",
+    "application/vnd.oasis.opendocument.presentation",
+    "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+    "application/vnd.openxmlformats-officedocument.presentationml.template"
+   ],
+   "que": "Es una presentación. LibreOffice la abre, y también la guarda como PowerPoint.",
+   "app": "LibreOffice"
+  },
+  {
+   "terminan": [
+    ".odg",
+    ".vsdx",
+    ".vsd",
+    ".pub"
+   ],
+   "tipos": [
+    "application/vnd.oasis.opendocument.graphics",
+    "application/vnd.ms-visio.drawing.main+xml",
+    "application/vnd.visio",
+    "application/vnd.ms-publisher"
+   ],
+   "que": "Es un dibujo o un diagrama. LibreOffice lo abre.",
+   "app": "LibreOffice"
+  },
+  {
+   "terminan": [
+    ".blend"
+   ],
+   "tipos": [
+    "application/x-blender"
+   ],
+   "que": "Es un proyecto de Blender.",
+   "app": "Blender"
+  },
+  {
+   "terminan": [
+    ".kdenlive"
+   ],
+   "tipos": [
+    "application/x-kdenlive"
+   ],
+   "que": "Es un proyecto de video de Kdenlive.",
+   "app": "Kdenlive"
+  },
+  {
+   "terminan": [
+    ".psd",
+    ".xcf"
+   ],
+   "tipos": [],
+   "que": "Es una imagen por capas. GIMP la abre.",
+   "app": "GIMP"
+  },
+  {
+   "terminan": [
+    ".kra"
+   ],
+   "tipos": [
+    "application/x-krita"
+   ],
+   "que": "Es un dibujo de Krita.",
+   "app": "Krita"
+  },
+  {
+   "terminan": [
+    ".aup3",
+    ".aup"
+   ],
+   "tipos": [
+    "application/x-audacity-project"
+   ],
+   "que": "Es un proyecto de sonido de Audacity.",
+   "app": "Audacity"
+  },
+  {
+   "terminan": [
+    ".fcstd",
+    ".step",
+    ".stp",
+    ".stl",
+    ".iges",
+    ".igs"
+   ],
+   "tipos": [
+    "application/x-extension-fcstd",
+    "model/stl",
+    "model/step",
+    "model/iges"
+   ],
+   "que": "Es una pieza en 3D. FreeCAD la abre.",
+   "app": "FreeCAD"
+  },
+  {
+   "terminan": [
+    ".dxf"
+   ],
+   "tipos": [
+    "image/vnd.dxf"
+   ],
+   "que": "Es un plano. LibreCAD lo abre.",
+   "app": "LibreCAD"
+  },
+  {
+   "terminan": [
+    ".torrent"
+   ],
+   "tipos": [
+    "application/x-bittorrent"
+   ],
+   "que": "Es un torrent: la lista de lo que hay que bajar. qBittorrent lo baja.",
+   "app": "qBittorrent"
+  },
+  {
+   "terminan": [
+    ".apkg",
+    ".colpkg"
+   ],
+   "tipos": [
+    "application/x-apkg"
+   ],
+   "que": "Es una baraja de Anki.",
+   "app": "Anki"
+  },
+  {
+   "terminan": [
+    ".kdbx"
+   ],
+   "tipos": [
+    "application/x-keepass2"
+   ],
+   "que": "Es una caja de contraseñas. KeePassXC la abre.",
+   "app": "KeePassXC"
+  },
+  {
+   "terminan": [
+    ".exe",
+    ".msi",
+    ".bat"
+   ],
+   "tipos": [
+    "application/x-msdownload",
+    "application/vnd.microsoft.portable-executable",
+    "application/x-msi",
+    "application/x-ms-dos-executable",
+    "application/x-msdos-program"
+   ],
+   "que": "Es un programa de Windows y aquí no corre directamente. Primero busca si existe para Linux: escribe su nombre en el buscador. Si no, Bottles hace funcionar muchos.",
+   "app": "Bottles",
+   "buscar": true
+  },
+  {
+   "terminan": [
+    ".deb",
+    ".rpm"
+   ],
+   "tipos": [
+    "application/vnd.debian.binary-package",
+    "application/x-rpm"
+   ],
+   "siempre": true,
+   "que": "Es el instalador de una app para otro Linux; aquí no hace falta. Escribe el nombre de la app en el buscador y sale «Instalar».",
+   "buscar": true
+  },
+  {
+   "terminan": [
+    ".apk",
+    ".xapk"
+   ],
+   "tipos": [
+    "application/vnd.android.package-archive"
+   ],
+   "que": "Es una app de Android: es para un teléfono, no para esta computadora."
+  }
+ ]
+}

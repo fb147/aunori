@@ -8,6 +8,7 @@ sabe qué módulos hay, cuáles sirven en este equipo y cuáles están puestos d
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -93,6 +94,46 @@ def estado() -> list[dict[str, Any]]:
     t = textos()
     return [{"id": m, "nombre": t[m][0], "detalle": t[m][1], "puesto": p}
             for m in ORDEN if (p := puesto(m)) or sirve(m)]
+
+
+# ── Programas por uso (10 §7) ────────────────────────────────────────────────────────────
+
+ORDEN_USOS = ("estudiar", "oficina", "programar", "jugar", "foto")
+
+
+def _uso(u: str) -> dict[str, Any]:
+    """Lo que dice paquetes/usos/<uso>.txt: el mismo archivo que lee «instalar»."""
+    texto = (ruta_repo() / "paquetes" / "usos" / f"{u}.txt").read_text(encoding="utf-8")
+    campos = dict(re.findall(r"^# (nombre|trae|descarga|entorno|modulo): (.+)$", texto, re.M))
+    return {**campos, "paquetes": [x for x in (l.split("#")[0].strip() for l in texto.splitlines()) if x]}
+
+
+def usos() -> list[dict[str, Any]]:
+    """Los usos, con lo que trae cada uno y si ya está. Se mira qué hay de verdad, no lo que dice el registro."""
+    todos = {u: _uso(u) for u in ORDEN_USOS}
+    cada = {y for x in todos.values() for p in x["paquetes"] for y in p.split("|")}
+    faltan = set(ejecutar(["pacman", "-T", *sorted(cada)], timeout=10).stdout.split())
+    r = []
+    for u, x in todos.items():
+        esta = [any(y not in faltan for y in p.split("|")) for p in x["paquetes"]] + ([puesto(x["modulo"])] if x.get("modulo") else [])
+        r.append({"id": u, "nombre": idioma.t(x["nombre"]), "detalle": idioma.t(x["trae"]), "descarga": int(x.get("descarga") or 0),
+                  "entorno": x.get("entorno", ""), "puesto": all(esta)})
+    return r
+
+
+def validar_uso(args: list[str]) -> str:
+    if len(args) != 1 or args[0] not in ORDEN_USOS:
+        raise ValueError(idioma.t("Di un uso: {lista}.", lista=", ".join(ORDEN_USOS)))
+    return args[0]
+
+
+def orden_uso(u: str) -> list[str]:
+    return [str(ruta_repo() / "instalar"), "--solo-usos", u]
+
+
+def instalar_uso(u: str) -> None:
+    nombre = idioma.t(_uso(u)["nombre"])
+    en_terminal(idioma.t("Programas para «{nombre}»", nombre=nombre), idioma.t("Aunori: programas para «{nombre}» (pide tu contraseña).", nombre=nombre), orden_uso(u))
 
 
 # «$1» lo que va a hacer; «$2» y «$3», cómo se dice que salió bien o mal; «$4», cómo cerrar; lo demás, la orden

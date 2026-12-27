@@ -64,17 +64,24 @@ PanelWindow {
     function _iniciar() {
         const ap = Estado.ajustes.apariencia || {}
         paso = 0; idiomaElegido = false; _idxIdioma = 0; _opTituloIdioma = 1
-        errores = ""; aplicando = false; entornosNuevos = []; google = []
-        nombre = ((Estado.ajustes.primer_uso || {}).nombre) || ""
+        errores = ""; aplicando = false; entornosNuevos = deLosUsos(); google = []
+        nombre = Persona.nombre      // vacío la primera vez: decirlo es opcional
         paisaje = Tema.paisaje; diario = ap.diario !== false; efectos = ap.efectos || "fuerte"
         ciudad = ((Estado.ajustes.ubicacion || {}).nombre) || ""; sinUbicacion = false
         cNombre.texto = nombre; cCiudad.texto = ciudad
-        if (!nombre) leerNombre.running = true
     }
     Component.onCompleted: if (abierto) _iniciar()
     onAbiertoChanged: if (abierto) _iniciar()
-    Process { id: leerNombre; command: ["sh", "-c", "getent passwd \"$USER\" | cut -d: -f5 | cut -d, -f1"]
-              stdout: StdioCollector { onStreamFinished: { const t = text.trim(); if (!b.nombre) { b.nombre = t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : ""; cNombre.texto = b.nombre } } } }
+    // Lo que se dijo al instalar («¿Para qué la vas a usar?», 10 §7) llega marcado, y aquí se cambia. Solo la primera vez
+    FileView { id: fUsos; path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aunori/instalacion.json"
+               blockLoading: true; printErrors: false }
+    function deLosUsos() {
+        if ((Estado.ajustes.primer_uso || {}).hecho) return []
+        let usos = []
+        try { usos = JSON.parse(fUsos.text()).usos || [] } catch (x) { }
+        const de = { estudiar: "escuela", oficina: "trabajo", programar: "trabajo", jugar: "juegos" }
+        return usos.map(u => de[u]).filter((x, i, l) => x && l.indexOf(x) === i && !yaExiste(x))
+    }
 
     readonly property var plantillas: [
         { id: "escuela", t: "Escuela", i: "libro", d: Idioma.t("Materias con su horario, entregas y apuntes") },
@@ -196,7 +203,7 @@ PanelWindow {
                             text: b.nombre ? Idioma.t("Hola, {nombre}", { nombre: b.nombre }) : Idioma.t("Hola"); estilo: "titulo_vacio"; color: Tema.textoFuerte }
                     Texto { width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.texto
                             text: Idioma.t("Bienvenido a Aunori. Son siete pasos cortos y todos se pueden saltar o cambiar después en Ajustes.") }
-                    Texto { text: Idioma.t("¿Cómo te llamas?"); estilo: "meta"; color: Tema.textoSecundario; topPadding: 6 }
+                    Texto { text: Idioma.t("¿Cómo quieres que te salude? (opcional)"); estilo: "meta"; color: Tema.textoSecundario; topPadding: 6 }
                     Campo { id: cNombre; width: Math.min(320, parent.width); pista: Idioma.t("Tu nombre"); onTextoChanged: b.nombre = texto
                             onAceptado: cCiudad.enfocar() }
                     Texto { text: Idioma.t("¿En qué ciudad estás?"); estilo: "meta"; color: Tema.textoSecundario; topPadding: 6 }
@@ -384,7 +391,7 @@ PanelWindow {
             Boton { tipo: "secundario"; texto: Idioma.t("Saltar este paso"); visible: b.paso < 6 && b.paso > 1
                     onPulsado: {
                         if (b.paso === 3) { const ap = Estado.ajustes.apariencia || {}; b.paisaje = Tema.paisaje; b.diario = ap.diario !== false; b.efectos = ap.efectos || "fuerte" }
-                        if (b.paso === 4) b.entornosNuevos = []
+                        if (b.paso === 4) b.entornosNuevos = b.deLosUsos()
                         if (b.paso === 5) b.google = []
                         b.siguiente()
                     } }
@@ -392,6 +399,6 @@ PanelWindow {
         }
         Boton { anchors { bottom: parent.bottom; bottomMargin: 24; left: parent.left; leftMargin: 32 }
                 visible: b.paso === 0 || b.paso === 1; tipo: "secundario"; texto: Idioma.t("Saltar la bienvenida")
-                onPulsado: { b.google = []; b.entornosNuevos = []; b.ciudad = ""; cCiudad.texto = ""; b.paso = 6 } }
+                onPulsado: { b.google = []; b.ciudad = ""; cCiudad.texto = ""; b.paso = 6 } }
     }
 }

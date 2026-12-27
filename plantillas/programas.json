@@ -1,5 +1,5 @@
 {
- "_": "Las apps conocidas (docs/13 §5.11): cómo se llama cada una, cómo le dicen y su paquete exacto. De «paquetes» se usa el primero que esté en los repositorios del sistema; si ninguno está, el primero que haya en AUR. «nota» se dice al instalarla. Las propias van en ~/.config/aunori/personal/programas.json, con la misma forma, y mandan.",
+ "_": "Las apps conocidas (docs/13 §5.11): cómo se llama cada una, cómo le dicen y su paquete exacto. De «paquetes» se usa el primero que esté en los repositorios del sistema; si ninguno está, el primero que haya en AUR. «nota» se dice al instalarla. «uso»: se instala con los programas de ese uso (paquetes/usos), para que llegue en el idioma de la persona. «inicia»: la orden que se abre en una terminal al terminar, para entrar con la cuenta. Las propias van en ~/.config/aunori/personal/programas.json, con la misma forma, y mandan.",
  "programas": [
   {
    "nombre": "Google Chrome",
@@ -142,6 +142,41 @@
    ]
   },
   {
+   "nombre": "Claude Code",
+   "dicen": [
+    "claude",
+    "claude code"
+   ],
+   "paquetes": [
+    "claude-code"
+   ],
+   "nota": "Pide una cuenta de Claude de pago.",
+   "inicia": "claude"
+  },
+  {
+   "nombre": "Antigravity",
+   "dicen": [
+    "antigravity cli",
+    "gemini"
+   ],
+   "paquetes": [
+    "antigravity-cli"
+   ],
+   "nota": "Usa Gemini con tu cuenta de Google.",
+   "inicia": "agy"
+  },
+  {
+   "nombre": "opencode",
+   "dicen": [
+    "open code"
+   ],
+   "paquetes": [
+    "opencode",
+    "opencode-bin"
+   ],
+   "nota": "Trae modelos con cuota gratuita."
+  },
+  {
    "nombre": "Android Studio",
    "dicen": [],
    "paquetes": [
@@ -253,7 +288,8 @@
    "paquetes": [
     "libreoffice-fresh",
     "libreoffice-still"
-   ]
+   ],
+   "uso": "oficina"
   },
   {
    "nombre": "LibreOffice",
@@ -268,7 +304,8 @@
     "libreoffice-fresh",
     "libreoffice-still"
    ],
-   "nota": "Microsoft Office no existe para Linux: LibreOffice abre y guarda sus archivos."
+   "nota": "Microsoft Office no existe para Linux: LibreOffice abre y guarda sus archivos.",
+   "uso": "oficina"
   },
   {
    "nombre": "ONLYOFFICE",

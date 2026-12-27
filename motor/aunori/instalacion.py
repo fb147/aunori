@@ -6,11 +6,13 @@ Lo usan `instalar`, `actualizar` y `desinstalar` por medio de `motor_aunori inst
 
   ver                          el registro tal como está
   modulos                      los módulos de esta cuenta que siguen puestos
-  programas                    los grupos de programas elegidos (null: instalación de antes, con todos)
+  programas                    los grupos de programas elegidos (null: instalación de antes, con todos), los usos y lo ya dado
   respaldar <fecha> [--simular] --mover <rutas…> --copiar <rutas…>
                                guarda lo que se va a reemplazar en antes-de-aunori/<fecha>/
   gsettings-antes [--simular]  anota los valores de GNOME que el tema cambia (solo la primera vez)
-  registrar [--simular] --version V --modulos a,b --sistema r1,r2 [--programas a,b] [--filter-chain-antes E]
+  registrar [--simular] --version V --modulos a,b --sistema r1,r2 [--programas a,b] [--usos a,b] [--dados p1,p2] [--filter-chain-antes E]
+                               «usos»: para qué es el equipo (paquetes/usos); «dados»: los paquetes de grupos y usos
+                               que ya se pusieron una vez (si falta uno, la persona lo quitó y no se repone)
   deshacer [--simular]         lo de `desinstalar`: devuelve lo respaldado y manda a la
                                papelera lo que creó Aunori (nunca borra: `gio trash`)
 """
@@ -191,7 +193,7 @@ def gsettings_antes(simular: bool) -> Resultado:
 # ── Registro ───────────────────────────────────────────────────────────────────────────
 
 def registrar(version: str, modulos: list[str], sistema: list[str], filter_chain_antes: str, simular: bool,
-              programas: list[str] | None = None) -> Resultado:
+              programas: list[str] | None = None, usos: list[str] | None = None, dados: list[str] | None = None) -> Resultado:
     d = cargar()
     ahora = ahora_iso()
     previos = [m for m in d.get("modulos") or [] if isinstance(m, str)]
@@ -207,9 +209,11 @@ def registrar(version: str, modulos: list[str], sistema: list[str], filter_chain
         "modulos": nuevos,
         "archivos_sistema": sis,
     })
-    if programas is not None:   # se suman, como los módulos: decir que no después no quita lo instalado
-        antes = [g for g in d.get("programas") or [] if isinstance(g, str)]
-        d["programas"] = antes + [g for g in programas if g and g not in antes]
+    # se suman, como los módulos: decir que no después no quita lo instalado
+    for clave, lista, viejos in (("programas", programas, ("kde", "navegador", "oficina")), ("usos", usos, ()), ("dados", dados, ())):
+        if lista is not None:
+            antes = [g for g in d.get(clave) or [] if isinstance(g, str) and g not in viejos]      # «viejos»: hoy son «basicas» y el uso «oficina»
+            d[clave] = antes + [g for g in dict.fromkeys(lista) if g and g not in antes]
     if filter_chain_antes and "filter_chain_antes" not in d:
         d["filter_chain_antes"] = filter_chain_antes
     if simular:
@@ -289,9 +293,9 @@ def despachar(args: list[str], origen: str) -> Resultado:
         mods = modulos.para_actualizar([m for m in cargar().get("modulos") or [] if isinstance(m, str)])
         return Resultado(True, ", ".join(mods) or idioma.t("Sin módulos."), {"modulos": mods})
     if sub == "programas":
-        g = cargar().get("programas")
-        g = [x for x in g if isinstance(x, str)] if isinstance(g, list) else None
-        return Resultado(True, ", ".join(g) if g else (idioma.t("Ninguno.") if g == [] else idioma.t("Sin registro (todos).")), {"programas": g})
+        d = cargar()
+        g, usos, dados = ([x for x in d[k] if isinstance(x, str)] if isinstance(d.get(k), list) else None for k in ("programas", "usos", "dados"))
+        return Resultado(True, ", ".join(g) if g else (idioma.t("Ninguno.") if g == [] else idioma.t("Sin registro (todos).")), {"programas": g, "usos": usos, "dados": dados or []})
     if sub == "respaldar" and len(args) >= 2:
         return respaldar(args[1], _tomar_lista(args, "--mover"), _tomar_lista(args, "--copiar"), simular)
     if sub == "gsettings-antes":
@@ -299,9 +303,9 @@ def despachar(args: list[str], origen: str) -> Resultado:
     if sub == "registrar":
         mods = [m.strip() for m in _tomar_valor(args, "--modulos").split(",") if m.strip()]
         sis = [s.strip() for s in _tomar_valor(args, "--sistema").split(",") if s.strip()]
-        progs = [g.strip() for g in _tomar_valor(args, "--programas").split(",") if g.strip()] if "--programas" in args else None
+        progs, usos, dados = ([g.strip() for g in _tomar_valor(args, b).split(",") if g.strip()] if b in args else None for b in ("--programas", "--usos", "--dados"))
         return registrar(_tomar_valor(args, "--version") or "desconocida", mods, sis,
-                         _tomar_valor(args, "--filter-chain-antes"), simular, progs)
+                         _tomar_valor(args, "--filter-chain-antes"), simular, progs, usos, dados)
     if sub == "deshacer":
         return deshacer(simular)
     return Resultado(False, idioma.t("Uso: aunori instalacion ver | modulos | respaldar <fecha> --mover … --copiar … | "

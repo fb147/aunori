@@ -103,10 +103,10 @@ def el_respaldo_solo_si_se_eligio_en_ajustes():
     assert entrada(TODAS, ultima="niri", ajuste="aunori-respaldo")["marcada"] == "aunori-respaldo"
 
 
-def sin_el_modulo_hyprland_y_plasma():
+def sin_el_modulo_hyprland_y_lo_demas_aparte():
     hay = ["hyprland-uwsm", "hyprland", "gnome", "plasma"]
     r = entrada(hay, ultima="gnome", plasma=True)
-    assert r["aLaVista"] == ["Hyprland", "Plasma (Wayland)"] and r["otras"] == ["GNOME"], r
+    assert r["aLaVista"] == ["Hyprland"] and r["otras"] == ["GNOME", "Plasma (Wayland)"], r
     assert r["marcada"] == "gnome" and r["desplegada"], "sin la sesión de respaldo, la última que se usó, y se ve cuál es"
     r = entrada(hay[:2] + ["plasma"], ultima="plasma")
     assert r["aLaVista"] == ["Hyprland"] and r["otras"] == [] and r["marcada"] == "hyprland", r

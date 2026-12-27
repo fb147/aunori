@@ -1,4 +1,0 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
-# pregunta: Instalar LibreOffice (documentos, hojas de cálculo y presentaciones)
-# defecto: no
-libreoffice-fresh

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# nombre: Programar
+# trae: Visual Studio Code, Python y Git
+# descarga: 350
+# entorno: trabajo
+visual-studio-code-bin|code   # de AUR; si AUR no responde, el de los repositorios
+python
+python-pip
+git

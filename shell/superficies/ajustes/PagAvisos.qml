@@ -32,7 +32,7 @@ Pagina {
                 onElegido: i => p.hacer(["avisos", "no-molestar"].concat(v[i]), "nm")
             } }
         // horario: cada día entra solo y sale solo; apagarlo a mano entre medio se respeta
-        Fila { aj: p.aj; clave: "nm-horario"; titulo: Idioma.t("Programar")
+        Fila { aj: p.aj; clave: "nm-horario"; titulo: Idioma.t("Programar un horario")
                detalle: p.horario ? Idioma.t("Cada día de {desde} a {hasta}", { desde: Tema.horaDe(p.horario.split("-")[0]), hasta: Tema.horaDe(p.horario.split("-")[1]) }) : Idioma.t("Solo cuando lo enciendas")
             Segmentado { opciones: [Idioma.t("A mano"), Idioma.t("Cada día")]; actual: p.horario ? 1 : 0
                          onElegido: i => { if ((i === 1) !== (p.horario !== "")) p.hacer(["avisos", "no-molestar-horario", i ? (p.horario || "23:00-07:00") : "no"], "nm-horario") } } }

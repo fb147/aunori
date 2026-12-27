@@ -100,6 +100,42 @@ def oculta(c: dict[str, str]) -> bool:
     return c.get("NoDisplay", "").lower() == "true" or c.get("Hidden", "").lower() == "true"
 
 
+# Los dos accesos de Aunori para lo que ninguna app abre (sin_app.py). «zz-»: KDE ordena por nombre, y así van al final
+SIN_APP = ("zz-aunori-documentos.desktop", "zz-aunori-sin-app.desktop")
+_ALIAS: dict[str, str] = {}
+
+
+def tipo_real(tipo: str) -> str:
+    """El nombre de hoy de un tipo: «video/x-matroska» es «video/matroska», y las apps siguen diciendo el de antes."""
+    if not _ALIAS:
+        try:
+            _ALIAS.update(x.split() for x in Path("/usr/share/mime/aliases").read_text(encoding="utf-8").splitlines() if len(x.split()) == 2)
+        except OSError:
+            pass
+        _ALIAS.setdefault("", "")
+    return _ALIAS.get(tipo, tipo)
+
+
+def tipos_de(id_: str) -> list[str]:
+    """Los tipos que una app dice abrir, con los de sus accesos ocultos que se llaman igual (Okular pone ahí los suyos)."""
+    vistas = todos()
+    c = vistas.get(id_) or {}
+    r: dict[str, None] = {}
+    for x in vistas.values():
+        if x is c or (c and x.get("NoDisplay") == "true" and x.get("Name") == c.get("Name")):
+            r.update(dict.fromkeys(t for t in x.get("MimeType", "").split(";") if t))
+    return list(r)
+
+
+def quien_abre(tipo: str) -> str:
+    """La primera app que dice abrir justo ese tipo, sin contar las de Aunori; vacío si ninguna."""
+    real = tipo_real(tipo)
+    for id_, c in todos().items():
+        if id_ not in SIN_APP and c.get("Hidden") != "true" and c.get("Exec") and any(tipo_real(t) == real for t in c.get("MimeType", "").split(";") if t):
+            return id_
+    return ""
+
+
 def abre_con(tipo: str) -> str:
     """El id de la app que abre un tipo («text/html»), según xdg-mime. Se vuelve a preguntar solo si cambió algo de lo
     que él lee: es un guion que tarda, y el asistente lo pide en cada orden."""
@@ -116,7 +152,8 @@ def abre_con(tipo: str) -> str:
         _ABRE.clear()
     if tipo not in _ABRE:
         try:
-            _ABRE[tipo] = ejecutar(["xdg-mime", "query", "default", tipo], timeout=5).stdout.strip()
+            x = ejecutar(["xdg-mime", "query", "default", tipo], timeout=5).stdout.strip()
+            _ABRE[tipo] = "" if x in SIN_APP else x
         except (OSError, subprocess.TimeoutExpired):
             return ""
     return _ABRE[tipo]

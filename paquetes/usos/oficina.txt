@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# «¿Para qué la vas a usar?» (10 §7): el instalador, Ajustes › Sistema › Programas por uso y la bienvenida leen este archivo.
+# nombre: Oficina
+# trae: Lo mismo que Estudiar
+# descarga: 180
+# entorno: trabajo
+# LibreOffice, el corrector y los sinónimos en el idioma de la persona los agrega «instalar» (paquetes_de_idioma).
+libreoffice-fresh
+hunspell
+ttf-liberation           # del ancho de Arial y Times New Roman
+ttf-carlito              # del ancho de Calibri
