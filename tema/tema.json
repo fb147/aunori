@@ -95,6 +95,7 @@
   "asistente_respuesta": 8000,
   "asistente_pildora": 3000,
   "asistente_callada": 3000,
+  "asistente_sin_querer": 600,
   "bloqueo_pantallas": 60000,
   "bloqueo_agenda": 300000,
   "bloqueo_fin": 200,

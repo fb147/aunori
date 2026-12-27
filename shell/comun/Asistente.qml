@@ -23,11 +23,13 @@ Singleton {
     readonly property bool dictando: (e.modo || "") === "dictado"
     readonly property real nivel: Math.max(0, Math.min(1, e.nivel || 0))
     readonly property string nombre: e.nombre || Idioma.t("Asistente")
-    readonly property string texto: e.texto || ""
-    readonly property string decir: e.decir || ""
-    readonly property string aviso: e.aviso || ""
-    readonly property var pasos: e.pasos || []
+    // el cuadro abierto sin nada reciente: lo de la vez pasada no se enseña
+    readonly property string texto: _limpia ? "" : e.texto || ""
+    readonly property string decir: _limpia ? "" : e.decir || ""
+    readonly property string aviso: _limpia ? "" : e.aviso || ""
+    readonly property var pasos: _limpia ? [] : e.pasos || []
     readonly property var pendiente: e.pendiente || []
+    property bool aparte: false                  // hizo algo y lo cuenta: que no tape lo que abrió
     readonly property string motivo: e.motivo || ""         // por qué no escucha su nombre ahora, en palabras (13 §10.5)
     readonly property string relevo: e.relevo || ""         // el reconocedor elegido no arranca y sigue otro, en palabras (13 §10.1)
     readonly property bool sigue: e.sigue === true          // tras responder, espera otra frase (13 §10.2)
@@ -43,7 +45,7 @@ Singleton {
     readonly property int de: e.de || 0
     // en pantalla completa o con un juego enfrente: la píldora, salvo para confirmar (05 §20)
     readonly property bool completa: { const w = ToplevelManager.activeToplevel; return !!(w && w.fullscreen) || Jugando.id !== "" }
-    readonly property bool comoPildora: estado !== "confirmando" && (dictando || completa)
+    readonly property bool comoPildora: !escribiendo && estado !== "confirmando" && (dictando || completa)
 
     // lo que hace, en palabras (la cabecera de la tarjeta y la píldora)
     readonly property string enPalabras: {
@@ -55,6 +57,7 @@ Singleton {
         case "pensando": return mirando !== "" ? mirando : oye ? Idioma.t("Pensando… · puedes agregar algo") : Idioma.t("Pensando…")
         case "confirmando": return Idioma.t("¿Lo hago?")
         case "hablando": case "respuesta": {
+            if (_limpia) return ""
             if (e.origen === "claude-code") return Idioma.t("Respuesta de Claude Code")   // 13 §10.6
             if (estado === "hablando") return oye ? Idioma.t("Contestando… · habla y me callo") : Idioma.t("Contestando…")
             const base = e.cerebro ? Idioma.t("{ia} · {segundos} s", { ia: a.nombreIa(e.cerebro), segundos: Number(e.segundos || 0).toLocaleString(Idioma.locale, "f", 1) })
@@ -73,12 +76,30 @@ Singleton {
     property bool oculta: false               // la cerró la persona (vuelve con la próxima escucha)
     property bool encima: false               // el puntero sobre la tarjeta: no se va
     property bool _vigente: false
-    readonly property bool mostrar: (_fresco && estado === "confirmando") || (_vigente && !oculta)
+    readonly property bool mostrar: escribiendo || (_fresco && estado === "confirmando") || (_vigente && !oculta)
+
+    // ── Escribirle (13 §11.1) ──
+    property bool escribiendo: false          // el cuadro tiene el teclado: la tarjeta no se va
+    readonly property bool _limpia: escribiendo && !_vigente
+    property real _pregunto: 0                // desde cuándo pregunta: un Enter de más, justo al salir la pregunta, no es un «sí»
+    onEstadoChanged: if (estado === "confirmando") _pregunto = Date.now()
+    function escribir(enFoco) {               // enFoco: con el atajo, en la pantalla donde se está; con un clic, donde ya está
+        if (enFoco || !mostrar) pantalla = Estado.pantallaFoco
+        oculta = false; escribiendo = true; vence.stop()
+        if (trabajando) orden(["escrito", ""])                  // si escuchaba, ya no
+    }
+    function dejarDeEscribir() { if (!escribiendo) return; escribiendo = false; if (!trabajando) vence.restart() }
+    function enviar(t) {
+        t = t.trim()
+        if (t !== "") orden(["escrito", t])
+        else if (estado === "confirmando" && Date.now() - _pregunto > Tema.espera("asistente_sin_querer")) orden(["confirmar", "si"])
+    }
+    function escapar() { if (estado === "confirmando") orden(["confirmar", "no"]); else cerrar() }
     // la luz de arriba (05 §20): de reojo, qué está haciendo
     readonly property bool conLuz: e.luz !== false && trabajando && !dictando && !completa
     readonly property int _vence: comoPildora ? Tema.espera("asistente_pildora") : e.callada === true ? Tema.espera("asistente_callada") : Tema.espera("asistente_respuesta")
-    Timer { id: vence; interval: a._vence; onTriggered: if (!a.encima) a._vigente = false }
-    onEncimaChanged: if (!encima && _vigente && !trabajando) vence.restart()
+    Timer { id: vence; interval: a._vence; onTriggered: if (!a.encima && !a.escribiendo) a._vigente = false }
+    onEncimaChanged: if (!encima && _vigente && !trabajando && !escribiendo) vence.restart()
 
     property int _vez: -1
     readonly property int vez: e.vez || 0
@@ -90,12 +111,17 @@ Singleton {
         _vez = vez
         _fresco = fresco
         if (!fresco) { _vigente = false; return }
+        if (e.suelta === true) aparte = e.callada !== true
+        else if (estado === "pensando" || estado === "escuchando" || estado === "reposo") aparte = false
         if (trabajando) {
-            if (estado === "escuchando" && !sigue || !_vigente) { pantalla = Estado.pantallaFoco; oculta = false }
+            if (estado === "escuchando") escribiendo = false                     // se le va a hablar: el teclado regresa a su ventana
+            if ((estado === "escuchando" && !sigue || !_vigente) && !escribiendo) { pantalla = Estado.pantallaFoco; oculta = false }
             _vigente = true; vence.stop()
         } else if (estado === "respuesta" || (estado === "reposo" && (aviso || texto && dictando))) {
             if (!pantalla) pantalla = Estado.pantallaFoco
-            _vigente = true; vence.restart()
+            _vigente = true
+            if (escribiendo && estado === "respuesta" && (e.callada === true || e.suelta === true)) escribiendo = false   // hizo algo: el teclado, a lo que abrió
+            if (!escribiendo) vence.restart()
         } else {
             _vigente = false
         }
@@ -104,7 +130,7 @@ Singleton {
     // ── Órdenes ──
     function orden(args) { Quickshell.execDetached(["aunori-asistente"].concat(args)) }
     // Cerrar es cerrar (13 §2): siempre se lo dice al servicio, aunque aquí se vea quieto (quizá está por escuchar otra vez)
-    function cerrar() { if (estado !== "apagado") orden(["terminar"]); oculta = true }
+    function cerrar() { if (estado !== "apagado") orden(["terminar"]); escribiendo = false; oculta = true }
     function alternar() { if (_vigente && !oculta) oculta = true; else if (_vigente) oculta = false }
     property var deshechos: ({})
     function deshacer(registro) {

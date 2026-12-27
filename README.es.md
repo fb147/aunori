@@ -107,6 +107,8 @@ Todos los atajos salen de [`hypr/lua/07-atajos.lua`](hypr/lua/07-atajos.lua) y s
 | `Super + T` | Centro de control |
 | `Super + N` | Centro de avisos |
 | `Super + I` | Ajustes |
+| `Super + Espacio` | Hablarle al asistente, si lo instalaste (mantenla o tócala) |
+| `Super + Alt + Espacio` | Escribirle al asistente |
 | `Super + E` | Editar Inicio |
 | `Super + L` | Bloquear pantalla |
 | `Super + Ctrl + Z` | Deshacer lo último que hizo Aunori |

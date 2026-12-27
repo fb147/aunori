@@ -1916,6 +1916,8 @@ def _cerrar(r: dict[str, Any], ctx: dict[str, Any], aj: dict[str, Any], hilo: di
     guardar_hilo(aj, hilo)
     ruta = anotar(ctx, aj, r)
     r["bitacora"] = str(ruta) if ruta else ""
+    # Lo que hizo pudo abrir una ventana, o una terminal que pide la contraseña: el teclado es de esa, no de la tarjeta (13 §11.1)
+    r["suelta"] = bool(hechas)
     return r
 
 
@@ -1929,6 +1931,7 @@ USO = """Uso: aunori-asistente [opciones] "frase"
 Voz (13 §10):
        aunori-asistente servicio               el servicio que escucha (lo arranca systemd)
        aunori-asistente tecla abajo|arriba [dictado]   lo que mandan Super + Espacio y Super + Shift + Espacio
+       aunori-asistente escrito "texto"         lo mismo que escribirlo en su tarjeta (Super + Alt + Espacio): sin micrófono
        aunori-asistente terminar               cierra la conversación, esté en lo que esté
        aunori-asistente cancelar | confirmar si|no | estado | recargar
        aunori-asistente oir <archivo.wav>      transcribe un audio (sin el servicio)
@@ -1983,7 +1986,7 @@ def _preguntar_tty(pasos: list[dict[str, Any]]) -> bool:
 
 # Con el asistente apagado (13 §13.1) solo queda lo que no usa la IA, el micrófono ni la voz: ver cómo está y los encargos
 # ya terminados. A la tecla y a sus botones les contesta «enviar», que también lo dice.
-SIN_ENCENDER = ("servicio", "estado", "tecla", "cancelar", "terminar", "confirmar", "recargar", "encargos", "encargo", "claude-code", "cerebros")
+SIN_ENCENDER = ("servicio", "estado", "tecla", "cancelar", "terminar", "confirmar", "escrito", "recargar", "encargos", "encargo", "claude-code", "cerebros")
 
 
 def apagado_txt() -> str:
@@ -2022,7 +2025,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": False, "mensaje": apagado_txt()}, ensure_ascii=False) if o["json"] else apagado_txt(), file=sys.stdout if o["json"] else sys.stderr)
         return 1
 
-    if resto and resto[0] in ("servicio", "tecla", "cancelar", "terminar", "confirmar", "estado", "recargar", "oir", "oido", "decir", "voces", "aprender"):
+    if resto and resto[0] in ("servicio", "tecla", "cancelar", "terminar", "confirmar", "escrito", "estado", "recargar", "oir", "oido", "decir", "voces", "aprender"):
         return _voz(resto, o)
 
     if resto[:1] in (["encargos"], ["encargo"]):
@@ -2136,8 +2139,9 @@ def _voz(resto: list[str], o: dict[str, Any]) -> int:
 
     if orden == "servicio":
         return srv.servir()
-    if orden in ("tecla", "cancelar", "terminar", "confirmar", "estado", "recargar"):
-        r = srv.enviar(resto, arrancar=orden == "tecla")
+    if orden in ("tecla", "cancelar", "terminar", "confirmar", "escrito", "estado", "recargar"):
+        escrito = orden == "escrito" and any(args)     # abrir el cuadro no arranca nada; mandar algo, sí
+        r = srv.enviar(resto, arrancar=orden == "tecla" or escrito)
         if salida:
             salida(r)
         elif orden == "estado":
@@ -2145,8 +2149,8 @@ def _voz(resto: list[str], o: dict[str, Any]) -> int:
                   + (f" → {r['decir']}" if r.get("decir") else "") + (f"\n{r['motivo']}" if r.get("motivo") else ""))
         elif not r.get("ok"):
             print(r.get("mensaje", ""), file=sys.stderr)
-            if resto[:2] == ["tecla", "abajo"] and r.get("sin_servicio"):
-                srv._avisar(r.get("mensaje", ""))   # desde la tecla no hay terminal: un aviso en pantalla (al soltarla, nada)
+            if (resto[:2] == ["tecla", "abajo"] or escrito) and r.get("sin_servicio"):
+                srv._avisar(r.get("mensaje", ""))   # desde la tecla o el cuadro no hay terminal: un aviso en pantalla (al soltarla, nada)
         return 0 if r.get("ok") else 1
     if orden == "oir":
         if not args:

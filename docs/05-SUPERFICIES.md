@@ -446,7 +446,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
 
 **Qué es.** La cara del asistente (`13`): una **luz** en el borde de arriba, un **orbe** en la isla, una **tarjeta** bajo la isla y una **píldora** para el dictado. Leen lo que publica el servicio (`$XDG_RUNTIME_DIR/aunori/asistente/estado.json`, `13` §10.2) y no deciden nada: sus botones mandan órdenes al servicio o al motor.
 
-**Se abre** con `Super + Espacio` (hablarle) o `Super + Shift + Espacio` (dictar). En reposo, el orbe no está y la isla no deja hueco.
+**Se abre** con `Super + Espacio` (hablarle), `Super + Alt + Espacio` (escribirle) o `Super + Shift + Espacio` (dictar). En reposo, el orbe no está y la isla no deja hueco.
 
 - **Luz** (todo el borde de arriba de la pantalla donde empezó; una línea de 3 px y un resplandor de 72 px que se desvanece hacia abajo). Se entiende de reojo, sin leer (`13` §10.10):
   - **abriendo el micrófono:** un tramo corto y tenue en el centro: todavía no oye;
@@ -466,7 +466,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
   - **hablando:** echa ondas hacia fuera, en `acento2`.
   - Clic: muestra u oculta la tarjeta. Con movimiento reducido no late, no gira ni echa ondas: solo cambia de color.
 - **Tarjeta** (bajo la isla, en la pantalla con el foco; 420 px de ancho; vidrio elevado):
-  - **No es un panel:** no cierra el panel abierto, no toma el teclado y no le quita el foco a la ventana donde se escribe. Esc y Enter le llegan por las teclas del servicio, que se toman solo mientras hacen falta (`13` §10.2). Por eso clic fuera no la cierra; su botón cerrar, sí, y termina la conversación entera, esté en lo que esté (`13` §10.2). Un clic en el orbe solo la oculta.
+  - **No es un panel:** no cierra el panel abierto, no toma el teclado (salvo mientras se le escribe) y no le quita el foco a la ventana donde se escribe. Esc y Enter le llegan por las teclas del servicio, que se toman solo mientras hacen falta (`13` §10.2). Por eso clic fuera no la cierra; su botón cerrar, sí, y termina la conversación entera, esté en lo que esté (`13` §10.2). Un clic en el orbe solo la oculta.
   - **Cabecera:** el nombre del asistente (`13` §13) y lo que hace en palabras: «Escuchando…», «Te oigo…», «Transcribiendo…», «Pensando… · puedes agregar algo», «¿Lo hago?», «Contestando… · habla y me callo» y, al terminar, la IA que contestó y los segundos («Claude Code · 3,1 s»; sin IA: «Al momento»).
   - **Barras de voz** (`OndaAsistente.qml`, 28 px de alto): en `acento` siguen tu voz al escuchar; en `acento2`, la suya al contestar; al pensar, una ola corre por ellas. Con movimiento reducido, solo cambian de color y de altura.
   - **Lo entendido:** la frase transcrita. Antes de que hables: «Habla; termino cuando hagas una pausa».
@@ -478,6 +478,8 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
   - **Lo hecho:** cada paso con ✓ o ✗ y el mensaje del motor. Los que se pueden deshacer, con **Deshacer** (`aunori accion deshacer <id>`); hecho, el botón dice «Deshecho».
   - **Confirmación:** bajo «Necesito tu permiso», en lista, lo que lo pide (`13` §5.3): lo que no se puede deshacer (y lo dice), un cambio grande de la biografía con su sección y el texto nuevo, leer un archivo, o un encargo con lo que se pide. Dos botones: **Hacerlo (Enter)** y **No (Esc)**. Se queda hasta responder; a los 60 s, «No hice nada». Debajo, si oye: «O dime «sí» o «no»»; si no se puede deshacer: «No se puede deshacer: confírmalo con Enter» (`13` §10.8).
   - **Aviso:** una línea en `aviso` («No escuché nada», «No hay un micrófono disponible…», «La voz no funcionó…», «Cambió la ventana: el dictado se pausó»).
+  - **Escribirle** (`13` §11.1): abajo, un campo de una línea, «Escribe aquí y pulsa Enter», siempre a la vista menos al dictar y al aprender el nombre. Un clic o `Super + Alt + Espacio` le dan el teclado; mientras lo tiene, la tarjeta no se va ni se vuelve píldora. Sin nada reciente, la tarjeta es solo la cabecera y el campo.
+  - **Si hizo algo y lo cuenta** (instalar una app), se va a la orilla derecha y suelta el teclado: no tapa lo que abrió.
   - **Cuándo se va:** sola, `asistente_respuesta` después de la respuesta (o de terminar de hablar); no mientras el puntero esté encima ni mientras confirma. Un aviso sin respuesta se va igual.
   - **Con una ventana en pantalla completa o un juego enfrente**, en vez de la tarjeta sale la píldora; la confirmación sí sale como tarjeta.
 - **Píldora** (bajo la isla, una línea, como las píldoras breves de §2.2):

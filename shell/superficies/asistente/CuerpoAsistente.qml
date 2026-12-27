@@ -3,7 +3,8 @@
 // pruebas con datos de mentira: «d» es el singleton Asistente o un objeto con sus mismas claves.
 // Mientras hablas (13 §10.10): el borde encendido, tus palabras conforme las dices y su respuesta anterior tenue.
 // Tarjeta: cabecera (orbe, nombre, lo que hace, cerrar), lo entendido, la respuesta (hasta 8 líneas,
-// luego se desplaza), lo hecho con Deshacer, la confirmación con Enter/Esc y el aviso. Píldora: una línea.
+// luego se desplaza), lo hecho con Deshacer, la confirmación con Enter/Esc, el aviso y el cuadro para escribirle.
+// Píldora: una línea.
 import QtQuick
 import qs.comun
 import qs.controles
@@ -16,6 +17,7 @@ Item {
     property var pantalla: null
     property point ventana
     readonly property bool encima: hh.hovered
+    readonly property bool conTeclado: cuadro.foco
     readonly property bool sigue: d.estado === "escuchando" && !!d.sigue     // espera otra frase, con la respuesta a la vista
     readonly property bool escuchando: d.estado === "escuchando" && !sigue
     readonly property bool conNivel: d.estado === "escuchando" || d.estado === "aprendiendo"
@@ -196,6 +198,20 @@ Item {
             visible: c.d.aviso !== ""
             width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
             estilo: "meta"; color: Tema.aviso; text: c.d.aviso
+        }
+
+        Campo {   // escribirle (13 §11.1): un clic, o el atajo, y el teclado es suyo
+            id: cuadro
+            visible: !c.d.dictando && c.d.estado !== "aprendiendo"
+            width: parent.width
+            simFoco: !!c.d.simFoco
+            pista: Idioma.t("Escribe aquí y pulsa Enter")
+            onAceptado: { Asistente.enviar(texto); texto = "" }
+            alTeclear: ev => { if (ev.key === Qt.Key_Escape && texto === "") { Asistente.escapar(); ev.accepted = true } }
+            readonly property bool abierto: c.ver && !!c.d.escribiendo
+            onAbiertoChanged: if (abierto) enfocar(); else cuerpo.forceActiveFocus()      // lo escrito a medias se queda
+            Component.onCompleted: if (abierto) enfocar()
+            MouseArea { anchors.fill: parent; enabled: !cuadro.abierto; visible: enabled; cursorShape: Qt.IBeamCursor; onClicked: Asistente.escribir(false) }
         }
     }
 }

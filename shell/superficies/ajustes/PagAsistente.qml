@@ -137,6 +137,12 @@ Pagina {
                          opciones: [Idioma.t("Un tono"), Idioma.t("Decirlo"), Idioma.t("Nada")]
                          actual: Math.max(0, v.indexOf(String(p.voz.ordenes || "tono")))
                          onElegido: i => p.hacer(["asistente", "ordenes", v[i]], "ast-ordenes") } }
+        Fila { aj: p.aj; clave: "ast-escritas"; titulo: Idioma.t("Al contestar lo que le escribes"); visible: p.vozActual !== ""
+               detalle: Idioma.t("Super + Alt + Espacio abre un cuadro para escribirle. Escribiendo, el micrófono no se abre")
+            Segmentado { readonly property var v: ["nada", "voz"]
+                         opciones: [Idioma.t("Solo por escrito"), Idioma.t("También decirlo")]
+                         actual: Math.max(0, v.indexOf(String(p.voz.escritas || "nada")))
+                         onElegido: i => p.hacer(["asistente", "escritas", v[i]], "ast-escritas") } }
         Fila { aj: p.aj; clave: "ast-interrumpir"; titulo: Idioma.t("Hablarle encima lo calla"); visible: p.vozActual !== ""
                detalle: Idioma.t("Si hablas mientras contesta, se calla y te escucha. Con audífonos Bluetooth, su voz suena como de teléfono: con «Sin Bluetooth», ahí solo lo calla la tecla")
             Segmentado { readonly property var v: ["sí", "sin-bluetooth", "no"]

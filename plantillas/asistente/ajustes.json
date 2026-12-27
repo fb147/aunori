@@ -17,7 +17,7 @@
   "oido": {"motor": "", "modelo": "small", "aceleracion": "auto", "idioma": "", "cargado": "al usar", "descargar_tras": 300,
            "pausa": 0.7, "pausa_dictado": 0.9, "en_vivo": "auto", "pausa_mantener": 3, "espera": 6, "maximo": 30, "pausar_medios": true, "seguir": 8, "interrumpir": "sí", "fantasmas": [], "vocabulario": []},
   "dictado": {"terminales": [], "signos_hablados": true},
-  "voz": {"motor": "ninguna", "voz": "", "velocidad": 1.0, "comando": "", "ordenes": "tono", "senales": "todas", "claude_code": "no"},
+  "voz": {"motor": "ninguna", "voz": "", "velocidad": 1.0, "comando": "", "ordenes": "tono", "escritas": "nada", "senales": "todas", "claude_code": "no"},
   "luz": true,
   "documentos": {"formato": "word"}, "correo": "auto",
   "tecla": "Super + Espacio",

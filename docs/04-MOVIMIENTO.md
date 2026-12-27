@@ -90,6 +90,7 @@ Cómo se mueve Aunori: principios, curvas, tiempos, la dirección de cada transi
 | `asistente_respuesta` | 8 000 | La tarjeta del asistente se va sola tras la respuesta, o tras terminar de hablar (`05` §20) |
 | `asistente_pildora` | 3 000 | La píldora del dictado muestra lo escrito, o por qué se pausó (`05` §20) |
 | `asistente_callada` | 3 000 | La tarjeta se va antes si solo cumplió una orden: el efecto ya se nota (`13` §10.7) |
+| `asistente_sin_querer` | 600 | Un Enter recién salida la pregunta, escribiendo, no cuenta como «sí» (`13` §11.1) |
 | `bloqueo_pantallas` | 60 000 | Bloqueada y sin tocar nada, las pantallas se apagan |
 | `bloqueo_agenda` | 300 000 | El bloqueo vuelve a mirar qué sigue hoy |
 | `bloqueo_fin` | 200 | Tras abrir, el último mensaje sale antes de cerrar el proceso |
@@ -270,7 +271,7 @@ Toda la cadena comparte **el mismo color de fondo** (`fondo` del paisaje y la ho
 - Pantalla `fondo` con el emblema de Aunori al centro (un sol sobre dos olas, en degradado `acento → acento2`, 96 px).
 - El campo de la contraseña es el vidrio de la sesión (`03` §5.1): velo lechoso y contorno de luz todo alrededor.
 - Bajo el emblema, una línea fina de progreso que se llena en degradado; nunca texto de systemd.
-- **Contraseña del disco:** el campo aparece bajo el emblema con un fundido de 300 ms y dice con qué teclado se escribe. Cada carácter es un punto que aparece en 120 ms. Bloq Mayús se avisa. Al aceptar dice «Desbloqueando…» mientras comprueba. Contraseña rechazada: el campo se desplaza ±6 px tres veces en 300 ms con `aunori-calma` (sin sobrepaso, nunca un rebote), la línea dice «Contraseña incorrecta» y debajo dónde se cambia el teclado. Tras tres fallos se vuelve a pedir (antes el equipo se quedaba ahí) y sin esperar: `sistema/arranque/reintento` quita a systemd las malas que había guardado, que si no probaba antes de preguntar, a 2 s cada una, y lo que se escribiera entretanto se perdía. A cambio, solo en ese arranque, el llavero puede pedir su contraseña.
+- **Contraseña del disco:** el campo aparece bajo el emblema con un fundido de 300 ms y dice con qué teclado se escribe. Cada carácter es un punto que aparece en 120 ms. Bloq Mayús se avisa. Al aceptar dice «Desbloqueando…» mientras comprueba. Contraseña rechazada: el campo se desplaza ±6 px tres veces en 300 ms con `aunori-calma` (sin sobrepaso, nunca un rebote), la línea dice «Contraseña incorrecta» y debajo dónde se cambia el teclado. Tras tres fallos se vuelve a pedir (antes el equipo se quedaba ahí) y sin esperar: `sistema/arranque/reintento` quita a systemd las malas que había guardado, que si no probaba antes de preguntar, a 2 s cada una, y lo que se escribiera entretanto se perdía. A cambio, solo en ese arranque, el llavero puede pedir su contraseña. Al volver de hibernar no hay prisa: `sistema/arranque/hibernada` (`08` §5.6).
 - **Lo que diga el sistema** (batería vacía, cargador conectado) sale traducido, en el lugar del campo.
 - **Al terminar**, el último cuadro se queda hasta que la sesión pinta el suyo: nunca hay un destello negro en medio.
 

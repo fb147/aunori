@@ -554,6 +554,7 @@ Cada conversación queda en Markdown, en un archivo por día. **La escribe Aunor
 
 - **`Super + Espacio`:** un toque escucha hasta la pausa; otro toque termina antes. Mantenerla escucha mientras está pulsada: si a los 0,35 s sigue abajo, una pausa normal ya no corta y al soltar termina. Si el soltar no llega (por ejemplo, se soltó Super antes que Espacio), termina tras `oido.pausa_mantener` segundos de silencio.
 - **`Super + Shift + Espacio`:** dictado (§10.3).
+- **`Super + Alt + Espacio`:** escribirle (§11.1).
 - **Terminar** (`aunori-asistente terminar`): el botón de cerrar de la tarjeta y Esc mientras escucha. Vale en cualquier estado: deja de escuchar, calla la voz, corta la pregunta a la IA, responde «no» a lo que esperaba permiso y no hace ninguna acción que faltara. La tarjeta se va al momento, y se puede volver a llamar enseguida. Lo que ya se estaba haciendo termina, sin avisos.
 - **Esc** cancela la escucha. **Esc y Enter se toman solo mientras hacen falta**: Esc mientras escucha; Enter y Esc mientras pide confirmación. El resto del tiempo siguen siendo de las apps (`hypr/lua/07-atajos.lua`, `asistente_teclas`).
 - **Hablarle encima la calla** (§10.9). La tecla también.
@@ -716,7 +717,20 @@ Diseñada en `05` §20; lee el `estado.json` del servicio (§10) y no le pregunt
 
 Todo con teclado y ratón (`01` regla 6). `shell/galeria_asistente.qml` la dibuja en cada estado con datos de mentira.
 
-### 11.1 Por texto
+### 11.1 Escribirle
+
+`Super + Alt + Espacio`, o un clic en el cuadro que la tarjeta lleva abajo («Escribe aquí y pulsa Enter»), y se le escribe en vez de hablarle. Sirve sin micrófono, sin voz y con gente alrededor. Entiende y hace lo mismo que hablando, en el mismo hilo (§4.2).
+
+- **Escribir nunca abre el micrófono.** Si estaba escuchando, deja de hacerlo al abrir el cuadro, y lo último que contestó sigue a la vista. Tampoco escucha mientras piensa o contesta algo escrito, ni sigue la conversación por voz después.
+- **Lo escrito manda:** si pensaba o hablaba de otra cosa, la deja y atiende esto, como con la tecla (§10.2).
+- **Contesta por escrito**, sin voz ni tono. Con `voz.escritas` en `voz` también lo lee.
+- **Mientras se escribe, el teclado es de la tarjeta** y la tarjeta no se va. Con una respuesta se queda, para seguir escribiendo; **si hizo algo, suelta el teclado** (`suelta` en su estado): lo que abrió puede ser una terminal que pide la contraseña, y nunca debe acabar en el cuadro. Si solo cumplió la orden («abre el correo»), además se va sola; si tiene algo que contar, se hace a un lado. También lo suelta un clic fuera, o el mismo atajo otra vez.
+- **Esc:** con algo escrito, lo borra; vacío, cierra, como el botón. **Al pedir permiso** (§10.8), Enter con el cuadro vacío es «sí» y Esc, «no»; también valen «sí» y «no» escritos, incluso para lo que no se puede deshacer, y otra frase es un pedido nuevo. Las teclas globales no se toman entonces: el Enter de una frase a medias nunca puede ser un «sí».
+- **En pantalla completa o con un juego enfrente** sale la tarjeta, no la píldora: se pidió a propósito.
+
+La orden es `aunori-asistente escrito "<texto>"` (vacía: solo deja de escuchar). La superficie: `05` §20.
+
+### 11.2 Por texto, desde una terminal
 
 Desde una terminal, o sin la superficie, el asistente se usa con la orden `aunori-asistente` (y `aunori-asistente estado` lee su última respuesta):
 
@@ -730,6 +744,7 @@ aunori-asistente cerebros                           qué IA hay y en qué orden 
 
 aunori-asistente tecla abajo|arriba [dictado]       lo que mandan Super + Espacio y Super + Shift + Espacio
 aunori-asistente cancelar | confirmar si|no         lo que mandan Esc y Enter
+aunori-asistente escrito "texto"                    lo que manda el cuadro de la tarjeta (§11.1)
 aunori-asistente estado                             qué está haciendo y su última respuesta
 aunori-asistente oir <archivo.wav>                  transcribe un audio (para probar el oído)
 aunori-asistente decir "texto"                      lo dice con la voz elegida
@@ -804,6 +819,7 @@ Los trabajos largos («revisa mi informe y corrige la ortografía»), el código
 | `voz.motor` · `voz.voz` · `voz.comando` | ninguna/natural/piper/comando · voz · orden | ninguna, hasta elegir una |
 | `voz.velocidad` | 0,5–2 | 1 |
 | `voz.ordenes` | tono / voz / nada (§10.7) | tono |
+| `voz.escritas` | al contestar lo escrito: nada (solo en la tarjeta) / voz (§11.1) | nada |
 | `voz.senales` · `luz` | todas/escucha/no · sí/no (§10.10) | todas · sí |
 | `documentos.formato` | word / libre (§5.9) | word |
 | `correo` | auto / app / gmail / outlook / dirección con `{para}`, `{asunto}` y `{texto}` (§5.8) | auto |
@@ -827,7 +843,7 @@ Es opcional: el instalador lo pregunta con «no» de fábrica (`10` §7) y ahí 
 |---|---|---|
 | Servicio | Se detiene y no vuelve a arrancar: ni al entrar, ni con una tecla, ni tras actualizar | Igual, y se va su unidad |
 | Micrófono, memoria e IA | Suelta los modelos, cierra la IA que tuviera abierta y detiene los encargos a medias (§12): nada escribe en una carpeta después de apagarlo | Igual |
-| Barra y atajos | No aparece. `Super + Espacio`, `Super + Shift + Espacio` y las teclas Copilot, asistente y dictado quedan libres | Igual |
+| Barra y atajos | No aparece. `Super + Espacio`, `Super + Shift + Espacio`, `Super + Alt + Espacio` y las teclas Copilot, asistente y dictado quedan libres | Igual |
 | Claude Code en voz alta (§10.6) | Se quita su gancho; el ajuste se queda y el gancho vuelve al encenderlo | Se quita |
 | `aunori-asistente` en la terminal | Dice que está apagado y cómo se enciende | Sigue disponible por texto |
 | Modelos, voces y lo que aprendió de la voz | Se quedan | Se borran de verdad, no van a la papelera, y dice cuánto se liberó |

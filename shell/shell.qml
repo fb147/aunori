@@ -165,6 +165,8 @@ ShellRoot {
         function ocultar(): void { Estado.capturaHecha = ""; Asistente.oculta = true }   // lo del shell no sale en la captura
         function grabando(): void { Grabacion.revisar() }
     }
+    // Super + Alt + Espacio: el cuadro para escribirle; otra vez, lo suelta (13 §11.1)
+    Canal { target: "asistente"; function escribir(): void { if (Asistente.escribiendo) Asistente.dejarDeEscribir(); else Asistente.escribir(true) } }
     Canal {
         target: "juegos"   // un lanzador con Easy Anti-Cheat pide el modo juegos
         function ofrecer(app: string): void { Estado.ofrecerJuegos(app) }

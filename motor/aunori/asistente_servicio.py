@@ -342,6 +342,7 @@ class Servicio:
         self.t_escucho = -1e9                  # cuándo se soltó el micrófono por última vez
         self.mientras: Mientras | None = None  # lo que oye mientras la IA piensa (13 §10.9)
         self.anuncio: threading.Thread | None = None       # «Miro tu pantalla», mientras la IA la ve (13 §5.5)
+        self.escrita = False                   # se le escribió: contesta en la tarjeta, sin voz ni micrófono (13 §11.1)
         self.siguiente = ""                    # lo que la persona dijo encima, o en vez de «sí» o «no»: se atiende enseguida
         self.eco: float | None = None          # cuánto de su voz llega al micrófono (13 §10.9)
         self.sordo = False                     # el micrófono falló mientras hablaba: esa vez, sin oír
@@ -351,7 +352,7 @@ class Servicio:
         self.estado: dict[str, Any] = {"estado": "reposo", "modo": "", "texto": "", "decir": "", "pasos": [],
                                        "nivel": 0.0, "pendiente": [], "aviso": "", "cerebro": "", "segundos": 0.0,
                                        "nombre": self.aj.get("nombre") or "Asistente", "voz": self.voz.activa(),
-                                       "oido": self.oido.motor, "vez": 0, "sigue": False, "abriendo": False, "callada": False, "pausa": "", "motivo": "", "oigo": False, "seguro": 0,
+                                       "oido": self.oido.motor, "vez": 0, "sigue": False, "abriendo": False, "callada": False, "suelta": False, "pausa": "", "motivo": "", "oigo": False, "seguro": 0,
                                        "oye": False, "oyendo": False, "cierre": 0.0, "mirando": "", "vio": "", "firme": False, "luz": self.aj.get("luz", True) is not False}
         cerebros.mantener(float(self.aj.get("cerebro_abierto") or 0))
         self.publicar()
@@ -360,6 +361,8 @@ class Servicio:
     def publicar(self, **cambios: Any) -> None:
         with self.lock:
             self._sigo()
+            if "estado" in cambios:
+                cambios.setdefault("suelta", False)      # vale una vez: si no, lo siguiente le quitaría el teclado a quien ya escribe otra cosa
             if cambios.get("estado") and cambios["estado"] != self.estado.get("estado"):
                 cambios.setdefault("nivel", 0.0)
                 cambios.setdefault("callada", False)
@@ -400,6 +403,8 @@ class Servicio:
             return self.confirmar(bool(args) and args[0] in ("si", "sí", "yes"))
         if o == "frase":
             return self.empezar(lambda: self._una(" ".join(args)))
+        if o == "escrito":
+            return self.escrito(" ".join(args).strip()[:4000])
         if o == "decir":
             return self.empezar(lambda: self._decir(" ".join(args)))
         if o == "decir-de":                         # lo que respondió otra IA (13 §10.6): con voz, o nada
@@ -433,10 +438,37 @@ class Servicio:
             return {"ok": True}
         return {"ok": False, "mensaje": f"orden desconocida: {o}"}
 
+    def escrito(self, texto: str) -> dict[str, Any]:
+        """Lo que se escribe en la tarjeta (13 §11.1). Vacío: se abrió el cuadro; deja de escuchar y lo dicho sigue a la vista."""
+        with self.lock:
+            e, c = self.estado["estado"], self.confirmacion
+            if e == "confirmando" and c:
+                self.escrita = True
+                teclas_hypr("")                     # el Enter ya es del cuadro
+                v = asistente.si_o_no(texto) if texto else None
+                if v is not None and len(texto.split()) <= 3:
+                    return self.confirmar(v)
+                self.parar_voz.set()                # ya leyó la pregunta y va a escribir: ni la sigue diciendo ni escucha
+                self.parar_escucha.set()
+            if not texto:
+                if e in ("escuchando", "transcribiendo", "aprendiendo"):
+                    self._soltar()
+                    teclas_hypr("")
+                    self.publicar(estado="respuesta" if self.estado["decir"] else "reposo", sigue=False, abriendo=False, aviso="", van=0, de=0)
+                    self._seguir_medios()
+                return {"ok": True}
+            if self.ocupado():
+                self._soltar()
+                teclas_hypr("")
+                self._seguir_medios()
+            self.publicar(modo="orden")
+            return self.empezar(lambda: self._una(texto, escrita=True))
+
     def empezar(self, fn) -> dict[str, Any]:
         with self.lock:
             if self.ocupado():
                 return {"ok": False, "mensaje": "ocupado"}
+            self.escrita = False
             self.trabajo = threading.Thread(target=self._proteger, args=(fn,), daemon=True)
             self.trabajo.start()
         return {"ok": True}
@@ -617,8 +649,8 @@ class Servicio:
         if not dicho:
             return
         if self.fuente_audio is None and os.environ.get("AUNORI_SIN_SISTEMA") != "1":
-            voz.campanita(voz.CAMARA)
-        if self.voz.activa() and not self._jugando():
+            voz.campanita(voz.CAMARA)               # también escribiendo: mirar la pantalla siempre se oye
+        if self.voz.activa() and not self._jugando() and not self._callado():
             self._pausar_medios()
 
             def decir() -> None:
@@ -656,8 +688,13 @@ class Servicio:
                 return
             texto = sigue
 
-    def _una(self, texto: str) -> None:
+    def _callado(self) -> bool:
+        """¿Se le escribió, y lo escrito se contesta solo en la tarjeta? (13 §11.1)"""
+        return self.escrita and (self.aj.get("voz") or {}).get("escritas") != "voz"
+
+    def _una(self, texto: str, escrita: bool = False) -> None:
         """Una frase escrita: se atiende y ahí termina, salvo que la persona conteste hablando encima."""
+        self.escrita = escrita
         self._atender(texto)
         self._si_hablo()
 
@@ -790,10 +827,11 @@ class Servicio:
         c = self.confirmacion = {"evento": threading.Event(), "respuesta": False}
         firme = any(asistente.irreversible(p) for p in pasos)
         self.publicar(estado="confirmando", firme=firme, pendiente=[asistente.describir_pendiente(p) for p in pasos])
-        teclas_hypr("confirmar")
+        if not self.escrita:                        # escribiendo, Enter y Esc son del cuadro: el de una frase a medias no es un «sí»
+            teclas_hypr("confirmar")
         limite = time.monotonic() + ESPERA_CONFIRMAR
         try:
-            if self.voz.activa() and not self._jugando():
+            if self.voz.activa() and not self._jugando() and not self.escrita:
                 self._preguntar(c, asistente.pregunta(pasos), firme)
             c["evento"].wait(timeout=max(0.0, limite - time.monotonic()))
             self._sigo()
@@ -819,7 +857,7 @@ class Servicio:
             self._sigo()
             if c["evento"].is_set() or dijo and self._responde(c, dijo, firme):
                 return
-            dijo = self._oir_respuesta(c)
+            dijo = None if self.escrita else self._oir_respuesta(c)
             if dijo is None:                        # nadie contestó: quedan Enter y Esc
                 return
         if dijo:
@@ -916,14 +954,17 @@ class Servicio:
             return float((self.aj.get("oido") or {}).get("espera", 6) or 6)
         jugando = self._jugando()
         como = self.como_responde(r, jugando)
+        sola = como != "voz"                        # una orden cumplida: no hay nada que leer
+        if self._callado():
+            como = "nada"
         pasos = [{"orden": asistente.tapar_orden(p),
                   "ok": bool((p.get("hecho") or p.get("prueba") or {}).get("ok")) and "descartada" not in p,
                   "mensaje": p.get("descartada") or (p.get("hecho") or p.get("prueba") or {}).get("mensaje", ""),
                   "registro": ((p.get("hecho") or {}).get("datos") or {}).get("registro", ""),
                   "deshacible": p.get("tipo") == "aunori" and bool((p.get("ficha") or {}).get("deshacible"))}
                  for p in r.get("pasos", [])]
-        self.callada = como != "voz"
-        self.publicar(estado="respuesta", callada=self.callada, decir=r.get("decir", ""), pasos=pasos, cerebro=r.get("cerebro", ""),
+        self.callada = sola
+        self.publicar(estado="respuesta", callada=self.callada, suelta=bool(r.get("suelta")), decir=r.get("decir", ""), pasos=pasos, cerebro=r.get("cerebro", ""),
                       segundos=round(r.get("segundos", 0.0), 1), pendiente=[],
                       aviso=" · ".join(r.get("avisos", []))[:400], tipo=r.get("tipo", ""), vio=r.get("vio_corto", ""),
                       papel="" if r.get("modo") in ("sistema", "chalan", None) else r["modo"])
@@ -974,7 +1015,7 @@ class Servicio:
                 self.publicar(aviso=" · ".join(x for x in (self.estado.get("aviso"), idioma.t("No me vas a oír: el volumen está en 0 o silenciado.")) if x))
             falsas, self.sordo, frase = 0, False, self.estado["texto"]
             for _ in range(8):
-                oye = falsas < 2 and self._puede_encima()
+                oye = falsas < 2 and not self.escrita and self._puede_encima()
                 self.publicar(estado="hablando", oye=oye, sigue=False, texto=frase)
                 if not oye:
                     self._esperar_salida()

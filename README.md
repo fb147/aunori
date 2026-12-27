@@ -107,6 +107,8 @@ All shortcuts come from [`hypr/lua/07-atajos.lua`](hypr/lua/07-atajos.lua) and c
 | `Super + T` | Control Center |
 | `Super + N` | Notification Center |
 | `Super + I` | Settings |
+| `Super + Space` | Talk to the assistant, if you installed it (hold it, or tap it) |
+| `Super + Alt + Space` | Type to the assistant |
 | `Super + E` | Edit Home |
 | `Super + L` | Lock screen |
 | `Super + Ctrl + Z` | Undo last Aunori action |

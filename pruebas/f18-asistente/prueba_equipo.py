@@ -141,7 +141,7 @@ FILA = re.compile(r'^\s*(?:local RANGO_APPS = )?\{ "([a-z0-9-]+)", "([^"]+)", (?
 ids = [(m[1], m[2], m[3]) for m in FILA.finditer(lua)]                 # id, grupo y nombre, como los exporta
 (T / "cache/aunori/atajos.json").write_text(json.dumps({"atajos": [{"id": i, "categoria": c, "nombre": n, "activo": True} for i, c, n in ids]}), encoding="utf-8")
 libres = {f["id"] for f in atajos.usables()}
-CON_LA_MANO = {"asistente", "dictado", "alt-tab", "redimensionar", "arrastrar", "redimensionar-raton"}      # se mantienen pulsados, o son del ratón
+CON_LA_MANO = {"asistente", "dictado", "escribirle", "alt-tab", "redimensionar", "arrastrar", "redimensionar-raton"}      # se mantienen pulsados, son del ratón, o son hablarle o escribirle
 CON_NUMERO = {"escritorio": ("escritorio", "ir"), "llevar": ("ventana", "mover"), "enviar": ("ventana", "mover"), "elemento-app": ("elemento", "app")}
 no = {i for i, *_ in ids if i not in libres}
 es("cada atajo se puede usar por su nombre, menos los que se mantienen pulsados, los del ratón y los de número, que tienen su orden",

@@ -222,6 +222,9 @@ _ajuste("voz", ("voz",), "Voz del asistente", "<voz|ninguna>", _voz,
 _ajuste("ordenes", ("voz", "ordenes"), "Qué hace el asistente al cumplir una orden", "<tono|voz|nada>",
         _opcion({"tono": "tono", "voz": "voz", "nada": "nada"}, "Di «tono», «voz» o «nada»."),
         describir=lambda v: {"tono": idioma.t("un tono"), "voz": idioma.t("lo dice"), "nada": idioma.t("nada")}.get(str(v or "tono"), str(v)))
+_ajuste("escritas", ("voz", "escritas"), "Cómo contesta el asistente lo que le escribes", "<nada|voz>",
+        _opcion({"nada": "nada", "voz": "voz"}, "Di «nada» o «voz»."),
+        describir=lambda v: idioma.t("también en voz alta") if v == "voz" else idioma.t("solo por escrito"))
 _ajuste("velocidad", ("voz", "velocidad"), "Velocidad de la voz del asistente", "<0.5–2>", _velocidad)
 _ajuste("cerebros", ("cerebros",), "Qué IA usa el asistente, en orden", "<ia[,ia…]>", _cerebros,
         describir=lambda v: " → ".join(v) if isinstance(v, list) else str(v))

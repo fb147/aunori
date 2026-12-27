@@ -381,6 +381,7 @@ end
 local ASISTENTE = {
     { "asistente", "Asistente", S .. " + space", nil, "Hablarle al asistente (toque o mantener)", function() hl.exec_cmd("aunori-asistente tecla abajo") end },
     { "dictado", "Asistente", S .. " + SHIFT + space", nil, "Dictar en la ventana activa", function() hl.exec_cmd("aunori-asistente tecla abajo dictado") end },
+    { "escribirle", "Asistente", S .. " + ALT + space", nil, "Escribirle al asistente", resolver(shell("asistente", "escribir")) },   -- 13 §11.1
 }
 -- Las que lo llevan dibujado. La de Copilot manda Super + Shift + F23
 local ASISTENTE_ESPECIALES = { { S .. " + SHIFT + XF86TouchpadOff", "asistente" }, { "XF86Assistant", "asistente" },
@@ -741,7 +742,7 @@ end
 -- Las del asistente (13 §13.1): sin él, o apagado, no se registran ni salen en la lista, y Super + Espacio queda libre. Si un
 -- atajo de la persona tomó esa tecla mientras, manda el suyo: la fila lo dice
 local function del_asistente()
-    A.por_id.asistente, A.por_id.dictado = nil, nil
+    for _, a in ipairs(ASISTENTE) do A.por_id[a[1]] = nil end
     if AUNORI.datos.asistente == false then return end
     local tomadas = {}
     for i = A.base_sistema + 1, #A.exportados do
@@ -749,7 +750,8 @@ local function del_asistente()
         if f.activo then for _, t in ipairs(f.raw) do tomadas[combinacion(t)] = f.nombre end end
     end
     local function poner(t, id)
-        for _, b in ipairs({ { A.por_id[id].accion }, { function() hl.exec_cmd("aunori-asistente tecla arriba") end, { release = true } } }) do
+        local soltar = id ~= "escribirle" and { function() hl.exec_cmd("aunori-asistente tecla arriba") end, { release = true } } or nil
+        for _, b in ipairs({ { A.por_id[id].accion }, soltar }) do
             local h = registrar(t, b[1], b[2])
             if h then A.manejadores[#A.manejadores + 1] = h end
         end

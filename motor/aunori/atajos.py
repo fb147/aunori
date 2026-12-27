@@ -290,7 +290,7 @@ def choca(args: list[str]) -> Resultado:
 
 # Estos necesitan las teclas o el ratón sostenidos, son hablarle al asistente, o llevan un número («Super + 3»):
 # para esos ya hay «escritorio ir», «ventana mover» y «elemento app»
-_SOLO_TECLAS = re.compile(r"alt-tab|redimensionar|arrastrar|lateral-|entorno-(?:arriba|abajo)$|asistente$|dictado$|vista-atras$"
+_SOLO_TECLAS = re.compile(r"alt-tab|redimensionar|arrastrar|lateral-|entorno-(?:arriba|abajo)$|asistente$|dictado$|escribirle$|vista-atras$"
                           r"|(?:escritorio|llevar|enviar|elemento-app)$")
 _PREGUNTAN = ("cerrar-todo", "cerrar-grupo", "salir")
 
