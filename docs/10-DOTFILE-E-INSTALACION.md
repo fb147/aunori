@@ -183,6 +183,8 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 `./desinstalar [--simular] [--borrar-datos]`:
 - Pide confirmación.
 - Quita los módulos en orden inverso, los servicios de usuario y los enlaces; restaura `antes-de-aunori/`.
+- **La pantalla de entrada** vuelve a ser la de antes (`/var/lib/aunori/pantalla-anterior`). Si no había ninguna («No Desktop»), se apaga SDDM y vuelve la consola de texto, salvo que alguien haya puesto otro escritorio.
+- **GTK:** en los `settings.ini`, que son de la persona, solo se devuelven las tres claves que cambia el tema (`gtk_antes` en `instalacion.json`).
 - **Conserva** `~/.config/aunori/`; con `--borrar-datos`, lo manda a la papelera.
 - **Paquetes:** los lista para quitarlos a mano; no se desinstalan solos.
 

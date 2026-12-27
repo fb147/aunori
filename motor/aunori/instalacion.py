@@ -9,7 +9,7 @@ Lo usan `instalar`, `actualizar` y `desinstalar` por medio de `motor_aunori inst
   programas                    los grupos de programas elegidos (null: instalación de antes, con todos), los usos y lo ya dado
   respaldar <fecha> [--simular] --mover <rutas…> --copiar <rutas…>
                                guarda lo que se va a reemplazar en antes-de-aunori/<fecha>/
-  gsettings-antes [--simular]  anota los valores de GNOME que el tema cambia (solo la primera vez)
+  gsettings-antes [--simular]  anota los valores de GNOME y de GTK (settings.ini) que el tema cambia (solo la primera vez)
   registrar [--simular] --version V --modulos a,b --sistema r1,r2 [--programas a,b] [--usos a,b] [--dados p1,p2] [--filter-chain-antes E]
                                «usos»: para qué es el equipo (paquetes/usos); «dados»: los paquetes de grupos y usos
                                que ya se pusieron una vez (si falta uno, la persona lo quitó y no se repone)
@@ -40,6 +40,9 @@ GSETTINGS = [
     ("org.gnome.desktop.interface", "cursor-size"),
     ("org.gnome.desktop.interface", "font-name"),
 ]
+# Y en los settings.ini de GTK, que son de la persona: solo estas claves (tema/generar_apps.py)
+GTK_INI = ("gtk-3.0", "gtk-4.0")
+GTK_CLAVES = ("gtk-theme-name", "gtk-application-prefer-dark-theme", "gtk-icon-theme-name")
 
 
 def ruta_registro() -> Path:
@@ -170,10 +173,55 @@ def respaldar(fecha: str, mover: list[str], copiar: list[str], simular: bool) ->
     return Resultado(True, "\n".join(lineas), {"respaldados": respaldados, "creados": sorted(creados)})
 
 
+def _ini_gtk(v: str) -> Path:
+    return xdg_dir("XDG_CONFIG_HOME", ".config") / v / "settings.ini"
+
+
+def _renglones(p: Path) -> list[str] | None:
+    try:
+        return p.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+
+
+def _gtk_antes() -> dict[str, dict[str, str] | None]:
+    """Por versión de GTK, lo que decían esas claves; None si el archivo no existía."""
+    antes: dict[str, dict[str, str] | None] = {}
+    for v in GTK_INI:
+        r = _renglones(_ini_gtk(v))
+        antes[v] = None if r is None else {k.strip(): x.strip() for k, _, x in (l.partition("=") for l in r) if k.strip() in GTK_CLAVES}
+    return antes
+
+
+def _gtk_devolver(antes: dict[str, Any], simular: bool) -> list[str]:
+    lineas = []
+    for v, valores in antes.items():
+        p = _ini_gtk(v)
+        r = _renglones(p)
+        if v not in GTK_INI or r is None:
+            continue
+        queda = [l for l in r if l.partition("=")[0].strip() not in GTK_CLAVES]
+        if valores is None and not any("=" in l for l in queda):      # lo creó el tema y no tiene nada más
+            lineas.append(_a_la_papelera(p, simular))
+            continue
+        nuevos = [f"{k}={x}" for k, x in (valores or {}).items() if k in GTK_CLAVES]
+        i = next((n + 1 for n, l in enumerate(queda) if l.strip() == "[Settings]"), None)
+        queda = ["[Settings]", *nuevos, *queda] if i is None else queda[:i] + nuevos + queda[i:]
+        if simular:
+            lineas.append(idioma.t("[simular] devolver ~/{ruta} como estaba", ruta=_relativa(p)))
+        else:
+            p.write_text("\n".join(queda) + "\n", encoding="utf-8")
+            lineas.append(idioma.t("devuelto: ~/{ruta}", ruta=_relativa(p)))
+    return lineas
+
+
 def gsettings_antes(simular: bool) -> Resultado:
     d = cargar()
     if d.get("gsettings_antes") is not None:
         return Resultado(True, idioma.t("Los valores de GNOME de antes ya estaban anotados."), {"gsettings_antes": d["gsettings_antes"]})
+    if not simular and "gtk_antes" not in d:
+        d["gtk_antes"] = _gtk_antes()
+        guardar(d)
     if not shutil.which("gsettings"):
         return Resultado(True, idioma.t("Sin gsettings: nada que anotar."), {})
     valores: dict[str, str] = {}
@@ -250,6 +298,7 @@ def deshacer(simular: bool) -> Resultado:
         p = _absoluta(f".config/systemd/user/{extra}")
         if _existe(p):
             lineas.append(_a_la_papelera(p, simular))
+    lineas += _gtk_devolver(d.get("gtk_antes") or {}, simular)      # instalado antes de que se anotaran: se quedan
     antes = d.get("gsettings_antes") or {}
     if antes and shutil.which("gsettings"):
         for clave_compuesta, valor in antes.items():

@@ -103,10 +103,11 @@ if [ "$dm" != sddm ]; then
     if [ -n "$dm" ]; then
         decir "$(t "La pantalla de entrada era «{dm}»: pasa a SDDM con el tema de Aunori (al quitar el módulo vuelve)." dm="$dm")"
         printf '%s\n' "$dm" > "$tmp/pantalla-anterior"
-        root install -D -m 0644 "$tmp/pantalla-anterior" /var/lib/aunori/pantalla-anterior
     else
         decir "$(t "No había pantalla de entrada activa: se activa SDDM con el tema de Aunori.")"
+        echo ninguna > "$tmp/pantalla-anterior"
     fi
+    root install -D -m 0644 "$tmp/pantalla-anterior" /var/lib/aunori/pantalla-anterior
     root systemctl enable -f sddm.service
 fi
 # El llavero se abre con la contraseña del disco: con entrada directa nadie escribe la

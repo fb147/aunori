@@ -100,4 +100,5 @@ echo "$(t "Paquetes: no se desinstalan solos para no romper otras cosas. Los de 
 for f in "$AUNORI_DIR"/paquetes/base.txt "$AUNORI_DIR"/paquetes/aur.txt "$AUNORI_DIR"/paquetes/opcionales/*.txt "$AUNORI_DIR"/paquetes/programas/*.txt "$AUNORI_DIR"/paquetes/usos/*.txt; do
     echo "  ${f#"$AUNORI_DIR"/}"
 done
-echo "$(t "Cierra sesión para volver al escritorio de antes.")"
+if [ "$SIMULAR" = 1 ] || [ -e /etc/systemd/system/display-manager.service ]; then echo "$(t "Cierra sesión para volver al escritorio de antes.")"
+else echo "$(t "Reinicia para terminar: el equipo vuelve a la consola de texto, como antes de Aunori.")"; fi

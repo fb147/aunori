@@ -6,6 +6,7 @@
 3. Lo que ofrece el buscador al escribir el nombre de una app que no está.
 4. Los usos: sus archivos están completos y Ajustes sabe cuáles ya están.
 5. El saludo: sin nombre si no se dio uno; quien viene de antes conserva el suyo.
+6. Al desinstalar, los settings.ini de GTK vuelven a decir lo de antes, sin tocar lo demás.
 """
 import json
 import os
@@ -23,7 +24,7 @@ for d in (APPS, CASA / ".config", T / "state", T / "cache", T / "run"):
 os.environ.update({"XDG_CONFIG_HOME": str(CASA / ".config"), "XDG_STATE_HOME": str(T / "state"), "XDG_CACHE_HOME": str(T / "cache"), "XDG_RUNTIME_DIR": str(T / "run"),
                    "XDG_DATA_HOME": str(CASA / ".local/share"), "HOME": str(CASA), "AUNORI_IDIOMA": "es", "AUNORI_SIN_SISTEMA": "1", "XDG_CURRENT_DESKTOP": "Hyprland"})
 sys.path.insert(0, str(REPO / "motor"))
-from aunori import accesos, modulos, preferencias, programas, sin_app  # noqa: E402
+from aunori import accesos, instalacion, modulos, preferencias, programas, sin_app  # noqa: E402
 
 bien = total = 0
 
@@ -140,6 +141,23 @@ es("instalar un uso llama al instalador", modulos.orden_uso("foto")[-2:] == ["--
 persona = (REPO / "shell/comun/Persona.qml").read_text(encoding="utf-8")
 es("sin nombre se saluda sin nombre; quien viene de antes conserva el suyo", "_pu.hecho && !_pu.sin_nombre ? _cuenta" in persona)
 es("la bienvenida anota que no se dio nombre", preferencias._v_bienvenida({}, ["hecha", ""])["sin_nombre"] is True and preferencias._v_bienvenida({}, ["hecha", "Ana"])["sin_nombre"] is False)
+
+# 6 · lo de GTK
+g3, g4 = (CASA / ".config" / v / "settings.ini" for v in ("gtk-3.0", "gtk-4.0"))
+g3.parent.mkdir(parents=True, exist_ok=True)
+suyo = "[Settings]\n# mi letra\ngtk-font-name=Arial 11\ngtk-theme-name=Mio\n"
+g3.write_text(suyo)
+antes = instalacion._gtk_antes()
+es("se anota lo que decía, y lo que no existía", antes == {"gtk-3.0": {"gtk-theme-name": "Mio"}, "gtk-4.0": None}, antes)
+g4.parent.mkdir(parents=True, exist_ok=True)
+g4.write_text("[Settings]\ngtk-theme-name=adw-gtk3-dark\ngtk-icon-theme-name=breeze-dark\n")
+g3.write_text("[Settings]\n# mi letra\ngtk-font-name=Arial 12\ngtk-theme-name=adw-gtk3-dark\ngtk-application-prefer-dark-theme=1\n")
+instalacion._a_la_papelera = lambda p, simular: p.unlink() or "a la papelera"
+instalacion._gtk_devolver(antes, False)
+r = g3.read_text().splitlines()
+es("vuelve su tema, y lo que cambió después se queda", sorted(r) == sorted(["[Settings]", "gtk-theme-name=Mio", "# mi letra", "gtk-font-name=Arial 12"]) and r[0] == "[Settings]", r)
+es("el que creó el tema se va", not g4.exists())
+es("quien instaló antes de que se anotara no pierde nada", instalacion._gtk_devolver({}, False) == [] and g3.exists())
 
 print(f"F15 programas: {bien} de {total}")
 sys.exit(bien != total)

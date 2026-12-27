@@ -3,6 +3,14 @@
 # Quita lo que puso el módulo «arranque» y vuelve a los temas de antes (Breeze y el de la distribución).
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/../comun.sh"
+# Los que alguien haya puesto aparte de Aunori; Hyprland y niri llegaron con él
+otros_escritorios() {
+    local f
+    for f in /usr/share/{wayland-sessions,xsessions}/*.desktop /usr/local/share/{wayland-sessions,xsessions}/*.desktop; do
+        [ -e "$f" ] || continue
+        case "$(basename "$f" .desktop)" in hyprland* | niri* | aunori*) ;; *) basename "$f" .desktop ;; esac
+    done | sort -u | tr '\n' ' ' | sed 's/ $//'
+}
 decir "$(t "Se piden permisos de administrador para quitar:")"
 mostrar_archivos arranque
 root rm -f /etc/sddm.conf.d/{10,zz}-aunori.conf /etc/systemd/system/sddm.service.d/aunori-llavero.conf \
@@ -15,9 +23,16 @@ if [ -f /etc/pam.d/sddm-autologin ] && grep -q pam_systemd_loadkey /etc/pam.d/sd
     root sed -i '/pam_systemd_loadkey\.so/d' /etc/pam.d/sddm-autologin
 fi
 root systemctl daemon-reload
-if [ -f /var/lib/aunori/pantalla-anterior ]; then
-    dm="$(cat /var/lib/aunori/pantalla-anterior)"
-    root systemctl enable -f "$dm.service" && decir "$(t "La pantalla de entrada vuelve a ser «{dm}»." dm="$dm")"
+# «ninguna»: era un sistema sin escritorio. Sin este módulo, pero con Aunori, SDDM sigue haciendo falta para entrar
+dm="$(cat /var/lib/aunori/pantalla-anterior 2>/dev/null || true)"
+if [ -n "$dm" ] && { [ "$dm" != ninguna ] || [ "${AUNORI_DESINSTALAR:-0}" = 1 ]; }; then
+    if [ "$dm" != ninguna ]; then
+        root systemctl enable -f "$dm.service" && decir "$(t "La pantalla de entrada vuelve a ser «{dm}»." dm="$dm")"
+    elif [ -z "$(otros_escritorios)" ]; then
+        root systemctl disable sddm.service && decir "$(t "Este equipo no tenía pantalla de entrada: al encender vuelve la consola de texto, como antes.")"
+    else
+        decir "$(t "SDDM se queda como pantalla de entrada: hay otro escritorio que la usa ({lista})." lista="$(otros_escritorios)")"
+    fi
     root rm -f /var/lib/aunori/pantalla-anterior
 fi
 anterior="$(ls /usr/share/plymouth/themes | grep -v '^aunori$' | grep -m1 -E '^(cachyos|bgrt|spinner)$' || echo bgrt)"

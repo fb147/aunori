@@ -29,6 +29,7 @@
 - **Programas según el uso:** lo de todos los días (internet, carpetas, PDF, fotos, video, música, texto y comprimidos) viene siempre, y cada cosa se abre ya con su app. Al instalar dices para qué la vas a usar (estudiar, oficina, programar, jugar, foto y video) y llega lo de eso, con su entorno marcado en la bienvenida. Después, en Ajustes › Sistema › «Programas por uso». Al actualizar llega lo que falte, sin cambiar las apps que ya elegiste.
 - **Un archivo que ninguna app abre ya no se queda callado:** Aunori dice qué es y ofrece instalar con qué; al terminar, lo abre.
 - **Instalar y quitar apps desde el buscador:** escribe el nombre de una que no tienes y sale «Instalar»; en una que sí, clic derecho › «Quitar del equipo…». El ícono de lo recién instalado se ve al momento, no hasta la siguiente sesión.
+- **Desinstalar deja el equipo como estaba:** si no había pantalla de entrada, vuelve la consola de texto, y los ajustes de GTK regresan a los de antes.
 - **Las carpetas de red abren en Dolphin:** un enlace `smb://` o `sftp://` se iba al navegador.
 - **Nori dice de qué depende:** no trae una IA propia; usa la que ya tengas (Claude Code, Antigravity con Gemini, u opencode). Se dice al instalar, en Ajustes y en el README, y si no tienes ninguna ofrece instalarla.
 - **El nombre en la bienvenida es opcional:** sin él, el saludo es «Buenos días». Si ya usabas Aunori, el tuyo no cambia.
