@@ -84,16 +84,16 @@ Se miden con `pruebas/f16-publicacion/rendimiento.sh`.
 
 | | Normal, antes | Normal, después | Modo lite, antes | Modo lite, después |
 |---|---|---|---|---|
-| Abrir y cerrar paneles | 80 | 94 | 34 | 33 |
+| Abrir y cerrar paneles | 80 | 82 | 34 | 33 |
 | Pasar de un panel a otro | 123 | 104 | 62 | 44 |
 | Un aviso | 123 | 106 | 78 | 20 |
-| Indicador de volumen | 93 | 113 | 13 | 16 |
+| Indicador de volumen | 94 | 94 | 13 | 16 |
 | Cambiar de escritorio | 44 | 35 | 6 | 6 |
 | Mover una ventana | 15 | 10 | 1 | 1 |
 | Abrir una ventana | 29 | 25 | 16 | 18 |
 | En reposo, por segundo | 2.1 | 2.4 | 1.3 | 1.1 |
 
-Las diferencias de unos milisegundos cambian entre una corrida y otra: no hay nada que cueste más. Memoria propia de la interfaz recién abierta: 142 MB antes y de 141 a 149 después. **Fugas:** cada panel abierto y cerrado 210 veces; crece en las primeras decenas, mientras Qt guarda letras e imágenes, y ahí se queda (unos 195 MB). Se compara contra esa meseta, no contra la interfaz recién abierta.
+Las diferencias de unos milisegundos cambian entre una corrida y otra: no hay nada que cueste más. Las dos filas dudosas (paneles e indicador) se repitieron alternando las dos versiones; así salió que «Todas las apps» creaba en cada una un «+» que casi nunca se ve, y se corrigió. Memoria propia de la interfaz con el uso: de 156 a 160 MB antes, de 150 a 155 después. **Medir con la pantalla encendida:** apagada por inactividad, Hyprland no dibuja y todo parece gratis. **Fugas:** cada panel abierto y cerrado 210 veces; sube al estrenar cada uno, mientras Qt guarda letras e imágenes, y después queda igual a las 70, 140 y 210 veces (unos 190 MB con todos estrenados). Se compara contra esa meseta, no contra la interfaz recién abierta.
 
 ---
 
