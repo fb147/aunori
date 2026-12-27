@@ -185,7 +185,8 @@ llama.chmod(0o755)
 
 def guion(id_, *orden):
     return subprocess.Popen(["sh", "-c", P._GUION, "aunori", "Voy", "Espero", "Bien", "Mal", "Cierra", str(T / "turno"), str(llama), id_, *orden],
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True)
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True,
+                            preexec_fn=lambda: signal.signal(signal.SIGHUP, signal.SIG_DFL))     # con «nohup» llega ignorada
 
 
 t0 = time.monotonic()
