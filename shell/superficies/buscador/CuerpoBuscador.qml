@@ -276,12 +276,15 @@ Emergente {
                     source: celda.modelData.instalar ? Quickshell.iconPath(celda.modelData.instalar.icono, true)
                           : celda.modelData.app.juego ? Estado.iconoJuego(celda.modelData.app.juego) : IconosApps.de(celda.modelData.app.icon)
                 }
-                Icono { visible: !!celda.modelData.instalar && String(icApp.source) === ""; anchors.centerIn: icApp; nombre: "descargar"; lado: 34 }
-                Rectangle {   // la que no está lleva un «+»
-                    visible: !!celda.modelData.instalar
-                    x: icApp.x + 34; y: icApp.y + 32; width: 22; height: 22; radius: 11
-                    color: Tema.acento
-                    Icono { anchors.centerIn: parent; nombre: "mas"; lado: 12; color: Tema.sobreAcento }
+                Loader {   // la que no está lleva un «+», y si no se conoce su ícono, uno de descarga; las demás no crean nada
+                    anchors.fill: icApp; active: !!celda.modelData.instalar
+                    sourceComponent: Item {
+                        Icono { visible: String(icApp.source) === ""; anchors.centerIn: parent; nombre: "descargar"; lado: 34 }
+                        Rectangle {
+                            x: 34; y: 32; width: 22; height: 22; radius: 11; color: Tema.acento
+                            Icono { anchors.centerIn: parent; nombre: "mas"; lado: 12; color: Tema.sobreAcento }
+                        }
+                    }
                 }
                 Texto {
                     anchors.horizontalCenter: parent.horizontalCenter; y: 72
