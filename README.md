@@ -44,50 +44,64 @@ Every language lives in a single gettext-style JSON file in [`idiomas/`](idiomas
 - **Lite mode.** The least work for the graphics card, for any modest PC, without losing Aunori's look: the frosted glass comes pre-drawn, panels open in just a few frames, and the wallpaper is still. It turns on by itself with a low battery, in Battery Saver, and on computers with less than 6 GB of memory or 4 threads or fewer.
 - **Games first.** A fullscreen game goes straight to the screen without the desktop compositing it; anything that pops up over it appears instantly and without effects, and Aunori's heavy background work waits until you close the game.
 - **Optional encrypted backups** with `restic`, versioned, to an external drive or Google Drive.
-- **Optional AI assistant.** Only if you ask for it: the installer's default answer is no. It does two things. Quick requests about your computer, out loud (`Super + Space`) or in writing (`Super + Alt + Space`): change a setting; open, install, or remove an app (in a terminal, so you see everything); dictate; or be guided step by step to connect Google. And, in an environment with a folder, thinking that project through with you. It isn't for chatting: it can't yet hold a conversation about a game, a movie, or what's on your screen. Your voice is recognized on your computer and never leaves it; what you ask goes, as text, to the AI program you choose from the ones you already have (Claude Code, opencode, or Antigravity). It turns off or uninstalls completely from Settings. What it hears, keeps, and sends: [PRIVACY.md](PRIVACY.md#the-ai-assistant-optional).
+- **Nori, the assistant, is optional.** Only if you ask for it: the installer's default answer is no. It does two things. Quick requests about your computer, out loud (`Super + Space`) or in writing (`Super + Alt + Space`): change a setting; open, install, or remove an app (in a terminal, so you see everything); dictate; or be guided step by step to connect Google. And, in an environment with a folder, thinking that project through with you. It isn't for chatting.
+  > **Nori doesn't come with its own AI or run one on your computer: it answers with the one you already use (Claude Code, Antigravity with Gemini, or opencode), with your account and over the internet. Your voice becomes text here. That AI gets text, and a picture of your screen only if you ask about something you see. Everyday things, like turning up the volume, work without AI.**
+
+  It turns off or uninstalls completely from Settings. What it hears, keeps, and sends: [PRIVACY.md](PRIVACY.md#the-ai-assistant-optional).
 - **First boot & tour.** A 7-step Welcome assistant (starting with the language picker) and a 10-step interactive Tour to get everything ready in two minutes.
 
 ---
 
-## Requirements
+## Installation
 
-- **Distribution:** **CachyOS** (tested and recommended). Vanilla **Arch Linux** is also supported (requires `paru` for AUR packages).
-- **Desktop stack:** **Hyprland ≥ 0.57** (Lua configuration) and **Quickshell**. The installer checks versions and installs the base packages.
-- **Regular user account with `sudo`:** never run the installer as `root`; it asks for `sudo` only during system steps and explains beforehand which files it will touch.
+Aunori installs on **CachyOS** without any desktop. You don't need to have used Linux before.
 
----
-
-## Recommended installation
-
-1. Install **CachyOS**. Aunori is tested on two of the desktops its installer offers, and ends up the same on both:
-   - **Plasma Desktop:** the easiest start, because you can paste the line below into a terminal. Plasma stays installed and untouched, but Aunori doesn't need it.
-   - **No Desktop:** just Aunori. You type the same line on the text console; if you use Wi-Fi, connect first with `nmtui`.
-2. Log in, open a terminal (Konsole in Plasma), and paste this line:
+1. **Install CachyOS.** When its installer asks which desktop you want, choose **“No Desktop”**. After restarting you get a black screen with text: type your username and your password (you won't see the password as you type; that's normal).
+2. **Connect to the internet.** With a cable there's nothing to do. With Wi-Fi, type `nmtui`, choose “Activate a connection” and your network.
+3. **Type these two lines**, pressing Enter after each one:
 
 ```bash
-git clone https://github.com/fb147/aunori.git ~/aunori && ~/aunori/instalar
+git clone https://github.com/fb147/aunori
+aunori/instalar
 ```
 
-3. Choose your language (the detected language is pre-selected — press Enter to accept), enter your password when prompted, and answer the prompts (Enter accepts the recommended choice). When finished, reboot: the login screen comes with **Aunori** already selected (without the `niri` module, that session is called **Hyprland**).
+4. **Answer five questions**, all of them at the start; Enter accepts what's suggested in each one:
+   1. Your language.
+   2. Your password, which is needed to install.
+   3. What you'll use it for (see below).
+   4. Whether to install what's recommended: the login screen, a fallback session, power settings, and whatever fits your computer (printers, NVIDIA card…).
+   5. Whether you want Nori, the assistant.
 
-During installation, the script detects your hardware, generates the five system locales, and asks which **modules** and **optional programs** you want (Enter accepts the suggested answer: yes for all of them except the AI assistant and LibreOffice):
+   After that it asks nothing else: you can leave it alone.
+5. **Accept the restart.** When it starts, type your password: Aunori opens by itself and welcomes you.
 
-- **Steam and Epic** are offered as the `juegos` module.
-- **Optional programs (`--programas`):**
-  - **Zen** (`navegador`): Aunori's optional default browser (`zen-browser-bin`).
-  - **KDE apps** (`kde`): Kate, Okular, Gwenview, and Ark.
-  - **LibreOffice** (`oficina`, “no” by default): documents, spreadsheets, and presentations (`libreoffice-fresh` plus your chosen language pack).
-  - **Tesseract** (`ocr`): screen-capture OCR with language data for your chosen language.
-  - **Printers & scanners** (`impresion`): CUPS, SANE, and `sane-airscan`.
-  - **Solaar** (`logitech`): offered automatically if a Logitech receiver or device is connected.
-- **Useful flags:**
-  - `./instalar --simular` previews every step without changing anything.
-  - `./instalar --idioma en` skips the language prompt and installs directly in the chosen language (`es`, `en`, `pt`, `it`, `ru`).
-  - `./instalar --modulos raiz,arranque` adds system modules later.
-  - `./instalar --programas navegador,kde` installs optional program groups without prompting again.
-- Everything replaced is backed up first in `~/.local/state/aunori/antes-de-aunori/` and the full log stays in `~/.local/state/aunori/instalar.log`.
+Already have another desktop? Open your terminal and paste the same lines; Aunori doesn't use your desktop or remove it.
 
-The Welcome screen opens automatically on first login. Aunori only acts inside its own session: the fallback session, Plasma, or any other desktop you have keep their own look and services.
+### Which programs it comes with
+
+Always, without asking, the everyday ones: files (Dolphin), internet (Zen), PDF (Okular), photos (Gwenview), video and music (Haruna), text (Kate), archives (Ark, including `.7z` and `.rar`), and a terminal (kitty). Each one already opens its own kind of file.
+
+The rest depends on what you use it for. You can choose several (`1 4`) or none:
+
+| | Use | What it installs | Download |
+|---|---|---|---|
+| 1 | Study | LibreOffice in your language, spell checker, and fonts compatible with Word's | about 180 MB |
+| 2 | Office | The same as Study | about 180 MB |
+| 3 | Programming | Visual Studio Code, Python, and Git | about 350 MB |
+| 4 | Play | Steam and Epic Games, with the video driver for your graphics card | about 250 MB |
+| 5 | Photo and video | GIMP, Kdenlive, and OBS Studio | about 260 MB |
+
+You can add them later in **Settings › System › Programs by use**. For any other app, type its name in the launcher (`Super`): if you don't have it, “Install” shows up. And if you open a file no app knows, Aunori tells you what it is and what opens it.
+
+### If you already know Linux
+
+- **Distribution:** CachyOS (tested). **Arch Linux** works too; anything that's only in the AUR needs `paru`.
+- **Base:** Hyprland ≥ 0.57 (Lua configuration) and Quickshell; the installer checks the versions.
+- **Never as `root`:** the installer uses `sudo` only for system steps and says beforehand which files it touches.
+- `aunori/instalar --simular` shows every step without changing anything.
+- `--idioma en`, `--usos estudiar,jugar` (or `ninguno`), `--programas ocr,impresion` and `--modulos raiz,arranque` answer without prompting.
+- Everything replaced is backed up first in `~/.local/state/aunori/antes-de-aunori/`, and the full log stays in `~/.local/state/aunori/instalar.log`.
+- Aunori only acts inside its own session: the fallback session, or any other desktop you have, keep their own look and services.
 
 ---
 

@@ -25,7 +25,7 @@ La de `02` §4.1. Además:
 
 | Carpeta | Qué guarda |
 |---|---|
-| `paquetes/` | `base.txt` (pacman), `aur.txt` (paru), `opcionales/<módulo>.txt` y `programas/<grupo>.txt` (lo que se puede dejar fuera) |
+| `paquetes/` | `base.txt` (pacman), `aur.txt` (paru), `opcionales/<módulo>.txt`, `programas/<grupo>.txt` (`basicas` va siempre; lo demás se recomienda) y `usos/<uso>.txt` (§7.1) |
 | `plantillas/` | Plantillas de entorno, sugerencias (`sugerencias.json`), ajustes por omisión y esquemas de los JSON |
 | `modulos/<nombre>/` | `instalar`, `quitar`, `probar` y su lista de paquetes |
 | `sistema/` | `aunori-raiz`, su regla de polkit, `tmpfiles`, plantillas de `logind` y `sleep` |
@@ -44,7 +44,7 @@ La de `02` §4.1. Además:
 | Órdenes | `~/.local/bin/aunori` y los servicios | Enlaces a `$AUNORI_DIR/motor/bin/` |
 | Servicios de usuario | `~/.config/systemd/user/aunori-*.service` | Generados con la ruta real |
 | Apps al iniciar sesión | `~/.config/autostart` y `/etc/xdg/autostart` | La norma de freedesktop, como en cualquier escritorio (`motor/aunori/al_entrar.py`). Al entrar se espera a la bandeja y se abren; las que repetirían lo de Aunori (blueman, nm-applet, la bienvenida de CachyOS) se apartan solo en esta sesión. Quitar una del sistema en Ajustes › Apps la calla solo en Hyprland |
-| Variables de Wayland | `hypr/environment.d/90-aunori.conf` (más las de módulos) | Solo dentro de Hyprland: las lee `hyprland.lua`, las pasa a systemd al arrancar y las quita al salir. La sesión de respaldo y Plasma no heredan nada |
+| Variables de Wayland | `hypr/environment.d/90-aunori.conf` (más las de módulos) | Solo dentro de Hyprland: las lee `hyprland.lua`, las pasa a systemd al arrancar y las quita al salir. La sesión de respaldo y cualquier otro escritorio no heredan nada |
 | Lo que solo leen las apps de KDE | `hypr/xdg/`: su esquema de colores y el menú de «Abrir con › Otra aplicación…» | Por `XDG_CONFIG_DIRS`, solo dentro de la sesión (`09-arranque.lua`): otro escritorio del equipo no lo ve. La lista de apps que ellas guardan también es aparte (`KDESYCOCA`). La sesión de respaldo lleva su copia en `/usr/share/aunori/respaldo/xdg` |
 | Idioma de las apps | `LANG` y `LANGUAGE` en `hypr/datos.lua` | Como las variables de Wayland: solo dentro de Hyprland. Si el sistema está en otro de los cinco idiomas, el elegido en Aunori (es_MX y Aunori en ruso → `ru_RU.UTF-8`); si no, el `LANG` del sistema tal cual, para respetar la región (es_ES, pt_PT) o un idioma que Aunori no tiene |
 | Datos, estado, caché, sonidos | `02` §4.2 | — |
@@ -98,9 +98,9 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | `reposo` | Siempre | Cuándo se atenúa, se bloquea y se apaga la pantalla (`hypridle`); en una portátil, además, `logind`, la batería al 5 % y el USB sin despertar (`08` §5.6) | Existe |
 | `hibernacion` | Portátil con swap suficiente | Modo `platform`, suspender → hibernar; comprueba que el equipo puede hibernar (`08` §5.6) | Existe |
 | `guardian` | Es portátil | Guardián de la funda, diario del reposo y comprobación al volver (`08` §5.6) | Existe |
-| `arranque` | Se pregunta (recomendado) | Temas de SDDM (sobre Wayland) y Plymouth generados desde la paleta, con su gancho del initramfs (`04` §6.1); **entrada directa** tras la contraseña del disco (inicio automático de SDDM). La pantalla de entrada trae su propio respaldo si Hyprland no abre (`04` §6.2) | Existe |
-| `niri` (recomendado) | Se pregunta | La **sesión de respaldo** (`02` §5.1): `niri` con barra, lanzador, Wi-Fi, archivos y «Reparar Aunori», sin nada de Aunori por debajo. Si Aunori no abre dos veces seguidas, entra sola. Unos 56 MB. Con él ya no hace falta otro escritorio instalado; **no quita ni toca Plasma** ni ningún otro que haya | Existe |
-| `juegos` | Se pregunta | Steam y Epic Games Launcher para el entorno Juegos: cada tienda aparece en su barra lateral y sus juegos en el muelle (`06`) | Existe |
+| `arranque` | Se pregunta (recomendado); sin otra pantalla de entrada en el equipo, va siempre: sin ella no habría por dónde entrar | Temas de SDDM (sobre Wayland) y Plymouth generados desde la paleta, con su gancho del initramfs (`04` §6.1); **entrada directa** tras la contraseña del disco (inicio automático de SDDM). La pantalla de entrada trae su propio respaldo si Hyprland no abre (`04` §6.2) | Existe |
+| `niri` (recomendado) | Se pregunta | La **sesión de respaldo** (`02` §5.1): `niri` con barra, lanzador, Wi-Fi, archivos y «Reparar Aunori», sin nada de Aunori por debajo. Si Aunori no abre dos veces seguidas, entra sola. Unos 56 MB. No hace falta otro escritorio instalado, y **no quita ni toca** ninguno que haya | Existe |
+| `juegos` | Viene con el uso «Jugar» (§7.1) | Steam y Epic Games Launcher para el entorno Juegos, con el controlador de Vulkan de 32 bits de la tarjeta del equipo (sin preguntar cuál): cada tienda aparece en su barra lateral y sus juegos en el muelle (`06`) | Existe |
 | `teclado-rgb` | Hay un teclado MSI MysticLight | Regla udev con `uaccess` (solo quien está sentado en el equipo) para que el color del teclado siga al tema; su brillo está en Ajustes › Teclado (`08` §1) | Existe |
 | `asistente` | Se pregunta, con «no» de fábrica | El asistente por voz, con IA (`13`): `whisper-cpp`, su modelo (`small` por omisión; `AUNORI_ASISTENTE_MODELO=base` para uno más chico) y el servicio `aunori-asistente` que escucha con `Super + Espacio`. Sin `whisper-cpp` oye con openai-whisper si está. Sin el módulo, el asistente sigue disponible por texto con `aunori-asistente`. Si ya está Parakeet, no baja otro reconocedor; los modelos se comprueban con su SHA-256. Se apaga o se quita en Ajustes › Asistente (`13` §13.1): si la persona lo apagó, `instalar` pone lo nuevo sin encenderlo ni bajar nada | Existe |
 | De otros fabricantes | Si el controlador lo admite | Por ejemplo, luz de otros teclados | Por hacer |
@@ -115,17 +115,18 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 ## 7. Instalar
 
 ```text
-./instalar [--simular] [--idioma es|en|pt|it|ru] [--modulos a,b] [--programas a,b] [--personal] [--actualizar]
-./instalar --solo a,b      nada más esos módulos, en un Aunori ya instalado
+./instalar [--simular] [--idioma es|en|pt|it|ru] [--usos a,b|ninguno] [--modulos a,b] [--programas a,b] [--personal] [--actualizar]
+./instalar --solo a,b        nada más esos módulos, en un Aunori ya instalado
+./instalar --solo-usos a,b   nada más los programas de esos usos
 ```
 
 | Paso | Qué hace |
 |---|---|
-| 0. Idioma | Lo primero en terminal interactiva: pregunta en los cinco idiomas a la vez (`English`, `Español`, `Português`, `Italiano`, `Русский`) con el detectado desde `LANG` por defecto (Enter acepta). Todo lo demás del instalador sale en ese idioma, y se guarda en `ajustes.json` para la bienvenida y la sesión de Hyprland |
-| 1. Comprobaciones | CachyOS o Arch; no root; red y `sudo`; `paru`; Hyprland 0.57 o más nuevo; Quickshell compilado contra el Qt instalado |
-| 2. Módulos | Detecta el equipo y pregunta qué módulos instalar. Todos con «sí» de fábrica, menos `asistente`: la IA solo entra si la persona lo pide |
-| 3. Programas | Pregunta por cada grupo de `paquetes/programas/`: Zen, el navegador de Aunori (queda como predeterminado), las apps de KDE (Kate, Okular, Gwenview, Ark), LibreOffice (`oficina`, con «no» por defecto y el paquete de idioma elegido), Tesseract (con el paquete de datos del idioma elegido), impresoras y escáneres (con CUPS encendido), y Solaar si hay algo Logitech conectado. Lo elegido queda en `instalacion.json` («programas»); `actualizar` no vuelve a preguntar |
-| 4. Paquetes y locales | `base.txt`, `aur.txt` y los de los módulos y programas elegidos (`--needed`), además de habilitar y generar en `/etc/locale.gen` los locales de los cinco idiomas (`en_US`, `es_MX`, `pt_BR`, `it_IT`, `ru_RU` en UTF-8) para que las apps puedan cambiar de idioma. Si hay algo que bajar y la lista de paquetes del equipo tiene 3 días o más, lo dice y ofrece actualizar antes el sistema entero (`pacman -Syu`, «sí» de fábrica): los servidores borran las versiones viejas y la descarga daría 404. Nunca actualiza solo la lista, que deja el equipo a medias; sin terminal no pregunta ni actualiza |
+| Idioma (1.ª pregunta) | Lo primero en terminal interactiva: pregunta en los cinco idiomas a la vez (`English`, `Español`, `Português`, `Italiano`, `Русский`) con el detectado desde `LANG` por defecto (Enter acepta). Todo lo demás del instalador sale en ese idioma, y se guarda en `ajustes.json` para la bienvenida y la sesión de Hyprland |
+| 1. Comprobaciones | CachyOS o Arch; no root; internet (sin él: «escribe `nmtui`, elige tu red y vuelve a intentar»); `paru` si falta. Pide la **contraseña** (2.ª pregunta) y la mantiene viva hasta el final; si aun así vence, lo dice y suena, en vez de esperar callado |
+| 2. Preguntas | **¿Para qué la vas a usar?** (3.ª, §7.1), **¿Instalar lo recomendado?** (4.ª: Enter acepta todo; «no», uno por uno: los módulos que el equipo admite, Tesseract, impresoras y escáneres, y Solaar si hay algo Logitech) y **Nori** (5.ª, con «no» de fábrica y diciendo de qué IA depende). Después no hay ninguna interrupción |
+| 3. Paquetes | `base.txt` y `aur.txt` (`--needed`), sin preguntas de pacman: los proveedores ambiguos van escritos (`pipewire-jack`, `mesa`, `qt6-multimedia-ffmpeg`). Habilita y genera en `/etc/locale.gen` los locales de los cinco idiomas. Si la lista de paquetes tiene 3 días o más, «actualizar antes el sistema» entra en lo recomendado (`pacman -Syu`): los servidores borran las versiones viejas y la descarga daría 404. Nunca actualiza solo la lista, que deja el equipo a medias |
+| 4. Programas | Los de `basicas`, los recomendados y los de cada uso, con lo que depende del idioma (LibreOffice, corrector, sinónimos, datos de Tesseract). Si uno falla, los demás siguen; si AUR no contesta, se salta, se usa la alternativa de los repositorios cuando existe, y al final se dice qué faltó y cómo reintentarlo |
 | 5. Respaldo | Lo que se va a reemplazar, a `~/.local/state/aunori/antes-de-aunori/<fecha>/` |
 | 6. Enlaces y archivos | §3, con `AUNORI_DIR`, y guarda `idioma.codigo` en `ajustes.json` antes de generar `hypr/datos.lua` |
 | 7. Detección | `hardware.json`, `pantallas.json` |
@@ -134,13 +135,34 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 | 10. Módulos de sistema | Uno por uno |
 | 11. Registro | `instalacion.json`: versión, ruta, módulos y archivos de sistema creados |
 | 12. Verificación | `Hyprland --verify-config`, el `probar` de cada módulo y, si el repositorio tiene cambios propios, `pruebas/portabilidad.sh` |
-| Listo | Fuera de Hyprland: «Para entrar a Aunori: reinicia y, en la pantalla de entrada, elige la sesión «Aunori» (sin el módulo `niri`, «Hyprland»). Al entrar verás la bienvenida.» |
+| Listo | Lo que no se pudo instalar, si algo faltó, y **«¿Reiniciar ahora?»** (Enter acepta; dentro de otro escritorio, donde puede haber algo sin guardar, Enter es «no») |
 
-- **De dónde se parte:** CachyOS con «Plasma Desktop» o con «No Desktop», los dos probados. Ningún otro escritorio hace falta: `base.txt` trae todo lo que Aunori usa, nada de ella arrastra Plasma, y si no había pantalla de entrada se activa SDDM. Lo que ya había llegado con otro programa se apunta como pedido (`pacman -D --asexplicit`), para que no se vaya al quitar ese programa. A quien viene de la 0.1.0 sin usar Plasma, el instalador le dice cómo quitar las piezas que ya sobran; no las quita él. Plasma se recomienda para empezar solo porque da una terminal donde pegar la línea.
+- **De dónde se parte:** CachyOS con **«No Desktop»**, el único camino que se enseña. Ningún escritorio hace falta: `base.txt` trae todo lo que Aunori usa y nada de ella arrastra Plasma. Quien ya tenga otro escritorio pega lo mismo en su terminal; Aunori no lo usa ni lo borra. Lo que ya había llegado con otro programa se apunta como pedido (`pacman -D --asexplicit`), para que no se vaya al quitar ese programa. A quien viene de la 0.1.0 sin usar Plasma, el instalador le dice cómo quitar las piezas que ya sobran; no las quita él.
+- **Al actualizar** no pregunta: llega lo que falte de `basicas` y de los usos elegidos, sin cambiar con qué abre la persona cada cosa. Lo que ya se había puesto una vez y no está es porque lo quitó, y no vuelve (`instalacion.json` › `dados`).
+- **La consola de texto** no tiene todas las letras: ahí `modulos/comun.sh` (`consola`) cambia ✓ ✗ › « … por signos que sí se ven, y las líneas se doblan a 80 columnas.
 - **`--simular`:** dice cada paso sin hacerlo.
 - **Fallos:** se detiene, dice qué paso falló y cómo reintentar. Nunca deja el sistema a medias sin decirlo.
 - **Bitácora:** `~/.local/state/aunori/instalar.log`.
 - **Tiempo:** sin contar las descargas, menos de 5 min (los fondos de cinco paisajes son lo más largo; se generan en segundo plano si hace falta).
+
+### 7.1 Los programas
+
+**Los de todos los días** (`paquetes/programas/basicas.txt`) van siempre, sin preguntar, y cada uno abre ya lo suyo: Dolphin (con vistas previas), Okular, Gwenview, Haruna (video y música), Kate, Ark con `7zip` y `unrar`, Zen (navegador y correo) y kitty, más letras para cualquier idioma. La calculadora, las capturas, el portapapeles, el calendario y las notas ya los trae Aunori.
+
+**Según el uso** (`paquetes/usos/<uso>.txt`: `# nombre`, `# trae`, `# descarga` en MB, `# entorno` y `# modulo`; un paquete con `a|b` prueba `a` y, si no se puede, `b`):
+
+| Uso | Instala | Marca en la bienvenida |
+|---|---|---|
+| 1. Estudiar | LibreOffice en su idioma, corrector, sinónimos y letras con las medidas de las de Word | Escuela |
+| 2. Oficina | Lo mismo | Trabajo |
+| 3. Programar | Visual Studio Code (AUR; si no, `code`), `python-pip` y Git | Trabajo |
+| 4. Jugar | El módulo `juegos` | Juegos |
+| 5. Foto y video | GIMP, Kdenlive y OBS Studio | — |
+
+- Lo elegido queda en `instalacion.json` (`usos`). Ajustes › Sistema › **Programas por uso** enseña cuáles están (se mira en el equipo) y agrega otro (`aunori sis uso <uso>`, que abre `instalar --solo-usos` en una terminal).
+- **Con qué se abre cada cosa** lo pone la sesión al entrar (`preferencias.sensatas`), solo en los tipos que nadie eligió, y todos los de la familia: el `.mov` va con el `.mp4` y la `.heic` con el `.png`. Si la persona ya eligió otra app para lo principal, lo demás va con esa.
+- **Lo que ninguna app abre** (`motor/aunori/sin_app.py`): dos accesos escondidos (`sistema/apps/`) reciben el doble clic, y Aunori dice qué es y ofrece instalar con qué (`plantillas/tipos.json`); al terminar, el archivo se abre solo. En cuanto hay una app de verdad para ese tipo, se usa ella.
+- **Cualquier otra app:** el buscador (`05` §12) ofrece «Instalar» al escribir el nombre de una que no está.
 
 ---
 
@@ -189,11 +211,15 @@ Cada módulo tiene `instalar`, `quitar` y `probar`. El instalador los ofrece seg
 
 - Instalar en una cuenta nueva del mismo equipo: entra a la bienvenida sin errores.
 - Instalar en una máquina virtual sin NVIDIA ni batería: no ofrece esos módulos y todo funciona.
-- Instalar desde la consola de texto, en CachyOS «No Desktop»: las preguntas se leen bien, al reiniciar entra a Aunori y a la sesión de respaldo, y Dolphin abre los archivos y muestra «Abrir con».
+- **Desde cero, en CachyOS «No Desktop»,** en español y en inglés: las dos líneas del README sirven tal cual (también con `fish`), las cinco preguntas se leen bien en 80 columnas, y al reiniciar la pantalla de entrada trae Aunori elegido y la bienvenida se abre sola.
+- No llega nada del escritorio KDE: `pacman -Qq | grep -xE 'plasma-(desktop|workspace|integration|login-manager)|kwin|xdg-desktop-portal-kde'` no imprime nada.
+- Cada uso instala lo suyo y marca su entorno en la bienvenida; dos a la vez, ninguno, y uno agregado después desde Ajustes.
+- Texto, PDF, fotos (`.heic`), video, música y comprimidos se abren con doble clic en su app, con vista previa en Dolphin. Un `.docx` sin LibreOffice, o un tipo que nadie conoce, dice qué es y ofrece con qué.
+- Con AUR caído la instalación termina, dice qué faltó y cómo reintentarlo.
 - Instalar dos veces seguidas: la segunda no cambia nada.
 - `--simular` no cambia nada.
 - Desinstalar deja `~/.config/hypr` y lo demás como estaban antes.
-- En la sesión de respaldo y en Plasma no hay ninguna variable ni servicio de Aunori.
+- En la sesión de respaldo y en otro escritorio no hay ninguna variable ni servicio de Aunori.
 - Sin Quickshell o sin Hyprland (desinstalados a propósito), al segundo intento se entra a la sesión de respaldo y «Reparar Aunori» dice qué falta.
 - Portabilidad en verde.
 

@@ -347,6 +347,8 @@ Si varios coinciden, los enlista; nunca adivina. «Que suene en mis audífonos»
 
 ### 5.11 Instalar y quitar apps
 
+El buscador de apps (`05` §12) usa estas mismas dos órdenes, sin IA.
+
 | Orden | Qué hace |
 |---|---|
 | `aunori apps instalar "<app>" [abrir]` | La busca por su nombre de siempre («Chrome», «Word»), la instala en una terminal y, con `abrir`, la abre al terminar |
@@ -860,7 +862,7 @@ Los trabajos largos («revisa mi informe y corrige la ortografía»), el código
 
 ### 13.1 Encenderlo, apagarlo y quitarlo
 
-Es opcional: el instalador lo pregunta con «no» de fábrica (`10` §7) y ahí mismo dice que la voz se reconoce en el equipo y que lo pedido va, como texto, a la IA que se tenga. `PRIVACY.md` lo cuenta completo (qué escucha, qué se queda, qué se envía y a quién) y **se actualiza en el mismo cambio que §5.1**: si a la IA le llega un dato nuevo, se dice ahí. Quien ya lo tiene lo apaga con el interruptor de arriba en Ajustes › Asistente, y lo quita con «Quitar del equipo…», al final de la página.
+Es opcional: el instalador lo pregunta con «no» de fábrica (`10` §7) y ahí mismo dice de qué depende: Nori no trae una IA propia ni usa una en la computadora; responde con la que la persona ya tenga (Claude Code, Antigravity con Gemini, u opencode), con su cuenta y por internet. El mismo mensaje, palabra por palabra, está siempre arriba en Ajustes › Asistente y en el README. Si se le pide algo que necesita una IA y no hay ninguna, dice cuáles sirven y ofrece instalar opencode (`sí` lo hace); en Ajustes, «Cómo conectar una IA» trae un botón por cada una. `PRIVACY.md` lo cuenta completo (qué escucha, qué se queda, qué se envía y a quién) y **se actualiza en el mismo cambio que §5.1**: si a la IA le llega un dato nuevo, se dice ahí. Quien ya lo tiene lo apaga con el interruptor de arriba en Ajustes › Asistente, y lo quita con «Quitar del equipo…», al final de la página.
 
 | | Apagado · `aunori asistente encendido no` | Quitado · `modulos/asistente/quitar` |
 |---|---|---|

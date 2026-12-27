@@ -38,7 +38,7 @@ Column {
         Fila { aj: g.pag.aj; clave: "modulos"; titulo: Idioma.t("Módulos"); detalle: Idioma.t("Lo que Aunori puede agregar a este equipo. Cada uno dice antes qué toca") }
         Repeater {
             id: modulos
-            model: g.pag.est.modulos || []
+            model: (g.pag.est.modulos || []).filter(m => m.id !== "juegos")      // ese es el uso «Jugar», arriba
             Fila { id: m; required property var modelData
                    aj: g.pag.aj; clave: "modulo-" + modelData.id; titulo: modelData.nombre; detalle: modelData.detalle
                 Row { spacing: 6

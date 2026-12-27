@@ -94,7 +94,7 @@ Un solo lugar (`aunori-sesion`) decide el perfil, con esta prioridad:
 ## 4. Gráficos
 
 - **Detección al instalar** (`10`): GPU integrada, dedicada o ambas; fabricante.
-- **Con NVIDIA** (módulo `nvidia`): sus variables de Wayland solo dentro de Hyprland, nunca en Plasma ni en otras sesiones. Memoria de video guardada al hibernar.
+- **Con NVIDIA** (módulo `nvidia`): sus variables de Wayland solo dentro de Hyprland, nunca en otras sesiones. Memoria de video guardada al hibernar.
 - **En la primera instalación** el equipo usa la GPU dedicada siempre (MUX en dedicado); Aunori no cambia el MUX.
 - Si al volver del reposo la imagen se congela, se registra y se avisa (§5.5).
 
@@ -151,7 +151,7 @@ Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, pantalla externa y GP
 | Tapa y botón (§5.2, reglas 1 y 2) | `reposo` | `/etc/systemd/logind.conf.d/90-aunori.conf`; se recarga sin cerrar la sesión |
 | Batería: aviso al 20 %, crítico al 10 %, hibernar al 5 % | `reposo` | `/etc/UPower/UPower.conf.d/90-aunori.conf` |
 | El USB no despierta | `reposo` | Regla de udev `/etc/udev/rules.d/90-aunori-usb.rules`, sin nombres del equipo |
-| Inactividad (§5.2, regla 3) | `reposo` | `hypridle` con `modulos/reposo/hypridle.conf`, en el servicio de usuario `aunori-inactividad`, que cuelga de `hyprland-session.target`: nunca corre en Plasma. «Con corriente» lo dice `modulos/reposo/hay-corriente`, que cuenta también los cargadores USB-C y los inalámbricos |
+| Inactividad (§5.2, regla 3) | `reposo` | `hypridle` con `modulos/reposo/hypridle.conf`, en el servicio de usuario `aunori-inactividad`, que cuelga de `hyprland-session.target`: nunca corre en otro escritorio. «Con corriente» lo dice `modulos/reposo/hay-corriente`, que cuenta también los cargadores USB-C y los inalámbricos |
 | Bloquear | `reposo` y la sesión | `motor/bin/aunori-bloquear`, la única puerta, y el servicio `aunori-bloqueo` (abajo) |
 | Guardián de la funda (§5.2, regla 6) | `guardian` | `/usr/lib/aunori/aunori-guardian`, servicio root que revisa cada 15 s; modo `--prueba` con tapa, pantallas y temperatura falsas |
 | Diario del reposo (§5.3) y comprobación al volver (§5.5) | `guardian` | Gancho `/usr/lib/systemd/system-sleep/aunori-diario`; escribe `/var/log/aunori/reposo.jsonl`, legible sin `sudo` (lo escribe root al dormir y al despertar) |
@@ -235,7 +235,7 @@ Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, pantalla externa y GP
 - La contraseña del disco con ñ y @ se escribe bien; la llave de recuperación abre el disco.
 - Batería al 5 % (simulada): hiberna.
 - El árbitro: abrir Steam → Juego con su motivo; cerrar Steam → vuelve; elegir Ahorro a mano y cambiar de entorno → sigue en Ahorro.
-- En la sesión de respaldo y en Plasma no aparece ninguna variable de Aunori ni de NVIDIA de Hyprland.
+- En la sesión de respaldo y en otro escritorio no aparece ninguna variable de Aunori ni de NVIDIA de Hyprland.
 - La sesión de respaldo se bloquea al suspender y a los 10 min sin usarse.
 
 ---

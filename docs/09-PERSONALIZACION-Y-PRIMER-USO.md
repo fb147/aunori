@@ -335,10 +335,10 @@ Aparece en la primera sesión mientras `ajustes.json` no diga `primer_uso.hecho`
 | # | Paso | Qué tiene |
 |---|---|---|
 | 0 | **Idioma** | Pantalla inicial: título que cicla suavemente entre los cinco idiomas cada ~2 s (se detiene al elegir y respeta movimiento reducido) y lista con el nombre propio de cada idioma (`English`, `Español`, `Português`, `Italiano`, `Русский`), con el del instalador/sistema ya marcado. Al elegir uno, toda la bienvenida cambia al instante y se guarda con `aunori ajustes idioma` |
-| 1 | **Hola** | «Hola, <nombre>» (de la cuenta; editable) y la **ciudad** (buscador de Open-Meteo) para el clima y el sol. «Sin ubicación» deja el clima apagado y el sol en horas fijas |
+| 1 | **Hola** | «¿Cómo quieres que te salude?», **opcional** y vacío: sin nombre, el saludo es «Buenos días» (`shell/comun/Persona.qml`; quien viene de la 0.1.0 conserva el suyo). Y la **ciudad** (buscador de Open-Meteo) para el clima y el sol. «Sin ubicación» deja el clima apagado y el sol en horas fijas |
 | 2 | **Red** | Wi-Fi con contraseña, 802.1X (escuela o empresa), o «Ya tengo red» si hay cable o ya está conectada |
 | 3 | **Paisaje** | Las cuatro tarjetas con vista previa viva a la hora actual; «Cambia cada día» encendido; nivel de efectos |
-| 4 | **Para qué lo usarás** | «Personal» ya está (se puede borrar después). Casillas para agregar cascarones: Escuela, Trabajo, Medios, Juegos (se crean en el idioma elegido). Cada uno dice qué trae y que sus sugerencias aparecerán en su Inicio |
+| 4 | **Para qué lo usarás** | «Personal» ya está (se puede borrar después). Casillas para agregar cascarones: Escuela, Trabajo, Medios, Juegos (se crean en el idioma elegido). Llegan marcadas las de los usos que se dijeron al instalar (`10` §7.1), y se pueden cambiar. Cada uno dice qué trae y que sus sugerencias aparecerán en su Inicio |
 | 5 | **Cuentas** (opcional) | Google: casillas Calendar, Tasks, Drive, Gmail y «Conectar» (`12`). «Después» salta todo |
 | 6 | **Listo** | Resumen de lo elegido y **Empezar** |
 

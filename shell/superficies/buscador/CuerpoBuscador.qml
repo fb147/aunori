@@ -273,9 +273,10 @@ Emergente {
                         Behavior on y { Mov { clave: "hover"; curvaNombre: "calma" } }
                     }
                     opacity: celda.modelData.instalar ? 0.55 : 1
-                    source: celda.modelData.instalar ? Quickshell.iconPath(celda.modelData.instalar.icono, "system-software-install")
+                    source: celda.modelData.instalar ? Quickshell.iconPath(celda.modelData.instalar.icono, true)
                           : celda.modelData.app.juego ? Estado.iconoJuego(celda.modelData.app.juego) : Quickshell.iconPath(celda.modelData.app.icon, "application-x-executable")
                 }
+                Icono { visible: !!celda.modelData.instalar && String(icApp.source) === ""; anchors.centerIn: icApp; nombre: "descargar"; lado: 34 }
                 Rectangle {   // la que no está lleva un «+»
                     visible: !!celda.modelData.instalar
                     x: icApp.x + 34; y: icApp.y + 32; width: 22; height: 22; radius: 11
