@@ -1,6 +1,69 @@
 # Aunori
 
-*[Leer en español](README.es.md)* · [YouTube](https://www.youtube.com/@fb147-v) · [Ko-fi](https://ko-fi.com/fb147)
+**School, work, movies and games: each in its own place, on the same computer.**
+Aunori is a desktop for Linux. One shortcut takes you from one to the next, and everything is right where you left it.
+
+*[Leer en español](README.es.md)* · [YouTube](https://www.youtube.com/@sistemaunori) · [TikTok](https://www.tiktok.com/@sistemaunori) · [Ko-fi](https://ko-fi.com/fb147)
+
+<img src="docs/imagenes/portada-en.webp" alt="A game on screen. A notice slides in: class in 10 minutes. With the same shortcut, the screen becomes School, then Work, Media, Personal, and the game again." width="100%">
+
+<sub>Real screenshots, made-up data. Game: Hollow Knight, by Team Cherry, which has no connection with Aunori.</sub>
+
+## Why you might like it
+
+- **One shortcut, another computer.** `Super + Ctrl + ↓` takes you from School to Work, Media or Games. Each one keeps its own apps, windows, folders and Home.
+- **It reminds you without getting in the way.** Ten minutes before class, the notice shows up even over a fullscreen game. The rest of the time, the desktop steps aside: no shadows, no animations, and heavy background work waits until you close the game.
+- **It comes ready to use.** Browser, PDF, photos, video and files from day one. The rest depends on what you use it for: LibreOffice, Visual Studio Code, Steam and Epic, or GIMP and Kdenlive.
+- **It's yours, and it goes easy on your PC.** Build your own Home and pick one of four landscapes that follow the time of day. On modest computers, Lite mode turns itself on. No account needed. Nori, the assistant, is optional: it's off by default and uses the AI you already have (Claude, Gemini or opencode).
+
+## Install it
+
+On [CachyOS](https://cachyos.org) **without a desktop** (choose “No Desktop” in its installer), type these two lines:
+
+```bash
+git clone https://github.com/fb147/aunori
+aunori/instalar
+```
+
+Answer five questions at the start, leave it alone for a few minutes and restart: when it comes back, you're in Aunori.
+
+**Never installed Linux before?** [This video](https://youtu.be/TFFJbk8tJ5c) takes you from the USB drive to your desktop without skipping anything. It's also [written down, step by step](#installation).
+
+Changed your mind? `aunori/desinstalar` brings your previous setup back. · [What's new](CHANGELOG.md)
+
+## Watch it
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="https://youtu.be/xlhs4H8XyAQ"><img src="docs/imagenes/video-1-en.webp" alt="What is Aunori: 1 minute" width="100%"></a><br><sub><b><a href="https://youtu.be/xlhs4H8XyAQ">What is Aunori</a></b> · 1 minute</sub></td>
+    <td width="50%" valign="top"><a href="https://youtu.be/TFFJbk8tJ5c"><img src="docs/imagenes/video-2-en.webp" alt="How to install it from scratch, CachyOS included: 8 minutes" width="100%"></a><br><sub><b><a href="https://youtu.be/TFFJbk8tJ5c">How to install it from scratch, CachyOS included</a></b> · 8 minutes</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://youtu.be/qLq-rzIUSsE"><img src="docs/imagenes/video-3-en.webp" alt="Your first 10 minutes: 6 minutes" width="100%"></a><br><sub><b><a href="https://youtu.be/qLq-rzIUSsE">Your first 10 minutes</a></b> · 6 minutes</sub></td>
+    <td width="50%" valign="top"><a href="https://youtu.be/E2J87IyixMk"><img src="docs/imagenes/video-4-en.webp" alt="Connect Google, step by step: 5 minutes" width="100%"></a><br><sub><b><a href="https://youtu.be/E2J87IyixMk">Connect Google, step by step</a></b> · 5 minutes</sub></td>
+  </tr>
+</table>
+
+## A look around
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/imagenes/inicio-en.webp" alt="Aunori's Home: today's schedule, to-dos, items and the month" width="100%"><br><sub><b>Home.</b> Your day at a glance. You choose what goes on it.</sub></td>
+    <td width="50%" valign="top"><img src="docs/imagenes/ventanas-en.webp" alt="The School environment with a physics PDF next to the study notes" width="100%"><br><sub><b>A subject, with its things.</b> Notes and study guide, side by side, in School.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/imagenes/aviso-en.webp" alt="Hollow Knight in fullscreen with a class notice on top" width="100%"><br><sub><b>Class in 10 minutes.</b> The notice shows up over the game. <i>Hollow Knight, by Team Cherry.</i></sub></td>
+    <td width="50%" valign="top"><img src="docs/imagenes/paisajes-en.webp" alt="The same Home in Amber, Blossom, Forest and Sea" width="100%"><br><sub><b>Four landscapes.</b> Amber, Blossom, Forest and Sea. They follow the time of day and the weather.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/imagenes/ajustes-en.webp" alt="The Appearance page in Settings, with all the pages on the left" width="100%"><br><sub><b>Settings.</b> 20 pages in a normal window, with a search box that knows synonyms.</sub></td>
+    <td width="50%" valign="top"><img src="docs/imagenes/nori-en.webp" alt="Chrome, just installed and open, and Nori saying it is ready" width="100%"><br><sub><b>Nori, if you want it.</b> Type “Install Chrome and open it”. You enter the password; it tells you when it’s done.</sub></td>
+  </tr>
+</table>
+
+---
+
+## In detail
 
 **Aunori** is a Linux desktop built on **Hyprland** (≥ 0.57, Lua config) and **Quickshell**. It organizes your work into dedicated **environments** (studying, working, relaxing, gaming), with translucent glass surfaces, living light, and four landscapes that follow the time of day and weather.
 
@@ -189,7 +252,7 @@ Hardware- and system-level pieces live in `modulos/`:
 
 ## What's next
 
-Aunori is at **0.1**: ready for daily driving, with more ideas on the way.
+Aunori is at **0.2**: ready for daily driving, with more ideas on the way.
 
 - **Seasonal themes.** Christmas, New Year, Día de Muertos, Halloween: the desktop dresses up automatically for the day, dismissible with one click until next year.
 
@@ -200,7 +263,7 @@ Aunori is at **0.1**: ready for daily driving, with more ideas on the way.
 If Aunori is useful to you or inspires your Linux desktop setup, you can support its development or follow the project videos:
 
 - **Ko-fi:** https://ko-fi.com/fb147
-- **YouTube:** https://www.youtube.com/@fb147-v
+- **YouTube:** https://www.youtube.com/@sistemaunori
 
 ---
 

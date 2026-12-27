@@ -1,6 +1,69 @@
 # Aunori
 
-*[Read in English](README.md)* · [YouTube](https://www.youtube.com/@fb147-v) · [Ko-fi](https://ko-fi.com/fb147)
+**Escuela, trabajo, películas y juegos: cada cosa en su lugar, en la misma computadora.**
+Aunori es un escritorio para Linux. Un atajo te lleva de uno a otro, y todo está justo donde lo dejaste.
+
+*[Read in English](README.md)* · [YouTube](https://www.youtube.com/@sistemaunori) · [TikTok](https://www.tiktok.com/@sistemaunori) · [Ko-fi](https://ko-fi.com/fb147)
+
+<img src="docs/imagenes/portada-es.webp" alt="Un juego en pantalla. Entra un aviso: clase en 10 minutos. Con el mismo atajo, la pantalla pasa a ser Escuela, luego Trabajo, Medios, Personal, y otra vez el juego." width="100%">
+
+<sub>Capturas reales con datos inventados. Juego: Hollow Knight, de Team Cherry, que no tiene relación con Aunori.</sub>
+
+## Por qué te puede gustar
+
+- **Un atajo, otra computadora.** `Super + Ctrl + ↓` te lleva de Escuela a Trabajo, Medios o Juegos. Cada uno conserva sus apps, sus ventanas, sus carpetas y su Inicio.
+- **Te avisa sin estorbar.** Diez minutos antes de clase, el aviso sale incluso sobre un juego en pantalla completa. El resto del tiempo, el escritorio se hace a un lado: sin sombras ni animaciones, y lo pesado espera a que cierres el juego.
+- **Viene completo.** Navegador, PDF, fotos, video y archivos desde el primer día. Lo demás, según para qué uses tu computadora: LibreOffice, Visual Studio Code, Steam y Epic, o GIMP y Kdenlive.
+- **Es tuyo, y cuida tu equipo.** Arma tu propio Inicio y elige uno de cuatro paisajes que siguen la hora del día. En equipos modestos, el Modo lite se enciende solo. No necesitas cuenta. Nori, el asistente, es opcional: viene apagado y usa la IA que tú ya tengas (Claude, Gemini u opencode).
+
+## Instálalo
+
+Sobre [CachyOS](https://cachyos.org) **sin escritorio** (en su instalador, elige «No Desktop»), escribe estas dos líneas:
+
+```bash
+git clone https://github.com/fb147/aunori
+aunori/instalar
+```
+
+Contesta cinco preguntas al principio, déjalo trabajar unos minutos y reinicia: al encender ya estás en Aunori.
+
+**¿Nunca has instalado Linux?** [Este video](https://youtu.be/7b399TBp3Gs) te lleva desde la memoria USB hasta tu escritorio, sin saltarse nada. También está [escrito, paso a paso](#instalación).
+
+¿Cambiaste de idea? `aunori/desinstalar` te devuelve la configuración de antes. · [Lo nuevo](CHANGELOG.md)
+
+## Míralo
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="https://youtu.be/7PWxaHHCK_s"><img src="docs/imagenes/video-1-es.webp" alt="Qué es Aunori: 1 minuto" width="100%"></a><br><sub><b><a href="https://youtu.be/7PWxaHHCK_s">Qué es Aunori</a></b> · 1 minuto</sub></td>
+    <td width="50%" valign="top"><a href="https://youtu.be/7b399TBp3Gs"><img src="docs/imagenes/video-2-es.webp" alt="Cómo instalarlo desde cero, con CachyOS incluido: 8 minutos" width="100%"></a><br><sub><b><a href="https://youtu.be/7b399TBp3Gs">Cómo instalarlo desde cero, con CachyOS incluido</a></b> · 8 minutos</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="https://youtu.be/gTKvmVYlWrg"><img src="docs/imagenes/video-3-es.webp" alt="Tus primeros 10 minutos: 6 minutos" width="100%"></a><br><sub><b><a href="https://youtu.be/gTKvmVYlWrg">Tus primeros 10 minutos</a></b> · 6 minutos</sub></td>
+    <td width="50%" valign="top"><a href="https://youtu.be/t3mmUk4x9As"><img src="docs/imagenes/video-4-es.webp" alt="Conectar Google, paso a paso: 5 minutos" width="100%"></a><br><sub><b><a href="https://youtu.be/t3mmUk4x9As">Conectar Google, paso a paso</a></b> · 5 minutos</sub></td>
+  </tr>
+</table>
+
+## Un vistazo
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/imagenes/inicio-es.webp" alt="El Inicio de Aunori: agenda de hoy, pendientes, elementos y el mes" width="100%"><br><sub><b>Inicio.</b> Tu día de un vistazo. Tú decides qué lleva.</sub></td>
+    <td width="50%" valign="top"><img src="docs/imagenes/ventanas-es.webp" alt="El entorno Escuela con un PDF de Física junto a la guía de estudio" width="100%"><br><sub><b>Una materia, con sus cosas.</b> Los apuntes y la guía, uno al lado del otro, en Escuela.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/imagenes/aviso-es.webp" alt="Hollow Knight en pantalla completa con un aviso de clase encima" width="100%"><br><sub><b>Clase en 10 minutos.</b> El aviso sale sobre el juego. <i>Hollow Knight, de Team Cherry.</i></sub></td>
+    <td width="50%" valign="top"><img src="docs/imagenes/paisajes-es.webp" alt="El mismo Inicio en Ámbar, Flor, Bosque y Mar" width="100%"><br><sub><b>Cuatro paisajes.</b> Ámbar, Flor, Bosque y Mar. Siguen la hora del día y el clima.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/imagenes/ajustes-es.webp" alt="La página Apariencia de Ajustes, con todas las páginas a la izquierda" width="100%"><br><sub><b>Ajustes.</b> 20 páginas en una ventana normal, con un buscador que entiende sinónimos.</sub></td>
+    <td width="50%" valign="top"><img src="docs/imagenes/nori-es.webp" alt="Chrome recién instalado y abierto, y Nori avisando que ya está" width="100%"><br><sub><b>Nori, si quieres.</b> Escribe «Instala Chrome y ábrelo». Tú pones la contraseña; te avisa cuando está.</sub></td>
+  </tr>
+</table>
+
+---
+
+## Con detalle
 
 Aunori es un escritorio para Linux hecho sobre **Hyprland** y **Quickshell**. Organiza el trabajo por **entornos** (estudiar, trabajar, descansar, jugar), con superficies de vidrio traslúcido, luz viva, y cuatro paisajes que siguen la hora y el clima.
 
@@ -189,7 +252,7 @@ Lo propio de cada equipo vive en `modulos/`:
 
 ## Lo que viene
 
-Aunori va en la **0.1**: completo para el día a día, y con ideas en camino.
+Aunori va en la **0.2**: completo para el día a día, y con ideas en camino.
 
 - **Temas de fechas especiales.** Navidad, Año Nuevo, Día de Muertos, Halloween: el escritorio se viste solo ese día. Se quita con un clic y no vuelve hasta el año siguiente.
 
@@ -200,7 +263,7 @@ Aunori va en la **0.1**: completo para el día a día, y con ideas en camino.
 Si Aunori te resulta útil o te inspira para personalizar tu escritorio, puedes apoyar su desarrollo o seguir los videos del proyecto:
 
 - **Ko-fi:** https://ko-fi.com/fb147
-- **YouTube:** https://www.youtube.com/@fb147-v
+- **YouTube:** https://www.youtube.com/@sistemaunori
 
 ---
 
