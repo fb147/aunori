@@ -30,7 +30,7 @@ elif command -v whisper-cli >/dev/null; then
     decir "$(t "whisper-cpp: ya está instalado.")"
 else
     decir "$(t "Instalando whisper-cpp: reconoce la voz en el equipo, sin mandar el audio a ningún lado.")"
-    root pacman -S --needed whisper-cpp || aviso "$(t "whisper-cpp no se instaló: el asistente usará openai-whisper si está, o solo texto.")"
+    root pacman -S --needed --noconfirm whisper-cpp || aviso "$(t "whisper-cpp no se instaló: el asistente usará openai-whisper si está, o solo texto.")"
 fi
 modelo="$DATOS/ggml-$MODELO.bin"
 if [ -n "$oye_con" ]; then
@@ -57,7 +57,8 @@ hacer mkdir -p "$UNIDADES"
 hacer ln -sfn "$AUNORI_DIR/systemd/aunori-asistente.service" "$UNIDAD"
 hacer systemctl --user daemon-reload
 hacer systemctl --user enable aunori-asistente.service
-hacer systemctl --user restart aunori-asistente.service
+# desde una consola, sin Aunori abierto, no tiene a quién servir: arranca solo al entrar
+! systemctl --user is-active -q hyprland-session.target || hacer systemctl --user restart aunori-asistente.service
 hacer "$AUNORI_DIR/motor/bin/aunori" hypr generar | sed 's/^/  /' || true      # sus teclas: Hyprland solo las pone si está encendido
 if [ "$SIMULAR" = 1 ]; then
     decir "$(t "[simular] módulo asistente quedaría instalado.")"

@@ -2822,6 +2822,7 @@
   "Voz elegida: {voz}.": "Voice chosen: {voz}.",
   "[simular] módulo asistente quedaría instalado.": "[simulate] asistente module would be installed.",
   "aunori-asistente voces probar <voz> · bajar <voz> · elegir <voz> · elegir ninguna": "aunori-asistente voces probar <voice> · bajar <voice> · elegir <voice> · elegir ninguna",
+  "el servicio arranca al entrar a Aunori": "the service starts when you enter Aunori",
   "el servicio aunori-asistente no está en marcha": "the aunori-asistente service isn't running",
   "el servicio no responde": "the service doesn't respond",
   "el servicio responde": "the service responds",

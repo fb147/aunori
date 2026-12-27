@@ -25,7 +25,11 @@ else
     mal "$(t "no hay con qué reconocer la voz (Parakeet, whisper-cpp u openai-whisper)")"
 fi
 for h in pw-record wtype; do command -v "$h" >/dev/null && ok "$h" || mal "$(t "falta {herramienta}" herramienta="$h")"; done
-systemctl --user is-active -q aunori-asistente.service && ok "$(t "servicio aunori-asistente en marcha")" || mal "$(t "el servicio aunori-asistente no está en marcha")"
-aunori-asistente estado >/dev/null 2>&1 && ok "$(t "el servicio responde")" || mal "$(t "el servicio no responde")"
+if systemctl --user is-active -q hyprland-session.target; then
+    systemctl --user is-active -q aunori-asistente.service && ok "$(t "servicio aunori-asistente en marcha")" || mal "$(t "el servicio aunori-asistente no está en marcha")"
+    aunori-asistente estado >/dev/null 2>&1 && ok "$(t "el servicio responde")" || mal "$(t "el servicio no responde")"
+else
+    printf '  %-5s %s\n' "—" "$(t "el servicio arranca al entrar a Aunori")"
+fi
 [ $fallos -eq 0 ] && decir "$(t "módulo asistente: todo bien")" || decir "$(tn "$fallos" "módulo asistente: {n} falla" "módulo asistente: {n} fallas")"
 exit $((fallos > 0))

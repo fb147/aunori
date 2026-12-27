@@ -43,5 +43,8 @@ if [ -s "$d/preguntas.txt" ]; then
     mira "las preguntas" "¿Para qué la vas a usar?|¿Instalar lo recomendado?|Nori, el asistente|ya no hay más preguntas|Usos: estudiar jugar" "$d/preguntas.txt" 0
     total=$((total + 1)); sed -n '/ya no hay más preguntas/,$p' "$d/preguntas.txt" | grep -qE '\[(S/n|s/N)\]' && echo "falla: después de la última pregunta hay otra" || bien=$((bien + 1))
 fi
+# Los módulos corren después de la última pregunta: ninguno puede hacer otra (pacman y paru, siempre con «--noconfirm»)
+total=$((total + 1)); preguntan=$(sed -E 's/"\$\(t ".*//' modulos/*/instalar | grep -E '(pacman|paru) +(-S[yu]*|-R[a-z]*) ' | grep -v -- '--noconfirm')
+if [ -z "$preguntan" ]; then bien=$((bien + 1)); else echo "falla: un módulo se detendría a preguntar:"; echo "$preguntan" | sed 's/^/    /'; fi
 echo "Instalador: $bien de $total bien."
 [ "$bien" = "$total" ]
