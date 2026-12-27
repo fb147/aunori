@@ -29,7 +29,7 @@ def textos() -> dict[str, tuple[str, str]]:
         "reposo": (idioma.t("Suspensión e inactividad"), idioma.t("Cuándo se atenúa y se apaga la pantalla y se bloquea el equipo; en una portátil, también la tapa y la batería al 5 %")),
         "guardian": (idioma.t("Guardián de la funda"), idioma.t("Si se queda despierto con la tapa cerrada, lo hiberna antes de que se caliente; y lleva un diario del reposo")),
         "hibernacion": (idioma.t("Hibernar"), idioma.t("Apagarse del todo y volver como estaba; al suspender, hiberna a los 10 min")),
-        "asistente": (idioma.t("Asistente"), idioma.t("Háblale con Super + Espacio y dicta. Reconoce la voz en el equipo; baja unos 500 MB")),
+        "asistente": (idioma.t("Asistente"), idioma.t("Peticiones rápidas del equipo y tus proyectos, por voz o texto, y dictado. Baja unos 500 MB")),
         "juegos": (idioma.t("Steam y Epic Games"), idioma.t("Las tiendas, en el entorno Juegos, y tus juegos en el muelle")),
         "nvidia": (idioma.t("Gráfica NVIDIA"), idioma.t("Video acelerado, y que la gráfica vuelva bien al suspender e hibernar")),
         "teclado-rgb": (idioma.t("Luz del teclado"), idioma.t("El color del teclado sigue al del paisaje")),

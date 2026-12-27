@@ -29,7 +29,7 @@
 - **Ajustes instala lo que falta:** módulos, programas y la actualización de Aunori, con botones.
 - **Grabar la pantalla:** la isla dice la verdad (tiempo, caídas), hay vista previa y, si se corta, se conserva lo grabado. Lo que se abre ya no se cierra cuando la interfaz se reinicia.
 - **Se lee sobre cualquier ventana:** los paneles, menús y avisos toman cuerpo solo si detrás hay algo claro; sobre lo oscuro, el vidrio de siempre.
-- **Asistente por voz y texto** (módulo opcional, en Ajustes › Sistema): si un reconocedor de voz deja de funcionar entra el siguiente y lo dice; los encargos se pueden detener y se aplican enteros o nada.
+- **Asistente por voz y texto** (módulo opcional, en Ajustes › Sistema): peticiones rápidas del equipo (ajustes, abrir, instalar), dictado y pensar tus proyectos. Todavía no es para platicar de un juego, una película o lo que hay en pantalla. Si un reconocedor de voz deja de funcionar entra el siguiente y lo dice; los encargos se pueden detener y se aplican enteros o nada.
 - **Escribirle al asistente:** `Super + Alt + Espacio` abre un cuadro en su tarjeta. Contesta ahí mismo, sin abrir el micrófono; si quieres, también en voz alta.
 - **Pídele apps por su nombre:** «instala Chrome y borra Zen» abre una terminal que enseña qué va a hacer y te pide la contraseña; al terminar te avisa y, si se lo pediste, la abre. También lo que no está en los repositorios (AUR), y dice cuándo es así.
 - **«Conecta Google», paso a paso:** el asistente abre cada página, espera a que digas «listo», comprueba lo que se puede y sigue. Puedes conectar todo o solo ver tu calendario. El secreto se pega en Ajustes: él nunca lo ve. Google sigue siendo opcional.

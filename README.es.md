@@ -44,7 +44,7 @@ Cada idioma vive en un solo archivo JSON al estilo de gettext en [`idiomas/`](id
 - **Modo lite.** Lo mínimo para la gráfica, para cualquier PC modesta, sin perder el aspecto de Aunori: el vidrio esmerilado ya viene dibujado, los paneles se abren en unos pocos cuadros y el fondo está quieto. Se enciende solo con batería baja, en Ahorro de batería y en equipos con menos de 6 GB de memoria o 4 hilos o menos.
 - **El juego primero.** En pantalla completa el juego va directo a la pantalla sin que el escritorio lo componga; lo que aparece encima sale al instante y sin efectos, y el trabajo pesado de Aunori espera a que cierres el juego.
 - **Respaldo opcional** con `restic`: cifrado, con versiones, hacia un disco externo o Drive.
-- **Asistente con IA, opcional.** Solo si lo pides: en el instalador la respuesta de fábrica es no. Háblale o escríbele (`Super + Espacio`) para cambiar ajustes, abrir apps, dictar o pensar un proyecto. Tu voz se reconoce en tu computadora y no sale de ella; lo que le pides va, como texto, al programa de IA que elijas entre los que ya tengas (Claude Code, opencode o Antigravity). Se apaga o se quita entero desde Ajustes. Qué escucha, qué se queda y qué se envía: [PRIVACY.md](PRIVACY.md#el-asistente-con-ia-opcional).
+- **Asistente con IA, opcional.** Solo si lo pides: en el instalador la respuesta de fábrica es no. Hace dos cosas. Peticiones rápidas del equipo, hablando (`Super + Espacio`) o por escrito (`Super + Alt + Espacio`): cambiar un ajuste; abrir, instalar o quitar una app (en una terminal, para que veas todo); dictar, o que te guíe paso a paso para conectar Google. Y, en un entorno con carpeta, pensar ese proyecto contigo. No es para platicar: todavía no sostiene una conversación sobre un juego, una película o lo que hay en pantalla. Tu voz se reconoce en tu computadora y no sale de ella; lo que le pides va, como texto, al programa de IA que elijas entre los que ya tengas (Claude Code, opencode o Antigravity). Se apaga o se quita entero desde Ajustes. Qué escucha, qué se queda y qué se envía: [PRIVACY.md](PRIVACY.md#el-asistente-con-ia-opcional).
 - **Bienvenida y recorrido.** Bienvenida de 7 pasos (empieza eligiendo el idioma) y recorrido interactivo de 10 pasos para dejar todo listo en dos minutos.
 
 ---
@@ -145,7 +145,7 @@ Lo propio de cada equipo vive en `modulos/`:
 | `hibernacion` | En portátiles con swap real | Hibernar en modo `platform` y transición suspender → hibernar |
 | `reposo` | En portátiles | Gestión de tapa, botón de encendido, batería al 5 %, USB e inactividad |
 | `guardian` | En portátiles | Guardián de funda cerrada y diario de reposo en `/var/log/aunori/reposo.jsonl` |
-| `asistente` | Siempre, con «no» de fábrica | El asistente con IA: reconocer la voz en tu equipo y el servicio que atiende `Super + Espacio` (unos 500 MB) |
+| `asistente` | Siempre, con «no» de fábrica | El asistente con IA, para peticiones rápidas y tus proyectos: reconocer la voz en tu equipo y el servicio que atiende `Super + Espacio` (unos 500 MB) |
 
 ---
 

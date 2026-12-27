@@ -18,6 +18,7 @@ Su nombre por omisión es **«Asistente»** y cada quien le pone el suyo. En est
 Dentro del chalán está el **modo ideas** (§7.3): una conversación larga para pulir un proyecto antes de construir nada.
 
 **No es:**
+- **Compañía para platicar.** Todavía no sostiene una conversación sobre un juego, una película o lo que hay en pantalla; el modo juego (§7.5) da respuestas cortas y nada más. Se dice así donde se ofrece: el README, el instalador y Ajustes. No es un límite que ponga Aunori: es no prometer lo que aún no hace bien.
 - **Un sustituto de Claude Code, Antigravity u opencode** para el trabajo largo. Los **usa**: les manda preguntas cortas y les encarga trabajos.
 - **Algo que escucha todo el tiempo.** Solo oye cuando se le llama con su tecla. La palabra clave es opcional y viene apagada (§10.5).
 - **Algo que interrumpe.** Mientras se trabaja no dice nada. Solo habla cuando se le pregunta: una orden cumplida se nota, no se cuenta (§10.7).

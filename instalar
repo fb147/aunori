@@ -266,7 +266,7 @@ elif [ "$ACTUALIZAR" = 0 ] && [ -t 0 ]; then
     ofrecer arranque "$(t "¿Instalar «arranque»: Plymouth y pantalla de entrada de Aunori; con el disco cifrado, entrada directa a Hyprland?")"
     ofrecer niri "$(t "¿Instalar «niri» (recomendado): una sesión de respaldo sencilla, por si un día Aunori no abre (unos 56 MB)?")"
     ofrecer juegos "$(t "¿Instalar «juegos»: Steam y Epic Games Launcher para el entorno Juegos (sus juegos aparecen solos en el muelle)?")"
-    ofrecer asistente "$(t "¿Instalar «asistente»? Es opcional y usa IA: hablarle al equipo con Super + Espacio, y dictar. La voz se reconoce en el equipo (unos 500 MB); lo que le pides va, como texto, a la IA que ya tengas (detalles en PRIVACY.md).")" no
+    ofrecer asistente "$(t "¿Instalar «asistente»? Es opcional y usa IA: peticiones rápidas del equipo con Super + Espacio, pensar tus proyectos, y dictar; no es para platicar. La voz se reconoce en el equipo (unos 500 MB); lo que le pides va, como texto, a la IA que ya tengas (detalles en PRIVACY.md).")" no
     hay_nvidia && ofrecer nvidia "$(t "¿Instalar «nvidia»: hay una GPU NVIDIA (aceleración de video y GLX en Hyprland)?")"
     hay_teclado_rgb && ofrecer teclado-rgb "$(t "¿Instalar «teclado-rgb»: hay un teclado MSI con luz RGB (su color sigue al tema)?")"
     if es_portatil; then

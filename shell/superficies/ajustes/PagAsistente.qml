@@ -10,8 +10,8 @@ import qs.controles
 Pagina {
     id: p
     titulo: Idioma.t("Asistente")
-    explica: listo ? Idioma.t("Háblale con Super + Espacio y dicta con Super + Shift + Espacio. La voz se reconoce en el equipo: el audio nunca sale de él.")
-                   : Idioma.t("Una IA a la que le hablas para manejar el equipo, y dictado. Es opcional.")
+    explica: listo ? Idioma.t("Para peticiones rápidas del equipo y para pensar tus proyectos; no para platicar. Háblale con Super + Espacio, escríbele con Super + Alt + Espacio y dicta con Super + Shift + Espacio. El audio nunca sale del equipo.")
+                   : Idioma.t("Una IA para peticiones rápidas del equipo (ajustes, abrir, instalar) y para pensar tus proyectos, y dictado. No es para platicar. Es opcional.")
     readonly property var a: (p.est || {}).asistente || ({})
     readonly property var cfg: a.ajustes || ({})
     readonly property var voz: cfg.voz || ({})
