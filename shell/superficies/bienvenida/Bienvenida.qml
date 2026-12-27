@@ -73,21 +73,17 @@ PanelWindow {
     Component.onCompleted: if (abierto) _iniciar()
     onAbiertoChanged: if (abierto) _iniciar()
     // Lo que se dijo al instalar («¿Para qué la vas a usar?», 10 §7) llega marcado, y aquí se cambia. Solo la primera vez
-    FileView { id: fUsos; path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aunori/instalacion.json"
-               blockLoading: true; printErrors: false }
+    FileView { id: fUsos; path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/aunori/instalacion.json"; blockLoading: true; printErrors: false }
     function deLosUsos() {
-        if ((Estado.ajustes.primer_uso || {}).hecho) return []
-        let usos = []
-        try { usos = JSON.parse(fUsos.text()).usos || [] } catch (x) { }
-        const de = { estudiar: "escuela", oficina: "trabajo", programar: "trabajo", jugar: "juegos" }
-        return usos.map(u => de[u]).filter((x, i, l) => x && l.indexOf(x) === i && !yaExiste(x))
+        let l = []; try { l = JSON.parse(fUsos.text()).usos || [] } catch (x) { }
+        return (Estado.ajustes.primer_uso || {}).hecho ? [] : plantillas.filter(p => (p.usos || []).some(u => l.indexOf(u) >= 0) && !yaExiste(p.id)).map(p => p.id)
     }
 
     readonly property var plantillas: [
-        { id: "escuela", t: "Escuela", i: "libro", d: Idioma.t("Materias con su horario, entregas y apuntes") },
-        { id: "trabajo", t: "Trabajo", i: "maletin", d: Idioma.t("Proyectos con su carpeta, pendientes y apps") },
+        { id: "escuela", usos: ["estudiar"], t: "Escuela", i: "libro", d: Idioma.t("Materias con su horario, entregas y apuntes") },
+        { id: "trabajo", usos: ["oficina", "programar"], t: "Trabajo", i: "maletin", d: Idioma.t("Proyectos con su carpeta, pendientes y apps") },
         { id: "medios", t: "Medios", i: "video", d: Idioma.t("Música, video y lo que estás viendo") },
-        { id: "juegos", t: "Juegos", i: "mando", d: Idioma.t("Tus juegos y tiendas; perfil Juego y No molestar") }]
+        { id: "juegos", usos: ["jugar"], t: "Juegos", i: "mando", d: Idioma.t("Tus juegos y tiendas; perfil Juego y No molestar") }]
     function yaExiste(id) { return (Estado.entornos || []).some(e => e.plantilla === id) }
     function alternar(lista, x) { const l = lista.slice(); const i = l.indexOf(x); if (i >= 0) l.splice(i, 1); else l.push(x); return l }
 
@@ -108,8 +104,7 @@ PanelWindow {
         const q = x => "'" + String(x).replace(/'/g, "'\\''") + "'"
         aplicar.command = ["sh", "-c", l.map(a => "e=$(aunori " + a.map(q).join(" ") + " --origen shell 2>&1 >/dev/null) || printf '%s\\n' \"$e\"").join("; ")]
         aplicar._fp = false; aplicar._fs = false
-        aplicando = true
-        aplicar.running = true
+        aplicando = true; aplicar.running = true
     }
     Process {
         id: aplicar

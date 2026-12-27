@@ -1,0 +1,4 @@
+# Aunori: el indexador de archivos de KDE (baloo) no hace falta; Dolphin busca por nombre sin él. Solo se lee en la
+# sesión de Aunori y en la de respaldo (XDG_CONFIG_DIRS), y manda lo que la persona tenga en ~/.config/baloofilerc.
+[Basic Settings]
+Indexing-Enabled=false
