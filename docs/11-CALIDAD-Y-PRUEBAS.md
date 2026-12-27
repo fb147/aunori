@@ -80,6 +80,21 @@ Se miden con `pruebas/f16-publicacion/rendimiento.sh`.
 
 **Lo que respira va a pasos** (`Vaiven`), nunca con una animación infinita en una ventana que siempre está a la vista: a 240 Hz, un solo halo en Inicio redibujaba la pantalla entera 240 veces por segundo y gastaba 23 W. `pruebas/f16-publicacion/reposo.sh` lo comprueba sin sesión, con una tarea inventada para mañana.
 
+**La última medición** (27 de diciembre de 2026, 0.2.0): antes y después de quitar Plasma y de los programas por uso, en la misma máquina virtual (6 hilos, 4 GB, 1920 × 1080) y con la misma escena. Milisegundos de procesador de Hyprland + la interfaz por acción:
+
+| | Normal, antes | Normal, después | Modo lite, antes | Modo lite, después |
+|---|---|---|---|---|
+| Abrir y cerrar paneles | 80 | 94 | 34 | 33 |
+| Pasar de un panel a otro | 123 | 104 | 62 | 44 |
+| Un aviso | 123 | 106 | 78 | 20 |
+| Indicador de volumen | 93 | 113 | 13 | 16 |
+| Cambiar de escritorio | 44 | 35 | 6 | 6 |
+| Mover una ventana | 15 | 10 | 1 | 1 |
+| Abrir una ventana | 29 | 25 | 16 | 18 |
+| En reposo, por segundo | 2.1 | 2.4 | 1.3 | 1.1 |
+
+Las diferencias de unos milisegundos cambian entre una corrida y otra: no hay nada que cueste más. Memoria propia de la interfaz recién abierta: 142 MB antes y de 141 a 149 después. **Fugas:** cada panel abierto y cerrado 210 veces; crece en las primeras decenas, mientras Qt guarda letras e imágenes, y ahí se queda (unos 195 MB). Se compara contra esa meseta, no contra la interfaz recién abierta.
+
 ---
 
 ## 5. Errores que se evitan
