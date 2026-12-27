@@ -24,6 +24,7 @@ from .base import ejecutar, escribir_json, runtime_dir, state_dir
 
 PASO_MIN = 15
 HORA_CAMBIO = 4
+FONDO_ENTRADA = Path("/var/lib/aunori/entrada/fondo.png")
 
 
 def estado_sesion(momento: dt.datetime) -> dict[str, Any]:
@@ -110,7 +111,7 @@ def entrada(momento: dt.datetime) -> str:
     if not AUNORI_RAIZ.exists() or not fondo.exists():
         return ""
     # también si la entrada no lo tiene
-    puesto = Path("/var/lib/aunori/entrada/fondo.png").exists()
+    puesto = FONDO_ENTRADA.exists()
     if puesto and marca.exists() and marca.stat().st_mtime >= fondo.stat().st_mtime:
         return ""
     ap = apariencia.ajustes()["apariencia"]
@@ -155,11 +156,12 @@ def paso(momento: dt.datetime, *, jugando: bool = False, al_dia: bool = False) -
     tramo = cambio_ritmo(momento)
     ap = apariencia.ajustes()["apariencia"]
     nuevo = "" if ap.get("ritmo", "manual") != "manual" else cambio_diario(momento)
-    if cada_hora:
+    if cada_hora or not FONDO_ENTRADA.exists():   # recién instalada, la entrada no espera una hora por su paisaje
         try:
             entrada(momento)
         except Exception:  # noqa: BLE001 — la pantalla de entrada no detiene la sesión
             pass
+    if cada_hora:
         try:
             arranque()
         except Exception:  # noqa: BLE001 — el arranque tampoco

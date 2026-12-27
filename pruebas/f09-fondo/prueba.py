@@ -279,17 +279,22 @@ uno = sesion.juego_abierto()
 sesion.paso(dt.datetime(2026, 12, 20, 21, 0).astimezone(), jugando=True)
 jugando = list(hecho); hecho.clear()
 sesion.paso(dt.datetime(2026, 12, 20, 21, 30).astimezone(), al_dia=True)
-print(json.dumps([uno, jugando, sorted(set(hecho)), (sesion.runtime_dir() / "sesion.json").exists()]))
+despues = sorted(set(hecho)); cuartos = []
+for hay in (True, False):
+    sesion.FONDO_ENTRADA = sesion.Path("/" if hay else "/no/hay"); hecho.clear()
+    sesion.paso(dt.datetime(2026, 12, 20, 21, 45).astimezone()); cuartos.append([x for x in hecho if x in ("entrada", "arranque")])
+print(json.dumps([uno, jugando, despues, (sesion.runtime_dir() / "sesion.json").exists(), cuartos]))
 """ % str(REPO / "motor")
 _r = subprocess.run([sys.executable, "-I", "-c", _guion], env=_env, capture_output=True, text=True)
 try:
-    _uno, _jugando, _despues, _sesion = _json.loads(_r.stdout.strip().splitlines()[-1])
+    _uno, _jugando, _despues, _sesion, _cuartos = _json.loads(_r.stdout.strip().splitlines()[-1])
 except (ValueError, IndexError):
-    _uno, _jugando, _despues, _sesion = None, None, [], False
+    _uno, _jugando, _despues, _sesion, _cuartos = None, None, [], False, None
     print(_r.stderr[-600:])
 es("jugando: la sesión ve el juego abierto y solo escribe la hora (nada pesado)", _uno is True and _jugando == [] and _sesion)
 es("al cerrar el juego se pone al día: clima, colores, entrada y arranque",
    {"clima", "colores", "entrada", "arranque"} <= set(_despues))
+es("el fondo va a la pantalla de entrada cada hora; si le falta (recién instalada), al siguiente cuarto", _cuartos == [[], ["entrada"]])
 
 # El azar de cada celda, idéntico para todas sus vecinas: lo que se le suma, en octavos (shaders/comun.glsl)
 _sombras = REPO / "shell/superficies/fondo/shaders"
