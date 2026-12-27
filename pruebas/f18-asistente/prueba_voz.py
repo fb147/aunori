@@ -530,7 +530,8 @@ es("una escucha que ya empezó no se tapa con el aviso", s.estado["estado"] == "
 # el reconocedor no arranca (una actualización dejó a PyTorch sin una biblioteca): lo dice, no despierta y se recupera solo
 import io as _io  # noqa: E402
 t_o = O.Transcriptor({"oido": {"motor": "openai-whisper", "aceleracion": "cuda"}})
-t_o.motor, bueno = "openai-whisper", O.Transcriptor._TRABAJADOR
+t_o.motor = t_o.elegido = "openai-whisper"   # como si estuviera instalado, lo esté o no en este equipo
+bueno = O.Transcriptor._TRABAJADOR
 O.Transcriptor._TRABAJADOR = "raise ImportError('libx.so.9: cannot open shared object file: No such file')"
 _err, sys.stderr = sys.stderr, _io.StringIO()
 t_o.calentar(); t_o.calentar()
@@ -683,7 +684,8 @@ es("sin servicio, la tecla lo dice al momento (en las pruebas no arranca la unid
 # ── La voz desde la orden ────────────────────────────────────────────────────────────────
 r = asis("voces", "--json")
 d = json.loads(r.stdout or "{}")
-es("voces: lista las instaladas y las que se pueden bajar", d.get("ok") and isinstance(d.get("instaladas"), list) and d.get("descargables"))
+es("voces: lista las instaladas y las que se pueden bajar", d.get("ok") and isinstance(d.get("instaladas"), list)
+   and isinstance(d.get("descargables"), list) and d["instaladas"] + d["descargables"])
 r = asis("decir", "hola")
 es("decir sin voz elegida: dice cómo elegirla", r.returncode == 1 and "aunori-asistente voces" in r.stderr)
 asis("voces", "elegir", "ninguna")

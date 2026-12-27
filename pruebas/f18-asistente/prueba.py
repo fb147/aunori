@@ -24,8 +24,12 @@ ENV = {**os.environ, "HOME": str(H), "XDG_CONFIG_HOME": str(T / "config"), "XDG_
        "AUNORI_SIN_SISTEMA": "1", "LANG": "es_MX.UTF-8", "AUNORI_ASISTENTE_SIMULADO": str(T / "simulado.json")}
 for k in ("HYPRLAND_INSTANCE_SIGNATURE", "AUNORI_IDIOMA"):
     ENV.pop(k, None)
-for d in ("home", "run", "config", "state", "cache", "data"):
+for d in ("home", "run", "config", "state", "cache", "data", "bin"):
     (T / d).mkdir()
+# una pantalla con brillo, la haya o no en este equipo (en uno de escritorio o en una máquina virtual, no)
+(T / "bin/brightnessctl").write_text("#!/bin/sh\necho pantalla,backlight,50,50%,100\n")
+(T / "bin/brightnessctl").chmod(0o755)
+ENV["PATH"] = f"{T / 'bin'}:{ENV['PATH']}"
 bien = total = 0
 HOY = dt.date.today().isoformat()
 

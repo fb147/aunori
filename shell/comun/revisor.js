@@ -63,29 +63,37 @@ function _queda(d, difumina, fuerza) {   // la sombra a «d» px del vidrio: la 
     const e = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z)
     return fuerza * (z >= 0 ? e / 2 : 1 - e / 2)
 }
-function _sombras(v, hallazgos) {
+// La del Modo lite (VidrioLite.qml y vidrio.frag) se apaga sola a «aire» px: con ese sitio no se corta
+function _quedaLite(d, aire, caida, fuerza) {
+    const a = Math.max(0, Math.min(1, 1 - (d + 10) / (10 + aire - caida)))
+    return fuerza * a * a * (3 - 2 * a)
+}
+function _sombras(v, hallazgos, lite) {
     const vs = [], raiz = v.contentItem, a = v.anchors || {}, m = v.margins || {}
+    // una colgada (Colgadas.qml) no tiene anclas: toca la orilla de la pantalla si su caja llega hasta ella
+    const c = v.caja, p = c && !v.anchors ? v.modelData : null
+    const toca = { izquierda: p && c.x <= 0, derecha: p && c.x + c.width >= p.width, arriba: p && c.y <= 0, abajo: p && c.y + c.height >= p.height }
     _vidrios(raiz, vs)
     for (const o of vs) {
         const g = o.mapToItem(raiz, 0, 0), g2 = o.mapToItem(raiz, o.width, o.height)
-        const b = o.sombraCorta ? 12 : 30, baja = o.sombraCorta ? 3 : 10, k = o.sombraCorta ? 0.30 : 0.40
+        const b = o.sombraCorta ? 12 : 30, baja = o.sombraCorta ? 3 : lite ? 8 : 10, k = o.sombraCorta ? 0.30 : 0.40, aire = o.sombraCorta ? 14 : 24
         const orillas = { izquierda: [g.x, 0, a.left && !m.left], derecha: [raiz.width - g2.x, 0, a.right && !m.right],
                           arriba: [g.y, -baja, a.top && !m.top], abajo: [raiz.height - g2.y, baja, a.bottom && !m.bottom] }
         for (const lado in orillas) {
             const [d, corre, enLaOrilla] = orillas[lado]
-            if (enLaOrilla || d < -1) continue               // pegada a la orilla de la pantalla, o asomando a medias
-            const q = _queda(d - corre, b, k)
+            if (enLaOrilla || toca[lado] || d < -1) continue               // pegada a la orilla de la pantalla, o asomando a medias
+            const q = lite ? _quedaLite(d - corre, aire, baja, k) : _queda(d - corre, b, k)
             if (q > 0.02) hallazgos.push({ tipo: "sombra cortada", texto: lado + ", a " + Math.round(d) + " px", donde: _ruta(o), sobra: Math.round(q * 100) })
         }
     }
 }
 
 // ventanas: lista de QsWindow; devuelve hallazgos {tipo, texto, donde, sobra}
-function revisar(ventanas) {
+function revisar(ventanas, lite) {
     const hallazgos = []
     for (const v of ventanas) {
         if (!v || !v.visible || !v.contentItem) continue
-        _sombras(v, hallazgos)
+        _sombras(v, hallazgos, lite)
         const ts = []
         _textos(v.contentItem, ts, [])
         const cajas = []

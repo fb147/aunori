@@ -54,7 +54,7 @@ ShellRoot {
     Canal {
         target: "revisor"
         function todo(): string {
-            return JSON.stringify(Revisor.revisar(raiz.ventanasDelShell()))
+            return JSON.stringify(Revisor.revisar(raiz.ventanasDelShell(), Tema.vidrioLite))
         }
         // «empezar» y, unos segundos después, «leer»: cuántos cuadros dibujó cada ventana visible
         function cuadros(accion: string): string {
