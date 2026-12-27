@@ -177,6 +177,7 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
   - el centro guarda los 200 más nuevos, y el aviso que ya no está en ninguna parte (banner ido, fuera de esos 200) se suelta de la memoria.
 - **Centro de avisos** (`Super + N` o la campana), desde la esquina derecha:
   - agrupados por app, con los más recientes arriba;
+  - el que se va solo de la esquina, o se descarta ahí, se queda aquí hasta que se borre;
   - los avisos con botones se guardan 7 días y sus botones siguen funcionando;
   - los efímeros («Color copiado») no se guardan;
   - arriba, No molestar con «hasta…» (1 h, hasta mañana, hasta que lo apague);

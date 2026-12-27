@@ -287,6 +287,7 @@ PanelWindow {
 
     // Escritorio vacío (no Inicio): para no confundirlo
     Vidrio {
+        id: letrero
         opacity: v.vacio && !v.elVacio ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { Mov { clave: "desvanecer" } }
@@ -297,7 +298,7 @@ PanelWindow {
             id: et
             anchors.centerIn: parent
             estilo: "control"; color: Tema.textoSecundario
-            text: Idioma.t("Escritorio {n} de {nombre}", { n: v.lugar.escritorio || 1, nombre: parent.el ? parent.el.nombre : Idioma.t("Libre") })
+            text: Idioma.t("Escritorio {n} de {nombre}", { n: v.lugar.escritorio || 1, nombre: letrero.el ? letrero.el.nombre : Idioma.t("Libre") })
         }
     }
 }

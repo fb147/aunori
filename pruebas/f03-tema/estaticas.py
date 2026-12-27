@@ -59,6 +59,21 @@ for f, t in textos.items():
         if m.group(2) not in comunes[m.group(1)] and m.group(2) != "qml":
             fallos.append(f"{f.relative_to(RAIZ)}: {m.group(0)} no existe")
 
+# «parent.x» dentro de un control que guarda su contenido aparte (Vidrio, Seccion…): ahí «parent» es ese contenido, no el
+# control, y un dato propio sale undefined sin avisar (el letrero de un escritorio vacío decía siempre «Libre»)
+DE_ITEM = set("""x y z width height implicitWidth implicitHeight top bottom left right horizontalCenter verticalCenter baseline parent
+opacity visible enabled scale rotation focus activeFocus clip state children childrenRect data resources mapToItem mapFromItem forceActiveFocus""".split())
+aparte = {f.stem for f, t in textos.items() if re.search(r"default property alias \w+:\s*\w+\.(?:data|children)", t)}
+for f, t in textos.items():
+    pila = []
+    for m in re.finditer(r'"(?:\\.|[^"\\\n])*"|([A-Z]\w*)\s*\{|\{|\}|\bparent\.([A-Za-z_]\w*)', t):
+        if m[0] == "}":
+            pila = pila[:-1]
+        elif m[0].endswith("{"):
+            pila.append(m[1])
+        elif m[2] and m[2] not in DE_ITEM and [x for x in pila if x][-2:-1] and [x for x in pila if x][-2] in aparte:
+            fallos.append(f"{f.relative_to(RAIZ)}:{t[:m.start()].count(chr(10)) + 1}: «{m[0]}» no llega al control: ponle un id")
+
 fuente = json.loads((RAIZ / "tema/paletas/fuente.json").read_text(encoding="utf-8"))
 tokens = fuente["paisajes"]["tierra"]["dia"]
 tema = (RAIZ / "shell/comun/Tema.qml").read_text(encoding="utf-8")

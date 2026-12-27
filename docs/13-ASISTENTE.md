@@ -589,7 +589,7 @@ Cada conversación queda en Markdown, en un archivo por día. **La escribe Aunor
   - No sigue tras dictar, escribirle o leer una respuesta de Claude Code.
   - La tecla en ese momento es un toque normal: escucha con la espera completa. Mientras piensa, la tecla abandona esa pregunta y escucha otra.
   - Tras una orden sobre la música, o con un juego enfrente, no sigue.
-- **El servicio** `aunori-asistente` (de usuario, con la sesión de Hyprland) recibe la tecla por un socket en `$XDG_RUNTIME_DIR/aunori/asistente/` y publica lo que pasa en `estado.json` (escuchando, transcribiendo, pensando, confirmando, respuesta, hablando), que leerá la superficie (§11). Si se detuvo, la tecla lo arranca; si no arranca, avisa con una notificación. **Sin el módulo, o con él apagado (§13.1), sus teclas no existen:** quedan libres para la persona y no salen en la lista de atajos.
+- **El servicio** `aunori-asistente` (de usuario, con la sesión de Hyprland) recibe la tecla por un socket en `$XDG_RUNTIME_DIR/aunori/asistente/` y publica lo que pasa en `estado.json` (escuchando, transcribiendo, pensando, confirmando, respuesta, hablando), que leerá la superficie (§11). Esa carpeta la deja lista `aunori-shell.service`, para que un asistente instalado a media sesión se vea sin reiniciar. Si se detuvo, la tecla lo arranca; si no arranca, avisa con una notificación. **Sin el módulo, o con él apagado (§13.1), sus teclas no existen:** quedan libres para la persona y no salen en la lista de atajos.
 
 ### 10.3 Dictado
 

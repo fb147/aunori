@@ -140,9 +140,10 @@ Singleton {
         nc.slice(0, nc.length - cola.length).forEach(y => _soltar(y))   // los más viejos de la cola: solo en el centro
         return true
     }
-    // Suelta el aviso de la app si ya no está en ninguna parte (así no queda en memoria sin verse)
+    // Suelta el aviso de la app si ya no está en ninguna parte (así no queda en memoria sin verse). Por su id: el
+    // banner entrega una copia, y buscando el objeto mismo no se hallaba en el centro y se cerraba con todo y botones
     function _soltar(y) {
-        if (!y.n || lista.indexOf(y) >= 0 || banners.indexOf(y) >= 0 || cola.indexOf(y) >= 0) return
+        if (!y.n || lista.concat(banners, cola).some(b => b.id === y.id)) return
         y.n.expire()
     }
     // La pila de banners se rehace en cada cambio: el que ya había entrado no vuelve a deslizarse

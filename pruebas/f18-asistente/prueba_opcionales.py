@@ -343,5 +343,14 @@ aunori("accion", "deshacer", (a.get("datos") or {}).get("registro", ""))
 v = motor("from aunori import asistente as A; print(json.dumps(A.ajustes()['palabra']['activa']))")
 es("y Deshacer la apaga (de fábrica)", v is False)
 
+# La tarjeta vigila lo que publica el servicio; si la carpeta no está cuando abre la interfaz, un asistente instalado a
+# media sesión no se ve hasta reiniciar: la deja lista la unidad de la interfaz
+publica = motor("from aunori import asistente_servicio as S; print(json.dumps(str(S.ruta_estado())))")
+vigila = (REPO / "shell/comun/Asistente.qml").read_text(encoding="utf-8")
+unidad = (REPO / "systemd/aunori-shell.service").read_text(encoding="utf-8")
+relativa = str(Path(publica or "/").relative_to(T / "run")) if publica else "?"
+es("la interfaz vigila el archivo que publica el servicio, y su carpeta está desde antes",
+   f'"/{relativa}"' in vigila and f"ExecStartPre=/usr/bin/mkdir -p %t/{Path(relativa).parent}\n" in unidad)
+
 print(f"Asistente, opcionales: {bien} de {total}.")
 sys.exit(0 if bien == total else 1)
