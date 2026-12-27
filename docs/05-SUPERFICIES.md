@@ -164,9 +164,9 @@ Lo que suena (§3), la cápsula viva y la campana se abren con un clic: de paso 
 **Aunori es el servidor de notificaciones** del sistema; no hay `mako` ni `dunst`.
 
 - **Banners** arriba a la derecha, bajo la barra, de 360 px de ancho, apilados (máximo 3; los demás esperan).
-  - Se van solos a los 5 s; los críticos se quedan. Con el puntero sobre cualquiera, se detiene el reloj de todos.
+  - Se van solos a los 5 s, cada uno a los suyos aunque lleguen o se vayan otros; los críticos se quedan. Con el puntero sobre cualquiera, se detiene el reloj de todos.
   - Gestos: deslizar a la derecha descarta (con partículas), hacia arriba guarda sin descartar (`04` §7.5).
-  - Un aviso que se vuelve a dibujar (cambió la pantalla, o llegó otro) no repite su entrada.
+  - Un aviso que se vuelve a dibujar (cambió la pantalla, o llegó repetido) no repite su entrada.
   - Llevan ícono de la app, título, texto (3 líneas como máximo) y hasta 3 botones.
 - **Urgencia:** baja (sin sonido), normal (campanita), crítica (se queda y suena aun con No molestar).
 - **Una app que insiste no satura la pantalla ni la memoria:**

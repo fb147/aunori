@@ -129,7 +129,7 @@ Singleton {
         if (x.veces > maxRepetidos) return false             // ya avisó 10 veces (aunque sea crítico): solo el contador
         if (rafaga && x.urgencia < 2) return yaVisto         // ráfaga de una app: al centro (los críticos pasan)
         const ahora = Date.now()
-        if (x.app !== "Aunori" && ahora - _ultimoSonido >= 1000) {
+        if (x.app !== "Aunori" && x.urgencia > 0 && ahora - _ultimoSonido >= 1000) {     // los de baja urgencia, callados
             _ultimoSonido = ahora
             sonar(x.urgencia === 2 ? "dialog-error" : "message-new-instant")
         }
@@ -146,7 +146,7 @@ Singleton {
         if (!y.n || lista.concat(banners, cola).some(b => b.id === y.id)) return
         y.n.expire()
     }
-    // La pila de banners se rehace en cada cambio: el que ya había entrado no vuelve a deslizarse
+    // Un banner puede volver a dibujarse (cambió la pantalla, llegó repetido): el que ya había entrado no vuelve a deslizarse
     property var _entraron: ({})
     function entro(x) { const ya = _entraron[x.clave] === true; _entraron[x.clave] = true; return ya }
     function _sacarBanner(x) {

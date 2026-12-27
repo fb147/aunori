@@ -37,7 +37,8 @@ Item {
         move: Transition { NumberAnimation { properties: "y"; duration: Tema.tiempo("avisos") * 1.6
                                              easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("entra") } }
         Repeater {
-            model: c.turno ? Avisos.banners : []
+            // por su id: al llegar o irse uno, los demás siguen siendo los mismos, con el tiempo que les quedaba
+            model: ScriptModel { values: c.turno ? Avisos.banners : []; objectProp: "id" }
             Banner { required property var modelData; aviso: modelData; width: Tema.ancho(360)
                      pantalla: c.pantalla; ventana: Qt.point(c.px, c.py); enPasos: c.enPasos
                      onEstalla: (x, y) => chispas.rafaga(x + pila.x, y + pila.y + mapToItem(pila, 0, 0).y, 16, "gesto", 1, -0.2) }
