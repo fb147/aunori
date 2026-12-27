@@ -409,6 +409,12 @@ class Servicio:
             return self.empezar(lambda: (self.publicar(estado="respuesta", origen=de, texto="", decir=texto, pasos=[],
                                                        pendiente=[], aviso="", cerebro="", papel=""),
                                          self._decir(texto, al_final="respuesta")))
+        if o == "terminado":                        # lo que se instaló o se quitó en su terminal (13 §5.11)
+            texto = " ".join(args)[:400]
+            if self.estado["estado"] not in ("reposo", "respuesta"):
+                return {"ok": False, "mensaje": "ocupado"}
+            self.publicar(texto="", pasos=[], pendiente=[], aviso="", cerebro="", origen="", papel="", vio="", decir=texto)
+            return self.empezar(lambda: self.publicar(estado="respuesta", callada=True) if self._jugando() else self._decir(texto, al_final="respuesta"))
         if o == "aprender":                         # el nombre, con la voz de la persona (13 §10.5)
             if not natural.hay_nombre():
                 return {"ok": False, "mensaje": idioma.t("Falta el modelo que compara la voz: «aunori-asistente aprender» lo baja.")}

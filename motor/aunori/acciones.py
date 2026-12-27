@@ -35,7 +35,7 @@ AREAS = {"sonido": "sonido", "apariencia": "apariencia",
          "ventana": "ventanas", "escritorio": "ventanas", "panel": "paneles", "temporizador": "paneles",
          "alm": "preferencias", "priv": "preferencias", "sis": "preferencias", "ajustes": "preferencias"}
 # Áreas con acciones en un segundo módulo (lo fino de Ajustes, 05 §16)
-AREAS_EXTRA = {"apps": "abrir", "red": "preferencias", "bt": "preferencias", "sonido": "preferencias", "energia": "preferencias",
+AREAS_EXTRA = {"apps": "programas", "red": "preferencias", "bt": "preferencias", "sonido": "preferencias", "energia": "preferencias",
                "avisos": "paneles", "alm": "memorias", "enlace": "carpetas"}
 
 
@@ -108,7 +108,7 @@ class Lectura:
 HACEN: dict[tuple[str, str], Lectura] = {}
 # De las órdenes sin contrato, las que hacen algo: con --simular no se corren. Las demás solo leen
 CON_EFECTO = {"al-entrar", "unirse", "vpn-elegir", "carpeta", "contexto", "app", "tarjeta", "elegir-carpeta", "archivos", "terminal",
-              "editor", "retomar", "descartar", "conservar", "regresar", "actualizar", "recuperar", "usar-clave"}
+              "editor", "terminado", "retomar", "descartar", "conservar", "regresar", "actualizar", "recuperar", "usar-clave"}
 SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "medios", "aparatos", "brillos", "listar", "aqui", "dia", "proximo", "proximos",
              "choca", "versiones", "clave", "clave-guardada", "conectadas"}
 
@@ -154,6 +154,8 @@ def buscar(area: str, orden: str) -> Accion | None:
     cargar_area(area)
     return next((a for a in CATALOGO.values() if a.area == area and a.orden == orden), None)
 
+
+origen_de_ahora = "cli"        # quién pidió lo que se está haciendo: a quien se le avisa cuando algo termina después (13 §5.11)
 
 # ── El contrato ────────────────────────────────────────────────────────────────────────
 
@@ -220,6 +222,8 @@ def _ejecutar(a: Accion, args: list[str], origen: str, simular: bool, arrastre: 
                           **({"inocua": True} if callable(a.inocua) and a.inocua(valor) else {}), **({"aviso": aviso} if aviso else {})})
 
     # 3 · aplicar  ·  4 · verificar
+    global origen_de_ahora
+    origen_de_ahora = origen
     try:
         a.aplicar(valor)
         ok = a.verificar(valor)

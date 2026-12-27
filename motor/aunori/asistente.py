@@ -274,6 +274,7 @@ Devuelves SOLO un objeto JSON, sin texto alrededor ni bloques de código:
 - El equipo lo manejas tú: pantallas, brillo, luz nocturna (también le dicen luz cálida), sonido, Bluetooth, Wi-Fi, energía, avisos, ventanas, escritorios, capturas, paneles y todo lo de Ajustes. Cómo está ahora viene en INFORMACIÓN. Nombra las cosas como las dice la persona o como vienen ahí («laptop», «mis audífonos»); si no nombra pantalla o ventana, no la pongas: es la que tiene enfrente. No pidas nombres técnicos.
 - Para enseñarle un ajuste o abrirle un formulario (escribir una contraseña, conectar una cuenta) usa «aunori panel ajustes "<lo que busca>"».
 - Para abrir un programa o un juego usa «aunori apps abrir "<nombre>"»; un sitio, «aunori web abrir "<sitio o dirección>"»; una búsqueda, «aunori web buscar "<texto>"». Si dice dónde abrirlo sin querer ir allá («en Libre»), agrega al final: en "<lugar>". No necesitas saber si la app existe: si no está, Aunori te lo dice.
+- Para instalar una app usa «aunori apps instalar "<nombre>" abrir» (también las que no trae el sistema, como Chrome; sin «abrir» si no la quiere abrir), y para desinstalarla, «aunori apps quitar "<nombre>"». Se abre una terminal donde la persona escribe su contraseña: no digas que ya quedó, Aunori avisa al terminar. «Quita» o «cierra» una app que está abierta puede ser solo cerrarla.
 - Para poner música usa «aunori musica poner "<artista, canción o ambiente>"», que ya abre el navegador: no lo abras aparte (si nombra uno, agrega al final: con "<navegador>"). «Baja la música» o «baja el volumen de la música» es «aunori musica volumen», no el volumen general. Lo que cuenta de paso («tengo que concentrarme», «mientras abro mis trabajos») explica por qué lo pide: no es otra orden.
 - El navegador que nombre va con «con», no con «en»: aunori web abrir "<sitio>" con "<navegador>".
 - Si pide algo que pasa dentro de una app o un sitio (poner un capítulo, mandar un mensaje), no contestes que no puedes: abre esa app o ese sitio con su orden y di en una frase qué le toca hacer, con «hablar» en true. Si es seguir viendo u oyendo algo que ya estaba abierto y en pausa, es «aunori musica control sigue».
@@ -737,12 +738,13 @@ def partes() -> dict[str, str]:
 
 def _existe(que: str, dicho: str) -> bool:
     """¿Lo nombrado existe? «abre zen» es una orden; «abre el informe de ayer» no es una app (13 §6)."""
-    from . import abrir, dispositivos, paneles, ventanas
+    from . import abrir, dispositivos, paneles, programas, ventanas
     try:
         r = {"app": abrir.resolver_app, "sitio": abrir.resolver_sitio, "lugar": abrir.resolver_lugar, "pantalla": dispositivos.pantalla, "otra": dispositivos.pantalla,
              "bt": lambda d: dispositivos.aparato_bt(d, "conectar"), "red": lambda d: dispositivos.red(d, buscar=False), "vpn": dispositivos.vpn,
              "salida": lambda d: None if d.isdigit() else dispositivos.sonido("salida", d),
              "entrada": lambda d: None if d.isdigit() else dispositivos.sonido("entrada", d),
+             "instalable": lambda d: programas.conocida(d) or None, "quitable": lambda d: programas.quitable(d) or None,
              "ventana": lambda d: ventanas.es_ventana(d) or None, "ajuste": paneles.pagina, "panel": paneles.nombrado,
              "dura": lambda d: paneles.segundos(d) or None}[que](dicho)
     except (ValueError, KeyError, OSError):
@@ -861,9 +863,18 @@ def ordenes_locales(frase: str, ctx: dict[str, Any], aj: dict[str, Any] | None =
     if pt.get("une") and pt.get("verbos"):
         q = sin_cortesia(p, nombre)
         try:
-            trozos = [t.strip() for t in re.split(rf"\s+(?:{pt['une']})\s+(?=(?:{pt['verbos']})\b)", q) if t.strip()]
+            trozos = [t.strip() for t in re.split(rf"(\s+(?:{pt['une']})\s+)(?=(?:{pt['verbos']})\b)", q)]
+            unen, trozos = trozos[1::2], trozos[::2]
         except re.error:
-            trozos = [q]
+            unen, trozos = [], [q]
+        # «borra Zen y avísame al terminar», «instala Chrome y ábrelo»: eso sigue siendo de la instalación
+        i = 1
+        while i < len(trozos):
+            junto = f"{trozos[i - 1]} {unen[i - 1]} {trozos[i]}"
+            if not _una_local(trozos[i], ctx, nombre) and re.match(r"aunori apps (?:instalar|quitar) ", _una_local(junto, ctx, nombre) or ""):
+                trozos[i - 1:i + 1], unen[i - 1:i] = [junto], []
+            else:
+                i += 1
         if 1 < len(trozos) <= MAX_ACCIONES:
             varias = [_una_local(t, ctx, nombre) for t in trozos]
             if all(varias):

@@ -30,6 +30,7 @@
 - **Grabar la pantalla:** la isla dice la verdad (tiempo, caídas), hay vista previa y, si se corta, se conserva lo grabado. Lo que se abre ya no se cierra cuando la interfaz se reinicia.
 - **Se lee sobre cualquier ventana:** los paneles, menús y avisos toman cuerpo solo si detrás hay algo claro; sobre lo oscuro, el vidrio de siempre.
 - **Asistente por voz y texto** (módulo opcional, en Ajustes › Sistema): si un reconocedor de voz deja de funcionar entra el siguiente y lo dice; los encargos se pueden detener y se aplican enteros o nada.
+- **Pídele apps por su nombre:** «instala Chrome y borra Zen» abre una terminal que enseña qué va a hacer y te pide la contraseña; al terminar te avisa y, si se lo pediste, la abre. También lo que no está en los repositorios (AUR), y dice cuándo es así.
 - **Cada entorno con sus palabras:** donde dice «Proyectos» puede decir «Pacientes», «Clientes» o lo que uses. Se cambia al editar el entorno.
 - **La IA es opcional, y apagada está apagada:** el instalador solo pone el asistente si se le dice que sí. En Ajustes › Asistente un interruptor lo apaga entero: no escucha, no usa memoria, se va de la barra y de los atajos, y sigue así al reiniciar y al actualizar. «Quitar del equipo…» borra también sus modelos y dice cuánto libera.
 - **Más ligero:** la interfaz usa 130 MB menos y el asistente suelta más de 1 GB cuando no escucha. El Centro de control y el calendario crean solo lo que se ve, así que abren con mucho menos trabajo. Dos cambios a la vez ya no se pisan.

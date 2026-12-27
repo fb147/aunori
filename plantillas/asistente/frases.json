@@ -1,5 +1,5 @@
 {
-  "_que": "Frases locales (docs/13 §6): se entienden sin IA, sin red y al instante. Cada «patron» es una expresión regular que se compara con la frase entera, ya en minúsculas, sin acentos ni signos y con los números en cifras («cincuenta» → 50). Los grupos con nombre pasan a la «accion»; {carpeta} es la carpeta del lugar. Las propias van en ~/.config/aunori/personal/asistente/frases.json, con la misma forma, y mandan. Las que llevan «di» contestan al momento un dato que ya se tiene (hora, fecha, bateria, clima, cancion, red, espacio). Las que llevan «modo» en vez de «accion» cambian el modo del asistente (13 §7.3): {modo} es el nombre de un modo (si no existe, la frase no cuenta: «modo avión» sigue siendo del sistema), «salir» vuelve al del lugar, y «sigue» pasa la frase a la IA en ese modo. Las de «fin» terminan la conversación (13 §10.2) y valen en cualquier idioma. Las de «fin_casi» también la terminan si el oído las escribió casi igual. En «accion», lo que va entre [corchetes] solo se pone si hay con qué llenarlo; «comprueba» lista lo que debe existir para que la frase cuente (app, sitio, lugar, pantalla, bt, salida, entrada, red, vpn, ventana, panel, ajuste, dura); «libre» marca las de texto libre, a las que no se les recorta la explicación. «{{nombre}}» en un patrón se cambia por la pieza con ese nombre de «piezas» («on»: pon, activa, enciende…), que también se pueden agregar o cambiar. «partes» separa, por idioma, la orden de lo demás: la cortesía de «antes» y de «despues», lo que se cuenta de paso («mientras», «explica») y las palabras que unen varias órdenes («une», seguidas de uno de los «verbos»). Las de «calla» y «asiente» son lo que se dice mientras él habla (13 §10.9): unas lo callan, otras no lo interrumpen. «si» y «no» contestan a «¿Lo hago?» (13 §10.8); «conserva» y «regresa», a «¿La dejo así?» después de cambiar una pantalla (13 §5.10). Las seis valen en cualquier idioma.",
+  "_que": "Frases locales (docs/13 §6): se entienden sin IA, sin red y al instante. Cada «patron» es una expresión regular que se compara con la frase entera, ya en minúsculas, sin acentos ni signos y con los números en cifras («cincuenta» → 50). Los grupos con nombre pasan a la «accion»; {carpeta} es la carpeta del lugar. Las propias van en ~/.config/aunori/personal/asistente/frases.json, con la misma forma, y mandan. Las que llevan «di» contestan al momento un dato que ya se tiene (hora, fecha, bateria, clima, cancion, red, espacio). Las que llevan «modo» en vez de «accion» cambian el modo del asistente (13 §7.3): {modo} es el nombre de un modo (si no existe, la frase no cuenta: «modo avión» sigue siendo del sistema), «salir» vuelve al del lugar, y «sigue» pasa la frase a la IA en ese modo. Las de «fin» terminan la conversación (13 §10.2) y valen en cualquier idioma. Las de «fin_casi» también la terminan si el oído las escribió casi igual. En «accion», lo que va entre [corchetes] solo se pone si hay con qué llenarlo; «comprueba» lista lo que debe existir para que la frase cuente (app, sitio, lugar, pantalla, bt, salida, entrada, red, vpn, ventana, panel, ajuste, dura, instalable, quitable); «libre» marca las de texto libre, a las que no se les recorta la explicación. «{{nombre}}» en un patrón se cambia por la pieza con ese nombre de «piezas» («on»: pon, activa, enciende…), que también se pueden agregar o cambiar. «partes» separa, por idioma, la orden de lo demás: la cortesía de «antes» y de «despues», lo que se cuenta de paso («mientras», «explica») y las palabras que unen varias órdenes («une», seguidas de uno de los «verbos»). Las de «calla» y «asiente» son lo que se dice mientras él habla (13 §10.9): unas lo callan, otras no lo interrumpen. «si» y «no» contestan a «¿Lo hago?» (13 §10.8); «conserva» y «regresa», a «¿La dejo así?» después de cambiar una pantalla (13 §5.10). Las seis valen en cualquier idioma.",
   "fin": [
     "(?:no\\s+)?(?:muchas\\s+|muchisimas\\s+)?gracias(?:\\s+(?:por\\s+todo|eso\\s+es\\s+todo|ya\\s+es\\s+todo|adios))?|(?:ya\\s+|no\\s+)?(?:eso|es|eso\\s+es|eso\\s+seria|seria)\\s+todo(?:\\s+(?:por\\s+ahora|gracias|muchas\\s+gracias))*|(?:no\\s+)?nada\\s+mas(?:\\s+(?:por\\s+ahora|gracias))*|(?:listo|perfecto|ok|bueno)\\s+(?:muchas\\s+)?gracias|adios|hasta\\s+luego|nos\\s+vemos|(?:ya\\s+)?(?:deja|puedes\\s+dejar)\\s+de\\s+escuchar",
     "(?:no\\s+)?(?:thanks|thank\\s+you)(?:\\s+(?:very\\s+much|so\\s+much|that'?s\\s+all|that\\s+is\\s+all|bye))?|that(?:'?s|\\s+is|\\s+will\\s+be|'?ll\\s+be)\\s+all(?:\\s+(?:for\\s+now|thanks|thank\\s+you))*|nothing\\s+else(?:\\s+(?:thanks|thank\\s+you))?|(?:good)?\\s*bye|see\\s+you(?:\\s+later)?|stop\\s+listening",
@@ -92,20 +92,20 @@
   },
   "partes": {
     "es": {
-      "antes": "oye|hola|hey|ey|ok|okay|va|bueno|a\\s+ver|mira|listo|perfecto|disculpa|perdon|ahora|entonces|tambien|solo|por\\s+favor|porfa|porfavor|me\\s+(?:puedes|podrias)|(?:puedes|podrias|quiero|quisiera|necesito|te\\s+pido)(?:\\s+que)?(?:\\s+me)?|ayudame\\s+a",
+      "antes": "oye|hola|hey|ey|ok|okay|va|bueno|a\\s+ver|mira|listo|perfecto|disculpa|perdon|ahora|entonces|tambien|solo|por\\s+favor|porfa|porfavor|me\\s+(?:puedes|podrias)\\s+ayudar(?:\\s+(?:a|con))?|me\\s+ayudas(?:\\s+a)?|me\\s+(?:puedes|podrias)|(?:puedes|podrias|quiero|quisiera|necesito|te\\s+pido)(?:\\s+que)?(?:\\s+me)?|ayudame(?:\\s+a)?",
       "despues": "por\\s+favor|porfa|porfavor|muchas\\s+gracias|gracias|ahora(?:\\s+mismo)?|ya|rapido|de\\s+una\\s+vez|quieres",
       "mientras": "mientras|en\\s+lo\\s+que|al\\s+tiempo\\s+que",
       "explica": "tengo\\s+que|tenemos\\s+que|necesito|necesitamos|porque|es\\s+que|ya\\s+que|voy\\s+a|vamos\\s+a|estoy|ando|quiero|pues|asi|para\\s+(?:poder|que|concentrarme|trabajar|estudiar|dormir|descansar|leer|jugar)|no\\s+(?:me\\s+)?(?:escucho|oigo|puedo|deja|dejan)|esta\\s+(?:muy|demasiado|bien)",
       "une": "y(?:\\s+(?:luego|despues|tambien|ademas|de\\s+paso))?|luego|despues|ademas",
-      "verbos": "abre|abreme|abras|pon|ponme|ponle|pongas|sube|subele|baja|bajale|cierra|busca|buscame|apaga|enciende|prende|activa|desactiva|quita|silencia|pausa|reproduce|toca|ve|vete|llevame|cambia|manda|envia|escribe|crea|borra|elimina|instala|dime|recuerdame|avisame|muestrame|deshaz|guarda|responde|lee|haz|conecta|conectate|desconecta|empareja|bloquea|reinicia|suspende|hiberna|maximiza|captura|graba|toma|saca|mueve|lleva|limpia|vacia|cancela|aumenta|disminuye|reduce|agranda|duplica|extiende|inicia|ensename|regresa|vuelve|deja|ajusta|usa|habilita|deshabilita|encienda|mutea"
+      "verbos": "abre|abreme|abras|pon|ponme|ponle|pongas|sube|subele|baja|bajale|cierra|busca|buscame|apaga|enciende|prende|activa|desactiva|quita|silencia|pausa|reproduce|toca|ve|vete|llevame|cambia|manda|envia|escribe|crea|borra|borrar|elimina|eliminar|instala|instalar|desinstala|desinstalar|dime|recuerdame|avisame|muestrame|deshaz|guarda|responde|lee|haz|conecta|conectate|desconecta|empareja|bloquea|reinicia|suspende|hiberna|maximiza|captura|graba|toma|saca|mueve|lleva|limpia|vacia|cancela|aumenta|disminuye|reduce|agranda|duplica|extiende|inicia|ensename|regresa|vuelve|deja|ajusta|usa|habilita|deshabilita|encienda|mutea"
     },
     "en": {
-      "antes": "hey|hi|ok|okay|well|so|now|please|just|also|(?:can|could|would)\\s+you(?:\\s+please)?|i\\s+(?:want|need)\\s+you\\s+to|i\\s+would\\s+like\\s+you\\s+to",
+      "antes": "hey|hi|ok|okay|well|so|now|please|just|also|(?:can|could)\\s+you\\s+help\\s+me(?:\\s+to)?|help\\s+me(?:\\s+to)?|(?:can|could|would)\\s+you(?:\\s+please)?|i\\s+(?:want|need)\\s+you\\s+to|i\\s+would\\s+like\\s+you\\s+to|i\\s+(?:want|need|would\\s+like)\\s+to",
       "despues": "please|thanks|thank\\s+you|now|right\\s+now",
       "mientras": "while|as\\s+i",
       "explica": "because|since|so\\s+(?:i|that)|i\\s+(?:need|have|want|am|cannot|can\\s+t)|i\\s+m|to\\s+(?:focus|concentrate|work|study|sleep)|it\\s+s\\s+too",
       "une": "and(?:\\s+(?:then|also))?|then",
-      "verbos": "open|launch|play|put|turn|set|close|quit|search|find|mute|unmute|pause|stop|resume|skip|go|switch|send|write|create|delete|remove|install|tell|remind|show|undo|save|read|lower|raise|connect|disconnect|pair|enable|disable|lock|restart|reboot|suspend|hibernate|maximize|capture|record|take|move|clear|cancel|increase|decrease|extend|mirror|use|change|make"
+      "verbos": "open|launch|play|put|turn|set|close|quit|search|find|mute|unmute|pause|stop|resume|skip|go|switch|send|write|create|delete|remove|install|uninstall|tell|remind|show|undo|save|read|lower|raise|connect|disconnect|pair|enable|disable|lock|restart|reboot|suspend|hibernate|maximize|capture|record|take|move|clear|cancel|increase|decrease|extend|mirror|use|change|make"
     }
   },
   "piezas": {
@@ -982,6 +982,27 @@
       "accion": "aunori musica poner {que}"
     },
     {
+      "patron": "(?:instala|instalar|instalame|instales|descarga|descargar|descargame|consigueme)\\s+(?:(?:la\\s+app|el\\s+programa|la\\s+aplicacion|el\\s+navegador|app)(?:\\s+de)?\\s+)?{{la}}(?P<instalable>.+?)(?:(?:\\s+y|\\s+luego|\\s+despues|\\s+al\\s+(?:terminar|final)|\\s+(?:cuando|en\\s+cuanto)\\s+(?:termines?|acabes?|quede|este)(?:\\s+list[oa])?)*\\s+(?:abrel[oa]|abremel[oa]|abrirl[oa]|(?:me\\s+)?l[oa]\\s+abres|avisame|me\\s+avisas|me\\s+dices)(?:\\s+(?:cuando|al)\\s+(?:termines?|acabes?|terminar|quede|este)(?:\\s+list[oa])?)?)*",
+      "accion": "aunori apps instalar {instalable} abrir",
+      "comprueba": [
+        "instalable"
+      ]
+    },
+    {
+      "patron": "(?:desinstala|desinstalar|desinstalame|desinstales|borra|borrar|borrame|borres|elimina|eliminar|elimines)\\s+(?:(?:la\\s+app|el\\s+programa|la\\s+aplicacion|el\\s+navegador|app)(?:\\s+de)?\\s+)?{{la}}(?P<quitable>.+?)(?:\\s+del?\\s+{{compu}})?(?:(?:\\s+y|\\s+luego|\\s+despues|\\s+al\\s+(?:terminar|final)|\\s+(?:cuando|en\\s+cuanto)\\s+(?:termines?|acabes?|quede|este)(?:\\s+list[oa])?)*\\s+(?:abrel[oa]|abremel[oa]|abrirl[oa]|(?:me\\s+)?l[oa]\\s+abres|avisame|me\\s+avisas|me\\s+dices)(?:\\s+(?:cuando|al)\\s+(?:termines?|acabes?|terminar|quede|este)(?:\\s+list[oa])?)?)*",
+      "accion": "aunori apps quitar {quitable}",
+      "comprueba": [
+        "quitable"
+      ]
+    },
+    {
+      "patron": "(?:quita|quitar|quites|quitame)\\s+{{la}}(?P<quitable>.+?)\\s+del?\\s+{{compu}}",
+      "accion": "aunori apps quitar {quitable}",
+      "comprueba": [
+        "quitable"
+      ]
+    },
+    {
       "patron": "(?:abre|abreme|abrir|abrirme|abras|inicia|lanza|ejecuta)\\s+(?:(?:la\\s+app|el\\s+programa|la\\s+aplicacion|el\\s+juego|app|juego)(?:\\s+de)?\\s+)?(?P<app>.+)\\s+en\\s+(?:el\\s+|la\\s+)?(?P<lugar>.+)",
       "accion": "aunori apps abrir {app} en {lugar}",
       "comprueba": [
@@ -1128,11 +1149,11 @@
       "accion": "aunori sonido vol {n}"
     },
     {
-      "patron": "(?:volume\\s+up|turn\\s+(?:it|the\\s+volume)\\s+up)",
+      "patron": "(?:volume\\s+up|turn\\s+(?:it|the\\s+volume)\\s+up|(?:turn\\s+up|raise|increase)\\s+the\\s+volume)",
       "accion": "aunori sonido vol +10"
     },
     {
-      "patron": "(?:volume\\s+down|turn\\s+(?:it|the\\s+volume)\\s+down)",
+      "patron": "(?:volume\\s+down|turn\\s+(?:it|the\\s+volume)\\s+down|(?:turn\\s+down|lower|decrease)\\s+the\\s+volume)",
       "accion": "aunori sonido vol -10"
     },
     {
@@ -1662,6 +1683,20 @@
     {
       "patron": "(?:play|put\\s+on)\\s+(?!{{by_device}}$)(?:some\\s+|a\\s+)?(?:(?:music|songs?|something)\\s+(?:by|from)\\s+)?(?P<que>.+)",
       "accion": "aunori musica poner {que}"
+    },
+    {
+      "patron": "(?:install|get|download)\\s+(?:me\\s+)?(?:the\\s+)?(?P<instalable>.+?)(?:\\s+(?:app|browser))?(?:(?:\\s+and|\\s+then|\\s+when\\s+(?:it(?:\\W+s|\\s+is)?\\s+)?(?:done|ready|finished))*\\s+(?:(?:open|launch|start|run)\\s+it|let\\s+me\\s+know|tell\\s+me)(?:\\s+(?:for\\s+me|when\\s+(?:it(?:\\W+s|\\s+is)?\\s+|you(?:\\W+re|\\s+are)\\s+)?(?:done|ready|finished)))*)*",
+      "accion": "aunori apps instalar {instalable} abrir",
+      "comprueba": [
+        "instalable"
+      ]
+    },
+    {
+      "patron": "(?:uninstall|delete|remove)\\s+(?:the\\s+)?(?P<quitable>.+?)(?:\\s+(?:app|browser))?(?:\\s+from\\s+(?:my|the|this)\\s+(?:computer|pc|laptop|system))?(?:(?:\\s+and|\\s+then|\\s+when\\s+(?:it(?:\\W+s|\\s+is)?\\s+)?(?:done|ready|finished))*\\s+(?:(?:open|launch|start|run)\\s+it|let\\s+me\\s+know|tell\\s+me)(?:\\s+(?:for\\s+me|when\\s+(?:it(?:\\W+s|\\s+is)?\\s+|you(?:\\W+re|\\s+are)\\s+)?(?:done|ready|finished)))*)*",
+      "accion": "aunori apps quitar {quitable}",
+      "comprueba": [
+        "quitable"
+      ]
     },
     {
       "patron": "(?:open|launch|start)\\s+(?:the\\s+|my\\s+)?(?P<app>.+)\\s+(?:in|on)\\s+(?:the\\s+)?(?P<lugar>.+)",

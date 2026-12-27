@@ -1246,27 +1246,6 @@ accion(id="sis.preparar", area="sis", orden="preparar", resumen="Preparación ab
        verificar=lambda v: True, describir=lambda v: idioma.t("{paquete} en una terminal", paquete=v) if v else "")
 
 
-def _instalar(paquete: str) -> None:
-    from . import modulos
-    if paquete:
-        modulos.en_terminal(idioma.t("Instalar {paquete}", paquete=paquete), idioma.t("Aunori: instalar {paquete} (pide tu contraseña).", paquete=paquete),
-                            ["sudo", "pacman", "-S", "--needed", "--", paquete])
-
-
-def _val_paquete(args: list[str]) -> str:
-    if len(args) != 1 or not re.fullmatch(r"[a-z0-9][a-z0-9+._-]{0,80}", args[0]):
-        raise ValueError(idioma.t("Di el nombre del paquete (letras, números, guiones)."))
-    r = subprocess.run(["pacman", "-Si", args[0]], capture_output=True, text=True, timeout=20)
-    if r.returncode != 0:
-        raise ValueError(idioma.t("No encuentro «{paquete}» en los repositorios.", paquete=args[0]))
-    return args[0]
-
-
-accion(id="sis.instalar", area="sis", orden="instalar", resumen="Instalación abierta", uso="<paquete>", nota="abre una terminal que pide la contraseña",
-       validar=_val_paquete, leer=lambda: None, aplicar=_instalar, deshacible=False, inocua=True,
-       verificar=lambda v: True, describir=lambda v: idioma.t("{paquete} en una terminal", paquete=v) if v else "")
-
-
 # ── Primer uso (09 §6.1): la bienvenida se muestra mientras no esté «hecha» ───────────────
 
 def _v_bienvenida(antes: dict[str, Any], args: list[str]) -> dict[str, Any]:

@@ -339,7 +339,31 @@ Si varios coinciden, los enlista; nunca adivina. «Que suene en mis audífonos»
 
 - **Las lecturas que hacen algo** (capturas, grabar, texto de una zona, QR, color, actualizar el clima, respaldar ahora, abrir la terminal, el editor o la carpeta del lugar) también están en el catálogo del asistente. Las que esperan a la persona (elegir una zona) se dejan corriendo y dicen qué toca (`mientras`: «Elige la zona.»): no la hacen esperar. En una captura no sale la tarjeta del asistente.
 - **Avisa lo que no se nota** (`avisar`): «se aplica al volver a entrar», «sin micrófono no puedo oírte», «sin internet solo entiendo las frases de siempre».
+- **Instalar y quitar apps:** §5.11.
 - **Lo que no hace, y lo dice:** escribir contraseñas (abre su formulario), mostrar la clave del respaldo ni restaurar uno.
+
+---
+
+### 5.11 Instalar y quitar apps
+
+| Orden | Qué hace |
+|---|---|
+| `aunori apps instalar "<app>" [abrir]` | La busca por su nombre de siempre («Chrome», «Word»), la instala en una terminal y, con `abrir`, la abre al terminar |
+| `aunori apps quitar "<app>"` | Quita una app instalada, con lo que ya nadie más usa |
+
+**Nunca pasa nada sin que la persona lo vea.** Las dos abren una terminal que dice qué va a hacer, enseña lo que se instala o se quita, pide la contraseña y espera su «sí». Por eso el asistente no pregunta antes: avisa y abre. El asistente nunca ve ni pide la contraseña.
+
+- **De dónde la saca:** primero, los repositorios del sistema; si no está ahí, AUR, con `paru` (en Arch y derivadas ahí está Chrome). Siempre dice de dónde viene. Lo de AUR lo mantiene la comunidad, no la distribución.
+  - **Las conocidas** (`plantillas/programas.json`; las propias, en `personal/programas.json`, mandan) dicen el paquete exacto de cada nombre: así «Chrome» nunca acaba siendo un paquete parecido con malas intenciones.
+  - **Una de AUR que no está en esa lista** sí se pregunta antes, con sus votos, y `paru` enseña su receta para revisarla.
+  - Si no la encuentra, dice las que se parecen. No inventa nombres.
+- **Se dice como se dice:** «instala Chrome y ábrelo», «borra Zen y avísame al terminar» se entienden sin IA. Lo que se instala hablando se abre al terminar, se diga o no.
+- **Una a la vez:** el gestor de paquetes no admite dos. «Instala Chrome y borra Zen» abre las dos terminales y la segunda espera su turno.
+- **Al terminar avisa:** el asistente lo dice en su tarjeta (y en voz alta, con la voz encendida) y abre la app si se pidió. Si está ocupado, o si no se le pidió a él, sale un aviso con «Abrir». Si falló o se cerró la terminal, también lo dice: comprueba en el sistema que de verdad quedó, no se fía de la terminal. Si salió bien, la terminal se cierra sola.
+- **Los atajos se enteran:** al instalar o quitar un navegador, `Super + Z` y los demás roles eligen de nuevo entre lo que hay.
+- **Lo que no quita:** lo que Aunori necesita para funcionar (`paquetes/base.txt` y `aur.txt`, tampoco como dependencia), lo que otra app necesita (dice cuál), los juegos (se quitan desde su tienda) y los accesos que la persona hizo a mano. Solo quita apps que se ven en el menú, no paquetes sueltos.
+- **Lo suyo se queda:** los archivos y ajustes de la app en la carpeta personal no se tocan.
+- **No se puede deshacer** con el botón, pero volver a pedirla la instala otra vez.
 
 ---
 

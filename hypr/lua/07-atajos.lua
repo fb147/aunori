@@ -515,9 +515,9 @@ local ESPECIALES = {
 local ROLES = {
     { "terminal", "Terminal", S .. " + K", { "kitty" } },
     { "archivos", "Archivos", S .. " + D", { "dolphin", "nautilus", "thunar" } },
-    { "navegador", "Navegador", S .. " + Z", { "zen-browser", "firefox", "chromium", "brave" } },   -- Zen es el de Aunori
+    { "navegador", "Navegador", S .. " + Z", { "zen-browser", "firefox", "google-chrome-stable", "brave", "chromium", "vivaldi-stable", "librewolf", "microsoft-edge-stable", "opera" } },   -- Zen es el de Aunori
     { "navegador2", "Segundo navegador", S .. " + SHIFT + B", { "chromium", "google-chrome-stable", "brave" } },
-    { "codigo", "Código", S .. " + C", { "code", "codium", "zeditor" } },
+    { "codigo", "Código", S .. " + C", { "code", "codium", "zeditor", "cursor" } },
     { "notas", "Notas", S .. " + O", { "obsidian" } },
     { "mensajes", "Mensajes", S .. " + U", { "telegram-desktop", "signal-desktop", "discord" } },   -- Super + W es el muelle
     { "juegos", "Juegos", S .. " + S", { "steam" } },

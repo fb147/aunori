@@ -50,7 +50,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `cuentas` | cliente, conectar, conflicto-descartar, desconectar, ical, servicio, vincular |
 | `enlace` | abrir, carpetas, conectar, desconectar, faltantes (lectura: carpetas-ya, hoy, sincronizar) |
 | `apariencia` | atmosfera, bloqueo, boton, clima, diario, fondo, hora, imagen, imagen-paleta, luz, mosaicos, paisaje, profundidad, reducido, ritmo, simple, sonidos, sugerencias (las de la isla al copiar), teclado_brillo, transparencia, variante (lectura: elegir-imagen) |
-| `apps` | abrir, avisos, cerrar, inicio, ir, predeterminada |
+| `apps` | abrir, avisos, cerrar, inicio, instalar, ir, predeterminada, quitar (instalar y quitar abren una terminal a la vista, `13` §5.11) |
 | `web` | abrir, buscar, recordar |
 | `musica` | control, poner, volumen |
 | `biografia` | anotar, cambiar, historia, idea (las arma el asistente, `13` §8.3) |
@@ -59,7 +59,7 @@ aunori <área> <orden> [argumentos] [--json] [--origen shell|atajo|sesion|cli|as
 | `priv` | cortafuegos-activar, recientes |
 | `fecha` | formato, ntp, zona |
 | `acc` | ajustar |
-| `sis` | actualizar, aunori, encender, instalar, modulo, preparar, quitar (las que piden contraseña, y quitar, abren una terminal a la vista, que dice cómo terminó) |
+| `sis` | actualizar, aunori, encender, modulo, preparar, quitar (las que piden contraseña, y quitar, abren una terminal a la vista, que dice cómo terminó) |
 | `ajustes` | apoyo, bienvenida, idioma, llegada, recorrido |
 | `clima` | olvidar, ubicar (lectura: actualizar, estado) |
 | `respaldo` | activar, carpetas, cuando, destino (lecturas que hacen algo: ahora, detener, elegir, recuperar, usar-clave, clave-guardada; solo leen: estado, versiones, archivos, clave) |

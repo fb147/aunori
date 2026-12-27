@@ -1,0 +1,588 @@
+{
+ "_": "Las apps conocidas (docs/13 §5.11): cómo se llama cada una, cómo le dicen y su paquete exacto. De «paquetes» se usa el primero que esté en los repositorios del sistema; si ninguno está, el primero que haya en AUR. «nota» se dice al instalarla. Las propias van en ~/.config/aunori/personal/programas.json, con la misma forma, y mandan.",
+ "programas": [
+  {
+   "nombre": "Google Chrome",
+   "dicen": [
+    "chrome",
+    "google chrome"
+   ],
+   "paquetes": [
+    "google-chrome"
+   ]
+  },
+  {
+   "nombre": "Chromium",
+   "dicen": [],
+   "paquetes": [
+    "chromium"
+   ]
+  },
+  {
+   "nombre": "Firefox",
+   "dicen": [
+    "mozilla",
+    "mozilla firefox"
+   ],
+   "paquetes": [
+    "firefox"
+   ]
+  },
+  {
+   "nombre": "Zen Browser",
+   "dicen": [
+    "zen"
+   ],
+   "paquetes": [
+    "zen-browser-bin"
+   ]
+  },
+  {
+   "nombre": "Brave",
+   "dicen": [
+    "brave browser"
+   ],
+   "paquetes": [
+    "brave-bin"
+   ]
+  },
+  {
+   "nombre": "Vivaldi",
+   "dicen": [],
+   "paquetes": [
+    "vivaldi"
+   ]
+  },
+  {
+   "nombre": "Opera",
+   "dicen": [],
+   "paquetes": [
+    "opera"
+   ]
+  },
+  {
+   "nombre": "Microsoft Edge",
+   "dicen": [
+    "edge"
+   ],
+   "paquetes": [
+    "microsoft-edge-stable-bin"
+   ]
+  },
+  {
+   "nombre": "LibreWolf",
+   "dicen": [],
+   "paquetes": [
+    "librewolf"
+   ]
+  },
+  {
+   "nombre": "Tor Browser",
+   "dicen": [
+    "tor"
+   ],
+   "paquetes": [
+    "torbrowser-launcher",
+    "tor-browser-bin"
+   ]
+  },
+  {
+   "nombre": "Visual Studio Code",
+   "dicen": [
+    "vs code",
+    "vscode",
+    "visual studio",
+    "visual code"
+   ],
+   "paquetes": [
+    "visual-studio-code-bin",
+    "code"
+   ]
+  },
+  {
+   "nombre": "Code - OSS",
+   "dicen": [
+    "code oss"
+   ],
+   "paquetes": [
+    "code"
+   ]
+  },
+  {
+   "nombre": "VSCodium",
+   "dicen": [
+    "codium"
+   ],
+   "paquetes": [
+    "vscodium",
+    "vscodium-bin"
+   ]
+  },
+  {
+   "nombre": "Cursor",
+   "dicen": [],
+   "paquetes": [
+    "cursor-bin"
+   ]
+  },
+  {
+   "nombre": "Zed",
+   "dicen": [],
+   "paquetes": [
+    "zed"
+   ]
+  },
+  {
+   "nombre": "Sublime Text",
+   "dicen": [
+    "sublime"
+   ],
+   "paquetes": [
+    "sublime-text-4"
+   ]
+  },
+  {
+   "nombre": "Android Studio",
+   "dicen": [],
+   "paquetes": [
+    "android-studio"
+   ]
+  },
+  {
+   "nombre": "PyCharm",
+   "dicen": [],
+   "paquetes": [
+    "pycharm-community-edition"
+   ]
+  },
+  {
+   "nombre": "Postman",
+   "dicen": [],
+   "paquetes": [
+    "postman-bin"
+   ]
+  },
+  {
+   "nombre": "DBeaver",
+   "dicen": [],
+   "paquetes": [
+    "dbeaver"
+   ]
+  },
+  {
+   "nombre": "GitHub Desktop",
+   "dicen": [],
+   "paquetes": [
+    "github-desktop-bin"
+   ]
+  },
+  {
+   "nombre": "Spotify",
+   "dicen": [],
+   "paquetes": [
+    "spotify-launcher",
+    "spotify"
+   ]
+  },
+  {
+   "nombre": "Discord",
+   "dicen": [],
+   "paquetes": [
+    "discord"
+   ]
+  },
+  {
+   "nombre": "Telegram",
+   "dicen": [
+    "telegram desktop"
+   ],
+   "paquetes": [
+    "telegram-desktop"
+   ]
+  },
+  {
+   "nombre": "Signal",
+   "dicen": [],
+   "paquetes": [
+    "signal-desktop"
+   ]
+  },
+  {
+   "nombre": "WhatsApp",
+   "dicen": [
+    "whats app",
+    "wasap",
+    "whats"
+   ],
+   "paquetes": [
+    "zapzap"
+   ],
+   "nota": "WhatsApp no tiene app oficial para Linux: esta es ZapZap, que abre WhatsApp Web."
+  },
+  {
+   "nombre": "Slack",
+   "dicen": [],
+   "paquetes": [
+    "slack-desktop"
+   ]
+  },
+  {
+   "nombre": "Zoom",
+   "dicen": [],
+   "paquetes": [
+    "zoom"
+   ]
+  },
+  {
+   "nombre": "Teams",
+   "dicen": [
+    "microsoft teams"
+   ],
+   "paquetes": [
+    "teams-for-linux"
+   ],
+   "nota": "Teams no tiene app oficial para Linux: esta la hace la comunidad."
+  },
+  {
+   "nombre": "LibreOffice",
+   "dicen": [
+    "libre office",
+    "office",
+    "ofimatica"
+   ],
+   "paquetes": [
+    "libreoffice-fresh",
+    "libreoffice-still"
+   ]
+  },
+  {
+   "nombre": "LibreOffice",
+   "dicen": [
+    "word",
+    "excel",
+    "powerpoint",
+    "microsoft office",
+    "microsoft word"
+   ],
+   "paquetes": [
+    "libreoffice-fresh",
+    "libreoffice-still"
+   ],
+   "nota": "Microsoft Office no existe para Linux: LibreOffice abre y guarda sus archivos."
+  },
+  {
+   "nombre": "ONLYOFFICE",
+   "dicen": [
+    "only office"
+   ],
+   "paquetes": [
+    "onlyoffice-bin"
+   ]
+  },
+  {
+   "nombre": "Obsidian",
+   "dicen": [],
+   "paquetes": [
+    "obsidian"
+   ]
+  },
+  {
+   "nombre": "Notion",
+   "dicen": [],
+   "paquetes": [
+    "notion-app-electron"
+   ],
+   "nota": "Notion no tiene app oficial para Linux: esta la hace la comunidad."
+  },
+  {
+   "nombre": "Thunderbird",
+   "dicen": [],
+   "paquetes": [
+    "thunderbird"
+   ]
+  },
+  {
+   "nombre": "Zotero",
+   "dicen": [],
+   "paquetes": [
+    "zotero"
+   ]
+  },
+  {
+   "nombre": "Anki",
+   "dicen": [],
+   "paquetes": [
+    "anki"
+   ]
+  },
+  {
+   "nombre": "Calibre",
+   "dicen": [],
+   "paquetes": [
+    "calibre"
+   ]
+  },
+  {
+   "nombre": "Xournal++",
+   "dicen": [
+    "xournal"
+   ],
+   "paquetes": [
+    "xournalpp"
+   ]
+  },
+  {
+   "nombre": "OBS Studio",
+   "dicen": [
+    "obs"
+   ],
+   "paquetes": [
+    "obs-studio"
+   ]
+  },
+  {
+   "nombre": "VLC",
+   "dicen": [],
+   "paquetes": [
+    "vlc"
+   ]
+  },
+  {
+   "nombre": "mpv",
+   "dicen": [],
+   "paquetes": [
+    "mpv"
+   ]
+  },
+  {
+   "nombre": "GIMP",
+   "dicen": [
+    "gimp"
+   ],
+   "paquetes": [
+    "gimp"
+   ]
+  },
+  {
+   "nombre": "Inkscape",
+   "dicen": [],
+   "paquetes": [
+    "inkscape"
+   ]
+  },
+  {
+   "nombre": "Krita",
+   "dicen": [],
+   "paquetes": [
+    "krita"
+   ]
+  },
+  {
+   "nombre": "Blender",
+   "dicen": [],
+   "paquetes": [
+    "blender"
+   ]
+  },
+  {
+   "nombre": "Kdenlive",
+   "dicen": [],
+   "paquetes": [
+    "kdenlive"
+   ]
+  },
+  {
+   "nombre": "Audacity",
+   "dicen": [],
+   "paquetes": [
+    "audacity"
+   ]
+  },
+  {
+   "nombre": "DaVinci Resolve",
+   "dicen": [
+    "davinci",
+    "da vinci"
+   ],
+   "paquetes": [
+    "davinci-resolve"
+   ]
+  },
+  {
+   "nombre": "HandBrake",
+   "dicen": [],
+   "paquetes": [
+    "handbrake"
+   ]
+  },
+  {
+   "nombre": "darktable",
+   "dicen": [],
+   "paquetes": [
+    "darktable"
+   ]
+  },
+  {
+   "nombre": "Figma",
+   "dicen": [],
+   "paquetes": [
+    "figma-linux-bin",
+    "figma-linux"
+   ],
+   "nota": "Figma no tiene app oficial para Linux: esta la hace la comunidad."
+  },
+  {
+   "nombre": "FreeCAD",
+   "dicen": [
+    "free cad"
+   ],
+   "paquetes": [
+    "freecad"
+   ]
+  },
+  {
+   "nombre": "LibreCAD",
+   "dicen": [
+    "libre cad"
+   ],
+   "paquetes": [
+    "librecad"
+   ]
+  },
+  {
+   "nombre": "qBittorrent",
+   "dicen": [
+    "bittorrent"
+   ],
+   "paquetes": [
+    "qbittorrent"
+   ]
+  },
+  {
+   "nombre": "Bitwarden",
+   "dicen": [],
+   "paquetes": [
+    "bitwarden"
+   ]
+  },
+  {
+   "nombre": "KeePassXC",
+   "dicen": [
+    "keepass"
+   ],
+   "paquetes": [
+    "keepassxc"
+   ]
+  },
+  {
+   "nombre": "1Password",
+   "dicen": [
+    "one password"
+   ],
+   "paquetes": [
+    "1password"
+   ]
+  },
+  {
+   "nombre": "Dropbox",
+   "dicen": [],
+   "paquetes": [
+    "dropbox"
+   ]
+  },
+  {
+   "nombre": "MEGAsync",
+   "dicen": [
+    "mega"
+   ],
+   "paquetes": [
+    "megasync-bin"
+   ]
+  },
+  {
+   "nombre": "Nextcloud",
+   "dicen": [],
+   "paquetes": [
+    "nextcloud-client"
+   ]
+  },
+  {
+   "nombre": "LocalSend",
+   "dicen": [
+    "local send"
+   ],
+   "paquetes": [
+    "localsend",
+    "localsend-bin"
+   ]
+  },
+  {
+   "nombre": "AnyDesk",
+   "dicen": [
+    "any desk"
+   ],
+   "paquetes": [
+    "anydesk-bin"
+   ]
+  },
+  {
+   "nombre": "TeamViewer",
+   "dicen": [
+    "team viewer"
+   ],
+   "paquetes": [
+    "teamviewer"
+   ]
+  },
+  {
+   "nombre": "RustDesk",
+   "dicen": [
+    "rust desk"
+   ],
+   "paquetes": [
+    "rustdesk-bin"
+   ]
+  },
+  {
+   "nombre": "Prism Launcher",
+   "dicen": [
+    "minecraft",
+    "prism"
+   ],
+   "paquetes": [
+    "prismlauncher"
+   ],
+   "nota": "Con Prism Launcher se juega Minecraft con tu cuenta de siempre."
+  },
+  {
+   "nombre": "Bottles",
+   "dicen": [],
+   "paquetes": [
+    "bottles"
+   ]
+  },
+  {
+   "nombre": "VirtualBox",
+   "dicen": [
+    "virtual box"
+   ],
+   "paquetes": [
+    "virtualbox"
+   ]
+  },
+  {
+   "nombre": "Stremio",
+   "dicen": [],
+   "paquetes": [
+    "stremio"
+   ]
+  },
+  {
+   "nombre": "GParted",
+   "dicen": [],
+   "paquetes": [
+    "gparted"
+   ]
+  }
+ ]
+}

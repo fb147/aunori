@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 # No dependen entre sí (cada una en su carpeta temporal): corren a la vez y se muestran en orden.
-pruebas=(prueba.py prueba_voz.py prueba_conversar.py prueba_chalan.py prueba_opcionales.py prueba_manos.py prueba_encima.py prueba_nombre.py prueba_cosas.py prueba_archivos.py prueba_equipo.py prueba_oido.py prueba_apagar.py galeria.sh)
+pruebas=(prueba.py prueba_voz.py prueba_conversar.py prueba_chalan.py prueba_opcionales.py prueba_manos.py prueba_encima.py prueba_nombre.py prueba_cosas.py prueba_archivos.py prueba_equipo.py prueba_programas.py prueba_oido.py prueba_apagar.py galeria.sh)
 sal=$(mktemp -d); pids=()
 for x in "${pruebas[@]}"; do
   case "$x" in *.py) python3 -I "pruebas/f18-asistente/$x" ;; *) bash "pruebas/f18-asistente/$x" ;; esac >"$sal/$x" 2>&1 &

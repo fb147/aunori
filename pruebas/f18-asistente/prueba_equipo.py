@@ -120,6 +120,7 @@ es("cada orden que usa el escritorio está en su catálogo, o en la lista corta 
 SOLO_LEEN = {"estado", "zonas", "impresoras", "videos", "listar", "aqui", "dia", "proximo", "proximos", "choca", "versiones", "archivos", "recuperar", "clave", "clave-guardada", "usar-clave",
              "vpn-elegir", "elegir-imagen",      # abren una ventana para la persona
              "al-entrar",     # la llama Hyprland, una vez por sesión
+             "terminado",     # la llama la terminal de una instalación al acabar
              "conectadas",    # las memorias sin abrir: «alm abrir» ya dice cuáles hay
              "unirse",        # con una contraseña que solo la persona escribe
              "medios",        # «música control» hace lo mismo, con cualquier reproductor

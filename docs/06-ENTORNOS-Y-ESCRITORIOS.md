@@ -59,7 +59,7 @@ Cada plantilla (menos Vacía) trae en su Inicio un widget que **propone, nunca h
 | Medios | «Agrega tus colecciones (Videos, Fotos, Música)» · «Instala mpv para videos» · «Fija Spotify en el muelle» |
 | Juegos | «Instala Steam» · «Agrega tu biblioteca de juegos» · «Activa el perfil Juego automático» |
 
-- **Instalar** una app es una acción `confirma` (`07`): pide «Instalar», hace una instantánea antes y avisa al terminar.
+- **Instalar** una app abre una terminal que dice qué instala y pide la contraseña (`aunori apps instalar`, `13` §5.11); al terminar, un aviso con «Abrir».
 - Las sugerencias de apps solo proponen apps de los repositorios oficiales o del AUR que Aunori conoce (lista en `plantillas/sugerencias.json`).
 - Se agotan: cuando se hizo o descartó todo, el widget dice «Todo listo» y ofrece quitarse.
 

@@ -22,7 +22,7 @@ Column {
         if (x.abrir === "elemento-nuevo") Estado.formulario = { tipo: "elemento", entorno: s.entorno, pantalla: s.pantalla }
         else if (x.abrir && Estado.paneles.indexOf(x.abrir) >= 0 && x.abrir !== "ajustes") Estado.abrirPanel(x.abrir)   // «misiones»
         else if (x.abrir) Estado.abrirAjustes(x.abrir, "")
-        else if (x.app) Estado.ordenes([["sis", "instalar", x.app]], true)   // terminal con pacman; snap-pac toma la instantánea antes
+        else if (x.app) Estado.ordenes([["apps", "instalar", x.app]], true)   // en una terminal; al acabar avisa y ofrece abrirla (13 §5.11)
         else if (x.orden) Estado.ordenes([x.orden.replace("{entorno}", s.ent.id).split(" ")], true)
         if (x.hecho || x.orden) descartar(x)
     }
