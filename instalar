@@ -384,6 +384,21 @@ if en_lista oficina "${PROG_ELEGIDOS[@]}"; then
         en_lista "$_lo_pkg" "${TODOS[@]}" || TODOS+=("$_lo_pkg")
     fi
 fi
+# Una lista de paquetes vieja pide versiones que los servidores ya borraron (404). Se ofrece actualizar el
+# sistema entero; nunca solo la lista, que deja el equipo a medias.
+ACTUALIZADO=0
+ofrecer_actualizar() {
+    local nueva dias
+    [ "$ACTUALIZADO" = 0 ] || return 0
+    ACTUALIZADO=1
+    nueva="$(stat -c %Y "${AUNORI_PACMAN_SYNC:-/var/lib/pacman/sync}"/*.db 2>/dev/null | sort -n | tail -1 || true)"
+    [ -n "$nueva" ] || return 0
+    dias=$((($(date +%s) - nueva) / 86400))
+    [ "$dias" -ge 3 ] || return 0
+    decir "$(t "La lista de paquetes de este equipo tiene {n} días: los servidores ya pudieron borrar esas versiones, y la descarga fallaría." n="$dias")"
+    [ -t 0 ] && preguntar_sn "$(t "¿Actualizar antes el sistema (recomendado)?")" || return 0
+    root pacman -Syu || aviso "$(t "El sistema no se actualizó; se sigue con lo que hay.")"
+}
 FALTAN=()
 [ ${#TODOS[@]} -eq 0 ] || mapfile -t FALTAN < <(pacman -T "${TODOS[@]}" 2>/dev/null || true)
 if [ ${#TODOS[@]} -eq 0 ]; then
@@ -395,6 +410,7 @@ else
         aviso "$(tn "${#FALTAN[@]}" "Falta {n} paquete y no hay red. Conéctate y vuelve a correr el instalador." "Faltan {n} paquetes y no hay red. Conéctate y vuelve a correr el instalador.")"
         exit 1
     fi
+    ofrecer_actualizar
     DE_REPO=() DE_AUR=()
     for p in "${FALTAN[@]}"; do
         if pacman -Si "$p" >/dev/null 2>&1; then DE_REPO+=("$p"); else DE_AUR+=("$p"); fi
@@ -409,6 +425,7 @@ else
         hacer paru -S --needed --noconfirm --skipreview "${DE_AUR[@]}"
     fi
 fi
+if en_lista juegos "${MOD_APLICAR[@]}" && ! command -v steam >/dev/null; then ofrecer_actualizar; fi   # Steam baja sus paquetes aparte
 # Lo que ya había llegado con otro programa se apunta como pedido: si no, se iría al quitar ese programa (o Plasma)
 AJENOS=()
 [ ${#TODOS[@]} -eq 0 ] || mapfile -t AJENOS < <(pacman -Qdq "${TODOS[@]}" 2>/dev/null || true)

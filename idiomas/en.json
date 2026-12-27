@@ -1579,7 +1579,6 @@
   "Steam está en el repositorio multilib (programas de 32 bits), que está apagado.": "Steam is in the multilib repository (32-bit packages), which is currently disabled.",
   "Steam instalado": "Steam installed",
   "Steam no está disponible: activa multilib y vuelve a correr «./instalar --modulos juegos».": "Steam is unavailable: enable multilib and run “./instalar --modulos juegos” again.",
-  "Steam no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar.": "Steam was not installed. You can install it later from Games › Library › Install.",
   "Steam y Epic siguen instalados con tus juegos. Para quitarlos: sudo pacman -Rns steam epic-games-launcher-bin": "Steam and Epic remain installed with your games. To remove them: sudo pacman -Rns steam epic-games-launcher-bin",
   "Steam: ya está instalado.": "Steam: already installed.",
   "Su contexto": "Its context",
@@ -4404,5 +4403,9 @@
   "La voz y el dictado ya funcionan en tu equipo, pero aún no hay ninguna IA instalada.": "Voice recognition and dictation already work locally on your computer, but no AI program is installed yet.",
   "Cómo conectar una IA": "How to connect an AI",
   "Para responderte, instala e inicia sesión con tu cuenta en uno de estos programas: opencode (incluye modelos con cuota gratuita), Antigravity o Claude Code. En cuanto esté disponible en el sistema, aparecerá activo aquí arriba.": "To answer you, install and sign in with your own account in one of these programs: opencode (includes models with a free tier), Antigravity, or Claude Code. As soon as it is available on your system, it will become active above.",
-  "Instalar LibreOffice (documentos, hojas de cálculo y presentaciones)": "Install LibreOffice (documents, spreadsheets, and presentations)"
+  "Instalar LibreOffice (documentos, hojas de cálculo y presentaciones)": "Install LibreOffice (documents, spreadsheets, and presentations)",
+  "Steam no se instaló. Si arriba dice «404», actualiza el sistema («sudo pacman -Syu») e instálalo desde Juegos › Biblioteca › Instalar.": "Steam was not installed. If it says “404” above, update the system (“sudo pacman -Syu”) and install it from Games › Library › Install.",
+  "La lista de paquetes de este equipo tiene {n} días: los servidores ya pudieron borrar esas versiones, y la descarga fallaría.": "This computer's package list is {n} days old: the servers may have already removed those versions, and the download would fail.",
+  "¿Actualizar antes el sistema (recomendado)?": "Update the system first (recommended)?",
+  "El sistema no se actualizó; se sigue con lo que hay.": "The system was not updated; continuing with what's there."
 }

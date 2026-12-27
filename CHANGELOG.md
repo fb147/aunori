@@ -25,6 +25,7 @@
 - **Hacia dónde vas, a la vista:** con Aunori web conectada, Inicio dice lo más urgente, cada proyecto enseña su objetivo, su meta de ahora y qué sigue, y las entregas dicen si a una le falta algo.
 - **Respaldo cifrado nuevo**, con su página en Ajustes: empieza solo cuando toca, se detiene bien y recupera lo que se elija. También en Google Drive, que con el rclone actual no se podía encender.
 - **Actualizar con el paisaje «Cielo» puesto:** la actualización se detenía a la mitad; ya termina, y «Cielo» se conserva hasta que se elija otro.
+- **El instalador avisa si la lista de paquetes es vieja** y ofrece actualizar el sistema antes: con una de dos semanas, Steam no se podía descargar.
 - **Ajustes instala lo que falta:** módulos, programas y la actualización de Aunori, con botones.
 - **Grabar la pantalla:** la isla dice la verdad (tiempo, caídas), hay vista previa y, si se corta, se conserva lo grabado. Lo que se abre ya no se cierra cuando la interfaz se reinicia.
 - **Se lee sobre cualquier ventana:** los paneles, menús y avisos toman cuerpo solo si detrás hay algo claro; sobre lo oscuro, el vidrio de siempre.

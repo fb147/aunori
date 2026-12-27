@@ -1586,7 +1586,6 @@
   "Steam está en el repositorio multilib (programas de 32 bits), que está apagado.": "Steam si trova nel repository multilib (programmi a 32 bit), che è disattivato.",
   "Steam instalado": "Steam installato",
   "Steam no está disponible: activa multilib y vuelve a correr «./instalar --modulos juegos».": "Steam non è disponibile: attiva multilib ed esegui di nuovo «./instalar --modulos juegos».",
-  "Steam no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar.": "Steam non è stato installato. Puoi farlo dopo da Giochi › Libreria › Installa.",
   "Steam y Epic siguen instalados con tus juegos. Para quitarlos: sudo pacman -Rns steam epic-games-launcher-bin": "Steam ed Epic restano installati con i tuoi giochi. Per rimuoverli: sudo pacman -Rns steam epic-games-launcher-bin",
   "Steam: ya está instalado.": "Steam: è già installato.",
   "Su contexto": "Il suo contesto",

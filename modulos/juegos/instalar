@@ -25,7 +25,7 @@ else
     fi
     if [ "$SIMULAR" = 1 ] || pacman -Si steam >/dev/null 2>&1; then
         decir "$(t "Instalando Steam (si pregunta por el controlador de Vulkan de 32 bits, elige el de tu tarjeta).")"
-        root pacman -S --needed steam || aviso "$(t "Steam no se instaló. Puedes hacerlo después desde Juegos › Biblioteca › Instalar.")"
+        root pacman -S --needed steam || aviso "$(t "Steam no se instaló. Si arriba dice «404», actualiza el sistema («sudo pacman -Syu») e instálalo desde Juegos › Biblioteca › Instalar.")"
     else
         aviso "$(t "Steam no está disponible: activa multilib y vuelve a correr «./instalar --modulos juegos».")"
     fi
