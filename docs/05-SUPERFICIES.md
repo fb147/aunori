@@ -480,6 +480,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
   - **Aviso:** una línea en `aviso` («No escuché nada», «No hay un micrófono disponible…», «La voz no funcionó…», «Cambió la ventana: el dictado se pausó»).
   - **Escribirle** (`13` §11.1): abajo, un campo de una línea, «Escribe aquí y pulsa Enter», siempre a la vista menos al dictar y al aprender el nombre. Un clic o `Super + Alt + Espacio` le dan el teclado; mientras lo tiene, la tarjeta no se va ni se vuelve píldora. Sin nada reciente, la tarjeta es solo la cabecera y el campo.
   - **Si hizo algo y lo cuenta** (instalar una app), se va a la orilla derecha y suelta el teclado: no tapa lo que abrió.
+  - **En una guía** (`13` §5.12): «Paso 3 de 7» con sus rayas, qué hacer, lo que se abre o se copia en ese paso, y los botones **Listo**, **Abrir la página** (o **Abrir Ajustes**), **Atrás** y **Dejar la guía**. Al abrir la página suelta el teclado y se va a la orilla derecha, para no taparla; abajo, si el paso es en Ajustes. No se va sola mientras haya guía; cerrarla la quita de la vista, y «listo» la sigue.
   - **Cuándo se va:** sola, `asistente_respuesta` después de la respuesta (o de terminar de hablar); no mientras el puntero esté encima ni mientras confirma. Un aviso sin respuesta se va igual.
   - **Con una ventana en pantalla completa o un juego enfrente**, en vez de la tarjeta sale la píldora; la confirmación sí sale como tarjeta.
 - **Píldora** (bajo la isla, una línea, como las píldoras breves de §2.2):

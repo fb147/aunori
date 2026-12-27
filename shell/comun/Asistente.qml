@@ -29,6 +29,9 @@ Singleton {
     readonly property string aviso: _limpia ? "" : e.aviso || ""
     readonly property var pasos: _limpia ? [] : e.pasos || []
     readonly property var pendiente: e.pendiente || []
+    // la guía en curso (13 §5.12): su paso, sus botones; mientras esté, la tarjeta no se va sola
+    readonly property var guia: _limpia ? ({}) : e.guia || ({})
+    readonly property bool enGuia: !!guia.id
     property bool aparte: false                  // hizo algo y lo cuenta: que no tape lo que abrió
     readonly property string motivo: e.motivo || ""         // por qué no escucha su nombre ahora, en palabras (13 §10.5)
     readonly property string relevo: e.relevo || ""         // el reconocedor elegido no arranca y sigue otro, en palabras (13 §10.1)
@@ -98,7 +101,7 @@ Singleton {
     // la luz de arriba (05 §20): de reojo, qué está haciendo
     readonly property bool conLuz: e.luz !== false && trabajando && !dictando && !completa
     readonly property int _vence: comoPildora ? Tema.espera("asistente_pildora") : e.callada === true ? Tema.espera("asistente_callada") : Tema.espera("asistente_respuesta")
-    Timer { id: vence; interval: a._vence; onTriggered: if (!a.encima && !a.escribiendo) a._vigente = false }
+    Timer { id: vence; interval: a._vence; onTriggered: if (!a.encima && !a.escribiendo && !a.enGuia) a._vigente = false }
     onEncimaChanged: if (!encima && _vigente && !trabajando && !escribiendo) vence.restart()
 
     property int _vez: -1

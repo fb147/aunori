@@ -312,6 +312,14 @@ def extraer_claves(raiz: Path) -> tuple[set[str], set[str], list[str]]:
                     sing.add(it["boton"])
     prog = json.loads((raiz / "plantillas/programas.json").read_text(encoding="utf-8"))
     sing.update(a["nota"] for a in prog["programas"] if a.get("nota"))
+    for f in sorted((raiz / "plantillas/guias").glob("*.json")):      # las guías paso a paso (13 §5.12)
+        g = json.loads(f.read_text(encoding="utf-8"))
+        sing.update(x for x in (g["nombre"], g.get("pregunta"), (g.get("ya") or {}).get("texto")) if x)
+        for c in g["caminos"]:
+            sing.update(x for x in (c["nombre"], c.get("fin")) if x)
+            for p in c["pasos"]:
+                sing.update(p[k] for k in ("texto", "di", "falta") if p.get(k))
+                sing.update(k["texto"] for k in p.get("enlaces") or [])
     ent = json.loads((raiz / "plantillas/entornos.json").read_text(encoding="utf-8"))
     sing.update(e["nombre"] for e in ent.get("entornos", []) if e.get("nombre"))
     fnt = json.loads((raiz / "tema/paletas/fuente.json").read_text(encoding="utf-8"))

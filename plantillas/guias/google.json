@@ -1,0 +1,130 @@
+{
+ "_": "Guía paso a paso (docs/13 §5.12). La enseñan el asistente («conecta Google») y Ajustes › Cuentas. «dicen»: comienzos de palabras que, juntas en una frase, la piden. En cada paso: «texto», «abre» (una dirección https o «ajustes:<página>:<fila>»), «enlaces» y «copiar» (botones), «di» (solo lo dice el asistente), «espera» (lo que debe cumplirse para seguir: cliente, google o ical) y «privado» (ahí se ve un secreto: el asistente no mira la pantalla). Las propias van en ~/.config/aunori/personal/guias/, con la misma forma.",
+ "id": "google",
+ "nombre": "Conectar Google",
+ "dicen": [
+  "conect google",
+  "vincul google",
+  "enlaz google",
+  "sincroniz google",
+  "conect gmail",
+  "sincroniz gmail",
+  "configur google",
+  "connect google",
+  "link google",
+  "sync google",
+  "set google",
+  "connect gmail",
+  "sync gmail"
+ ],
+ "ya": {
+  "si": "google",
+  "texto": "Google ya está conectado. Lo que se sincroniza se elige en Ajustes › Cuentas."
+ },
+ "pregunta": "Google aún no está conectado. ¿Solo quieres ver tu calendario, o conectarlo completo, con pendientes, carpetas y avisos de correo? Lo primero toma un par de minutos; completo, unos 10, una sola vez.",
+ "caminos": [
+  {
+   "id": "calendario",
+   "nombre": "Solo ver mi calendario",
+   "dicen": [
+    "solo",
+    "calendari",
+    "ver",
+    "primer",
+    "just",
+    "only",
+    "calendar",
+    "first"
+   ],
+   "fin": "Listo: tu calendario ya se ve en Aunori. Aquí solo se lee; se cambia en Google.",
+   "pasos": [
+    {
+     "texto": "En Google Calendar abre la configuración, elige tu calendario a la izquierda y entra a «Integrar el calendario». Copia la «Dirección secreta en formato iCal».",
+     "abre": "https://calendar.google.com/calendar/r/settings"
+    },
+    {
+     "texto": "Pégala en Ajustes › Cuentas, en «Dirección iCal secreta», y pulsa «Agregar».",
+     "di": "Es secreta: a mí no me la dictes ni me la escribas.",
+     "abre": "ajustes:cuentas:ical",
+     "espera": "ical",
+     "falta": "Aún no veo ninguna dirección guardada. Pégala en Ajustes y pulsa «Agregar».",
+     "privado": true
+    }
+   ]
+  },
+  {
+   "id": "completo",
+   "nombre": "Conectarlo completo",
+   "dicen": [
+    "complet",
+    "tod",
+    "segund",
+    "full",
+    "everything",
+    "all",
+    "second"
+   ],
+   "fin": "Listo: Google quedó conectado. En Ajustes › Cuentas eliges qué se sincroniza.",
+   "pasos": [
+    {
+     "texto": "Entra a la consola de Google Cloud y crea un proyecto llamado «Aunori».",
+     "abre": "https://console.cloud.google.com/projectcreate"
+    },
+    {
+     "texto": "Activa las API que vayas a usar: abre cada una y pulsa «Habilitar».",
+     "abre": "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com",
+     "enlaces": [
+      {
+       "texto": "Calendar",
+       "url": "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com"
+      },
+      {
+       "texto": "Tasks",
+       "url": "https://console.cloud.google.com/apis/library/tasks.googleapis.com"
+      },
+      {
+       "texto": "Drive",
+       "url": "https://console.cloud.google.com/apis/library/drive.googleapis.com"
+      },
+      {
+       "texto": "Gmail",
+       "url": "https://console.cloud.google.com/apis/library/gmail.googleapis.com"
+      }
+     ]
+    },
+    {
+     "texto": "En «Google Auth Platform» registra la app: nombre, correo de asistencia, público «Externo» y correo de contacto. Luego, en «Información de la marca», pon la página principal, la política de privacidad y el dominio autorizado. Sin logotipo: con logotipo, Google pide verificarla.",
+     "abre": "https://console.cloud.google.com/auth/branding",
+     "copiar": [
+      "https://github.com/fb147/aunori",
+      "https://github.com/fb147/aunori/blob/main/PRIVACY.md",
+      "github.com"
+     ]
+    },
+    {
+     "texto": "En «Público», pulsa «Publicar app». Si se queda «En pruebas», Google bloquea el acceso (error 403) o corta el permiso a los 7 días.",
+     "abre": "https://console.cloud.google.com/auth/audience"
+    },
+    {
+     "texto": "En «Clientes», crea uno de tipo «App de escritorio». Google enseña el secreto una sola vez: no cierres esa ventana hasta el paso siguiente.",
+     "abre": "https://console.cloud.google.com/auth/clients",
+     "privado": true
+    },
+    {
+     "texto": "Copia el ID del cliente y el secreto, y pégalos en Ajustes › Cuentas. Se guardan en el llavero del sistema, nunca en un archivo.",
+     "di": "A mí no me los dictes ni me los escribas.",
+     "abre": "ajustes:cuentas:google",
+     "espera": "cliente",
+     "falta": "Aún no veo el cliente guardado. Pega el ID y el secreto en Ajustes y pulsa «Guardar».",
+     "privado": true
+    },
+    {
+     "texto": "En Ajustes, pulsa «Conectar». Google dirá que la app «no está verificada»: es la tuya. Elige «Avanzado › Ir a Aunori» y da los permisos.",
+     "abre": "ajustes:cuentas:google",
+     "espera": "google",
+     "falta": "Google aún no está conectado. Pulsa «Conectar» en Ajustes y termina en el navegador."
+    }
+   ]
+  }
+ ]
+}

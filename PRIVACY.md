@@ -51,6 +51,7 @@ Aunori works the same without it. The installer asks whether you want it, and th
 - **What that company does with it** is set by its terms and your account. Some free models may keep what they receive, or use it to improve: check the one you choose, or turn off the options above.
 - **Music and searches:** when you ask for a song, its name is looked up on YouTube; a search opens in your browser.
 - **Installing or removing apps:** your system's package manager does it. If the app isn't in your system's repositories, its name is looked up in the AUR (aur.archlinux.org).
+- **The step-by-step Google guide** lives on your computer and works without any AI. Your client secret is pasted in Settings, never to the assistant: if you type it to it by mistake, it doesn't send it or save it, and it doesn't look at your screen in the steps where the secret shows.
 - **Installing it** downloads its speech models and voices from Hugging Face, GitHub and PyPI.
 
 ## Disconnecting Google
@@ -123,6 +124,7 @@ Aunori funciona igual sin él. El instalador pregunta si lo quieres, y la respue
 - **Qué hace esa empresa con lo que recibe** lo dicen sus condiciones y tu cuenta. Algunos modelos gratuitos pueden guardar lo que reciben, o usarlo para mejorar: revisa el que elijas, o apaga las opciones de arriba.
 - **Música y búsquedas:** al pedir una canción, su nombre se busca en YouTube; una búsqueda se abre en tu navegador.
 - **Instalar o quitar apps:** lo hace el gestor de paquetes de tu sistema. Si la app no está en los repositorios de tu sistema, su nombre se busca en AUR (aur.archlinux.org).
+- **La guía paso a paso de Google** está en tu computadora y funciona sin ninguna IA. El secreto de tu cliente se pega en Ajustes, nunca al asistente: si se lo escribes por error, no lo envía ni lo guarda, y no mira tu pantalla en los pasos donde el secreto se ve.
 - **Al instalarlo** se bajan sus modelos de voz y sus voces de Hugging Face, GitHub y PyPI.
 
 ## Desconectar Google

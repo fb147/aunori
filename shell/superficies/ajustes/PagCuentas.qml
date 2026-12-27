@@ -20,7 +20,13 @@ Pagina {
     readonly property var conCarpeta: (Estado.elementos || []).filter(e => !!e.carpeta)
     readonly property var otros: (p.g.lista || []).filter(x => !x.destino)
     readonly property var web: c.enlace || ({})
-    property int paso: 0                 // asistente: 0 cerrado, 1…6
+    // la guía: 0 cerrada, o el paso (los de plantillas/guias/google.json). Si la lleva el asistente, van juntos
+    property int paso: 0
+    FileView { id: fGuia; path: Quickshell.shellDir + "/../plantillas/guias/google.json"; printErrors: false }
+    readonly property var pasos: { try { return JSON.parse(fGuia.text()).caminos.find(x => x.id === "completo").pasos } catch (e) { return [] } }
+    readonly property var esteP: pasos[paso - 1] || null
+    readonly property int pasoAsistente: Asistente.guia.id === "google" && Asistente.guia.camino === "completo" ? Asistente.guia.paso : 0
+    onPasoAsistenteChanged: if (pasoAsistente > 0) paso = pasoAsistente
     property bool esperando: false       // conectar o sincronizar en curso
     property string aviso: ""
     property bool avisoMalo: false
@@ -33,7 +39,7 @@ Pagina {
         function onEstChanged() { p.releer() }
         function onHecha(clave, ok) {
             p.releer()
-            if (clave === "google" && ok && p.paso === 5) { csec.texto = ""; p.paso = 6 }
+            if (clave === "google" && ok && p.esteP && p.esteP.espera === "cliente") { csec.texto = ""; p.paso++ }
             else if (clave === "ical" && ok) ical.texto = ""
             else if (clave === "enlace" && ok) enlace.texto = ""
         }
@@ -45,7 +51,7 @@ Pagina {
     }
     property bool _relee: false
     function releer() { if (!leer.pedir(["cuentas", "estado"])) _relee = true }
-    Component.onCompleted: releer()
+    Component.onCompleted: { releer(); if (pasoAsistente > 0) paso = pasoAsistente }
     // lo que cambia solo (una sincronización, un conflicto) llega al cambiar sus archivos: nada se pregunta cada rato
     FileView { path: Estado._config + "/cuentas.json"; watchChanges: true; printErrors: false; onFileChanged: { reload(); p.releer() } }
     FileView { path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/aunori/sincronizar.json"; watchChanges: true; printErrors: false
@@ -102,6 +108,8 @@ Pagina {
                 spacing: 6
                 Boton { mini: true; tipo: "secundario"; visible: !p.g.conectada; texto: p.paso ? Idioma.t("Cerrar guía") : Idioma.t("Guía paso a paso")
                         onPulsado: p.paso = p.paso ? 0 : 1 }
+                Boton { mini: true; tipo: "secundario"; visible: !p.g.conectada && Asistente.estado !== "apagado" && !Asistente.enGuia
+                        texto: Idioma.t("Que me guíe {nombre}", { nombre: Asistente.nombre }); onPulsado: Asistente.enviar("conecta google") }
                 Boton { mini: true; visible: !p.g.conectada && !!c.cliente; enabled: !p.esperando
                         texto: p.esperando ? Idioma.t("Esperando al navegador…") : Idioma.t("Conectar"); onPulsado: p.correrLargo(["cuentas", "conectar"]) }
                 Boton { mini: true; visible: !!p.g.conectada || (p.c.ical || []).length > 0; enabled: !p.esperando; tipo: "secundario"
@@ -111,30 +119,31 @@ Pagina {
         Texto { visible: p.aviso !== ""; x: 14; width: parent.width - 28; wrapMode: Text.WordWrap; text: p.aviso
                 estilo: "meta"; color: p.avisoMalo ? Tema.error : Tema.textoSecundario; bottomPadding: 8 }
 
-        // El asistente (12 §2.2)
+        // La guía (12 §2.2), la misma que enseña el asistente (13 §5.12): sus pasos vienen de plantillas/guias/google.json
         Column {
-            visible: p.paso > 0 && !p.g.conectada
+            visible: p.paso > 0 && !p.g.conectada && !!p.esteP
             x: 14; width: parent.width - 28; spacing: 10; bottomPadding: 12
             Row {
                 spacing: 6
-                Repeater { model: 6
+                Repeater { model: p.pasos.length
                     Rectangle { required property int index; width: 26; height: 6; radius: 3
                                 color: index < p.paso ? Tema.acento : Tema.mezcla(Tema.textoSecundario, Tema.fondo, 0.7) } }
             }
             Texto {
-                width: parent.width; wrapMode: Text.Wrap; estilo: "base"; color: Tema.textoFuerte   // Wrap: los enlaces largos se parten si no caben
-                text: [
-                    "",
-                    Idioma.t("1 · Entra a la consola de Google Cloud y crea un proyecto llamado «Aunori»."),
-                    Idioma.t("2 · En «API y servicios › Biblioteca», activa Google Calendar API, Google Tasks API, Google Drive API y Gmail API (solo las que vayas a usar)."),
-                    Idioma.t("3 · En «Google Auth Platform», elige «Externa». En «Información de la marca» llena el nombre, el correo de asistencia y el de contacto del desarrollador (sin logotipo: con logotipo Google pide verificarla). Para publicarla, Google pide además dos enlaces: página principal https://github.com/fb147/aunori y política de privacidad https://github.com/fb147/aunori/blob/main/PRIVACY.md; agrega github.com en «Dominios autorizados». Luego, en «Público», pulsa «Publicar app». Si se queda «En pruebas», Google dice «Acceso bloqueado… Error 403: access_denied» salvo que agregues tu correo en «Usuarios de prueba», y corta el permiso a los 7 días."),
-                    Idioma.t("4 · En «Credenciales › Crear credenciales › ID de cliente de OAuth», elige el tipo «App de escritorio»."),
-                    Idioma.t("5 · Copia el ID del cliente y el secreto, y pégalos aquí. Se guardan en el llavero del sistema, nunca en un archivo."),
-                    Idioma.t("6 · Pulsa «Conectar». Google dirá que la app «no está verificada»: es la tuya. Elige «Avanzado › Ir a Aunori» y da los permisos.")
-                ][p.paso]
+                width: parent.width; wrapMode: Text.Wrap; estilo: "base"; color: Tema.textoFuerte
+                text: p.esteP ? p.paso + " · " + Idioma.t(p.esteP.texto) : ""
+            }
+            Flow {   // lo que se abre y lo que se copia en este paso
+                visible: p.esteP && ((p.esteP.enlaces || []).length + (p.esteP.copiar || []).length) > 0
+                width: parent.width; spacing: 6
+                Repeater { model: p.esteP ? p.esteP.enlaces || [] : []
+                    Chip { required property var modelData; filtro: true; icono: "enlace"; texto: modelData.texto; onPulsado: p.abrir(modelData.url) } }
+                Repeater { model: p.esteP ? p.esteP.copiar || [] : []
+                    Chip { required property string modelData; filtro: true; icono: "copiar"; texto: modelData.replace("https://", "")
+                           onPulsado: { Abrir.app(["wl-copy", modelData]); Estado.pildora(Idioma.t("Copiado")) } } }
             }
             Flow {   // en una ventana angosta, baja a otra línea en vez de cortarse
-                visible: p.paso === 5
+                visible: !!p.esteP && p.esteP.espera === "cliente"
                 width: parent.width; spacing: 8
                 Campo { id: cid; width: Math.min(300, parent.width); pista: Idioma.t("ID del cliente (…apps.googleusercontent.com)") }
                 Campo { id: csec; width: Math.min(200, parent.width); secreto: true; pista: Idioma.t("Secreto del cliente")
@@ -147,11 +156,10 @@ Pagina {
             Row {
                 spacing: 8
                 Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Atrás"); visible: p.paso > 1; onPulsado: p.paso-- }
-                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir la consola"); visible: p.paso <= 4
-                        onPulsado: p.abrir(["", "https://console.cloud.google.com/projectcreate", "https://console.cloud.google.com/apis/library",
-                                            "https://console.cloud.google.com/auth/audience", "https://console.cloud.google.com/apis/credentials"][p.paso]) }
-                Boton { mini: true; texto: Idioma.t("Siguiente"); visible: p.paso < 5; onPulsado: p.paso++ }
-                Boton { mini: true; texto: Idioma.t("Conectar"); visible: p.paso === 6; enabled: !!c.cliente && !p.esperando
+                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Abrir la página"); visible: !!p.esteP && String(p.esteP.abre || "").indexOf("https://") === 0
+                        onPulsado: p.abrir(p.esteP.abre) }
+                Boton { mini: true; texto: Idioma.t("Siguiente"); visible: p.paso < p.pasos.length && !(p.esteP && p.esteP.espera); onPulsado: p.paso++ }
+                Boton { mini: true; texto: Idioma.t("Conectar"); visible: p.paso === p.pasos.length; enabled: !!c.cliente && !p.esperando
                         onPulsado: p.correrLargo(["cuentas", "conectar"]) }
             }
         }

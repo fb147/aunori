@@ -67,6 +67,30 @@
     "(?:torna indietro|rimettil[oa]|com era(?: prima)?)(?: .*)?",
     "(?:верни|верни как было|как было|назад)"
   ],
+  "guia_sigue": [
+    "(?:ya\\s+)?(?:listo|lista|ya|ya\\s+esta|ya\\s+quedo|quedo|esta|(?:ya\\s+)?lo\\s+hice|hecho|termine|ya\\s+termine|acabe|siguiente(?:\\s+paso)?|(?:el\\s+)?(?:que\\s+)?sigue|sigamos|continua|continuemos|adelante|ok|okay|va|y\\s+(?:ahora|luego)(?:\\s+que)?|que\\s+mas)(?:\\s+(?:listo|ya|esta|siguiente|sigue|quedo|nori))*",
+    "(?:i(?:\\W+m|\\s+am)\\s+)?(?:done|ready|next(?:\\s+step)?|ok|okay|continue|go\\s+on|finished|got\\s+it|what(?:\\W+s|\\s+is)?\\s+next|now\\s+what|i\\s+did\\s+it|(?:that|it)(?:\\W+s|\\s+is)\\s+done)(?:\\s+(?:next|done|now))*"
+  ],
+  "guia_atras": [
+    "(?:ve\\s+|vuelve\\s+|regresa\\s+)?(?:hacia\\s+)?(?:atras|regresa|regresame|(?:al\\s+|el\\s+)?(?:paso\\s+)?anterior)",
+    "(?:go\\s+)?back|(?:the\\s+)?previous(?:\\s+(?:one|step))?"
+  ],
+  "guia_repite": [
+    "(?:me\\s+)?(?:repite|repites|repitelo|repitemelo|repitemela|repetir)(?:\\s+(?:el|ese|este)\\s+paso)?|otra\\s+vez|en\\s+que\\s+paso\\s+(?:voy|vamos|estoy|estamos)|cual\\s+(?:es|era)(?:\\s+el)?\\s+paso|que\\s+(?:paso\\s+)?(?:hago|tengo\\s+que\\s+hacer)(?:\\s+ahora)?",
+    "repeat(?:\\s+(?:it|that|the\\s+step))?|again|(?:what|which)\\s+step(?:\\s+(?:am\\s+i|are\\s+we)\\s+(?:on|in|at))?|what\\s+do\\s+i\\s+do(?:\\s+now)?"
+  ],
+  "guia_abre": [
+    "(?:abre|abreme|abrela|abremela|abrelo)(?:\\s+(?:la|esa|esta)\\s+(?:pagina|web|direccion|ventana))?(?:\\s+(?:otra\\s+vez|de\\s+nuevo))?|se\\s+(?:me\\s+)?cerro(?:\\s+la\\s+(?:pagina|ventana))?",
+    "open\\s+(?:it|(?:the|that)\\s+page)(?:\\s+again)?|i\\s+closed\\s+(?:it|the\\s+page)"
+  ],
+  "guia_sale": [
+    "(?:sal|salir|salte|salgamos|cancela|cancelar|termina|terminar|deja|dejemos|cierra|para|olvida|quita)(?:\\s+(?:de|con))?\\s+(?:la\\s+)?guia(?:\\s+de\\s+\\w+)?|ya\\s+no\\s+quiero\\s+(?:seguir|la\\s+guia)|dejemoslo(?:\\s+(?:asi|para\\s+(?:luego|despues)))?",
+    "(?:exit|leave|cancel|stop|quit|end|close)\\s+(?:the\\s+)?guide"
+  ],
+  "guia_retoma": [
+    "(?:sigue|sigamos|continua|continuemos|retoma|retomemos|regresa|volvamos|vuelve)\\s+(?:con\\s+|a\\s+)?(?:la\\s+)?guia(?:\\s+de\\s+\\w+)?",
+    "(?:continue|resume|go\\s+back\\s+to)\\s+(?:with\\s+)?(?:the\\s+)?guide"
+  ],
   "mira": {
     "ventana": [
       "(?<!no )\\b(?:mira|mirame|miras|ve(?!\\s+a\\b)|vea|ver|revisa|revisas|checa|checas|observa|analiza|fijate\\s+en|ojo\\s+a|vistazo\\s+a)\\s+(?:a\\s+|bien\\s+)?(?:mi|la|esta)\\s+ventana\\b(?!\\s+(?:de|del)\\b)",

@@ -18,8 +18,9 @@ PanelWindow {
     property bool _lista: false                             // recién creada: entra animada, no de golpe
     Component.onCompleted: Qt.callLater(() => { w._sitio = w.sitio; w._lista = true })
     readonly property bool ver: Asistente.mostrar && aqui && _lista && sitio === _sitio
-    // Si hizo algo y lo cuenta se va a la orilla, para no tapar lo que abrió. Cambia de sitio mientras no se ve
-    readonly property string sitio: Asistente.aparte ? "orilla" : "isla"
+    // En una guía hay algo que leer debajo (13 §5.12): la tarjeta se va a la orilla, y abajo si el paso es en Ajustes, que ocupa el
+    // centro. Cambia de sitio mientras no se ve
+    readonly property string sitio: Asistente.guia.paso ? (Asistente.guia.abre === "ajustes" ? "abajo" : "orilla") : Asistente.aparte ? "orilla" : "isla"
     property string _sitio: "isla"
     readonly property bool _mudanza: sitio !== _sitio && caja.opacity <= 0.01
     on_MudanzaChanged: if (_mudanza) Qt.callLater(() => _sitio = sitio)
@@ -42,7 +43,8 @@ PanelWindow {
     Timer { id: retoma; interval: 100; onTriggered: if (++w._veces < 20) { toma.active = false; w._otraVez = true; vuelve.restart() } }
     Timer { id: vuelve; interval: 40; onTriggered: { w._otraVez = false; if (w.sinTeclado) retoma.restart() } }
     exclusionMode: ExclusionMode.Ignore
-    anchors.top: true
+    anchors.top: _sitio !== "abajo"
+    anchors.bottom: _sitio === "abajo"
     anchors.right: _sitio !== "isla"
     margins.top: 50
     implicitWidth: caja.width + 48
@@ -56,7 +58,7 @@ PanelWindow {
         x: 24; y: 18
         pildora: w.pildora
         ver: w.ver
-        pantalla: w.screen; ventana: Qt.point((w.screen.width - w.width) / (w._sitio === "isla" ? 2 : 1), w.margins.top)
+        pantalla: w.screen; ventana: Qt.point((w.screen.width - w.width) / (w._sitio === "isla" ? 2 : 1), w._sitio === "abajo" ? w.screen.height - w.height : w.margins.top)
         onEncimaChanged: Asistente.encima = encima
     }
 }

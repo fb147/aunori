@@ -353,7 +353,7 @@ class Servicio:
                                        "nivel": 0.0, "pendiente": [], "aviso": "", "cerebro": "", "segundos": 0.0,
                                        "nombre": self.aj.get("nombre") or "Asistente", "voz": self.voz.activa(),
                                        "oido": self.oido.motor, "vez": 0, "sigue": False, "abriendo": False, "callada": False, "suelta": False, "pausa": "", "motivo": "", "oigo": False, "seguro": 0,
-                                       "oye": False, "oyendo": False, "cierre": 0.0, "mirando": "", "vio": "", "firme": False, "luz": self.aj.get("luz", True) is not False}
+                                       "oye": False, "oyendo": False, "cierre": 0.0, "mirando": "", "vio": "", "guia": {}, "firme": False, "luz": self.aj.get("luz", True) is not False}
         cerebros.mantener(float(self.aj.get("cerebro_abierto") or 0))
         self.publicar()
 
@@ -585,7 +585,7 @@ class Servicio:
         """Cerrar es cerrar (13 §2, regla 10): vale en cualquier estado, y al momento."""
         self._soltar()
         teclas_hypr("")
-        self.publicar(estado="reposo", texto="", decir="", pasos=[], pendiente=[], aviso="", cerebro="", origen="", papel="",
+        self.publicar(estado="reposo", texto="", decir="", pasos=[], pendiente=[], aviso="", cerebro="", origen="", papel="", guia={},
                       sigue=False, abriendo=False, van=0, de=0)
         self._seguir_medios()
         return {"ok": True}
@@ -966,7 +966,7 @@ class Servicio:
         self.callada = sola
         self.publicar(estado="respuesta", callada=self.callada, suelta=bool(r.get("suelta")), decir=r.get("decir", ""), pasos=pasos, cerebro=r.get("cerebro", ""),
                       segundos=round(r.get("segundos", 0.0), 1), pendiente=[],
-                      aviso=" · ".join(r.get("avisos", []))[:400], tipo=r.get("tipo", ""), vio=r.get("vio_corto", ""),
+                      aviso=" · ".join(r.get("avisos", []))[:400], tipo=r.get("tipo", ""), vio=r.get("vio_corto", ""), guia=r.get("guia") or {},
                       papel="" if r.get("modo") in ("sistema", "chalan", None) else r["modo"])
         if self.siguiente:                          # en vez de «sí» o «no», pidió otra cosa: va eso
             return 0.0

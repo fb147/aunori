@@ -28,6 +28,7 @@ Item {
     NumberAnimation { id: brilla; target: c; property: "destello"; from: 1; to: 0; duration: Tema.tiempo("brillo_ficha"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") }
     function limpio(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
     readonly property bool confirmando: d.estado === "confirmando"
+    readonly property var guia: d.guia || ({})
     width: c.pildora ? linea.implicitWidth + 32 : 420
     height: c.pildora ? 32 : cuerpo.implicitHeight + 28
     Behavior on height { enabled: !Tema.reducido; NumberAnimation { duration: Tema.tiempo("contenido"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
@@ -129,7 +130,7 @@ Item {
         // la respuesta (o, aprendiendo el nombre, qué decir): hasta 8 líneas; si es más larga, se desplaza
         Flickable {
             id: hoja
-            visible: c.d.decir !== "" && !c.escuchando && !c.tuTurno
+            visible: c.d.decir !== "" && !c.escuchando && !c.tuTurno && !(c.guia.texto && c.d.decir.indexOf(c.guia.texto) >= 0)   // el paso ya se lee abajo
             width: parent.width
             height: Math.min(respuesta.implicitHeight, respuesta.font.pixelSize * 1.45 * 8)
             contentHeight: respuesta.implicitHeight
@@ -137,6 +138,42 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             Rueda {}
             Texto { id: respuesta; width: hoja.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoFuerte; text: c.d.decir }
+        }
+
+        // ── La guía en curso (13 §5.12): en qué paso va, qué hacer y sus botones ──
+        Column {
+            visible: !!c.guia.id && !c.confirmando
+            width: parent.width; spacing: 8
+            enabled: ["pensando", "transcribiendo"].indexOf(c.d.estado) < 0
+            Row {
+                visible: !!c.guia.paso; width: parent.width; spacing: 8
+                Texto { id: van; text: Idioma.t("Paso {n} de {total}", { n: c.guia.paso || 0, total: c.guia.de || 0 }); estilo: "meta"; font.weight: 700; color: Tema.textoSecundario }
+                Row {
+                    anchors.verticalCenter: van.verticalCenter; spacing: 4
+                    Repeater { model: c.guia.de || 0
+                        Rectangle { required property int index; width: 16; height: 5; radius: 2.5
+                                    color: index < c.guia.paso ? Tema.acento : Tema.alfa(Tema.tinte, 0.18) } }
+                }
+            }
+            Texto { visible: text !== ""; width: parent.width; wrapMode: Text.WordWrap; estilo: "base"; color: Tema.textoFuerte; text: c.guia.texto || "" }
+            Flow {   // lo que se abre y lo que se copia en este paso
+                visible: (c.guia.enlaces || []).length + (c.guia.copiar || []).length > 0
+                width: parent.width; spacing: 6
+                Repeater { model: c.guia.enlaces || []
+                    Chip { required property var modelData; filtro: true; icono: "enlace"; texto: modelData.texto; onPulsado: Abrir.cosa(modelData.url) } }
+                Repeater { model: c.guia.copiar || []
+                    Chip { required property string modelData; filtro: true; icono: "copiar"; texto: modelData.replace("https://", "")
+                           onPulsado: { Abrir.app(["wl-copy", modelData]); Estado.pildora(Idioma.t("Copiado")) } } }
+            }
+            Flow {
+                width: parent.width; spacing: 8
+                Repeater { model: c.guia.opciones || []
+                    Boton { required property string modelData; mini: true; texto: modelData; onPulsado: Asistente.enviar(modelData) } }
+                Boton { visible: !!c.guia.paso; mini: true; texto: Idioma.t("Listo"); onPulsado: Asistente.enviar("listo") }
+                Boton { visible: !!c.guia.abre; mini: true; tipo: "secundario"; texto: c.guia.abre === "ajustes" ? Idioma.t("Abrir Ajustes") : Idioma.t("Abrir la página"); onPulsado: Asistente.enviar("abre la página") }
+                Boton { visible: (c.guia.paso || 0) > 1; mini: true; tipo: "secundario"; texto: Idioma.t("Atrás"); onPulsado: Asistente.enviar("atrás") }
+                Boton { mini: true; tipo: "secundario"; texto: Idioma.t("Dejar la guía"); onPulsado: Asistente.enviar("sal de la guía") }
+            }
         }
 
         OndaAsistente {   // tu voz, la suya, o que está pensando (05 §20)

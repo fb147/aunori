@@ -50,6 +50,8 @@ ShellRoot {
             dato({ estado: "confirmando", enPalabras: Idioma.t("¿Lo hago?"), texto: "Escríbele al casero que ya deposité la renta", trabajando: true, oye: true, nivel: 0.2,
                    pendiente: ["Correo, sin destinatario\nRenta de enero\n\nHola:\n\nLe aviso que ya deposité la renta de enero. Quedo pendiente del recibo.\n\nSaludos."] }),
             dato({ estado: "reposo", aviso: Idioma.t("No escuché nada.") }),
+            dato({ estado: "respuesta", enPalabras: Idioma.t("Al momento"), texto: "listo", guia: { id: "google", paso: 3, de: 7, abre: "web", texto: Idioma.t("En «Público», pulsa «Publicar app». Si se queda «En pruebas», Google bloquea el acceso (error 403) o corta el permiso a los 7 días."),
+                   enlaces: [{ texto: "Calendar", url: "" }], copiar: ["https://github.com/fb147/aunori", "github.com"] } }),
             dato({ estado: "reposo", escribiendo: true, simFoco: true }),     // Super + Alt + Espacio, sin nada antes (13 §11.1)
             dato({ estado: "respuesta", enPalabras: "opencode · 4,2 s", texto: "¿Qué opinas de dividir el proyecto en dos fases?",
                    decir: "Me parece bien, con una condición: que la primera fase entregue algo que se pueda usar sola. Si la primera solo prepara terreno, nadie sabrá si va bien hasta el final. Propongo: fase 1, la bomba y el sensor de humedad con un horario fijo; fase 2, el horario que aprende del clima. Así riegas desde la primera semana y lo demás llega encima. ¿Lo anoto en la biografía del proyecto?" })

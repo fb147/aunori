@@ -365,6 +365,28 @@ Si varios coinciden, los enlista; nunca adivina. «Que suene en mis audífonos»
 - **Lo suyo se queda:** los archivos y ajustes de la app en la carpeta personal no se tocan.
 - **No se puede deshacer** con el botón, pero volver a pedirla la instala otra vez.
 
+### 5.12 Guías paso a paso
+
+Hay cosas que solo la persona puede hacer, porque son en su cuenta: conectar Google, por ejemplo. Ahí el asistente **acompaña**: dice un paso, abre su página y espera a «listo».
+
+- **Se pide hablando o escribiendo:** «conecta Google», «¿me ayudas a sincronizar mi Gmail?». También desde Ajustes › Cuentas, con «Que me guíe Nori» (con el nombre que tenga).
+- **Primero pregunta lo que cambia el camino:** solo ver el calendario (un par de minutos) o conectarlo completo (unos 10). Se elige con un botón, el número o el nombre.
+- **Se avanza con palabras o con botones:** «listo» o «siguiente», «atrás», «¿en qué paso voy?», «abre la página», «sal de la guía», «sigue con la guía».
+- **Lo que se puede comprobar, se comprueba:** si dice «listo» y el cliente no está guardado, no avanza y dice qué falta. Lo ya hecho no se repite: con el cliente guardado, empieza en conectar.
+- **Una pregunta a media guía** («no encuentro el botón») sí va a la IA, que sabe en qué paso va. La guía sigue donde estaba.
+- **El secreto nunca pasa por el asistente:** se pega en Ajustes y va al llavero. En los pasos donde se ve, no mira la pantalla aunque se lo pidan, y dice por qué. Si alguien se lo escribe o se lo dicta, no lo manda a la IA ni lo guarda en la bitácora, y dice dónde va.
+- **Cuánto dura:** se olvida a los 30 minutos sin tocarla, para que «listo» vuelva a ser de otra cosa. «Sigue con la guía» la retoma hasta un día después.
+- **Una sola ventana:** la primera página abre una ventana del navegador y las demás van a esa misma. Zen abre cada enlace de fuera en una ventanita aparte: al avanzar se cierra la del paso ya hecho, solo si la abrió la guía. La que enseña el secreto se queda.
+- **No es la IA:** una guía es un archivo (`plantillas/guias/*.json`; las propias, en `personal/guias/`). Funciona sin internet para la IA y no inventa pasos. **Un archivo solo puede decir textos, abrir direcciones `https` o una página de Ajustes**: nunca correr una orden. Estado: `$XDG_STATE_HOME/aunori/asistente/guia.json`.
+
+| Campo | Qué dice |
+|---|---|
+| `id`, `nombre` | Cuál es |
+| `dicen` | Comienzos de palabras que, juntas, la piden: `"conect google"` vale por «conecta mi Google» |
+| `ya` | Qué comprobar para saber que ya está (`si`) y qué decir (`texto`) |
+| `pregunta`, `caminos` | La pregunta y sus opciones; con un solo camino no pregunta |
+| `pasos` | `texto`; `abre` (`https://…` o `ajustes:<página>:<fila>`); `enlaces` y `copiar` (botones); `di` (lo que solo dice el asistente); `espera` (`cliente`, `google` o `ical`) con su `falta`; `privado` |
+
 ---
 
 ## 6. Frases locales

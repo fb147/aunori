@@ -32,14 +32,16 @@ Google pide que cada programa que usa sus servicios esté registrado. Aunori es 
 
 ### 2.2 El asistente de Ajustes › Cuentas › Google
 
-Pasos con enlaces directos, capturas y un campo para pegar al final:
+Pasos con enlaces directos y los campos para pegar al final. Son los mismos si la guía la lleva el asistente (`13` §5.12) y salen del mismo archivo, `plantillas/guias/google.json`; si va con él, los dos marcan el mismo paso:
 1. Entrar a la consola de Google Cloud y crear un proyecto («Aunori»).
-2. Activar las API de Calendar, Tasks, Drive y Gmail (las que se vayan a usar).
-3. Configurar la pantalla de permiso como «Externa» y **publicarla** (si se queda «En pruebas», Google corta el permiso a los 7 días). Para publicarla, Google pide página principal (`https://github.com/fb147/aunori`), política de privacidad (`PRIVACY.md` del repositorio) y `github.com` en «Dominios autorizados».
-4. Crear un «ID de cliente de OAuth» de tipo **App de escritorio**.
-5. Pegar el ID y el secreto en Aunori.
-6. **Conectar:** se abre el navegador; Google avisará que la app «no está verificada» (es la propia); se elige «Avanzado › Ir a Aunori» y se dan los permisos.
-7. Aunori guarda la llave en el llavero, prueba cada servicio y muestra ✓ o el error con qué hacer.
+2. Activar las API de Calendar, Tasks, Drive y Gmail (las que se vayan a usar): un botón por cada una.
+3. Registrar la app en «Google Auth Platform», con público «Externo», y poner en «Información de la marca» la página principal (`https://github.com/fb147/aunori`), la política de privacidad (`PRIVACY.md` del repositorio) y `github.com` en «Dominios autorizados»; con un botón que copia cada una.
+4. **Publicarla** (si se queda «En pruebas», Google corta el permiso a los 7 días).
+5. Crear un cliente de tipo **App de escritorio**. Google enseña su secreto una sola vez.
+6. Pegar el ID y el secreto en Aunori.
+7. **Conectar:** se abre el navegador; Google avisará que la app «no está verificada» (es la propia); se elige «Avanzado › Ir a Aunori» y se dan los permisos.
+
+Al terminar, Aunori guarda la llave en el llavero, prueba cada servicio y muestra ✓ o el error con qué hacer.
 
 ### 2.3 Permisos que se piden
 
@@ -54,7 +56,7 @@ Solo se piden los de los servicios encendidos.
 
 ### 2.4 Sin cuenta de Google Cloud
 
-Opción de **solo lectura** para el calendario: la «dirección secreta en formato iCal» de cada calendario. Se ve en Aunori, pero nada se crea en Google. Tasks, Drive y Gmail necesitan el cliente. Sirve cualquier `.ics` (`ical.py`): con su zona horaria, sus repeticiones, sus excepciones y varios días. Se baja cada 15 min; si uno falla, lo suyo se queda como estaba.
+Opción de **solo lectura** para el calendario: la «dirección secreta en formato iCal» de cada calendario. Se ve en Aunori, pero nada se crea en Google. El asistente también guía este camino. Tasks, Drive y Gmail necesitan el cliente. Sirve cualquier `.ics` (`ical.py`): con su zona horaria, sus repeticiones, sus excepciones y varios días. Se baja cada 15 min; si uno falla, lo suyo se queda como estaba.
 
 ---
 

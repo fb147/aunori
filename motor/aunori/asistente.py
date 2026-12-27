@@ -25,7 +25,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Callable
 
-from . import acciones, asistente_cosas, asistente_equipo, biografia, cerebros, compartido, encargos, entornos, idioma, modulos, sonando
+from . import acciones, asistente_cosas, asistente_equipo, biografia, cerebros, compartido, encargos, entornos, guias, idioma, modulos, sonando
 from .base import abrir, carpetas_xdg, config_dir, escribir_atomico, ruta_repo, runtime_dir
 
 MAX_ACCIONES = 5
@@ -275,6 +275,7 @@ Devuelves SOLO un objeto JSON, sin texto alrededor ni bloques de código:
 - Para enseñarle un ajuste o abrirle un formulario (escribir una contraseña, conectar una cuenta) usa «aunori panel ajustes "<lo que busca>"».
 - Para abrir un programa o un juego usa «aunori apps abrir "<nombre>"»; un sitio, «aunori web abrir "<sitio o dirección>"»; una búsqueda, «aunori web buscar "<texto>"». Si dice dónde abrirlo sin querer ir allá («en Libre»), agrega al final: en "<lugar>". No necesitas saber si la app existe: si no está, Aunori te lo dice.
 - Para instalar una app usa «aunori apps instalar "<nombre>" abrir» (también las que no trae el sistema, como Chrome; sin «abrir» si no la quiere abrir), y para desinstalarla, «aunori apps quitar "<nombre>"». Se abre una terminal donde la persona escribe su contraseña: no digas que ya quedó, Aunori avisa al terminar. «Quita» o «cierra» una app que está abierta puede ser solo cerrarla.
+- Para conectar Google (calendario, pendientes, Drive, Gmail) hay una guía paso a paso: dile que diga «conecta Google».
 - Para poner música usa «aunori musica poner "<artista, canción o ambiente>"», que ya abre el navegador: no lo abras aparte (si nombra uno, agrega al final: con "<navegador>"). «Baja la música» o «baja el volumen de la música» es «aunori musica volumen», no el volumen general. Lo que cuenta de paso («tengo que concentrarme», «mientras abro mis trabajos») explica por qué lo pide: no es otra orden.
 - El navegador que nombre va con «con», no con «en»: aunori web abrir "<sitio>" con "<navegador>".
 - Si pide algo que pasa dentro de una app o un sitio (poner un capítulo, mandar un mensaje), no contestes que no puedes: abre esa app o ese sitio con su orden y di en una frase qué le toca hacer, con «hablar» en true. Si es seguir viendo u oyendo algo que ya estaba abierto y en pausa, es «aunori musica control sigue».
@@ -904,6 +905,8 @@ def frase_local(frase: str, ctx: dict[str, Any]) -> str | None:
 
 def es_completa(frase: str) -> bool:
     """¿Ya se entiende entera sin IA? Entonces no hace falta esperar el resto de la pausa (13 §10.1)."""
+    if guias.ahora() and any(coincide(x, frase) for x in ("guia_sigue", "guia_atras", "guia_repite", "guia_abre")):
+        return True
     return es_despedida(frase) or coincide("calla", frase) or bool(ordenes_locales(frase, lugar(), ajustes())) or bool(dato_local(frase, ajustes()))
 
 
@@ -1283,6 +1286,14 @@ def _atender(frase: str, *, simular: bool, confirmar: Callable[[list[dict[str, A
         _AHORA.en_curso = (r, ctx, aj)
     notas: list[str] = []
     p = plano(frase)
+    if not solo_molde and guias.es_secreto(frase):   # una clave de Google pegada aquí: ni a la IA ni a la bitácora
+        r.update(frase="••••", tipo="respuesta", decir=idioma.t("Eso es un secreto: no se lo mando a ninguna IA ni lo guardo. Pégalo en Ajustes › Cuentas."))
+        return _cerrar(r, ctx, aj, hilo)
+    # si acaba de preguntar algo, la respuesta es de esa pregunta
+    guia = None if solo_molde or hilo.get("pendiente") else guias.atender(frase, p, coincide, simular)      # 13 §5.12: «conecta Google», «listo»
+    if guia:
+        r.update(tipo="accion" if guia.get("hecho") else "guia", decir=guia["decir"], abrio=bool(guia.get("abrio")))
+        return _cerrar(r, ctx, aj, hilo)
     if cambio and cambio[2]:   # solo cambiar de modo: sin IA
         if cambio[0] == "salir":
             r.update(tipo="respuesta", decir=idioma.t("Listo, salí del modo {modo}.", modo=salio) if salio
@@ -1344,7 +1355,7 @@ def _atender(frase: str, *, simular: bool, confirmar: Callable[[list[dict[str, A
     vueltas_buscar = vueltas_leer = vueltas_ver = 0
     imagen: Path | None = None
     corregido = False
-    notas += _info_ideas(frase, ctx, aj, modo, hilo)
+    notas += _info_ideas(frase, ctx, aj, modo, hilo) + [x for x in (guias.contexto(),) if x]
     leido: list[str] = []                          # el texto de la captura, si a alguna IA le hace falta
 
     def con_texto() -> str:
@@ -1694,6 +1705,9 @@ def _ver(que: str, aj: dict[str, Any], r: dict[str, Any], simular: bool,
          confirmar: Callable[[list[dict[str, Any]]], bool] | None, vistas: list[Path]) -> tuple[str, Path | None]:
     """«ver» (13 §5.5): la ventana activa o la pantalla, como imagen. Avisa antes de tomarla. Devuelve (nota, imagen)."""
     permiso = _permiso_ver(aj)
+    if guias.privado():
+        r["avisos"].append(idioma.t("En este paso se ve tu secreto: no miro la pantalla."))
+        return "RESULTADO de ver: en este paso de la guía hay un secreto a la vista y no se mira. Responde sin verla.", None
     if permiso == "no":
         r["avisos"].append(idioma.t("No veo la pantalla: así está en Ajustes › Asistente."))
         return "RESULTADO de ver: la persona no permite ver la pantalla. Responde sin verla.", None
@@ -1916,8 +1930,9 @@ def _cerrar(r: dict[str, Any], ctx: dict[str, Any], aj: dict[str, Any], hilo: di
     guardar_hilo(aj, hilo)
     ruta = anotar(ctx, aj, r)
     r["bitacora"] = str(ruta) if ruta else ""
+    r["guia"] = guias.ahora()
     # Lo que hizo pudo abrir una ventana, o una terminal que pide la contraseña: el teclado es de esa, no de la tarjeta (13 §11.1)
-    r["suelta"] = bool(hechas)
+    r["suelta"] = bool(r.pop("abrio", False) or hechas)
     return r
 
 
