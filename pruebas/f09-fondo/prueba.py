@@ -163,6 +163,28 @@ es("arranque: tras tres contraseñas malas no se prueban otra vez las guardadas,
 es("arranque: si abrió bien, o no se entiende la orden, no toca nada",
    _reintento("c.service", "/usr/bin/systemd-cryptsetup attach 'c' '/dev/c' '' ''", "success") is None
    and _reintento("d.service", "/usr/bin/otra cosa") is None)
+# «hibernada»: al volver de hibernar, los 2 minutos se cuentan desde que el disco se abre, no desde que enciende
+# Se corre con lo que hay en el initramfs: su intérprete (busybox) y «mkdir», nada más. Con los programas del equipo
+# pasaba una versión que allá fallaba, porque no está «tr».
+(T / "ramfs").mkdir()
+(T / "ramfs/mkdir").symlink_to("/usr/bin/mkdir")
+_BUSYBOX = Path("/usr/lib/initcpio/busybox")
+def _hibernada(nombre, texto):
+    efi, sale = T / f"efi-{nombre}", T / f"gen-{nombre}"
+    efi.mkdir(); sale.mkdir()
+    if texto is not None:
+        (efi / "HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67").write_bytes(b"\x07\0\0\0" + (texto + "\0").encode("utf-16-le"))
+    r = subprocess.run([*([_BUSYBOX, "sh"] if _BUSYBOX.exists() else ["/bin/sh"]), str(REPO / "sistema/arranque/hibernada"), str(sale), str(sale), str(sale)],
+                       env={"PATH": str(T / "ramfs"), "AUNORI_EFIVARS": str(efi)}, capture_output=True, text=True)
+    return (r.returncode, r.stderr, {str(f.relative_to(sale)): f.read_text() for f in sale.rglob("*") if f.is_file()})
+_uuid = "0a1b2c3d-1111-2222-3333-444455556666"
+es("arranque: al volver de hibernar no corre el reloj mientras se escribe la contraseña del disco",
+   _hibernada("si", f'{{"uuid":"{_uuid}","offset":0,"kernelVersion":"7.4.0"}}')
+   == (0, "", {"dev-disk-by\\x2duuid-0a1b2c3d\\x2d1111\\x2d2222\\x2d3333\\x2d444455556666.device.d/90-aunori.conf":
+               "[Unit]\nAfter=cryptsetup.target\nJobTimeoutSec=infinity\nJobRunningTimeoutSec=2min\n"}))
+es("arranque: sin sesión hibernada, o si no se entiende dónde está, no toca nada",
+   _hibernada("no", None) == (0, "", {}) and _hibernada("raro", '{"offset":12}') == (0, "", {})
+   and _hibernada("malo", '{"uuid":"../../x"}') == (0, "", {}))
 from aunori.base import con_corriente  # noqa: E402
 def _equipo(nombre, **aparatos):
     for a, vals in aparatos.items():

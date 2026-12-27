@@ -38,6 +38,11 @@ aunori_reintentos() {   # tres contraseñas malas no dejan el equipo atascado: s
         add_file - '/etc/systemd/system/systemd-cryptsetup@.service.d/aunori.conf' 644
 }
 
+aunori_hibernada() {   # al volver de hibernar, el tiempo se cuenta desde que se abre el disco, no desde que enciende
+    [[ -f $1/hibernada ]] && add_file "$1/hibernada" /usr/lib/systemd/system-generators/aunori-hibernada 755
+    return 0
+}
+
 aunori_nvidia() {   # imprime la GPU NVIDIA que mueve alguna pantalla, o la que eligió el firmware
     local d
     for d in /sys/bus/pci/devices/*; do
@@ -81,12 +86,14 @@ build() {
     aunori_letras
     aunori_momento "$base"
     aunori_reintentos "$base"
+    aunori_hibernada "$base"
     aunori_video "$base"
 }
 
 help() {
     cat <<HELPEOF
 Aunori: la contraseña del disco en todas las pantallas, con la paleta de la hora y letras con acentos.
+Y al volver de hibernar, la sesión espera lo que se tarde en escribirla.
 Con una GPU NVIDIA mete su controlador, menos en el núcleo LTS, que queda de respaldo.
 Para quitar solo el controlador: crea /etc/aunori/sin-video-temprano y rehaz el initramfs.
 HELPEOF

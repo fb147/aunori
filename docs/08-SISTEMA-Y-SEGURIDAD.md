@@ -147,6 +147,7 @@ Wi-Fi (si no responde en 10 s, `wifi-revisar`), Bluetooth, pantalla externa y GP
 |---|---|---|
 | Hibernar en modo `platform`; suspender → hibernar a los 10 min | `hibernacion` | `/etc/systemd/sleep.conf.d/90-aunori.conf` |
 | No hibernar tras actualizar el núcleo (§5.2, regla 10) | `hibernacion` | `/usr/lib/aunori/aunori-nucleo`, desde el gancho de pacman `/etc/pacman.d/hooks/95-aunori-nucleo.hook` |
+| No perder la sesión hibernada por tardar en escribir la contraseña del disco | `arranque` | `sistema/arranque/hibernada`, un generador de systemd que solo vive en el initramfs. systemd espera 2 minutos al disco con la sesión guardada y los cuenta desde que enciende; aquí se cuentan desde que el disco se abre, así que uno que ya no está tampoco deja el equipo esperando. Sin el módulo `arranque` queda lo de systemd |
 | Tapa y botón (§5.2, reglas 1 y 2) | `reposo` | `/etc/systemd/logind.conf.d/90-aunori.conf`; se recarga sin cerrar la sesión |
 | Batería: aviso al 20 %, crítico al 10 %, hibernar al 5 % | `reposo` | `/etc/UPower/UPower.conf.d/90-aunori.conf` |
 | El USB no despierta | `reposo` | Regla de udev `/etc/udev/rules.d/90-aunori-usb.rules`, sin nombres del equipo |

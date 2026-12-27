@@ -58,7 +58,7 @@ sed -E "s/^idioma=.*/idioma=$idioma_cod/" "$AUNORI_DIR/sistema/sddm/aunori/theme
 # ¿Cambió algo de lo que viaja en el initramfs? La paleta de la hora no cuenta: la elige «momento».
 sin_paleta() { sed 's/^PALETA = .*/PALETA/' "$1" 2>/dev/null; }
 rehacer=0
-for f in "$AUNORI_DIR"/sistema/arranque/{momento,video,reintento,aunori-momento.service,aunori-video.service}; do igual "$f" "$ARR/$(basename "$f")" || rehacer=1; done
+for f in "$AUNORI_DIR"/sistema/arranque/{momento,video,reintento,hibernada,aunori-momento.service,aunori-video.service}; do igual "$f" "$ARR/$(basename "$f")" || rehacer=1; done
 igual "$AUNORI_DIR/sistema/arranque/gancho" /etc/initcpio/install/aunori || rehacer=1
 igual "$AUNORI_DIR/sistema/arranque/90-aunori.conf" /etc/mkinitcpio.conf.d/90-aunori.conf || rehacer=1
 [ "$(cd "$tmp/plymouth" && find . -type f | sort)" = "$(cd "$TEMA" 2>/dev/null && find . -type f | sort)" ] || rehacer=1
@@ -125,7 +125,7 @@ fi
 
 # ── El gancho del initramfs y lo que lleva dentro, y la paleta de la hora también al apagar y reiniciar
 root install -d -m 0755 "$ARR" /etc/initcpio/install /etc/mkinitcpio.conf.d
-root install -m 0755 "$AUNORI_DIR"/sistema/arranque/{momento,video,reintento} "$ARR/"
+root install -m 0755 "$AUNORI_DIR"/sistema/arranque/{momento,video,reintento,hibernada} "$ARR/"
 root install -m 0644 "$AUNORI_DIR"/sistema/arranque/{aunori-momento.service,aunori-video.service} "$ARR/"
 root install -m 0644 "$AUNORI_DIR/sistema/arranque/gancho" /etc/initcpio/install/aunori
 root install -m 0644 "$AUNORI_DIR/sistema/arranque/90-aunori.conf" /etc/mkinitcpio.conf.d/90-aunori.conf

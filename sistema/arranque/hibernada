@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Aunori: generador de systemd, solo dentro del initramfs (04 §6.1, 08 §5.6).
+#
+# Al volver de hibernar, systemd da 2 minutos para que aparezca el disco con la sesión guardada, y los cuenta
+# desde que enciende: si el disco está cifrado, también mientras espera la contraseña. Quien tardaba más en
+# escribirla perdía la sesión. Aquí la cuenta empieza cuando el disco ya se abrió; el límite se queda, para
+# que un disco que ya no está no deje el equipo esperando para siempre.
+#
+# En el initramfs casi no hay programas (no está ni «tr»): aquí solo se usa el intérprete, y «mkdir».
+var="${AUNORI_EFIVARS:-/sys/firmware/efi/efivars}/HibernateLocation-8cf2644b-4b0b-428f-9387-6d876050dc67"
+[ -n "$1" ] && [ -r "$var" ] || exit 0
+IFS= read -r dato < "$var"          # viene en UTF-16: «read» se salta los ceros de en medio
+case $dato in *'"uuid"'*:*'"'*'"'*) ;; *) exit 0 ;; esac
+uuid=${dato#*'"uuid"'}; uuid=${uuid#*:}; uuid=${uuid#*'"'}; uuid=${uuid%%'"'*}
+case $uuid in '' | *[!0-9A-Fa-f-]*) exit 0 ;; esac
+unidad='dev-disk-by\x2duuid-'
+while :; do
+    case $uuid in *-*) unidad="$unidad${uuid%%-*}\\x2d"; uuid=${uuid#*-} ;; *) unidad="$unidad$uuid.device"; break ;; esac
+done
+mkdir -p "$1/$unidad.d" || exit 0
+printf '%s\n' '[Unit]' 'After=cryptsetup.target' 'JobTimeoutSec=infinity' 'JobRunningTimeoutSec=2min' > "$1/$unidad.d/90-aunori.conf"
+exit 0

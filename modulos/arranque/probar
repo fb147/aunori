@@ -20,7 +20,7 @@ else
     printf '  —     %s\n' "$(t "el fondo de la entrada se crea al entrar por primera vez a Aunori")"
 fi
 al_dia=1
-for f in momento video reintento aunori-momento.service aunori-video.service; do igual "$AUNORI_DIR/sistema/arranque/$f" "/usr/lib/aunori/arranque/$f" || al_dia=0; done
+for f in momento video reintento hibernada aunori-momento.service aunori-video.service; do igual "$AUNORI_DIR/sistema/arranque/$f" "/usr/lib/aunori/arranque/$f" || al_dia=0; done
 igual "$AUNORI_DIR/sistema/arranque/gancho" /etc/initcpio/install/aunori && igual "$AUNORI_DIR/sistema/arranque/90-aunori.conf" /etc/mkinitcpio.conf.d/90-aunori.conf || al_dia=0
 [ $al_dia = 1 ] && ok "$(t "gancho del initramfs al día")" || mal "$(t "gancho del initramfs ausente o viejo: corre «instalar --modulos arranque»")"
 [ -f /usr/share/plymouth/themes/aunori/config.json ] && ok "$(t "el tema del arranque tiene su configuración")" || mal "$(t "el tema del arranque es de una versión anterior: corre «instalar --modulos arranque»")"
