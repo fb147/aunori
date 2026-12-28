@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 # No dependen entre sí (cada una en su carpeta temporal): corren a la vez y se muestran en orden. Varias miden tiempos:
 # en un equipo de pocos hilos, todas juntas se estorbaban y fallaba una distinta cada vez. Van tantas como la mitad de sus hilos.
 juntas=$(( $(nproc) / 2 )); [ "$juntas" -ge 1 ] || juntas=1
-pruebas=(prueba.py prueba_voz.py prueba_conversar.py prueba_chalan.py prueba_opcionales.py prueba_manos.py prueba_encima.py prueba_nombre.py prueba_cosas.py prueba_archivos.py prueba_equipo.py prueba_programas.py prueba_escrito.py prueba_guia.py prueba_oido.py prueba_apagar.py galeria.sh)
+pruebas=(prueba.py prueba_voz.py prueba_conversar.py prueba_chalan.py prueba_opcionales.py prueba_manos.py prueba_encima.py prueba_atencion.py prueba_nombre.py prueba_cosas.py prueba_archivos.py prueba_equipo.py prueba_programas.py prueba_escrito.py prueba_guia.py prueba_oido.py prueba_apagar.py teclado.sh galeria.sh)
 sal=$(mktemp -d)
 for x in "${pruebas[@]}"; do
   while [ "$(jobs -rp | wc -l)" -ge "$juntas" ]; do sleep 0.1; done

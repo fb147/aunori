@@ -146,7 +146,7 @@ Todo lo que no es la frase va marcado como **información**, con la regla 6.
 Un objeto JSON. Claude Code y Antigravity lo validan contra un esquema; a opencode se le pide en el texto y Aunori lo valida al recibirlo:
 
 ```json
-{"tipo": "accion | respuesta | pregunta | tarea | no_puedo",
+{"tipo": "accion | respuesta | pregunta | tarea | no_puedo | silencio",
  "decir": "lo que se dirá si todo sale bien (máximo 2 frases cortas)",
  "acciones": ["aunori pantalla brillo 50", "abrir ~/Escuela/Álgebra"],
  "buscar": "beta 2.0 · o null",
@@ -161,6 +161,7 @@ Un objeto JSON. Claude Code y Antigravity lo validan contra un esquema; a openco
  "fin": false}
 ```
 
+- `silencio`: se oyó por el micrófono y no era con él: no contesta (§10.11). Aunori le dice cómo llegó la frase; a algo escrito siempre se contesta.
 - `leer`: archivos del lugar cuyo contenido necesita (§7.2). Aunori los lee, con permiso, y vuelve a preguntar.
 - `biografia` e `historia`: cambios a la biografía del lugar (§8.3). Las secciones son claves fijas: `frase`, `que_es`, `que_se_espera`, `en_que_va`, `decisiones`, `como_trabajar`, `archivos`.
 - `idea`: el documento del modo ideas (§7.3).
@@ -224,7 +225,7 @@ Son acciones del motor (`motor/aunori/abrir.py`), así que valen igual por voz, 
 | `aunori web recordar "<nombre>" <dirección>` | Guarda un sitio propio. Confirma |
 | `aunori grupo ir <lugar>` | Va a un elemento, a un entorno o a Libre |
 
-- **La app se reconoce como suena:** por su nombre, en cualquier idioma, o por lo que es («el navegador», «la terminal»). Tolera cómo lo escribe el oído («sen», «cen» → Zen). Si hay duda no adivina: dice las que se parecen. `apodos` agrega nombres propios.
+- **La app se reconoce como suena:** por su nombre, o por lo que es («el navegador», «la terminal»). Tolera cómo lo escribe el oído («sen», «cen» → Zen). Si hay duda no adivina: dice las que se parecen. `apodos` agrega nombres propios.
 - **Un sitio propio** (una nube de casa, un Jellyfin) se guarda una vez: «Jellyfin está en 192.168.1.20:8096», o `aunori web recordar "Jellyfin" 192.168.1.20:8096`. Pregunta antes, porque un sitio guardado se abre después sin preguntar, y tiene Deshacer. Si se pide uno que no conoce, dice cómo enseñárselo.
 - **Lo que pasa dentro de una app o un sitio** (elegir un capítulo, mandar un mensaje) no lo puede hacer: hace lo que sí puede, abrirlo donde se pidió, y dice en una frase qué falta. Vale en todos los modos.
 - **`en <lugar>`** la abre allá **sin mover a la persona ni quitarle el foco**: ni parpadea en el escritorio que está viendo. Es una regla de ventana encendida solo mientras abre (`E.abrir_en`), porque un navegador que ya está abierto crea la ventana nueva desde su propio proceso. Hay una por app y lugar, que se vuelve a usar: las reglas de Hyprland no se quitan. Sin lugar, se abre donde se está.
@@ -405,8 +406,8 @@ Las frases más comunes se resuelven **sin IA, sin red y al instante**: «brillo
   - Las palabras que marcan todo eso están en `partes`, en el mismo archivo, por idioma.
 - **Con apps, sitios, lugares, pantallas, aparatos, redes, paneles y ventanas, el patrón no basta:** se comprueba que exista (`comprueba`). «Abre Zen» es local; «abre el informe de ayer» va a la IA.
 - **Las piezas** (`piezas`, por idioma) son trozos con nombre que se repiten: `{{on}}` es «pon, activa, enciende, prende…». Se escribe `{{on}} {{bluetooth}}` en vez de la lista entera, y agregar un verbo a una pieza lo agrega a todas las frases.
-- **Un dato que ya se tiene se contesta al momento** (`di` en vez de `accion`): la hora, la fecha, la batería, el clima, la canción, la red y el espacio en disco. Si no se sabe, contesta la IA.
-- **«¿La dejo así?»** tiene sus respuestas: `conserva` («déjala así», «se ve bien») y `regresa` («como estaba», «regrésala»), en cualquier idioma, además de «sí» y «no».
+- **Un dato que ya se tiene se contesta al momento** (`di` en vez de `accion`): la hora, la fecha, la batería, el clima, la canción, la red y el espacio en disco; y lo que solo él sabe: «hola», «¿me oyes?», «repite», «sigue». Si no se sabe, contesta la IA.
+- **«¿La dejo así?»** tiene sus respuestas: `conserva` («déjala así», «se ve bien») y `regresa` («como estaba», «regrésala»), además de «sí» y «no».
 - **Todo lo del Centro de control es local:** luz nocturna, Bluetooth, Wi-Fi, avión, VPN, micrófono, perfil de energía, No dormir, escala, capturas, paneles, temporizador, ventanas y escritorios (§5.10).
 - **Sin red ni cerebro**, el asistente sigue entendiendo estas frases y dice claramente que lo demás necesita una IA.
 
@@ -587,7 +588,7 @@ Cada conversación queda en Markdown, en un archivo por día. **La escribe Aunor
 - **Audífonos Bluetooth:** al abrir su micrófono cambian a modo de llamada y algunos mandan «pausa» por su cuenta. Esa tecla (`XF86AudioPause`) solo pausa; nunca reanuda. Al dejar de escuchar siguen unos 4 s en ese modo, con sonido de teléfono: la voz espera a que salgan de él, 5 s como máximo. La tarjeta no espera.
 - **Sigue la conversación** (`oido.seguir`, segundos; 0 la apaga): al terminar de responder vuelve a escuchar, con una nota suave, para contestarle sin tecla ni nombre. La tarjeta deja la respuesta a la vista mientras tanto.
   - Si nadie habla en ese tiempo, termina sin avisos. Tras una frase local («baja el volumen») espera la mitad, porque lo que sonaba sigue en pausa.
-  - Termina al despedirse («gracias», «eso es todo», «termina la conversación»: la lista `fin` de `frases.json`, en cualquier idioma y sin IA; lo que suena casi igual, como «pinde la conversación», también), si la IA entiende que eso quiere (`fin`, §5.2), al cerrarla, tras una orden sobre los medios («pon la música») o a las 20 vueltas seguidas, para que un ruido de fondo no gaste la IA.
+  - Termina al despedirse («gracias», «eso es todo», «termina la conversación»: la lista `fin` de `frases.json`, sin IA; lo que suena casi igual, como «pinde la conversación», también), si la IA entiende que eso quiere (`fin`, §5.2), al cerrarla, tras una orden sobre los medios («pon la música») o a las 20 vueltas seguidas, para que un ruido de fondo no gaste la IA.
   - No sigue tras dictar, escribirle o leer una respuesta de Claude Code.
   - La tecla en ese momento es un toque normal: escucha con la espera completa. Mientras piensa, la tecla abandona esa pregunta y escucha otra.
   - Tras una orden sobre la música, o con un juego enfrente, no sigue.
@@ -689,7 +690,7 @@ Mientras habla, el micrófono sigue abierto. Si la persona habla, el asistente *
 - **No se oye a sí mismo.** Aunori sabe qué está sonando en cada instante. Compara lo que oye el micrófono con eso, a distintos retrasos: si sube y baja igual, es su eco y aprende qué tan fuerte llega; si suena bastante más que ese eco, o no se parece, es la persona. Con audífonos no hay eco y basta una voz normal; con bocinas hay que hablar algo más fuerte que él.
 - Hacen falta unos 0,25 s de voz seguida: un golpe o una tecla no lo callan.
 - **Falsa alarma** (una tos, un ruido, su propio eco): si no se entiende nada, sigue desde la frase en que iba. Tras dos, termina de hablar sin escuchar.
-- **«Ajá», «ok», «claro»** no son un pedido: sigue hablando. **«Para», «cállate», «espera»** lo callan y se queda escuchando. Son las listas `asiente` y `calla` de `frases.json`.
+- **«Ajá», «ok», «claro»** no son un pedido, y lo que no parece para él (§10.11) tampoco: sigue hablando. **«Sigue»**, después de callarlo, dice lo que le faltó. **«Para», «cállate», «espera»** lo callan y se queda escuchando. Son las listas `asiente` y `calla` de `frases.json`.
 - **Audífonos Bluetooth:** oír mientras habla los deja en modo de llamada durante la conversación, con sonido de teléfono. A cambio no hay que esperar el cambio de modo entre frase y frase.
 - `oido.interrumpir`: `sí` (de fábrica), `sin-bluetooth` (con ese micrófono solo lo calla la tecla) o `no`.
 - **No con un juego enfrente:** ahí la voz puede ir para otros jugadores. La tecla sí lo calla.
@@ -710,15 +711,16 @@ Mientras habla, el micrófono sigue abierto. Si la persona habla, el asistente *
 | Momento | Se oye (`voz.senales`) | La luz | La tarjeta |
 |---|---|---|---|
 | El micrófono se está abriendo: aún no oye | Nada | Un tramo corto y tenue en el centro | «Abriendo el micrófono…» si tarda más de 0,3 s |
-| **Ya te oye** | Dos notas que suben | Se abre de golpe a todo el ancho | «Escuchando…»; las barras siguen tu voz |
-| **Te oye hablar**: detectó tu voz, también si la interrumpes o mientras piensa | Si la interrumpes, una nota | Un destello, y la línea más gruesa mientras hablas. Si estaba contestando o pensando, además se cierra y se abre de golpe | El borde se enciende en `acento`, «Te oigo…», y tus palabras conforme las dices; su respuesta anterior queda arriba, tenue |
+| **Ya te oye** | Dos notas que suben | Se abre de golpe a todo el ancho | «Escuchando…»; tu voz nace al centro de las barras y viaja hacia los lados |
+| **Te oye hablar**: detectó tu voz, también si la interrumpes o mientras piensa | Si la interrumpes, una nota | Un destello, y la línea engorda con tu voz. Si estaba contestando o pensando, además se cierra y se abre de golpe | El borde se enciende en `acento`, «Te oigo…», y tus palabras conforme las dices; su respuesta anterior queda arriba, tenue |
 | Hiciste una pausa: está por terminar | Nada | Se va cerrando hacia el centro; si sigues hablando, se abre otra vez | Aparece lo que entendió hasta ahí |
 | **Dejó de oírte: transcribe** | Dos notas que bajan | Un tramo corto en el centro, que late | «Transcribiendo…» |
 | Piensa | Nada | El tramo corre de lado a lado | «Pensando…» |
 | **Mira tu pantalla** (§5.5) | Un clic de cámara y «Miro tu pantalla» | Completa, de otro color | «Mirando tu pantalla…» |
 | Contesta | Su voz | Otro color; sube con **su** voz | «Contestando…» |
 | Pregunta si lo hace | Su voz | Quieta, en `aviso` | Lo que va a hacer |
-| Sigue la conversación | Una nota | Como al escuchar | Con la respuesta a la vista |
+| Sigue la conversación | Una nota | Como al escuchar; se va cerrando conforme se acaba el rato de espera | Con la respuesta a la vista; las barras se apagan igual |
+| Oyó algo que no era para él (§10.11) | Nada | Sigue igual | La respuesta sigue a la vista; no contesta ni avisa |
 | Cumplió una orden | La nota de §10.7 | Se cierra | «✓» |
 
 - El estado publica `oyendo` (el micrófono entrega audio) y `cierre` (de 0 a 1: cuánto falta para que la pausa termine la escucha).
@@ -730,6 +732,32 @@ Mientras habla, el micrófono sigue abierto. Si la persona habla, el asistente *
 - `luz`: sí / no. La luz está en `05` §20.
 
 ---
+
+**La voz va aparte del estado.** Su nivel y la pausa se escriben unas 20 veces por segundo en `$XDG_RUNTIME_DIR/aunori/asistente/nivel` («0.42 0.00»), sin tocar `estado.json`: la onda la sigue de cerca y lo demás no se relee ni se redibuja.
+
+### 10.11 Cuándo contestar y cuándo callarse
+
+Contestar a algo que no era para él estorba más que no contestar. Lo decide el equipo, sin IA (`atencion.py`), antes de atender lo que se oyó; lo que ahí queda en duda lo decide la IA.
+
+- **Solo tus idiomas** (`oido.idiomas`): de fábrica, el de Aunori y el inglés. Parakeet adivina entre 25; si lo que escribió no es de los tuyos, lo intenta un poco más rápido y un poco más lento, y si sigue igual, no cuenta. Las frases locales y las listas («gracias», «cállate»…) valen solo en tus idiomas. Contesta en el principal, o en el que le hables si es de los tuyos.
+- **Agregar un idioma** es agregar una entrada a `idiomas.json` (de fábrica en `plantillas/asistente`, propia en `~/.config/aunori/personal/asistente`): sus letras, sus palabras comunes y las que dejan una frase a medias. Trae español, inglés, portugués, italiano, ruso, francés y alemán.
+- **Una frase a medias se espera:** «pon música de…», «abre Zen y». Si termina en una palabra que pide otra, el silencio que cierra la escucha sube a `oido.pausa_a_medias`, solo esa vez.
+- **Su nombre mal oído** («Nolly», «Mori») se quita de la frase. Si solo dijo su nombre, espera la orden, sin preguntarle a la IA; si no llega, se cierra callado: quizá nadie lo llamó.
+- **Siguiendo la conversación nadie lo llamó**, así que es más exigente (`oido.atencion`):
+
+| Lo que oye | Qué hace |
+|---|---|
+| Una orden que conoce, su nombre, o más de dos palabras | Lo atiende. Si la IA nota que no era con ella, devuelve «silencio» (§5.2) y no contesta |
+| Una o dos palabras que piden algo: «ciérrala», «¿por qué?», «la otra» | Lo atiende |
+| Una o dos palabras que no: «registrado como» | Lo deja pasar y sigue oyendo lo que quede del rato |
+| «Ajá», «ok», «perfecto», «cállate», «no es contigo», «olvídalo» | Termina, sin decir nada |
+| «Espera», «déjame pensar» | Sigue oyendo, callado, hasta 25 s |
+| Algo mucho más bajo que tu voz: la tele, alguien lejos | Ni lo toma como voz |
+
+- **Si él preguntó algo**, una palabra es la respuesta («ok», «Juegos») y se atiende.
+- **Tras dos seguidas que la IA dio por ajenas**, deja de escuchar. Lo que se descarta aquí no se manda a nadie ni queda en la bitácora; lo que descarta la IA sí queda, con la nota «No era para mí».
+- **Con la tecla o su nombre** casi todo se atiende: solo se deja pasar un ruido («mmm») y otro idioma.
+- **Sin IA, al momento:** «hola», «¿me oyes?», «repite», «sigue», y abrir tus carpetas («abre Descargas»). «Baja el volumen 10 %» lo baja eso; «al 10 %», lo deja ahí.
 
 ## 11. Superficie
 
@@ -752,6 +780,21 @@ Todo con teclado y ratón (`01` regla 6). `shell/galeria_asistente.qml` la dibuj
 - **Mientras se escribe, el teclado es de la tarjeta** y la tarjeta no se va. Con una respuesta se queda, para seguir escribiendo; **si hizo algo, suelta el teclado** (`suelta` en su estado): lo que abrió puede ser una terminal que pide la contraseña, y nunca debe acabar en el cuadro. Si solo cumplió la orden («abre el correo»), además se va sola; si tiene algo que contar, se hace a un lado. También lo suelta un clic fuera, o el mismo atajo otra vez.
 - **Esc:** con algo escrito, lo borra; vacío, cierra, como el botón. **Al pedir permiso** (§10.8), Enter con el cuadro vacío es «sí» y Esc, «no»; también valen «sí» y «no» escritos, incluso para lo que no se puede deshacer, y otra frase es un pedido nuevo. Las teclas globales no se toman entonces: el Enter de una frase a medias nunca puede ser un «sí».
 - **En pantalla completa o con un juego enfrente** sale la tarjeta, no la píldora: se pidió a propósito.
+
+**Todo con el teclado** (`05` §20):
+
+| Tecla | Qué hace |
+|---|---|
+| ↑ ↓ | Lo que ya le pediste, escrito o hablado (solo en memoria) |
+| Tab, Mayús + Tab; en un botón, también las flechas | Recorre enlaces, botones de la guía, **Deshacer** y la confirmación; Enter pulsa |
+| Escribir, esté donde esté | Va al cuadro |
+| Re Pág, Av Pág | Desplaza la respuesta |
+| Ctrl + C · Ctrl + R | Copia la respuesta · la lee en voz alta |
+| Ctrl + Z, con el cuadro vacío | Deshace lo último que hizo |
+| Ctrl + N | Conversación nueva: lo de antes no cuenta |
+| Alt + → · Alt + ← | En una guía, «listo» y «atrás» |
+| F1 | Enseña las teclas |
+| Esc | De un botón, al cuadro; en el cuadro, borra y luego cierra |
 
 La orden es `aunori-asistente escrito "<texto>"` (vacía: solo deja de escuchar). La superficie: `05` §20.
 
@@ -807,7 +850,7 @@ Los trabajos largos («revisa mi informe y corrige la ortografía»), el código
 
 ## 13. Ajustes
 
-**De fábrica** en `plantillas/asistente/ajustes.json`; **propios** en `~/.config/aunori/personal/asistente/ajustes.json`, que mandan. **Ajustes › Asistente** los cambia con acciones del motor (`aunori asistente nombre|voz|velocidad|ordenes|interrumpir|senales|luz|cosas|equipo|correo|encargos|cerebros|modelo|esfuerzo|oido-modelo|oido-cargado|oido-aceleracion|signos|ventana|leer|capturas|juego|claude-code|palabra|sensibilidad|medios|seguir|bitacora|bitacora-dias`), con registro y Deshacer; lo que vuelve al valor de fábrica se quita de los propios, para que un cambio de fábrica posterior sí llegue. Las voces se escuchan antes de elegirlas («Escuchar las voces»: baja la que falte). El servicio relee los ajustes al cambiar. Lo demás de la tabla se edita a mano en los propios.
+**De fábrica** en `plantillas/asistente/ajustes.json`; **propios** en `~/.config/aunori/personal/asistente/ajustes.json`, que mandan. **Ajustes › Asistente** los cambia con acciones del motor (`aunori asistente nombre|voz|velocidad|idiomas|atencion|pausa|ordenes|interrumpir|senales|luz|cosas|equipo|correo|encargos|cerebros|modelo|esfuerzo|oido-modelo|oido-cargado|oido-aceleracion|signos|ventana|leer|capturas|juego|claude-code|palabra|sensibilidad|medios|seguir|bitacora|bitacora-dias`), con registro y Deshacer; lo que vuelve al valor de fábrica se quita de los propios, para que un cambio de fábrica posterior sí llegue. Las voces se escuchan antes de elegirlas («Escuchar las voces»: baja la que falte). El servicio relee los ajustes al cambiar. Lo demás de la tabla se edita a mano en los propios.
 
 | Ajuste | Opciones | Por omisión |
 |---|---|---|
@@ -832,7 +875,9 @@ Los trabajos largos («revisa mi informe y corrige la ortografía»), el código
 | `oido.motor` | parakeet / whisper-cpp / openai-whisper / vacío | Vacío: whisper-cpp si está, si no openai-whisper, si no Parakeet |
 | `oido.modelo` · `oido.aceleracion` · `oido.cargado` | base/small · auto/cpu/cuda/vulkan · siempre/al usar | small · auto · al usar |
 | `oido.descargar_tras` | Segundos sin uso antes de soltar el modelo | 300 |
-| `oido.idioma` | Código de idioma | Vacío: el de Aunori |
+| `oido.idiomas` | Lista de códigos, el principal primero (§10.11). `oido.idioma`, de uno solo, se sigue respetando | Vacía: el de Aunori y el inglés |
+| `oido.atencion` | normal / nombre / todo: a qué le hace caso siguiendo la conversación (§10.11) | normal |
+| `oido.pausa_a_medias` | Segundos que espera si la frase quedó a medias; 0, lo mismo que siempre (§10.11) | 1,8 |
 | `oido.pausa` · `oido.pausa_dictado` · `oido.pausa_mantener` · `oido.espera` · `oido.maximo` | Segundos | 0,7 · 0,9 · 3 · 6 · 30 |
 | `oido.en_vivo` | auto / sí / no: mostrar lo que se dice mientras se dice (§10.1) | auto |
 | `oido.pausar_medios` | sí / no (§10.2) | sí |

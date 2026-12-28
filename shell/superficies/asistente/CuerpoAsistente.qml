@@ -9,7 +9,7 @@ import QtQuick
 import qs.comun
 import qs.controles
 
-Item {
+FocusScope {
     id: c
     property var d: Asistente
     property bool pildora: false
@@ -17,7 +17,52 @@ Item {
     property var pantalla: null
     property point ventana
     readonly property bool encima: hh.hovered
-    readonly property bool conTeclado: cuadro.foco
+    // ── Con el teclado (05 §20): Tab recorre lo que hay, Esc regresa al cuadro y luego cierra ──
+    readonly property bool conTeclado: activeFocus
+    property int _atras: 0                                                    // cuántas frases atrás va con ↑
+    property string _borrador: ""                                            // lo que se estaba escribiendo antes de ↑
+    property bool verTeclas: false
+    readonly property var ultimoPaso: (d.pasos || []).slice().reverse().find(p => p.ok && p.deshacible && !!p.registro && !d.deshechos[p.registro]) || null
+    function _historia(n) {
+        const h = d.dichos || []
+        const i = Math.max(0, Math.min(h.length, _atras + n))
+        if (i === _atras) return
+        if (_atras === 0) _borrador = cuadro.texto
+        _atras = i
+        cuadro.texto = i === 0 ? _borrador : h[h.length - i]
+        cuadro.alFinal()
+    }
+    function _paso(adelante) {
+        const x = Window.activeFocusItem, n = x ? x.nextItemInFocusChain(adelante) : null
+        if (n) n.forceActiveFocus(adelante ? Qt.TabFocusReason : Qt.BacktabFocusReason)
+    }
+    function _hoja(dy) { hoja.contentY = Math.max(0, Math.min(Math.max(0, hoja.contentHeight - hoja.height), hoja.contentY + dy)) }
+    function tecla(ev) {
+        const ctrl = ev.modifiers & Qt.ControlModifier, alt = ev.modifiers & Qt.AltModifier, enCuadro = cuadro.foco
+        ev.accepted = true
+        if (ev.key === Qt.Key_Escape) { if (!enCuadro) cuadro.enfocar(); else if (verTeclas) verTeclas = false; else if (cuadro.texto === "") Asistente.escapar(); else ev.accepted = false }
+        else if (ev.key === Qt.Key_F1) verTeclas = !verTeclas
+        else if (ev.key === Qt.Key_PageUp) _hoja(-hoja.height * 0.8)
+        else if (ev.key === Qt.Key_PageDown) _hoja(hoja.height * 0.8)
+        else if (ctrl && ev.key === Qt.Key_N) { cuadro.texto = ""; Asistente.nueva() }
+        else if (ctrl && ev.key === Qt.Key_R && d.decir !== "") Asistente.orden(["leer"])
+        else if (ctrl && ev.key === Qt.Key_Z && cuadro.texto === "" && ultimoPaso) Asistente.deshacer(ultimoPaso.registro)
+        else if (ctrl && ev.key === Qt.Key_C && cuadro.seleccion === "" && d.decir !== "") { Abrir.app(["wl-copy", "--", d.decir]); Estado.pildora(Idioma.t("Copiado")) }
+        else if (alt && ev.key === Qt.Key_Right && c.guia.paso) Asistente.enviar("listo")
+        else if (alt && ev.key === Qt.Key_Left && c.guia.paso > 1) Asistente.enviar("atrás")
+        else if (enCuadro && ev.key === Qt.Key_Up) _historia(1)
+        else if (enCuadro && ev.key === Qt.Key_Down) _historia(-1)
+        else if (!enCuadro && (ev.key === Qt.Key_Left || ev.key === Qt.Key_Up)) _paso(false)
+        else if (!enCuadro && (ev.key === Qt.Key_Right || ev.key === Qt.Key_Down)) _paso(true)
+        else if (!enCuadro && !ctrl && !alt && ev.text.length > 0 && ev.text > " " && ev.key !== Qt.Key_Delete) {   // escribir es escribirle, esté donde esté
+            cuadro.enfocar(); cuadro.alFinal(); cuadro.texto += ev.text }
+        else ev.accepted = false
+    }
+    Keys.onPressed: ev => tecla(ev)
+    // si el botón que tenía el teclado se fue (ya se hizo, cambió el paso), regresa al cuadro
+    function _cuidarFoco() { if (cuadro.abierto && !cuadro.foco && !(c.activeFocus && Window.activeFocusItem !== c && Window.activeFocusItem.visible && Window.activeFocusItem.enabled)) cuadro.enfocar() }
+    readonly property int _vez: d.vez || 0
+    on_VezChanged: Qt.callLater(_cuidarFoco)
     readonly property bool sigue: d.estado === "escuchando" && !!d.sigue     // espera otra frase, con la respuesta a la vista
     readonly property bool escuchando: d.estado === "escuchando" && !sigue
     readonly property bool conNivel: d.estado === "escuchando" || d.estado === "aprendiendo"
@@ -53,9 +98,9 @@ Item {
         radius: (c.pildora ? c.height / 2 : Tema.radios.panel) + c.destello * 3
         color: "transparent"
         border.width: 2 + 2 * c.destello; border.color: Tema.acento
-        opacity: c.hablas ? 0.55 + 0.45 * c.destello : 0
+        opacity: c.hablas ? Math.min(1, (Tema.reducido ? 0.55 : 0.3 + 0.6 * c.d.nivel) + 0.45 * c.destello) : 0
         visible: opacity > 0.01
-        Behavior on opacity { enabled: !Tema.reducido && !brilla.running; NumberAnimation { duration: Tema.tiempo("desvanecer") } }
+        Behavior on opacity { enabled: !Tema.reducido && !brilla.running; NumberAnimation { duration: Tema.tiempo(c.hablas ? "voz" : "desvanecer") } }
     }
 
     // ── La píldora: una línea ──
@@ -93,7 +138,7 @@ Item {
                         estilo: c.d.trabajando ? "control" : "meta"; font.weight: c.d.trabajando ? 600 : 400
                         color: c.d.trabajando ? Tema.textoFuerte : Tema.textoSecundario }
             }
-            BotonRedondo { id: cerrar; icono: "cerrar"; anchors.verticalCenter: parent.verticalCenter; onPulsado: Asistente.cerrar() }
+            BotonRedondo { id: cerrar; icono: "cerrar"; activeFocusOnTab: false; anchors.verticalCenter: parent.verticalCenter; onPulsado: Asistente.cerrar() }
         }
 
         Texto {   // lo último que dijo, mientras hablas tú: arriba y tenue, como en una plática
@@ -180,6 +225,7 @@ Item {
             visible: c.conNivel || c.d.estado === "transcribiendo" || c.d.estado === "pensando" || c.d.estado === "hablando" || (c.confirmando && !!c.d.oye)
             width: parent.width
             estado: c.d.estado; nivel: c.d.nivel; cierre: c.d.cierre; oyendo: c.d.oyendo; mira: c.d.mirando !== ""
+            pulso: c.d.pulso || 0; resta: c.d.resta === undefined ? 1 : c.d.resta
         }
 
         // lo hecho: ✓ o ✗, el mensaje del motor y Deshacer
@@ -243,12 +289,37 @@ Item {
             width: parent.width
             simFoco: !!c.d.simFoco
             pista: Idioma.t("Escribe aquí y pulsa Enter")
-            onAceptado: { Asistente.enviar(texto); texto = "" }
-            alTeclear: ev => { if (ev.key === Qt.Key_Escape && texto === "") { Asistente.escapar(); ev.accepted = true } }
+            onAceptado: { Asistente.enviar(texto); texto = ""; c._atras = 0 }
+            alTeclear: ev => c.tecla(ev)
             readonly property bool abierto: c.ver && !!c.d.escribiendo
-            onAbiertoChanged: if (abierto) enfocar(); else cuerpo.forceActiveFocus()      // lo escrito a medias se queda
+            onAbiertoChanged: { c._atras = 0; if (abierto) enfocar(); else { c.verTeclas = false; cuerpo.forceActiveFocus() } }      // lo escrito a medias se queda
             Component.onCompleted: if (abierto) enfocar()
             MouseArea { anchors.fill: parent; enabled: !cuadro.abierto; visible: enabled; cursorShape: Qt.IBeamCursor; onClicked: Asistente.escribir(false) }
+        }
+
+        // qué se puede hacer sin soltar el teclado: una línea; con F1, todas
+        Texto {
+            visible: cuadro.visible && (cuadro.abierto || !!c.d.escribiendo) && !c.verTeclas
+            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+            estilo: "meta"; color: Tema.textoSecundario
+            text: c.confirmando ? Idioma.t("Enter: hacerlo · Esc: no · Tab: botones")
+                  : c.guia.paso ? Idioma.t("Alt →: listo · Alt ←: atrás · Tab: botones · F1: teclas")
+                  : Idioma.t("↑: lo anterior · Tab: botones · Esc: cerrar · F1: teclas")
+        }
+        Column {
+            visible: cuadro.visible && c.verTeclas
+            width: parent.width; spacing: 3
+            Repeater {
+                model: [["↑  ↓", Idioma.t("Lo que ya le pediste")], ["Tab", Idioma.t("Recorrer los botones; Enter los pulsa")], ["Re Pág  Av Pág", Idioma.t("Desplazar la respuesta")],
+                        ["Ctrl + C", Idioma.t("Copiar la respuesta")], ["Ctrl + R", Idioma.t("Leerla en voz alta")], ["Ctrl + Z", Idioma.t("Deshacer lo último que hizo")],
+                        ["Ctrl + N", Idioma.t("Conversación nueva")], ["Super + " + Idioma.t("Espacio"), Idioma.t("Hablarle")], ["Esc", Idioma.t("Volver al cuadro, o cerrar")]]
+                Row {
+                    required property var modelData
+                    width: cuerpo.width; spacing: 10
+                    Texto { width: 128; horizontalAlignment: Text.AlignRight; estilo: "meta"; font.weight: 700; color: Tema.textoFuerte; text: modelData[0] }
+                    Texto { width: parent.width - 138; elide: Text.ElideRight; estilo: "meta"; color: Tema.textoSecundario; text: modelData[1] }
+                }
+            }
         }
     }
 }

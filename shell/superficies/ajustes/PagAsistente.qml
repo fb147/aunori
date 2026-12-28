@@ -319,6 +319,19 @@ Pagina {
                          opciones: [Idioma.t("No"), "5 s", "8 s", "15 s"]
                          actual: v.indexOf(Number(p.oido.seguir ?? 8))
                          onElegido: i => p.hacer(["asistente", "seguir", String(v[i])], "ast-seguir") } }
+        Fila { aj: p.aj; clave: "ast-atencion"; titulo: Idioma.t("A qué le hace caso"); visible: Number(p.oido.seguir ?? 8) > 0
+               detalle: Idioma.t("Mientras sigue la conversación. «Lo que es para él»: si platicas con alguien, suena una canción o solo dices «ajá», se queda callado")
+            Segmentado { readonly property var v: ["normal", "nombre", "todo"]
+                         opciones: [Idioma.t("Lo que es para él"), Idioma.t("Solo su nombre"), Idioma.t("Todo")]
+                         actual: Math.max(0, v.indexOf(String(p.oido.atencion || "normal")))
+                         onElegido: i => p.hacer(["asistente", "atencion", v[i]], "ast-atencion") } }
+        Fila { aj: p.aj; clave: "ast-pausa"; titulo: Idioma.t("Cuánto te espera")
+               detalle: Idioma.t("El silencio con que sabe que terminaste. Si la frase quedó a medias, espera más por su cuenta")
+            Segmentado { readonly property var v: [0.5, 0.7, 1.2]
+                         opciones: [Idioma.t("Poco"), Idioma.t("Normal"), Idioma.t("Con calma")]
+                         actual: v.indexOf(Number(p.oido.pausa ?? 0.7))
+                         onElegido: i => p.hacer(["asistente", "pausa", String(v[i])], "ast-pausa") } }
+        IdiomasAsistente { pag: p }
         Fila { aj: p.aj; clave: "ast-medios"; titulo: Idioma.t("Pausar lo que suena")
                detalle: Idioma.t("Mientras escucha o habla, pausa la música y los videos; al terminar, siguen")
             Interruptor { encendido: p.oido.pausar_medios !== false

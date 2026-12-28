@@ -492,8 +492,8 @@ def senales():
 
 
 # ── Palabras ─────────────────────────────────────────────────────────────────────────────
-es("sí y no", [A.si_o_no(x) for x in ("Sí.", "claro", "Sí, por favor", "hazlo", "yes, do it", "да", "va bene")] == [True] * 7
-   and [A.si_o_no(x) for x in ("No.", "claro que no", "mejor no", "no, en la otra carpeta", "don't", "нет")] == [False] * 6
+es("sí y no", [A.si_o_no(x) for x in ("Sí.", "claro", "Sí, por favor", "hazlo", "yes, do it")] == [True] * 5
+   and [A.si_o_no(x) for x in ("No.", "claro que no", "mejor no", "no, en la otra carpeta", "don't")] == [False] * 5
    and [A.si_o_no(x) for x in ("si pero en otra carpeta", "abre zen", "para el jueves", "")] == [None] * 4)
 es("callar y asentir", all(A.coincide("calla", x) for x in ("¡Para!", "espera", "ya, cállate", "Asistente, silencio", "hold on", "basta"))
    and all(A.coincide("asiente", x) for x in ("ajá", "Ok, ok.", "sí, claro", "uh huh"))

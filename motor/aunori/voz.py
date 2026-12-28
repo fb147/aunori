@@ -24,7 +24,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from . import idioma, natural, natural_trabajador, pronunciar
+from . import idioma, lenguas, natural, natural_trabajador, pronunciar
 from .base import cache_dir, xdg_dir
 
 SISTEMA = Path("/usr/share/piper-voices")
@@ -181,13 +181,19 @@ def sintetizar_wav(texto: str, voz: str, destino: Path) -> Path:
     return destino
 
 
+def _lengua(texto: str) -> str:
+    """En qué idioma se lee: el de la frase, entre los que habla la persona (13 §10.11)."""
+    from . import asistente
+    return lenguas.cual(texto, list(dict.fromkeys((idioma.activo(), *lenguas.mios(asistente.ajustes())))))
+
+
 def _natural_pcm(texto: str, voz: str, velocidad: float, parar: threading.Event) -> Iterator[bytes]:
     """El audio de una voz natural, frase por frase. «parar» lo corta y deja el proceso listo para otra."""
     timbre, tono = natural.VOCES[voz]
     p = natural.VOZ
     with p.lock:
         p.arrancar()
-        p.mandar({"texto": pronunciar.para_voz(texto), "voz": timbre, "tono": tono, "velocidad": velocidad, "idioma": idioma.activo()})
+        p.mandar({"texto": pronunciar.para_voz(texto), "voz": timbre, "tono": tono, "velocidad": velocidad, "idioma": _lengua(texto)})
         entero = avisado = False
         try:
             while not entero:
@@ -376,12 +382,10 @@ class Voz:
         hilo = threading.Thread(target=pasar, daemon=True)
         hilo.start()
         try:
-            vez = 0
             while hilo.is_alive() or (play and play[0].poll() is None):
                 if parar.is_set():
                     break
-                vez += 1
-                if al_nivel and vez % 3 == 0:
+                if al_nivel:
                     al_nivel(min(1.0, self.salida.nivel(time.monotonic()) / 6000))
                 time.sleep(0.04)
         finally:
@@ -397,7 +401,7 @@ class Voz:
         return bool(play) and not fallo
 
     def hablar(self, texto: str, parar: threading.Event, al_nivel: Callable[[float], None] | None = None) -> bool:
-        """«al_nivel» recibe, unas 8 veces por segundo, qué tan fuerte suena (0–1), si el motor lo deja saber."""
+        """«al_nivel» recibe, unas 25 veces por segundo, qué tan fuerte suena (0–1), si el motor lo deja saber."""
         texto = " ".join(texto.split())
         self.error = self.falta = ""
         self.salida.limpiar()
@@ -427,12 +431,10 @@ class Voz:
                 assert cmd.stdin
                 cmd.stdin.write(texto.encode("utf-8"))
                 cmd.stdin.close()
-            vez = 0
             while procesos[-1].poll() is None:
                 if parar.is_set():
                     break
-                vez += 1
-                if al_nivel and vez % 3 == 0:
+                if al_nivel:
                     al_nivel(min(1.0, self.salida.nivel(time.monotonic()) / 6000))
                 time.sleep(0.04)
             if not parar.is_set():

@@ -112,6 +112,7 @@ Tiempos finos que `03` fija junto a cada pieza. Se reúnen aquí para que tambi�
 | `latido` | 800 | Parpadeo lento de algo en curso: grabación, piezas en el modo editar; el punto de privacidad (micrófono, cámara), solo tres veces al encenderse |
 | `parpadeo` | 450 | Parpadeo rápido de una espera: mosaico pedido sin confirmar |
 | `crecer` | 180 | Un panel o un buscador crece cuando llega más contenido |
+| `voz` | 70 | La onda, el orbe y la luz del asistente siguen la voz, sílaba por sílaba |
 | `contenido` · `desvanecer` | 150 · 200 | Un contenido cambia; algo se desvanece al cambiar de modo |
 | `apagado_escalon` | 45 | Retraso entre botones del menú de apagado, al llegar (uno a uno) y al recogerse |
 | `cuenta_atras` | 1000 | La barra de una cuenta atrás avanza un segundo |

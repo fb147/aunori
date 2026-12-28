@@ -17,6 +17,13 @@ Item {
     opacity: estado === "escuchando" && !oyendo ? 0.45 : 1
     Behavior on opacity { enabled: !o.quieto; NumberAnimation { duration: Tema.tiempo("crecer") } }
 
+    Rectangle {   // el resplandor: la voz se ve llenar el orbe
+        anchors.centerIn: parent
+        visible: o.oye || o.estado === "hablando"
+        width: o.lado * (1.0 + 0.95 * o.nivel); height: width; radius: width / 2
+        color: Tema.alfa(o.estado === "hablando" ? Tema.acento2 : Tema.acento, 0.28 * o.nivel)
+        Behavior on width { enabled: !o.quieto; NumberAnimation { duration: Tema.tiempo("voz") } }
+    }
     // el halo: crece con el nivel de la voz mientras escucha
     Rectangle {
         anchors.centerIn: parent
@@ -24,7 +31,7 @@ Item {
         color: "transparent"
         border.width: 1.5
         border.color: Tema.alfa(Tema.acento2, o.oye ? 0.25 + 0.6 * o.nivel : 0)
-        Behavior on width { enabled: !o.quieto; NumberAnimation { duration: Tema.tiempo("crecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
+        Behavior on width { enabled: !o.quieto; NumberAnimation { duration: Tema.tiempo("voz") } }
     }
     Rectangle {   // hablando: ondas que salen
         id: ola
@@ -47,7 +54,7 @@ Item {
             GradientStop { position: 1; color: o.estado === "confirmando" ? Tema.aviso : Tema.acento2 }
         }
         scale: o.oye && !o.quieto ? 0.86 + 0.28 * o.nivel : 1
-        Behavior on scale { enabled: !o.quieto; NumberAnimation { duration: Tema.tiempo("crecer"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
+        Behavior on scale { enabled: !o.quieto; NumberAnimation { duration: Tema.tiempo("voz") } }
         RotationAnimation on rotation { running: o.gira; loops: Animation.Infinite; from: 0; to: 360; duration: Tema.tiempo("anillo") * 2
                                         onRunningChanged: if (!running) bola.rotation = 0 }
         // un brillo arriba, para que el giro se note sobre un degradado de dos colores

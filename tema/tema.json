@@ -127,6 +127,7 @@
   "latido": 800,
   "parpadeo": 450,
   "crecer": 180,
+  "voz": 70,
   "contenido": 150,
   "desvanecer": 200,
   "apagado_escalon": 45,

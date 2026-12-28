@@ -452,7 +452,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
 - **Luz** (todo el borde de arriba de la pantalla donde empezó; una línea de 3 px y un resplandor de 72 px que se desvanece hacia abajo). Se entiende de reojo, sin leer (`13` §10.10):
   - **abriendo el micrófono:** un tramo corto y tenue en el centro: todavía no oye;
   - **escuchando:** se abre desde el centro a todo el ancho, en `acento`; el resplandor sube con tu voz; al hacer una pausa se va cerrando hacia el centro, y al seguir hablando se abre otra vez;
-  - **te oye hablar:** un destello y la línea a 6 px mientras hablas; si la interrumpes, se cierra y se abre de golpe desde el centro;
+  - **te oye hablar:** un destello y la línea, de 4 a 9 px, engorda con tu voz; si la interrumpes, se cierra y se abre de golpe desde el centro;
   - **transcribiendo:** un tramo corto en el centro, que late;
   - **pensando:** el tramo corre de lado a lado;
   - **mirando tu pantalla** (13 §5.5): completa y en `acento2`, sin moverse;
@@ -461,7 +461,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
   - **al terminar:** se cierra hacia el centro.
   - No recibe el puntero ni el teclado. No sale al dictar, en pantalla completa ni con un juego enfrente. En reposo no existe. Con movimiento reducido no corre ni late: solo cambia de color. Se apaga con `luz` (`13` §13).
 - **Orbe** (en la isla, antes de la hora; 18 px):
-  - **escuchando:** crece y late con el nivel de la voz (0 a 1, que el servicio publica cada 120 ms), en `acento → acento2`;
+  - **escuchando:** crece y late con el nivel de la voz (0 a 1, unas 20 veces por segundo; `13` §10.10) y un resplandor lo llena, en `acento → acento2`;
   - **transcribiendo y pensando:** el degradado gira despacio;
   - **confirmando:** `aviso`, quieto, hasta que se responde;
   - **hablando:** echa ondas hacia fuera, en `acento2`.
@@ -469,7 +469,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
 - **Tarjeta** (bajo la isla, en la pantalla con el foco; 420 px de ancho; vidrio elevado):
   - **No es un panel:** no cierra el panel abierto, no toma el teclado (salvo mientras se le escribe) y no le quita el foco a la ventana donde se escribe. Esc y Enter le llegan por las teclas del servicio, que se toman solo mientras hacen falta (`13` §10.2). Por eso clic fuera no la cierra; su botón cerrar, sí, y termina la conversación entera, esté en lo que esté (`13` §10.2). Un clic en el orbe solo la oculta.
   - **Cabecera:** el nombre del asistente (`13` §13) y lo que hace en palabras: «Escuchando…», «Te oigo…», «Transcribiendo…», «Pensando… · puedes agregar algo», «¿Lo hago?», «Contestando… · habla y me callo» y, al terminar, la IA que contestó y los segundos («Claude Code · 3,1 s»; sin IA: «Al momento»).
-  - **Barras de voz** (`OndaAsistente.qml`, 28 px de alto): en `acento` siguen tu voz al escuchar; en `acento2`, la suya al contestar; al pensar, una ola corre por ellas. Con movimiento reducido, solo cambian de color y de altura.
+  - **Barras de voz** (`OndaAsistente.qml`, 28 px de alto): al escuchar, cada sílaba nace en el centro y viaja hacia los lados, de `acento` a `acento2`; al contestar, la suya, al revés; al pensar, una ola corre por ellas. Mientras espera otra frase se apagan hacia el centro conforme se acaba el rato, y en cuanto te oye vuelven. Con movimiento reducido no viajan: solo cambian de color y de altura.
   - **Lo entendido:** la frase transcrita. Antes de que hables: «Habla; termino cuando hagas una pausa».
   - **Mientras hablas** (`13` §10.10): el borde de la tarjeta se enciende en `acento` con un destello, la cabecera dice «Te oigo…» y tus palabras salen conforme las dices, con un cursor al final; las que aún pueden cambiar, tenues. Lo último que dijo ella queda arriba, tenue y en dos líneas como máximo. En la píldora, las últimas palabras.
   - **Orden cumplida sin hablar** (`13` §10.7): se va a los 3 s (`asistente_callada`), no a los 8.
@@ -479,7 +479,7 @@ Aparece **una sola vez al iniciar una sesión nueva de Hyprland** (nunca al desb
   - **Lo hecho:** cada paso con ✓ o ✗ y el mensaje del motor. Los que se pueden deshacer, con **Deshacer** (`aunori accion deshacer <id>`); hecho, el botón dice «Deshecho».
   - **Confirmación:** bajo «Necesito tu permiso», en lista, lo que lo pide (`13` §5.3): lo que no se puede deshacer (y lo dice), un cambio grande de la biografía con su sección y el texto nuevo, leer un archivo, o un encargo con lo que se pide. Dos botones: **Hacerlo (Enter)** y **No (Esc)**. Se queda hasta responder; a los 60 s, «No hice nada». Debajo, si oye: «O dime «sí» o «no»»; si no se puede deshacer: «No se puede deshacer: confírmalo con Enter» (`13` §10.8).
   - **Aviso:** una línea en `aviso` («No escuché nada», «No hay un micrófono disponible…», «La voz no funcionó…», «Cambió la ventana: el dictado se pausó»).
-  - **Escribirle** (`13` §11.1): abajo, un campo de una línea, «Escribe aquí y pulsa Enter», siempre a la vista menos al dictar y al aprender el nombre. Un clic o `Super + Alt + Espacio` le dan el teclado; mientras lo tiene, la tarjeta no se va ni se vuelve píldora. Sin nada reciente, la tarjeta es solo la cabecera y el campo.
+  - **Escribirle** (`13` §11.1): abajo, un campo de una línea, «Escribe aquí y pulsa Enter», siempre a la vista menos al dictar y al aprender el nombre. Un clic o `Super + Alt + Espacio` le dan el teclado; mientras lo tiene, la tarjeta no se va ni se vuelve píldora. Debajo, una línea dice las teclas del momento y **F1** las enseña todas (`13` §11.1): Tab recorre todo lo que se puede pulsar, ↑ trae lo ya pedido y Esc regresa. Sin nada reciente, la tarjeta es solo la cabecera y el campo.
   - **Si hizo algo y lo cuenta** (instalar una app), se va a la orilla derecha y suelta el teclado: no tapa lo que abrió.
   - **En una guía** (`13` §5.12): «Paso 3 de 7» con sus rayas, qué hacer, lo que se abre o se copia en ese paso, y los botones **Listo**, **Abrir la página** (o **Abrir Ajustes**), **Atrás** y **Dejar la guía**. Al abrir la página suelta el teclado y se va a la orilla derecha, para no taparla; abajo, si el paso es en Ajustes. No se va sola mientras haya guía; cerrarla la quita de la vista, y «listo» la sigue.
   - **Cuándo se va:** sola, `asistente_respuesta` después de la respuesta (o de terminar de hablar); no mientras el puntero esté encima ni mientras confirma. Un aviso sin respuesta se va igual.

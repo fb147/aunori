@@ -31,7 +31,7 @@ What comes from Google stays on your computer (`~/.config/aunori`, `~/.local/sta
 
 Aunori works the same without it. The installer asks whether you want it, and the default answer is no. **Settings › Assistant** turns it off (it stops listening and sends nothing) or removes it.
 
-**What it listens to.** Your microphone, only while you call it with its key. You can also wake it by saying its name; that is off until you turn it on, and then the microphone stays open and your computer itself recognizes the name.
+**What it listens to.** Your microphone, only while you call it with its key, and for a few seconds after it answers, in case you go on (**Keep the conversation going** turns that off). What it hears then that doesn't seem meant for it is dropped on your computer; if it isn't clear, the AI you chose decides. You can also wake it by saying its name; that is off until you turn it on, and then the microphone stays open and your computer itself recognizes the name.
 
 **What stays on your computer.** Your voice: it becomes text on your computer, and the audio is neither saved nor sent. Its spoken answers are made on your computer too. Each conversation is saved as text in your folders (**Keep the conversations** turns that off); if you sync one of those folders with Google Drive, it goes along.
 

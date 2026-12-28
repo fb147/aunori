@@ -1,96 +1,224 @@
 {
-  "_que": "Frases locales (docs/13 §6): se entienden sin IA, sin red y al instante. Cada «patron» es una expresión regular que se compara con la frase entera, ya en minúsculas, sin acentos ni signos y con los números en cifras («cincuenta» → 50). Los grupos con nombre pasan a la «accion»; {carpeta} es la carpeta del lugar. Las propias van en ~/.config/aunori/personal/asistente/frases.json, con la misma forma, y mandan. Las que llevan «di» contestan al momento un dato que ya se tiene (hora, fecha, bateria, clima, cancion, red, espacio). Las que llevan «modo» en vez de «accion» cambian el modo del asistente (13 §7.3): {modo} es el nombre de un modo (si no existe, la frase no cuenta: «modo avión» sigue siendo del sistema), «salir» vuelve al del lugar, y «sigue» pasa la frase a la IA en ese modo. Las de «fin» terminan la conversación (13 §10.2) y valen en cualquier idioma. Las de «fin_casi» también la terminan si el oído las escribió casi igual. En «accion», lo que va entre [corchetes] solo se pone si hay con qué llenarlo; «comprueba» lista lo que debe existir para que la frase cuente (app, sitio, lugar, pantalla, bt, salida, entrada, red, vpn, ventana, panel, ajuste, dura, instalable, quitable); «libre» marca las de texto libre, a las que no se les recorta la explicación. «{{nombre}}» en un patrón se cambia por la pieza con ese nombre de «piezas» («on»: pon, activa, enciende…), que también se pueden agregar o cambiar. «partes» separa, por idioma, la orden de lo demás: la cortesía de «antes» y de «despues», lo que se cuenta de paso («mientras», «explica») y las palabras que unen varias órdenes («une», seguidas de uno de los «verbos»). Las de «calla» y «asiente» son lo que se dice mientras él habla (13 §10.9): unas lo callan, otras no lo interrumpen. «si» y «no» contestan a «¿Lo hago?» (13 §10.8); «conserva» y «regresa», a «¿La dejo así?» después de cambiar una pantalla (13 §5.10). Las seis valen en cualquier idioma.",
-  "fin": [
-    "(?:no\\s+)?(?:muchas\\s+|muchisimas\\s+)?gracias(?:\\s+(?:por\\s+todo|eso\\s+es\\s+todo|ya\\s+es\\s+todo|adios))?|(?:ya\\s+|no\\s+)?(?:eso|es|eso\\s+es|eso\\s+seria|seria)\\s+todo(?:\\s+(?:por\\s+ahora|gracias|muchas\\s+gracias))*|(?:no\\s+)?nada\\s+mas(?:\\s+(?:por\\s+ahora|gracias))*|(?:listo|perfecto|ok|bueno)\\s+(?:muchas\\s+)?gracias|adios|hasta\\s+luego|nos\\s+vemos|(?:ya\\s+)?(?:deja|puedes\\s+dejar)\\s+de\\s+escuchar",
-    "(?:no\\s+)?(?:thanks|thank\\s+you)(?:\\s+(?:very\\s+much|so\\s+much|that'?s\\s+all|that\\s+is\\s+all|bye))?|that(?:'?s|\\s+is|\\s+will\\s+be|'?ll\\s+be)\\s+all(?:\\s+(?:for\\s+now|thanks|thank\\s+you))*|nothing\\s+else(?:\\s+(?:thanks|thank\\s+you))?|(?:good)?\\s*bye|see\\s+you(?:\\s+later)?|stop\\s+listening",
-    "(?:nao\\s+)?(?:muito\\s+)?obrigad[oa](?:\\s+(?:por\\s+tudo|e\\s+so\\s+isso|tchau))?|(?:e\\s+)?(?:so\\s+isso|isso\\s+e\\s+tudo|e\\s+tudo)(?:\\s+(?:por\\s+agora|por\\s+enquanto|obrigad[oa]))*|(?:nao\\s+)?mais\\s+nada(?:\\s+obrigad[oa])?|tchau|adeus|ate\\s+(?:logo|mais)|para\\s+de\\s+(?:ouvir|escutar)",
-    "(?:no\\s+)?(?:grazie(?:\\s+mille)?|molte\\s+grazie)(?:\\s+(?:di\\s+tutto|e\\s+tutto|ciao))?|(?:questo\\s+)?e\\s+tutto(?:\\s+(?:per\\s+ora|grazie))*|(?:non\\s+serve\\s+)?nient\\s*'?altro(?:\\s+grazie)?|basta\\s+cosi(?:\\s+grazie)?|ciao|arrivederci|a\\s+dopo|smetti\\s+di\\s+ascoltare",
-    "(?:нет\\s+)?(?:большое\\s+)?спасибо(?:\\s+(?:большое|это\\s+все|пока))?|это\\s+все(?:\\s+(?:пока|спасибо))*|больше\\s+ничего(?:\\s+(?:не\\s+нужно|спасибо))*|пока|до\\s+свидания|хватит\\s+слушать|перестань\\s+слушать",
-    "(?:ya\\s+)?(?:(?:termina|terminar|termines|terminemos|finaliza|finalizar|cierra|cerrar|cierres|acaba|acabar|acabemos|corta|deten|detener|para)\\s+(?:con\\s+)?(?:la\\s+|esta\\s+|nuestra\\s+)?(?:conversacion|platica|charla|sesion)|(?:fin|final)\\s+(?:de\\s+)?(?:la\\s+)?(?:conversacion|platica|charla|sesion))|(?:ya\\s+)?(?:callate|cierrate|descansa|duermete|apagate|vete)(?:\\s+ya)?|(?:ya\\s+)?no\\s+(?:me\\s+)?(?:escuches|oigas|respondas)(?:\\s+mas)?|(?:ya\\s+)?deja\\s+de\\s+(?:escuchar|escucharme|oir|oirme|hablar)|(?:ya\\s+)?puedes\\s+(?:cerrarte|irte|descansar)",
-    "(?:end|finish|close|stop)\\s+(?:the\\s+|this\\s+)?(?:conversation|chat|session)|(?:shut\\s+up|be\\s+quiet|go\\s+to\\s+sleep|go\\s+away|stop\\s+talking)(?:\\s+now)?",
-    "(?:termina|terminar|encerra|encerrar|acaba|fecha)\\s+(?:a\\s+|esta\\s+)?(?:conversa|sessao)|(?:cala\\s+a\\s+boca|fica\\s+quiet[oa])",
-    "(?:termina|finisci|chiudi)\\s+(?:la\\s+|questa\\s+)?(?:conversazione|sessione)|(?:stai\\s+zitt[oa]|sta\\s+zitt[oa]|zitt[oa])",
-    "(?:закончи|заверши|прекрати)\\s+(?:этот\\s+)?(?:разговор|беседу)|(?:замолчи|помолчи)"
-  ],
-  "fin_casi": [
-    "fin de la conversación",
-    "termina la conversación",
-    "cierra la conversación",
-    "finaliza la conversación",
-    "acaba la conversación",
-    "terminar la conversación",
-    "end the conversation",
-    "finish the conversation",
-    "encerra a conversa",
-    "termina la conversazione",
-    "закончи разговор"
-  ],
-  "calla": [
-    "(?:ya\\s+|oye\\s+)?(?:para|parale|basta|callate|silencio|detente|alto|espera(?:me|te)?|shh+|ya|calla|dejalo|un\\s+momento|dejame\\s+hablar)(?:\\s+(?:ya|por\\s+favor|un\\s+momento|un\\s+segundo|tantito|ahi|callate))*",
-    "(?:please\\s+)?(?:stop|quiet|be\\s+quiet|shut\\s+up|enough|wait|hold\\s+on|silence|shh+|hush)(?:\\s+(?:please|it|now|talking|there|a\\s+second|a\\s+moment|a\\s+minute))*",
-    "(?:para|pare|chega|calad[oa]|cala\\s+a\\s+boca|silencio|espera|espere|um\\s+momento)(?:\\s+(?:por\\s+favor|ai|um\\s+pouco))*",
-    "(?:basta|zitt[oa]|silenzio|ferma|fermati|aspetta|un\\s+attimo|un\\s+momento)(?:\\s+(?:per\\s+favore|cosi))*",
-    "(?:стоп|хватит|тихо|замолчи|подожди|погоди|помолчи)(?:\\s+(?:пожалуиста|немного))*"
-  ],
-  "asiente": [
-    "(?:aja|aha|a\\s+ver|mhm+|mjm+|mm+|hmm+|si|ok|okey|okay|claro|ya\\s+veo|entiendo|entendido|bien|muy\\s+bien|perfecto|vale|sale|orale|exacto|sigue|continua)(?:\\s+(?:si|ok|claro|bien|aja|entiendo|gracias|exacto|sigue|continua))*",
-    "(?:uh\\s+?huh|mm\\s+?hmm?|yes|yeah|yep|i\\s+see|got\\s+it|right|sure|okay|all\\s+right|go\\s+on|continue)(?:\\s+(?:yes|yeah|okay|right|sure))*",
-    "(?:aham|sim|entendi|certo|ta|ta\\s+bom|continua)(?:\\s+(?:sim|certo))*",
-    "(?:si|ah\\s+ok|capito|certo|va\\s+bene|esatto|continua)(?:\\s+(?:si|certo))*",
-    "(?:ага|угу|да|понятно|ясно|хорошо|продолжаи)(?:\\s+(?:да|хорошо))*"
-  ],
-  "si": [
-    "(?:si+|sip|simon|claro|claro\\s+que\\s+si|por\\s+supuesto|dale|ok|okey|okay|va|vale|sale|orale|hazl[oae]s?|adelante|de\\s+acuerdo|esta\\s+bien|correcto|confirmo|acepto|perfecto|por\\s+favor|me\\s+parece\\s+bien)(?:\\s+(?:si|claro|dale|hazl[oae]s?|adelante|por\\s+favor|gracias|esta\\s+bien|va|vale|ok|perfecto|de\\s+acuerdo))*",
-    "(?:yes|yeah|yep|sure|ok|okay|do\\s+it|go\\s+ahead|please\\s+do|of\\s+course|sounds\\s+good|confirm(?:ed)?)(?:\\s+(?:yes|please|do\\s+it|go\\s+ahead|sure|thanks|okay))*",
-    "(?:sim|claro|pode|pode\\s+fazer|faz|faca|ok|ta\\s+bom|isso|confirmo)(?:\\s+(?:sim|claro|pode|faz|por\\s+favor|obrigad[oa]))*",
-    "(?:si|certo|ok|va\\s+bene|fallo|procedi|vai|d\\s+?accordo|confermo)(?:\\s+(?:si|certo|fallo|vai|grazie|per\\s+favore))*",
-    "(?:да|даваи|хорошо|ок|ладно|сделаи|конечно|подтверждаю)(?:\\s+(?:да|даваи|сделаи|пожалуиста))*"
-  ],
-  "no": [
-    "(?:no|nop|nel|mejor\\s+no|ya\\s+no|todavia\\s+no|aun\\s+no|claro\\s+que\\s+no|por\\s+supuesto\\s+que\\s+no|cancela(?:lo)?|olvidal[oa]|dejal[oa]|espera|detente)(?:\\s+.*)?",
-    "(?:no|nope|don'?t|do\\s+not|cancel|never\\s+mind|not\\s+now|not\\s+yet|wait)(?:\\s+.*)?",
-    "(?:nao|cancela|deixa|ainda\\s+nao|melhor\\s+nao|esquece)(?:\\s+.*)?",
-    "(?:no|annulla|lascia\\s+stare|non\\s+ancora|meglio\\s+di\\s+no|aspetta)(?:\\s+.*)?",
-    "(?:нет|не|отмена|отмени|подожди)(?:\\s+.*)?"
-  ],
-  "conserva": [
-    "(?:si )?(?:dejal[oa]s?|dejal[oa]s? asi|asi (?:esta bien|dejal[oa]s?|se queda)|conserval[oa]s?|me gusta(?: asi)?|(?:se ve|esta|quedo) (?:muy )?bien(?: asi)?|que se quede(?: asi)?)",
-    "(?:yes )?(?:keep (?:it|them|this)(?: like (?:this|that))?|leave it(?: like (?:this|that))?|looks good|it s fine|i like it)",
-    "(?:sim )?(?:deixa assim|mantem|mantenha|ficou bom|assim esta bom)",
-    "(?:si )?(?:lascial[oa] cosi|tienil[oa]|va bene cosi|mi piace)",
-    "(?:да )?(?:оставь(?: так)?|так хорошо|нравится)"
-  ],
-  "regresa": [
-    "(?:regresal[oa]s?|regresa|devuelvel[oa]s?|vuelve|vuelvel[oa]s?|quital[oa]|cambial[oa] de vuelta)(?: (?:como|a como|a la|a) .*)?|como estaba(?:n)?(?: antes)?|(?:se ve|esta|quedo) mal",
-    "(?:go back|put it back|change it back|revert(?: it)?|undo(?: it)?|as it was|looks bad)",
-    "(?:volta|volte|desfaz|como estava)(?: .*)?",
-    "(?:torna indietro|rimettil[oa]|com era(?: prima)?)(?: .*)?",
-    "(?:верни|верни как было|как было|назад)"
-  ],
-  "guia_sigue": [
-    "(?:ya\\s+)?(?:listo|lista|ya|ya\\s+esta|ya\\s+quedo|quedo|esta|(?:ya\\s+)?lo\\s+hice|hecho|termine|ya\\s+termine|acabe|siguiente(?:\\s+paso)?|(?:el\\s+)?(?:que\\s+)?sigue|sigamos|continua|continuemos|adelante|ok|okay|va|y\\s+(?:ahora|luego)(?:\\s+que)?|que\\s+mas)(?:\\s+(?:listo|ya|esta|siguiente|sigue|quedo|nori))*",
-    "(?:i(?:\\W+m|\\s+am)\\s+)?(?:done|ready|next(?:\\s+step)?|ok|okay|continue|go\\s+on|finished|got\\s+it|what(?:\\W+s|\\s+is)?\\s+next|now\\s+what|i\\s+did\\s+it|(?:that|it)(?:\\W+s|\\s+is)\\s+done)(?:\\s+(?:next|done|now))*"
-  ],
-  "guia_atras": [
-    "(?:ve\\s+|vuelve\\s+|regresa\\s+)?(?:hacia\\s+)?(?:atras|regresa|regresame|(?:al\\s+|el\\s+)?(?:paso\\s+)?anterior)",
-    "(?:go\\s+)?back|(?:the\\s+)?previous(?:\\s+(?:one|step))?"
-  ],
-  "guia_repite": [
-    "(?:me\\s+)?(?:repite|repites|repitelo|repitemelo|repitemela|repetir)(?:\\s+(?:el|ese|este)\\s+paso)?|otra\\s+vez|en\\s+que\\s+paso\\s+(?:voy|vamos|estoy|estamos)|cual\\s+(?:es|era)(?:\\s+el)?\\s+paso|que\\s+(?:paso\\s+)?(?:hago|tengo\\s+que\\s+hacer)(?:\\s+ahora)?",
-    "repeat(?:\\s+(?:it|that|the\\s+step))?|again|(?:what|which)\\s+step(?:\\s+(?:am\\s+i|are\\s+we)\\s+(?:on|in|at))?|what\\s+do\\s+i\\s+do(?:\\s+now)?"
-  ],
-  "guia_abre": [
-    "(?:abre|abreme|abrela|abremela|abrelo)(?:\\s+(?:la|esa|esta)\\s+(?:pagina|web|direccion|ventana))?(?:\\s+(?:otra\\s+vez|de\\s+nuevo))?|se\\s+(?:me\\s+)?cerro(?:\\s+la\\s+(?:pagina|ventana))?",
-    "open\\s+(?:it|(?:the|that)\\s+page)(?:\\s+again)?|i\\s+closed\\s+(?:it|the\\s+page)"
-  ],
-  "guia_sale": [
-    "(?:sal|salir|salte|salgamos|cancela|cancelar|termina|terminar|deja|dejemos|cierra|para|olvida|quita)(?:\\s+(?:de|con))?\\s+(?:la\\s+)?guia(?:\\s+de\\s+\\w+)?|ya\\s+no\\s+quiero\\s+(?:seguir|la\\s+guia)|dejemoslo(?:\\s+(?:asi|para\\s+(?:luego|despues)))?",
-    "(?:exit|leave|cancel|stop|quit|end|close)\\s+(?:the\\s+)?guide"
-  ],
-  "guia_retoma": [
-    "(?:sigue|sigamos|continua|continuemos|retoma|retomemos|regresa|volvamos|vuelve)\\s+(?:con\\s+|a\\s+)?(?:la\\s+)?guia(?:\\s+de\\s+\\w+)?",
-    "(?:continue|resume|go\\s+back\\s+to)\\s+(?:with\\s+)?(?:the\\s+)?guide"
-  ],
+  "_que": "Frases locales (docs/13 §6): se entienden sin IA, sin red y al instante. Cada «patron» es una expresión regular que se compara con la frase entera, ya en minúsculas, sin acentos ni signos y con los números en cifras («cincuenta» → 50). Los grupos con nombre pasan a la «accion»; {carpeta} es la carpeta del lugar. Las propias van en ~/.config/aunori/personal/asistente/frases.json, con la misma forma, y mandan. Las que llevan «di» contestan al momento un dato que ya se tiene (hora, fecha, bateria, clima, cancion, red, espacio), o lo que solo él sabe: «hola», «oyes», «repite» lo último que dijo y «sigue» desde donde lo callaron. Las que llevan «modo» en vez de «accion» cambian el modo del asistente (13 §7.3): {modo} es el nombre de un modo (si no existe, la frase no cuenta: «modo avión» sigue siendo del sistema), «salir» vuelve al del lugar, y «sigue» pasa la frase a la IA en ese modo. Las de «fin» terminan la conversación (13 §10.2). Las de «fin_casi» también la terminan si el oído las escribió casi igual. En «accion», lo que va entre [corchetes] solo se pone si hay con qué llenarlo; «comprueba» lista lo que debe existir para que la frase cuente (app, sitio, lugar, pantalla, bt, salida, entrada, red, vpn, ventana, panel, ajuste, dura, instalable, quitable); «libre» marca las de texto libre, a las que no se les recorta la explicación. «{{nombre}}» en un patrón se cambia por la pieza con ese nombre de «piezas» («on»: pon, activa, enciende…), que también se pueden agregar o cambiar. «partes» separa, por idioma, la orden de lo demás: la cortesía de «antes» y de «despues», lo que se cuenta de paso («mientras», «explica») y las palabras que unen varias órdenes («une», seguidas de uno de los «verbos»). Las de «calla» y «asiente» son lo que se dice mientras él habla (13 §10.9): unas lo callan, otras no lo interrumpen. «si» y «no» contestan a «¿Lo hago?» (13 §10.8); «conserva» y «regresa», a «¿La dejo así?» después de cambiar una pantalla (13 §5.10). «espera» deja el micrófono abierto sin contestar; «no_contigo» termina sin decir nada; «cortas» son las respuestas de una o dos palabras que sí cuentan (13 §10.11). Todas van por idioma, y valen las de los idiomas de «oido.idiomas»; una lista sin idioma, como en un archivo propio, vale siempre.",
+  "fin": {
+    "es": [
+      "(?:no\\s+)?(?:muchas\\s+|muchisimas\\s+)?gracias(?:\\s+(?:por\\s+todo|eso\\s+es\\s+todo|ya\\s+es\\s+todo|adios))?|(?:ya\\s+|no\\s+)?(?:eso|es|eso\\s+es|eso\\s+seria|seria)\\s+todo(?:\\s+(?:por\\s+ahora|gracias|muchas\\s+gracias))*|(?:no\\s+)?nada\\s+mas(?:\\s+(?:por\\s+ahora|gracias))*|(?:listo|perfecto|ok|bueno)\\s+(?:muchas\\s+)?gracias|adios|hasta\\s+luego|nos\\s+vemos|(?:ya\\s+)?(?:deja|puedes\\s+dejar)\\s+de\\s+escuchar",
+      "(?:ya\\s+)?(?:(?:termina|terminar|termines|terminemos|finaliza|finalizar|cierra|cerrar|cierres|acaba|acabar|acabemos|corta|deten|detener|para)\\s+(?:con\\s+)?(?:la\\s+|esta\\s+|nuestra\\s+)?(?:conversacion|platica|charla|sesion)|(?:fin|final)\\s+(?:de\\s+)?(?:la\\s+)?(?:conversacion|platica|charla|sesion))|(?:ya\\s+)?(?:callate|cierrate|descansa|duermete|apagate|vete)(?:\\s+ya)?|(?:ya\\s+)?no\\s+(?:me\\s+)?(?:escuches|oigas|respondas)(?:\\s+mas)?|(?:ya\\s+)?deja\\s+de\\s+(?:escuchar|escucharme|oir|oirme|hablar)|(?:ya\\s+)?puedes\\s+(?:cerrarte|irte|descansar)"
+    ],
+    "en": [
+      "(?:no\\s+)?(?:thanks|thank\\s+you)(?:\\s+(?:very\\s+much|so\\s+much|that'?s\\s+all|that\\s+is\\s+all|bye))?|that(?:'?s|\\s+is|\\s+will\\s+be|'?ll\\s+be)\\s+all(?:\\s+(?:for\\s+now|thanks|thank\\s+you))*|nothing\\s+else(?:\\s+(?:thanks|thank\\s+you))?|(?:good)?\\s*bye|see\\s+you(?:\\s+later)?|stop\\s+listening",
+      "(?:end|finish|close|stop)\\s+(?:the\\s+|this\\s+)?(?:conversation|chat|session)|(?:shut\\s+up|be\\s+quiet|go\\s+to\\s+sleep|go\\s+away|stop\\s+talking)(?:\\s+now)?"
+    ],
+    "pt": [
+      "(?:nao\\s+)?(?:muito\\s+)?obrigad[oa](?:\\s+(?:por\\s+tudo|e\\s+so\\s+isso|tchau))?|(?:e\\s+)?(?:so\\s+isso|isso\\s+e\\s+tudo|e\\s+tudo)(?:\\s+(?:por\\s+agora|por\\s+enquanto|obrigad[oa]))*|(?:nao\\s+)?mais\\s+nada(?:\\s+obrigad[oa])?|tchau|adeus|ate\\s+(?:logo|mais)|para\\s+de\\s+(?:ouvir|escutar)",
+      "(?:termina|terminar|encerra|encerrar|acaba|fecha)\\s+(?:a\\s+|esta\\s+)?(?:conversa|sessao)|(?:cala\\s+a\\s+boca|fica\\s+quiet[oa])"
+    ],
+    "it": [
+      "(?:no\\s+)?(?:grazie(?:\\s+mille)?|molte\\s+grazie)(?:\\s+(?:di\\s+tutto|e\\s+tutto|ciao))?|(?:questo\\s+)?e\\s+tutto(?:\\s+(?:per\\s+ora|grazie))*|(?:non\\s+serve\\s+)?nient\\s*'?altro(?:\\s+grazie)?|basta\\s+cosi(?:\\s+grazie)?|ciao|arrivederci|a\\s+dopo|smetti\\s+di\\s+ascoltare",
+      "(?:termina|finisci|chiudi)\\s+(?:la\\s+|questa\\s+)?(?:conversazione|sessione)|(?:stai\\s+zitt[oa]|sta\\s+zitt[oa]|zitt[oa])"
+    ],
+    "ru": [
+      "(?:нет\\s+)?(?:большое\\s+)?спасибо(?:\\s+(?:большое|это\\s+все|пока))?|это\\s+все(?:\\s+(?:пока|спасибо))*|больше\\s+ничего(?:\\s+(?:не\\s+нужно|спасибо))*|пока|до\\s+свидания|хватит\\s+слушать|перестань\\s+слушать",
+      "(?:закончи|заверши|прекрати)\\s+(?:этот\\s+)?(?:разговор|беседу)|(?:замолчи|помолчи)"
+    ]
+  },
+  "fin_casi": {
+    "es": [
+      "fin de la conversación",
+      "termina la conversación",
+      "cierra la conversación",
+      "finaliza la conversación",
+      "acaba la conversación",
+      "terminar la conversación"
+    ],
+    "en": [
+      "end the conversation",
+      "finish the conversation"
+    ],
+    "pt": [
+      "encerra a conversa"
+    ],
+    "it": [
+      "termina la conversazione"
+    ],
+    "ru": [
+      "закончи разговор"
+    ]
+  },
+  "calla": {
+    "es": [
+      "(?:ya\\s+|oye\\s+)?(?:para|parale|basta|callate|silencio|detente|alto|espera(?:me|te)?|shh+|ya|calla|dejalo|un\\s+momento|dejame\\s+hablar)(?:\\s+(?:ya|por\\s+favor|un\\s+momento|un\\s+segundo|tantito|ahi|callate))*"
+    ],
+    "en": [
+      "(?:please\\s+)?(?:stop|quiet|be\\s+quiet|shut\\s+up|enough|wait|hold\\s+on|silence|shh+|hush)(?:\\s+(?:please|it|now|talking|there|a\\s+second|a\\s+moment|a\\s+minute))*"
+    ],
+    "pt": [
+      "(?:para|pare|chega|calad[oa]|cala\\s+a\\s+boca|silencio|espera|espere|um\\s+momento)(?:\\s+(?:por\\s+favor|ai|um\\s+pouco))*"
+    ],
+    "it": [
+      "(?:basta|zitt[oa]|silenzio|ferma|fermati|aspetta|un\\s+attimo|un\\s+momento)(?:\\s+(?:per\\s+favore|cosi))*"
+    ],
+    "ru": [
+      "(?:стоп|хватит|тихо|замолчи|подожди|погоди|помолчи)(?:\\s+(?:пожалуиста|немного))*"
+    ]
+  },
+  "asiente": {
+    "es": [
+      "(?:aja|aha|a\\s+ver|mhm+|mjm+|mm+|hmm+|si|ok|okey|okay|claro|ya\\s+veo|entiendo|entendido|bien|muy\\s+bien|perfecto|vale|sale|orale|exacto|sigue|continua)(?:\\s+(?:si|ok|claro|bien|aja|entiendo|gracias|exacto|sigue|continua))*"
+    ],
+    "en": [
+      "(?:uh\\s+?huh|mm\\s+?hmm?|yes|yeah|yep|i\\s+see|got\\s+it|right|sure|okay|all\\s+right|go\\s+on|continue)(?:\\s+(?:yes|yeah|okay|right|sure))*"
+    ],
+    "pt": [
+      "(?:aham|sim|entendi|certo|ta|ta\\s+bom|continua)(?:\\s+(?:sim|certo))*"
+    ],
+    "it": [
+      "(?:si|ah\\s+ok|capito|certo|va\\s+bene|esatto|continua)(?:\\s+(?:si|certo))*"
+    ],
+    "ru": [
+      "(?:ага|угу|да|понятно|ясно|хорошо|продолжаи)(?:\\s+(?:да|хорошо))*"
+    ]
+  },
+  "espera": {
+    "es": [
+      "(?:no\\s+)?(?:(?:espera(?:me|te)?|aguanta(?:me)?|aguarda|permiteme|dame)(?:\\s+(?:un|una)\\s+(?:momento|momentito|segundo|segundito|minuto|rato|ratito)|\\s+tantito|\\s+poquito)?|(?:un|una)\\s+(?:momento|momentito|segundo|segundito|minuto)|dejame\\s+(?:pensar|ver|checar|revisar)(?:lo)?|ahorita(?:\\s+te\\s+digo)?|a\\s+ver)(?:\\s+(?:por\\s+favor|si|ya|nori))*"
+    ],
+    "en": [
+      "(?:please\\s+)?(?:wait|hold\\s+on|hang\\s+on|one\\s+(?:second|moment|minute|sec)|just\\s+a\\s+(?:second|moment|minute|sec)|give\\s+me\\s+a\\s+(?:second|moment|minute|sec)|let\\s+me\\s+(?:think|see|check))(?:\\s+(?:please|a\\s+(?:second|moment|minute|sec)))*"
+    ]
+  },
+  "no_contigo": {
+    "es": [
+      "(?:no|ay\\s+no|perdon|disculpa|ah)?\\s*(?:no\\s+(?:es|era|va|iba)\\s+(?:para|a)\\s+(?:ti|vos)|no\\s+(?:es|era|va|iba)\\s+contigo|contigo\\s+no|no\\s+(?:te\\s+)?(?:estoy|estaba)\\s+hablando\\s+(?:contigo|a\\s+ti)|no\\s+te\\s+(?:hable|hablo|hablaba|llame|dije\\s+nada|dije|pregunte)(?:\\s+a\\s+ti)?|no\\s+(?:he\\s+dicho|dije)\\s+nada|(?:estoy|estaba)\\s+hablando\\s+(?:con\\s+.+|por\\s+telefono)|ignora\\s*(?:lo|eso|me)?|olvida\\s*(?:lo|eso|te)|no\\s+(?:importa|es\\s+nada|pasa\\s+nada)|(?:me\\s+equivoque|falsa\\s+alarma)|(?:no\\s+)?nada(?:\\s+(?:nada|gracias|olvidalo))?|dejalo(?:\\s+asi)?)"
+    ],
+    "en": [
+      "(?:no\\s+|sorry\\s+)?(?:not\\s+you|(?:i\\s+(?:am|was|m)\\s+)?not\\s+talking\\s+to\\s+you|i\\s+(?:am|was|m)\\s+talking\\s+to\\s+.+|(?:it|that)\\s+(?:is|was|s)\\s*n?o?t\\s+for\\s+you|ignore\\s+(?:that|me|it)|never\\s*mind|forget\\s+(?:it|about\\s+it)|nothing|(?:i\\s+)?did\\s*n\\s*t\\s+say\\s+anything|false\\s+alarm)"
+    ]
+  },
+  "cortas": {
+    "es": [
+      "(?:y\\s+)?(?:la\\s+|el\\s+|lo\\s+)?(?:otr[oa]s?|siguiente|anterior|primer[oa]|segund[oa]|ultim[oa]|mism[oa]|mas|menos|mitad|maximo|minimo|ambas?|ambos|tod[oa]s?|cualquiera|ningun[oa])(?:\\s+(?:vez|una|uno|poco|mas|menos))?|(?:muy\\s+)?(?:alto|bajo|fuerte|lento|rapido|corto|largo)|(?:hoy|ahora|manana|ayer|luego|despues)|de\\s+nuevo|asi\\s+no|(?:no\\s+)?te\\s+entendi|sigue|continua|repite(?:lo|melo)?"
+    ],
+    "en": [
+      "(?:and\\s+)?(?:the\\s+)?(?:other|next|previous|first|second|last|same|more|less|half|both|all|any|none)(?:\\s+(?:one|time|bit))?|(?:too\\s+)?(?:loud|quiet|slow|fast|short|long)|(?:today|now|tomorrow|yesterday|later)|again|go\\s+on|continue|repeat(?:\\s+(?:it|that))?"
+    ]
+  },
+  "si": {
+    "es": [
+      "(?:si+|sip|simon|claro|claro\\s+que\\s+si|por\\s+supuesto|dale|ok|okey|okay|va|vale|sale|orale|hazl[oae]s?|adelante|de\\s+acuerdo|esta\\s+bien|correcto|confirmo|acepto|perfecto|por\\s+favor|me\\s+parece\\s+bien)(?:\\s+(?:si|claro|dale|hazl[oae]s?|adelante|por\\s+favor|gracias|esta\\s+bien|va|vale|ok|perfecto|de\\s+acuerdo))*"
+    ],
+    "en": [
+      "(?:yes|yeah|yep|sure|ok|okay|do\\s+it|go\\s+ahead|please\\s+do|of\\s+course|sounds\\s+good|confirm(?:ed)?)(?:\\s+(?:yes|please|do\\s+it|go\\s+ahead|sure|thanks|okay))*"
+    ],
+    "pt": [
+      "(?:sim|claro|pode|pode\\s+fazer|faz|faca|ok|ta\\s+bom|isso|confirmo)(?:\\s+(?:sim|claro|pode|faz|por\\s+favor|obrigad[oa]))*"
+    ],
+    "it": [
+      "(?:si|certo|ok|va\\s+bene|fallo|procedi|vai|d\\s+?accordo|confermo)(?:\\s+(?:si|certo|fallo|vai|grazie|per\\s+favore))*"
+    ],
+    "ru": [
+      "(?:да|даваи|хорошо|ок|ладно|сделаи|конечно|подтверждаю)(?:\\s+(?:да|даваи|сделаи|пожалуиста))*"
+    ]
+  },
+  "no": {
+    "es": [
+      "(?:no|nop|nel|mejor\\s+no|ya\\s+no|todavia\\s+no|aun\\s+no|claro\\s+que\\s+no|por\\s+supuesto\\s+que\\s+no|cancela(?:lo)?|olvidal[oa]|dejal[oa]|espera|detente)(?:\\s+.*)?"
+    ],
+    "en": [
+      "(?:no|nope|don'?t|do\\s+not|cancel|never\\s+mind|not\\s+now|not\\s+yet|wait)(?:\\s+.*)?"
+    ],
+    "pt": [
+      "(?:nao|cancela|deixa|ainda\\s+nao|melhor\\s+nao|esquece)(?:\\s+.*)?"
+    ],
+    "it": [
+      "(?:no|annulla|lascia\\s+stare|non\\s+ancora|meglio\\s+di\\s+no|aspetta)(?:\\s+.*)?"
+    ],
+    "ru": [
+      "(?:нет|не|отмена|отмени|подожди)(?:\\s+.*)?"
+    ]
+  },
+  "conserva": {
+    "es": [
+      "(?:si )?(?:dejal[oa]s?|dejal[oa]s? asi|asi (?:esta bien|dejal[oa]s?|se queda)|conserval[oa]s?|me gusta(?: asi)?|(?:se ve|esta|quedo) (?:muy )?bien(?: asi)?|que se quede(?: asi)?)"
+    ],
+    "en": [
+      "(?:yes )?(?:keep (?:it|them|this)(?: like (?:this|that))?|leave it(?: like (?:this|that))?|looks good|it s fine|i like it)"
+    ],
+    "pt": [
+      "(?:sim )?(?:deixa assim|mantem|mantenha|ficou bom|assim esta bom)"
+    ],
+    "it": [
+      "(?:si )?(?:lascial[oa] cosi|tienil[oa]|va bene cosi|mi piace)"
+    ],
+    "ru": [
+      "(?:да )?(?:оставь(?: так)?|так хорошо|нравится)"
+    ]
+  },
+  "regresa": {
+    "es": [
+      "(?:regresal[oa]s?|regresa|devuelvel[oa]s?|vuelve|vuelvel[oa]s?|quital[oa]|cambial[oa] de vuelta)(?: (?:como|a como|a la|a) .*)?|como estaba(?:n)?(?: antes)?|(?:se ve|esta|quedo) mal"
+    ],
+    "en": [
+      "(?:go back|put it back|change it back|revert(?: it)?|undo(?: it)?|as it was|looks bad)"
+    ],
+    "pt": [
+      "(?:volta|volte|desfaz|como estava)(?: .*)?"
+    ],
+    "it": [
+      "(?:torna indietro|rimettil[oa]|com era(?: prima)?)(?: .*)?"
+    ],
+    "ru": [
+      "(?:верни|верни как было|как было|назад)"
+    ]
+  },
+  "guia_sigue": {
+    "es": [
+      "(?:ya\\s+)?(?:listo|lista|ya|ya\\s+esta|ya\\s+quedo|quedo|esta|(?:ya\\s+)?lo\\s+hice|hecho|termine|ya\\s+termine|acabe|siguiente(?:\\s+paso)?|(?:el\\s+)?(?:que\\s+)?sigue|sigamos|continua|continuemos|adelante|ok|okay|va|y\\s+(?:ahora|luego)(?:\\s+que)?|que\\s+mas)(?:\\s+(?:listo|ya|esta|siguiente|sigue|quedo|nori))*"
+    ],
+    "en": [
+      "(?:i(?:\\W+m|\\s+am)\\s+)?(?:done|ready|next(?:\\s+step)?|ok|okay|continue|go\\s+on|finished|got\\s+it|what(?:\\W+s|\\s+is)?\\s+next|now\\s+what|i\\s+did\\s+it|(?:that|it)(?:\\W+s|\\s+is)\\s+done)(?:\\s+(?:next|done|now))*"
+    ]
+  },
+  "guia_atras": {
+    "es": [
+      "(?:ve\\s+|vuelve\\s+|regresa\\s+)?(?:hacia\\s+)?(?:atras|regresa|regresame|(?:al\\s+|el\\s+)?(?:paso\\s+)?anterior)"
+    ],
+    "en": [
+      "(?:go\\s+)?back|(?:the\\s+)?previous(?:\\s+(?:one|step))?"
+    ]
+  },
+  "guia_repite": {
+    "es": [
+      "(?:me\\s+)?(?:repite|repites|repitelo|repitemelo|repitemela|repetir)(?:\\s+(?:el|ese|este)\\s+paso)?|otra\\s+vez|en\\s+que\\s+paso\\s+(?:voy|vamos|estoy|estamos)|cual\\s+(?:es|era)(?:\\s+el)?\\s+paso|que\\s+(?:paso\\s+)?(?:hago|tengo\\s+que\\s+hacer)(?:\\s+ahora)?"
+    ],
+    "en": [
+      "repeat(?:\\s+(?:it|that|the\\s+step))?|again|(?:what|which)\\s+step(?:\\s+(?:am\\s+i|are\\s+we)\\s+(?:on|in|at))?|what\\s+do\\s+i\\s+do(?:\\s+now)?"
+    ]
+  },
+  "guia_abre": {
+    "es": [
+      "(?:abre|abreme|abrela|abremela|abrelo)(?:\\s+(?:la|esa|esta)\\s+(?:pagina|web|direccion|ventana))?(?:\\s+(?:otra\\s+vez|de\\s+nuevo))?|se\\s+(?:me\\s+)?cerro(?:\\s+la\\s+(?:pagina|ventana))?"
+    ],
+    "en": [
+      "open\\s+(?:it|(?:the|that)\\s+page)(?:\\s+again)?|i\\s+closed\\s+(?:it|the\\s+page)"
+    ]
+  },
+  "guia_sale": {
+    "es": [
+      "(?:sal|salir|salte|salgamos|cancela|cancelar|termina|terminar|deja|dejemos|cierra|para|olvida|quita)(?:\\s+(?:de|con))?\\s+(?:la\\s+)?guia(?:\\s+de\\s+\\w+)?|ya\\s+no\\s+quiero\\s+(?:seguir|la\\s+guia)|dejemoslo(?:\\s+(?:asi|para\\s+(?:luego|despues)))?"
+    ],
+    "en": [
+      "(?:exit|leave|cancel|stop|quit|end|close)\\s+(?:the\\s+)?guide"
+    ]
+  },
+  "guia_retoma": {
+    "es": [
+      "(?:sigue|sigamos|continua|continuemos|retoma|retomemos|regresa|volvamos|vuelve)\\s+(?:con\\s+|a\\s+)?(?:la\\s+)?guia(?:\\s+de\\s+\\w+)?"
+    ],
+    "en": [
+      "(?:continue|resume|go\\s+back\\s+to)\\s+(?:with\\s+)?(?:the\\s+)?guide"
+    ]
+  },
   "mira": {
     "ventana": [
       "(?<!no )\\b(?:mira|mirame|miras|ve(?!\\s+a\\b)|vea|ver|revisa|revisas|checa|checas|observa|analiza|fijate\\s+en|ojo\\s+a|vistazo\\s+a)\\s+(?:a\\s+|bien\\s+)?(?:mi|la|esta)\\s+ventana\\b(?!\\s+(?:de|del)\\b)",
@@ -184,6 +312,38 @@
     }
   },
   "es": [
+    {
+      "patron": "(?:sube|subir|subas|subele|aumenta|aumentar)\\s+(?:(?:el|al)\\s+)?(?:volumen|sonido)\\s+(?:en\\s+)?(?:un\\s+)?(?P<n>\\d{1,2})\\s*(?:%|por ?ciento|puntos?)?(?:\\s+mas|\\s+menos)?",
+      "accion": "aunori sonido vol +{n}"
+    },
+    {
+      "patron": "(?:baja|bajar|bajes|bajale|disminuye|disminuir|reduce)\\s+(?:(?:el|al)\\s+)?(?:volumen|sonido)\\s+(?:en\\s+)?(?:un\\s+)?(?P<n>\\d{1,2})\\s*(?:%|por ?ciento|puntos?)?(?:\\s+mas|\\s+menos)?",
+      "accion": "aunori sonido vol -{n}"
+    },
+    {
+      "patron": "(?:sube|subir|subas|subele|aumenta|aumentar)\\s+(?:(?:el|al)\\s+)?(?:brillo)\\s+(?:en\\s+)?(?:un\\s+)?(?P<n>\\d{1,2})\\s*(?:%|por ?ciento|puntos?)?(?:\\s+mas|\\s+menos)?",
+      "accion": "aunori pantalla brillo +{n}"
+    },
+    {
+      "patron": "(?:baja|bajar|bajes|bajale|disminuye|disminuir|reduce)\\s+(?:(?:el|al)\\s+)?(?:brillo)\\s+(?:en\\s+)?(?:un\\s+)?(?P<n>\\d{1,2})\\s*(?:%|por ?ciento|puntos?)?(?:\\s+mas|\\s+menos)?",
+      "accion": "aunori pantalla brillo -{n}"
+    },
+    {
+      "patron": "(?:hola|que\\s+tal|buen(?:os)?\\s+dias?|buenas(?:\\s+(?:tardes|noches))?)(?:\\s+\\w+)?",
+      "di": "hola"
+    },
+    {
+      "patron": "(?:hola\\s+)?(?:me\\s+(?:oyes|escuchas|estas\\s+(?:oyendo|escuchando))|(?:sigues|estas)\\s+(?:ahi|aqui|despiert[oa]))(?:\\s+bien)?(?:\\s+\\w+)?",
+      "di": "oyes"
+    },
+    {
+      "patron": "(?:(?:no\\s+(?:te\\s+)?(?:oi|escuche|entendi)(?:\\s+bien)?\\s*)?(?:me\\s+(?:lo\\s+)?)?(?:repite|repites|repetir|repitelo|repitemelo|puedes\\s+repetir(?:lo|melo)?)(?:\\s+(?:eso|otra\\s+vez|lo\\s+(?:ultimo|que\\s+dijiste)))?|que\\s+dijiste|como\\s+dijiste|dilo\\s+(?:otra\\s+vez|de\\s+nuevo)|no\\s+te\\s+(?:oi|escuche|entendi)(?:\\s+(?:bien|nada))?)",
+      "di": "repite"
+    },
+    {
+      "patron": "(?:sigue|continua|prosigue|termina)(?:\\s+(?:hablando|diciendo(?:me)?|contando(?:me)?|con\\s+lo\\s+que\\s+(?:decias|ibas)|de\\s+(?:hablar|decirme|contarme)))?|que\\s+(?:mas\\s+)?(?:me\\s+)?(?:ibas\\s+a\\s+decir|decias|estabas\\s+diciendo)|en\\s+que\\s+(?:te\\s+quedaste|ibas)",
+      "di": "sigue"
+    },
     {
       "patron": "(?:(?:entra|entrar|entremos|pasa|pasemos|cambia|cambiemos)\\s+(?:al|en\\s+el|a)\\s+|(?:activa|pon|usa)\\s+(?:el\\s+)?)?modo\\s+(?P<modo>\\w+)(?:\\s+(?P<resto>.+))?",
       "modo": "{modo}"
@@ -1108,9 +1268,65 @@
       "patron": "(?:busca|buscar|buscame|busques)\\s+(?P<texto>.+)\\s+en\\s+(?:la\\s+web|internet|google|la\\s+red|el\\s+navegador)",
       "accion": "aunori web buscar {texto}",
       "libre": true
+    },
+    {
+      "patron": "(?:abre|abrir|abreme|muestrame|ve\\s+a|llevame\\s+a)\\s+(?:(?:(?:la|mi)\\s+)?carpeta\\s+(?:de\\s+)?(?:mis\\s+|las\\s+|los\\s+)?|(?:mis\\s+|las\\s+|los\\s+)?)descargas",
+      "accion": "abrir {xdg_download}"
+    },
+    {
+      "patron": "(?:abre|abrir|abreme|muestrame|ve\\s+a|llevame\\s+a)\\s+(?:(?:(?:la|mi)\\s+)?carpeta\\s+(?:de\\s+)?(?:mis\\s+|las\\s+|los\\s+)?|(?:mis\\s+|las\\s+|los\\s+)?)documentos",
+      "accion": "abrir {xdg_documents}"
+    },
+    {
+      "patron": "(?:abre|abrir|abreme|muestrame|ve\\s+a|llevame\\s+a)\\s+(?:(?:(?:la|mi)\\s+)?carpeta\\s+(?:de\\s+)?(?:mis\\s+|las\\s+|los\\s+)?|(?:mis\\s+|las\\s+|los\\s+)?)(?:imagenes|fotos)",
+      "accion": "abrir {xdg_pictures}"
+    },
+    {
+      "patron": "(?:abre|abrir|abreme|muestrame|ve\\s+a|llevame\\s+a)\\s+(?:(?:la|mi)\\s+)?carpeta\\s+(?:de\\s+)?(?:mis\\s+|las\\s+|los\\s+)?musica",
+      "accion": "abrir {xdg_music}"
+    },
+    {
+      "patron": "(?:abre|abrir|abreme|muestrame|ve\\s+a|llevame\\s+a)\\s+(?:(?:la|mi)\\s+)?carpeta\\s+(?:de\\s+)?(?:mis\\s+|las\\s+|los\\s+)?videos",
+      "accion": "abrir {xdg_videos}"
+    },
+    {
+      "patron": "(?:abre|abrir|abreme|muestrame|ve\\s+a|llevame\\s+a)\\s+(?:(?:(?:la|mi)\\s+)?carpeta\\s+(?:de\\s+)?(?:mis\\s+|las\\s+|los\\s+)?|(?:mis\\s+|las\\s+|los\\s+)?)proyectos",
+      "accion": "abrir {xdg_projects}"
     }
   ],
   "en": [
+    {
+      "patron": "(?:turn\\s+up|raise|increase)\\s+the\\s+volume\\s+(?:by\\s+)?(?P<n>\\d{1,2})\\s*(?:%|percent)?",
+      "accion": "aunori sonido vol +{n}"
+    },
+    {
+      "patron": "(?:turn\\s+down|lower|decrease)\\s+the\\s+volume\\s+(?:by\\s+)?(?P<n>\\d{1,2})\\s*(?:%|percent)?",
+      "accion": "aunori sonido vol -{n}"
+    },
+    {
+      "patron": "(?:turn\\s+up|raise|increase)\\s+the\\s+brightness\\s+(?:by\\s+)?(?P<n>\\d{1,2})\\s*(?:%|percent)?",
+      "accion": "aunori pantalla brillo +{n}"
+    },
+    {
+      "patron": "(?:turn\\s+down|lower|decrease)\\s+the\\s+brightness\\s+(?:by\\s+)?(?P<n>\\d{1,2})\\s*(?:%|percent)?",
+      "accion": "aunori pantalla brillo -{n}"
+    },
+    {
+      "patron": "(?:hello|hi|good\\s+(?:morning|afternoon|evening))(?:\\s+\\w+)?",
+      "di": "hola"
+    },
+    {
+      "patron": "(?:can\\s+you\\s+hear\\s+me|do\\s+you\\s+hear\\s+me|are\\s+you\\s+(?:there|listening|awake))(?:\\s+\\w+)?",
+      "di": "oyes"
+    },
+    {
+      "patron": "(?:(?:can\\s+you\\s+)?(?:repeat|say)\\s+(?:that|it)(?:\\s+again)?|what\\s+did\\s+you\\s+say|say\\s+again|i\\s+did\\s*n\\s*t\\s+(?:hear|catch|get)\\s+(?:that|you|it))",
+      "di": "repite"
+    },
+    {
+      "patron": "(?:go\\s+on|continue|keep\\s+(?:going|talking)|finish\\s+what\\s+you\\s+were\\s+saying|what\\s+were\\s+you\\s+saying)",
+      "di": "sigue"
+    },
     {
       "patron": "(?:(?:enter|use|switch\\s+to|start)\\s+(?:the\\s+)?)?(?P<modo>\\w+)\\s+mode(?:\\s+(?P<resto>.+))?",
       "modo": "{modo}"
@@ -1777,6 +1993,30 @@
       "patron": "(?:search|look\\s+up|google)\\s+(?:(?:the\\s+web|online|google)\\s+for\\s+|for\\s+)?(?P<texto>.+?)(?:\\s+online|\\s+on\\s+the\\s+web|\\s+on\\s+google)?",
       "accion": "aunori web buscar {texto}",
       "libre": true
+    },
+    {
+      "patron": "(?:open|show(?:\\s+me)?|go\\s+to)\\s+(?:the\\s+|my\\s+)?downloads(?:\\s+folder)?",
+      "accion": "abrir {xdg_download}"
+    },
+    {
+      "patron": "(?:open|show(?:\\s+me)?|go\\s+to)\\s+(?:the\\s+|my\\s+)?documents(?:\\s+folder)?",
+      "accion": "abrir {xdg_documents}"
+    },
+    {
+      "patron": "(?:open|show(?:\\s+me)?|go\\s+to)\\s+(?:the\\s+|my\\s+)?(?:pictures|photos)(?:\\s+folder)?",
+      "accion": "abrir {xdg_pictures}"
+    },
+    {
+      "patron": "(?:open|show(?:\\s+me)?|go\\s+to)\\s+(?:the\\s+|my\\s+)?music\\s+folder",
+      "accion": "abrir {xdg_music}"
+    },
+    {
+      "patron": "(?:open|show(?:\\s+me)?|go\\s+to)\\s+(?:the\\s+|my\\s+)?videos\\s+folder",
+      "accion": "abrir {xdg_videos}"
+    },
+    {
+      "patron": "(?:open|show(?:\\s+me)?|go\\s+to)\\s+(?:the\\s+|my\\s+)?projects(?:\\s+folder)?",
+      "accion": "abrir {xdg_projects}"
     }
   ]
 }

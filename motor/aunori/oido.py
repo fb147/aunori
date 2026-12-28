@@ -27,7 +27,7 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Callable
 
-from . import entornos, idioma, parakeet
+from . import entornos, idioma, lenguas, parakeet
 from .base import carpetas_xdg, con_corriente, xdg_dir
 
 FRECUENCIA = 16000
@@ -57,7 +57,15 @@ def rms(cuadro: bytes) -> float:
     if not a:
         return 0.0
     media = sum(a) / len(a)
-    return math.sqrt(max(0.0, sum(x * x for x in a) / len(a) - media * media))
+    return math.sqrt(max(0.0, _CUADRADOS(a, a) / len(a) - media * media))
+
+
+_CUADRADOS = getattr(math, "sumprod", lambda a, b: sum(x * y for x, y in zip(a, b)))     # de Python 3.12 en adelante
+
+
+def viveza(e: float, umbral: float) -> float:
+    """De 0 a 1, para dibujarla: en escala de oído, así una voz bajita también se ve moverse y el ruido no."""
+    return min(1.0, max(0.0, math.log2(max(e, 1.0) / (0.8 * max(umbral, 1.0))) / 4))
 
 
 class Umbral:
@@ -117,6 +125,7 @@ class Detector:
         self.hablo = False
         self.terminado = False
         self.nivel = 0.0       # 0–1, para que el orbe se mueva con la voz
+        self._medias = (-1, 0.0)    # tras qué voz se quedó a media frase, y cuánto esperarla
 
     @property
     def umbral(self) -> float:
@@ -126,7 +135,16 @@ class Detector:
     def cierre(self) -> float:
         """De 0 a 1, cuánto lleva la pausa que termina la escucha: para que se vea venir (13 §10.10)."""
         callado = self.silencio * SEG_CUADRO - 0.25          # entre palabras siempre hay huecos cortos
-        return min(1.0, max(0.0, callado / max(0.1, self.pausa - 0.25))) if self.hablo else 0.0
+        return min(1.0, max(0.0, callado / max(0.1, self.pausa_ahora - 0.25))) if self.hablo else 0.0
+
+    @property
+    def pausa_ahora(self) -> float:
+        """La pausa que termina la escucha; más larga si la frase quedó a medias («pon música de…», 13 §10.11)."""
+        return max(self.pausa, self._medias[1]) if self._medias[0] == self.ultima_voz else self.pausa
+
+    def a_medias(self, marca: int, segundos: float) -> None:
+        """Lo que dijo hasta esa voz quedó a medias: se le espera más, solo en ese silencio."""
+        self._medias = (marca, segundos)
 
     def tapar(self, segundos: float) -> None:
         """No decide nada en estos segundos (suena una nota), salvo que la persona ya esté hablando."""
@@ -145,7 +163,7 @@ class Detector:
             return False
         e = rms(datos)
         midiendo = not self.oye.agregar(e)
-        self.nivel = min(1.0, e / (max(self.umbral, 350.0) * 4))
+        self.nivel = viveza(e, self.umbral)
         if midiendo:
             return False
         if self.oye.es_voz(e):
@@ -158,7 +176,7 @@ class Detector:
             self.seguidos = 0
             self.silencio += 1
         t = self.cuadros * SEG_CUADRO
-        if self.hablo and self.silencio * SEG_CUADRO >= self.pausa:
+        if self.hablo and self.silencio * SEG_CUADRO >= self.pausa_ahora:
             self.terminado = True
         elif not self.hablo and t >= self.espera:
             self.terminado = True
@@ -272,7 +290,7 @@ class Encima(Detector):
         if self.fondo.ultimos:
             self.oye = self.fondo
         self.oye.medidos = 99
-        self.nivel = min(1.0, e / (max(self.umbral, 350.0) * 4))
+        self.nivel = viveza(e, self.umbral)
         return False
 
 
@@ -385,6 +403,7 @@ def abrir_microfono(que: str = "", destino: str | None = None, uso: str = "") ->
 CEROS_MAXIMO = int(2.5 / SEG_CUADRO)
 VIVO = 0.3                       # segundos entre una mirada y otra a lo que se va diciendo
 VIVO_MAXIMO = 0.7                # si una frase tarda más que esto, no alcanza para mostrarla en vivo
+CADA_NIVEL = 0.045               # segundos entre un nivel y otro: unas 20 veces por segundo, para que la onda siga la voz
 CALLO = 0.36                     # segundos de silencio para empezar a transcribir sin esperar toda la pausa
 
 
@@ -445,7 +464,7 @@ def grabar(parar: threading.Event, detector: Detector | None, al_nivel: Callable
             if al_seguir and detector and detector.hablo and detector.silencio < callo and time.monotonic() - visto > VIVO and not parar.is_set():
                 visto = time.monotonic()
                 al_seguir(b"".join(trozos))
-            if detector and al_nivel and time.monotonic() - ultimo_nivel > 0.12:
+            if detector and al_nivel and time.monotonic() - ultimo_nivel > CADA_NIVEL:
                 ultimo_nivel = time.monotonic()
                 al_nivel(detector.nivel)
     finally:
@@ -637,6 +656,7 @@ def arreglar(texto: str, palabras: list[str]) -> str:
 
 # lo que Parakeet escribe con ruido o un sonido muy corto. En inglés no: ahí alguien puede decirlo
 FANTASMAS_PARAKEET = ["yeah", "mm", "mm-hmm", "mhm", "uh", "uh-huh", "um"]
+PRISAS = (1.06, 0.94)                        # con Parakeet, a qué velocidades se intenta si salió en otro idioma
 APARTE = ("openai-whisper", "parakeet")      # los que corren en un proceso que se queda con el modelo cargado
 ATORADO = 120                                # s para una frase: si tarda más, el reconocedor se colgó
 NOMBRES = {"whisper-cpp": "Whisper", "openai-whisper": "Whisper", "parakeet": "Parakeet"}
@@ -657,7 +677,9 @@ class Transcriptor:
             self.motor = next((m for m in motores() if m != self.motor), self.motor)
         self.no_arrancan: dict[str, str] = {}    # los que no arrancaron y por qué: mientras, sigue otro (13 §10.1)
         self.aceleracion = o.get("aceleracion", "auto")
-        self.idioma = o.get("idioma") or idioma.activo()
+        self.idiomas = lenguas.mios(aj)
+        self.idioma = self.idiomas[0]            # el que se le dice a Whisper, que no adivina
+        self.ajeno = ""                          # lo último que salió en otro idioma, y por eso no contó (13 §10.11)
         self.siempre = o.get("cargado", "al usar") == "siempre"
         self.inactivo = float(o.get("descargar_tras", 300))
         self.fantasmas = list(o.get("fantasmas") or [])
@@ -697,12 +719,28 @@ class Transcriptor:
                     abierto = False
             if abierto and not corto:                # cargar el modelo no cuenta
                 self.tarda[self._disp] = time.monotonic() - ini
-        texto = limpiar(texto)
+        texto, self.ajeno = limpiar(texto), ""
         if self.motor == "parakeet":                 # a Whisper se le pasan antes, como vocabulario
-            texto = arreglar(texto, self.propias)
+            texto = arreglar(self._en_su_idioma(texto, wav, corto), self.propias)
             if self.idioma != "en" and es_fantasma(texto, FANTASMAS_PARAKEET):
                 return ""
         return "" if es_fantasma(texto, self.fantasmas) else texto
+
+    def _en_su_idioma(self, texto: str, wav: Path, corto: bool) -> str:
+        """Parakeet adivina el idioma entre 25. Si quedó en uno que la persona no habla, se intenta un poco más
+        rápido y un poco más lento, que suele bastar; si no, no dijo nada que se entienda."""
+        if corto or not lenguas.ajeno(texto, self.idiomas):
+            return texto
+        for prisa in PRISAS:
+            with self._lock:
+                try:
+                    otro = limpiar(self._py(wav, "", prisa=prisa))
+                except (RuntimeError, OSError, ValueError):
+                    break
+            if otro and not lenguas.ajeno(otro, self.idiomas):
+                return otro
+        self.ajeno = texto
+        return ""
 
     def rapido(self) -> bool:
         """¿Se muestra lo que la persona dice mientras lo dice? En «auto», si el equipo alcanza (13 §10.1)."""
@@ -885,12 +923,12 @@ for linea in sys.stdin:
                         return                   # al transcribir se intenta de nuevo y ahí se ve el error
                     disp = ""
 
-    def _py(self, wav: Path, vocab: str, corto: bool = False) -> str:
+    def _py(self, wav: Path, vocab: str, corto: bool = False, prisa: float = 1.0) -> str:
         self._arrancar()
         assert self._proc and self._proc.stdin and self._proc.stdout
         self._pedido = time.monotonic()
         try:
-            self._proc.stdin.write(json.dumps({"wav": str(wav), "idioma": self.idioma, "vocab": vocab, "corto": corto}) + "\n")
+            self._proc.stdin.write(json.dumps({"wav": str(wav), "idioma": self.idioma, "vocab": vocab, "corto": corto, **({"prisa": prisa} if prisa != 1 else {})}) + "\n")
             self._proc.stdin.flush()
             d = json.loads(self._proc.stdout.readline() or "{}")
         finally:
@@ -898,7 +936,7 @@ for linea in sys.stdin:
         if "texto" not in d and self._disp == "cuda":   # la gráfica se llenó a media frase: con el procesador
             self._sin_cuda = True
             self._arrancar("cpu")
-            return self._py(wav, vocab, corto)
+            return self._py(wav, vocab, corto, prisa)
         if "error" in d or "texto" not in d:
             raise RuntimeError(d.get("error") or self.motor)
         return d["texto"]

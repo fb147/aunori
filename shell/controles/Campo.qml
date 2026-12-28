@@ -7,6 +7,7 @@ import qs.comun
 Item {
     id: c
     property alias texto: entrada.text
+    readonly property alias seleccion: entrada.selectedText
     property string pista
     property string error
     property string icono
@@ -17,6 +18,7 @@ Item {
     readonly property bool foco: entrada.activeFocus || simFoco
     signal aceptado()
     function enfocar() { entrada.forceActiveFocus() }
+    function alFinal() { entrada.cursorPosition = entrada.text.length }
     function seleccionar() { entrada.selectAll() }
     activeFocusOnTab: true
     onActiveFocusChanged: if (activeFocus) entrada.forceActiveFocus()

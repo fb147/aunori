@@ -60,6 +60,48 @@ def coincide(texto: str, palabra: str, hasta: int = 0) -> tuple[bool, str]:
     return False, ""
 
 
+def _suena(w: str) -> str:
+    """Una palabra como suena, más o menos: «Nolly», «Nory» y «nori» quedan casi igual."""
+    w = re.sub(r"[^\w]", "", asistente.plano(w)).replace("ll", "l").replace("y", "i").replace("h", "").replace("v", "b").replace("z", "s")
+    return re.sub(r"(.)\1+", r"\1", w)
+
+
+def casi(oida: str, pal: str) -> bool:
+    """¿Pudo ser el nombre, mal escrito por el oído? Una letra de más, de menos o cambiada («Mori», «Nuri», «Nolly»)."""
+    a, b = _suena(oida), _suena(pal)
+    return bool(a and b) and len(b) >= 3 and _distancia(a, b) <= (1 if len(b) < 7 else 2)
+
+
+def solo_nombre(texto: str, pal: str) -> bool:
+    """«Nori.», «oye, Nori», «Nori, Nori»: lo llamó y nada más."""
+    oidas, k = [w for w in asistente.plano(texto).split() if w not in SALUDOS], len(asistente.plano(pal).split())
+    return bool(oidas) and len(oidas) % k == 0 and all(casi(" ".join(oidas[i:i + k]), pal) for i in range(0, len(oidas), k))
+
+
+def lo_nombra(texto: str, pal: str) -> bool:
+    """¿Lo llamó al empezar o al terminar la frase? «Cierra eso, Nori»."""
+    p, b = asistente.plano(texto).split(), asistente.plano(pal).split()
+    return coincide(texto, pal)[0] or len(p) > len(b) and all(_parecida(x, y) for x, y in zip(p[-len(b):], b))
+
+
+def sin_nombre(texto: str, pal: str, seguro: bool, comunes: Any = ()) -> str:
+    """La frase sin el nombre del principio, aunque el oído lo haya escrito mal. «seguro»: el sonido ya dijo que
+    ahí va su nombre, así que la primera palabra, si va aparte («Naughty. ¿Cómo…?»), es él. «comunes»: palabras
+    que no lo son, aunque vayan ahí («No, mejor…»)."""
+    crudas = texto.split()
+    i = 1 if len(crudas) > 1 and asistente.plano(crudas[0]) in SALUDOS else 0
+    if i >= len(crudas) or len(asistente.plano(pal).split()) != 1:
+        return texto
+    w = crudas[i]
+    if asistente.plano(w) in comunes:
+        return texto
+    aparte = w[-1] in ".,;:!?…"
+    inicial = _suena(w)[:1] in ({"n", "m"} if _suena(pal)[:1] in ("n", "m") else {_suena(pal)[:1]})
+    if casi(w, pal) and (seguro or aparte) or seguro and aparte and inicial and len(_suena(w)) <= len(_suena(pal)) + 3:
+        return " ".join(crudas[i + 1:]).lstrip(" ,.;:-—").strip()
+    return texto
+
+
 # ── El nombre aprendido ──────────────────────────────────────────────────────────────────
 
 MUESTRAS = 5                    # 3 con voz normal y 2 bajito

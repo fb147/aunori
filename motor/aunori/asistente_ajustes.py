@@ -12,7 +12,7 @@ import re
 import subprocess
 from typing import Any, Callable
 
-from . import asistente, cerebros, idioma
+from . import asistente, atencion, cerebros, idioma, lenguas
 from .acciones import accion
 from .base import ejecutar, xdg_dir
 
@@ -288,6 +288,35 @@ _ajuste("con-musica", ("palabra", "con_musica"), "Oír el nombre del asistente m
         describir=lambda v: {"siempre": idioma.t("siempre"), "no": idioma.t("no")}.get(str(v), idioma.t("con audífonos")))
 _ajuste("sensibilidad", ("palabra", "sensibilidad"), "Qué tan parecido debe sonar el nombre del asistente", "<baja|normal|alta>",
         _opcion({"baja": "baja", "normal": "normal", "alta": "alta"}, "Di «baja», «normal» o «alta»."))
+
+
+def _idiomas(args: list[str]) -> list[str]:
+    """«es,en»: el primero es el principal. «auto»: el de Aunori y el inglés."""
+    lista = list(dict.fromkeys(x for a in args for x in a.lower().split(",") if x))
+    if lista == ["auto"]:
+        return []
+    hay = {k for k, d in lenguas.sabidos().items() if d}
+    if not lista or not set(lista) <= hay:
+        raise ValueError(idioma.t("Di los idiomas por su código, el principal primero («es,en»), o «auto». Hay: {lista}.", lista=", ".join(sorted(hay))))
+    return lista
+
+
+def _pausa(args: list[str]) -> float:
+    try:
+        v = round(float(args[0].replace(",", ".")), 2) if len(args) == 1 else 0.0
+    except ValueError:
+        v = 0.0
+    if not 0.4 <= v <= 3:
+        raise ValueError(idioma.t("Di cuántos segundos, de 0.4 a 3."))
+    return v
+
+
+_ajuste("idiomas", ("oido", "idiomas"), "En qué idiomas entiende el asistente", "<código[,código…]|auto>", _idiomas,
+        describir=lambda v: ", ".join(lenguas.nombre(x) for x in v) or idioma.t("el de Aunori y el inglés"))
+_ajuste("atencion", ("oido", "atencion"), "A qué le hace caso el asistente tras responder", "<normal|nombre|todo>",
+        _opcion({x: x for x in atencion.MODOS}, "Di «normal», «nombre» o «todo»."),
+        describir=lambda v: {"nombre": idioma.t("solo si dices su nombre"), "todo": idioma.t("a todo lo que oye")}.get(v, idioma.t("a lo que parece para él")))
+_ajuste("pausa", ("oido", "pausa"), "Cuánto silencio termina lo que le dices al asistente", "<0.4–3>", _pausa)
 _ajuste("seguir", ("oido", "seguir"), "Segundos que el asistente sigue escuchando tras responder", "<0–60>", _segundos)
 
 
@@ -399,6 +428,8 @@ def estado() -> dict[str, Any]:
         "oido": oido.motor_disponible((aj.get("oido") or {}).get("motor", "")),
         "oidos": oido.motores(),
         "parakeet_mb": parakeet.MB,
+        "idiomas": [{"codigo": k, "nombre": lenguas.nombre(k)} for k, d in lenguas.sabidos().items() if d],
+        "mis_idiomas": lenguas.mios(aj),
         "piper": voz.hay_piper(),
         "nombre_aprendido": palabra.aprendido(aj) is not None,
         "palabra_musica": palabra.con_musica(aj, palabra.aprendido(aj) is not None),

@@ -13,7 +13,7 @@ import hashlib  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
 import subprocess  # noqa: E402
-from aunori import asistente_ajustes as AJ, parakeet as K, parakeet_trabajador as W  # noqa: E402
+from aunori import asistente_ajustes as AJ, parakeet as K  # noqa: E402
 
 # ── Cuál se usa ──
 _which, _py = O.shutil.which, O._hay_openai_whisper
@@ -225,7 +225,4 @@ P = ["Aunori", "Nori", "Zotero"]
 es("una palabra propia mal escrita se corrige", [O.arreglar(x, P) for x in ("Abre Aún Ari.", "abre sotero, por favor", "aunori")] == ["Abre Aunori.", "abre Zotero, por favor", "Aunori"])
 igual = ["Ahora no riego.", "La memoria está llena, no ríe.", "Un orificio, ¿no?", "¿Y Nora?", ""]
 es("lo que solo se parece un poco se queda como está", [O.arreglar(x, P) for x in igual] == igual)
-es("sabe qué letras no son de cada idioma", [W.de_otra_lengua(*x) for x in (("tänään", "es"), ("Año, pingüino y café", "es"), ("coração", "pt"), ("Открой", "ru"), ("hello", "ru"), ("Küche", "xx"), ("80 %", "es"))]
-   == [True, False, False, False, True, False, False])
-
 terminar("oído")

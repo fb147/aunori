@@ -16,6 +16,7 @@ Item {
     property bool oyendo: true              // el micrófono ya entrega audio
     property bool oigo: false               // ya oyó tu voz
     property bool mira: false               // está mirando la pantalla (13 §5.5)
+    property real resta: 1                  // esperando otra frase: qué parte del rato le queda
     property bool encendida: true
     readonly property bool escucha: estado === "escuchando"
     readonly property bool abriendo: escucha && !oyendo
@@ -25,7 +26,7 @@ Item {
     property real abierta: encendida ? 1 : 0
     Behavior on abierta { enabled: !Tema.reducido; NumberAnimation { duration: Tema.tiempo(l.encendida ? "pildora_entra" : "pildora_sale"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
     // qué tanto del borde ocupa: es lo que dice si ya oye, si está por terminar o si ya terminó
-    property real ancho: abriendo ? 0.1 : transcribe ? 0.14 : escucha ? 1 - 0.8 * cierre : 1
+    property real ancho: abriendo ? 0.1 : transcribe ? 0.14 : escucha ? Math.min(0.15 + 0.85 * resta, 1 - 0.8 * cierre) : 1
     Behavior on ancho { enabled: !Tema.reducido; NumberAnimation { duration: Tema.tiempo("pildora_entra"); easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva("calma") } }
     property real destello: 0               // 1 al oírte, y baja
     property real abre: 1                   // al interrumpirla, de 0 a 1
@@ -51,7 +52,7 @@ Item {
     Rectangle {   // el resplandor
         width: parent.width; height: parent.height
         opacity: l.abierta * (l.abriendo ? 0.08 : l.piensa || l.transcribe ? 0.18 : l.mira ? 0.7 : l.estado === "confirmando" ? 0.5 : Math.min(1, 0.3 + 0.7 * l.nivel + 0.7 * l.destello) * (1 - 0.7 * l.cierre))
-        Behavior on opacity { enabled: !Tema.reducido; NumberAnimation { duration: Tema.tiempo("crecer") } }
+        Behavior on opacity { enabled: !Tema.reducido; NumberAnimation { duration: Tema.tiempo("voz") } }
         gradient: Gradient {
             GradientStop { position: 0; color: Tema.alfa(l.tono, 0.42); Behavior on color { MovColor { clave: "hover" } } }
             GradientStop { position: 0.35; color: Tema.alfa(l.tono, 0.14) }
@@ -61,8 +62,8 @@ Item {
     Rectangle {   // la línea, que se abre y se cierra desde el centro
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width * l.abierta * l.ancho * l.abre
-        height: l.oigo ? 6 : 3
-        Behavior on height { enabled: !Tema.reducido; NumberAnimation { duration: Tema.tiempo("crecer") } }
+        height: l.oigo ? (Tema.reducido ? 6 : 4 + 5 * l.nivel) : 3
+        Behavior on height { enabled: !Tema.reducido; NumberAnimation { duration: Tema.tiempo("voz") } }
         opacity: l.piensa ? 0.3 : l.abriendo ? 0.45 : l.late
         gradient: Gradient {
             orientation: Gradient.Horizontal

@@ -2,7 +2,7 @@
 // Galería del asistente (05 §20): la tarjeta y la píldora en cada estado, con datos de mentira, sobre
 // el fondo del tema. Para aprobar el diseño y para las pruebas visuales (pruebas/f18-asistente).
 //   qs -p shell/galeria_asistente.qml
-// Captura: AUNORI_GALERIA="paisaje,variante,minuto,archivo.png" (1400 × 1700); con
+// Captura: AUNORI_GALERIA="paisaje,variante,minuto,archivo.png" (1400 × 2350); con
 // QT_QPA_PLATFORM=offscreen no se ve ninguna ventana.
 import QtQuick
 import Quickshell
@@ -14,7 +14,7 @@ ShellRoot {
     FloatingWindow {
         id: w
         title: "Aunori · galería del asistente"
-        implicitWidth: 1400; implicitHeight: 1700
+        implicitWidth: 1400; implicitHeight: 2350
         color: Tema.fondo
         readonly property var captura: (Quickshell.env("AUNORI_GALERIA") || "").split(",")
         readonly property bool capturando: captura.length === 4
@@ -53,13 +53,14 @@ ShellRoot {
             dato({ estado: "respuesta", enPalabras: Idioma.t("Al momento"), texto: "listo", guia: { id: "google", paso: 3, de: 7, abre: "web", texto: Idioma.t("En «Público», pulsa «Publicar app». Si se queda «En pruebas», Google bloquea el acceso (error 403) o corta el permiso a los 7 días."),
                    enlaces: [{ texto: "Calendar", url: "" }], copiar: ["https://github.com/fb147/aunori", "github.com"] } }),
             dato({ estado: "reposo", escribiendo: true, simFoco: true }),     // Super + Alt + Espacio, sin nada antes (13 §11.1)
+            dato({ estado: "reposo", escribiendo: true, simFoco: true, teclas: true }),     // F1: qué se puede hacer con el teclado
             dato({ estado: "respuesta", enPalabras: "opencode · 4,2 s", texto: "¿Qué opinas de dividir el proyecto en dos fases?",
                    decir: "Me parece bien, con una condición: que la primera fase entregue algo que se pueda usar sola. Si la primera solo prepara terreno, nadie sabrá si va bien hasta el final. Propongo: fase 1, la bomba y el sensor de humedad con un horario fijo; fase 2, el horario que aprende del clima. Así riegas desde la primera semana y lo demás llega encima. ¿Lo anoto en la biografía del proyecto?" })
         ]
 
         Item {
             id: lienzo
-            width: w.capturando ? 1400 : w.width; height: w.capturando ? 1700 : w.height
+            width: w.capturando ? 1400 : w.width; height: w.capturando ? 2350 : w.height
             Escena { anchors.fill: parent; vivo: false }
             // la luz de arriba en cada estado (05 §20), en vez de un borde de pantalla, nueve tramos
             Row {
@@ -73,7 +74,7 @@ ShellRoot {
                 x: 24; y: 88; width: parent.width - 48; spacing: 24
                 Repeater {
                     model: w.casos
-                    CuerpoAsistente { required property var modelData; d: modelData }
+                    CuerpoAsistente { required property var modelData; d: modelData; verTeclas: modelData.teclas === true }
                 }
                 CuerpoAsistente { pildora: true; d: w.dato({ estado: "escuchando", enPalabras: Idioma.t("Dictando…"), nivel: 0.4, trabajando: true, dictando: true }) }
                 CuerpoAsistente { pildora: true; d: w.dato({ estado: "escuchando", oigo: true, enPalabras: Idioma.t("Te oigo…"), nivel: 0.4, trabajando: true, texto: "baja un poco el volumen de la música" }) }

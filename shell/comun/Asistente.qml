@@ -15,13 +15,34 @@ Singleton {
                watchChanges: true; onFileChanged: reload(); printErrors: false }
     readonly property var e: { try { return JSON.parse(f.text()) || ({}) } catch (x) { return ({}) } }
 
+    // La voz va aparte, unas 20 veces por segundo (13 §10.10): así seguirla no relee ni redibuja lo demás
+    FileView { id: v; path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/aunori/asistente/nivel"
+               watchChanges: true; onFileChanged: reload(); printErrors: false; onTextChanged: a._oir(v.text()) }
+    property real nivel: 0
+    property real cierre: 0                   // cuánto lleva la pausa que termina la escucha
+    property int pulso: 0                     // cuántos niveles han llegado: la onda avanza con cada uno
+    function _oir(t) {
+        const p = t.split(" "), n = Number(p[0]), c = Number(p[1])
+        if (p.length !== 2 || isNaN(n) || isNaN(c)) return
+        cierre = Math.max(0, Math.min(1, c)); nivel = Math.max(0, Math.min(1, n)); pulso = (pulso + 1) % 100000
+    }
+    readonly property real ventana: e.ventana || 0          // segundos que espera otra frase, para verlos pasar
+
+    property real resta: 1                                  // qué parte le queda: en cuanto te oye, entera otra vez
+    onVentanaChanged: _contar()
+    onOigoChanged: _contar()
+    function _contar() {
+        cuenta.stop(); resta = 1
+        if (ventana > 0 && sigue && oyendo && !oigo && !Tema.reducido) { cuenta.duration = ventana * 1000; cuenta.start() }
+    }
+    NumberAnimation { id: cuenta; target: a; property: "resta"; from: 1; to: 0 }
+
     readonly property string estado: e.estado || "apagado"
     // trabajando solo si el estado llegó fresco: uno viejo (el servicio murió a medias, el shell recién
     // arrancado) no deja el orbe girando para siempre
     property bool _fresco: false
     readonly property bool trabajando: _fresco && ["escuchando", "aprendiendo", "transcribiendo", "pensando", "confirmando", "hablando"].indexOf(estado) >= 0
     readonly property bool dictando: (e.modo || "") === "dictado"
-    readonly property real nivel: Math.max(0, Math.min(1, e.nivel || 0))
     readonly property string nombre: e.nombre || Idioma.t("Asistente")
     // el cuadro abierto sin nada reciente: lo de la vez pasada no se enseña
     readonly property string texto: _limpia ? "" : e.texto || ""
@@ -38,7 +59,6 @@ Singleton {
     readonly property bool sigue: e.sigue === true          // tras responder, espera otra frase (13 §10.2)
     readonly property bool abriendo: e.abriendo === true    // el micrófono (Bluetooth) aún no entrega audio
     readonly property bool oyendo: e.oyendo !== false      // el micrófono ya entrega audio: antes de eso no hay que hablar (13 §10.10)
-    readonly property real cierre: Math.max(0, Math.min(1, e.cierre || 0))   // cuánto lleva la pausa que termina la escucha
     readonly property bool oye: e.oye === true              // hablando o preguntando, también escucha (13 §10.8 y §10.9)
     readonly property bool oigo: estado === "escuchando" && e.oigo === true    // ya oyó tu voz en esta escucha (13 §10.10)
     readonly property int seguro: e.seguro === undefined ? texto.length : e.seguro   // letras de «texto» que ya no cambian (13 §10.1)
@@ -92,11 +112,15 @@ Singleton {
         if (trabajando) orden(["escrito", ""])                  // si escuchaba, ya no
     }
     function dejarDeEscribir() { if (!escribiendo) return; escribiendo = false; if (!trabajando) vence.restart() }
+    // Lo que se le ha dicho, escrito o hablado, para volver a pedirlo con ↑ (05 §20). Solo en memoria
+    property var dichos: []
+    function _anotar(t) { if (t !== "" && dichos[dichos.length - 1] !== t) dichos = dichos.filter(x => x !== t).concat([t]).slice(-30) }
     function enviar(t) {
         t = t.trim()
-        if (t !== "") orden(["escrito", t])
+        if (t !== "") { _anotar(t); orden(["escrito", t]) }
         else if (estado === "confirmando" && Date.now() - _pregunto > Tema.espera("asistente_sin_querer")) orden(["confirmar", "si"])
     }
+    function nueva() { orden(["nuevo"]); _vigente = false }     // empezar de cero: lo de antes no cuenta
     function escapar() { if (estado === "confirmando") orden(["confirmar", "no"]); else cerrar() }
     // la luz de arriba (05 §20): de reojo, qué está haciendo
     readonly property bool conLuz: e.luz !== false && trabajando && !dictando && !completa
@@ -106,7 +130,7 @@ Singleton {
 
     property int _vez: -1
     readonly property int vez: e.vez || 0
-    onVezChanged: _mirar()
+    onVezChanged: { _mirar(); if (ventana > 0) _contar() }
     function _mirar() {
         // un estado viejo (el shell recién arrancado) no se muestra: solo lo de los últimos 15 s
         const fresco = (Date.now() / 1000 - (e.hora || 0)) < 15
@@ -123,6 +147,7 @@ Singleton {
         } else if (estado === "respuesta" || (estado === "reposo" && (aviso || texto && dictando))) {
             if (!pantalla) pantalla = Estado.pantallaFoco
             _vigente = true
+            if (estado === "respuesta" && !dictando) _anotar(e.texto || "")
             if (escribiendo && estado === "respuesta" && (e.callada === true || e.suelta === true)) escribiendo = false   // hizo algo: el teclado, a lo que abrió
             if (!escribiendo) vence.restart()
         } else {

@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import asistente, cerebros, dictado, idioma, natural, oido, palabra, sonando, voz
+from . import asistente, atencion, cerebros, dictado, idioma, lenguas, natural, oido, palabra, sonando, voz
 from .base import escribir_atomico, interfaz, runtime_dir
 
 MANTENER = 0.35        # segundos: soltar antes es un toque; después, era mantener
@@ -40,6 +40,9 @@ AGREGAR = 3            # veces que se puede agregar algo a una pregunta mientras
 VUELTAS = 20           # frases seguidas sin tecla ni nombre: un ruido de fondo no debe gastar la IA
 SALIR_LLAMADA = 5.0    # lo que tarda un audífono Bluetooth en dejar el modo de llamada al soltar el micrófono
 APRENDER_ESPERA = 25   # al aprender el nombre: segundos sin oír nada antes de dejarlo
+OTRAS = 6              # veces que deja pasar algo que no era para él y sigue oyendo (13 §10.11)
+LEJOS = 0.25           # lo que suena a menos de esta parte de la voz de la persona es alguien más, o la tele
+ESPERA_LARGA = 25.0    # tras «espera» o «déjame pensar»: cuánto la aguarda, callado
 NOTA = 0.45            # lo que dura la nota que avisa que escucha: no debe contar como voz
 
 
@@ -55,6 +58,11 @@ def ruta_socket() -> Path:
 
 def ruta_estado() -> Path:
     return carpeta() / "estado.json"
+
+
+def ruta_nivel() -> Path:
+    """La voz, unas 20 veces por segundo, aparte del estado: así la onda la sigue sin releer lo demás (13 §10.10)."""
+    return carpeta() / "nivel"
 
 
 def teclas_hypr(modo: str) -> None:
@@ -127,9 +135,10 @@ class Adelanto:
     persona siguió hablando, no sirve; si lo que dijo ya se entiende entero, termina la escucha ahí.
     «mirar» transcribe lo que va mientras sigue hablando, solo para que se vea: no decide nada."""
 
-    def __init__(self, transcribir, det: oido.Detector, parar: threading.Event, completa=None, al_saber=None, rapido=None):
+    def __init__(self, transcribir, det: oido.Detector, parar: threading.Event, completa=None, al_saber=None, rapido=None, medias=None):
         self.transcribir, self.det, self.parar, self.completa, self.al_saber = transcribir, det, parar, completa, al_saber
         self.rapido = rapido or (lambda: False)
+        self.medias = medias                         # cuánto más esperar si lo que va quedó a media frase, o 0
         self.hilo: threading.Thread | None = None
         self.mirada: threading.Thread | None = None
         self.descansa = 0.0                          # hasta cuándo no volver a mirar
@@ -192,6 +201,8 @@ class Adelanto:
             if self.dicho and self.completa and marca == self.det.ultima_voz and self.completa(self.dicho) \
                     and marca == self.det.ultima_voz:
                 self.parar.set()
+            elif self.dicho and self.medias:
+                self.det.a_medias(marca, self.medias(self.dicho))
         except Exception:  # noqa: BLE001 — se transcribe al final, como siempre, y ahí se ve el error
             self.dicho = ""
 
@@ -284,7 +295,7 @@ class Mientras:
         """Oye hasta que alguien hable y termine, o hasta cerrarse. True: fue un ruido, hay que seguir oyendo."""
         s, o = self.s, self.s.aj.get("oido") or {}
         det: oido.Encima = oido.Encima(s.voz.salida.nivel, lambda: self._habla(det), eco=s.eco, pausa=float(o.get("pausa", 0.7)),
-                                       espera=1e9, maximo=float(o.get("maximo", 30.0)))
+                                       espera=1e9, maximo=float(o.get("maximo", 30.0)), minimo_umbral=s.cerca())
         crudo = s._transcriptor()
 
         def oir(pcm: bytes) -> str:
@@ -294,7 +305,7 @@ class Mientras:
             antes = self.texto.rstrip() + " "
             if s.estado["estado"] == "escuchando":
                 self._publicar(texto=antes + t, seguro=len(antes) + seguro)
-        ade = Adelanto(oir, det, self.fin, completa=asistente.es_completa, al_saber=ver, rapido=s.oido.rapido)
+        ade = Adelanto(oir, det, self.fin, completa=asistente.es_completa, al_saber=ver, rapido=s.oido.rapido, medias=s.a_medias)
         pcm, _ = oido.grabar(self.fin, det, entrada=s.fuente_encima, al_callar=ade.callar, al_seguir=ade.mirar,
                              al_nivel=lambda n: det.encima and self._publicar(nivel=round(n, 2), cierre=round(det.cierre, 2)))
         if not det.encima or not self._va():
@@ -304,7 +315,8 @@ class Mientras:
         self._publicar(estado="transcribiendo", oyendo=False)
         dijo = ade.texto() or oir(pcm)
         teclas_hypr("")
-        if not dijo or asistente.coincide("asiente", dijo):
+        repite = asistente.plano(dijo) in asistente.plano(self.texto)          # lo mismo otra vez: no agrega nada
+        if not dijo or repite or asistente.coincide("asiente", dijo) or atencion.juzga(dijo, s.aj, True, True) in ("ignora", "nombre"):
             self._publicar(estado="pensando", texto=self.texto, oye=True)
             self.hablando = False
             return True
@@ -346,6 +358,11 @@ class Servicio:
         self.siguiente = ""                    # lo que la persona dijo encima, o en vez de «sí» o «no»: se atiende enseguida
         self.eco: float | None = None          # cuánto de su voz llega al micrófono (13 §10.9)
         self.sordo = False                     # el micrófono falló mientras hablaba: esa vez, sin oír
+        self.fuerte = self.fuerte_oida = 0.0   # qué tan fuerte habla la persona, y lo último que se oyó (13 §10.11)
+        self.seguida = False                   # la frase que va siguió la conversación, sin tecla ni nombre
+        self.antes = ""                        # la frase de la respuesta que estaba a la vista, por si lo que sigue no era con él
+        self.callo = False                     # lo último no era para él: no contestó
+        self._nivel = os.open(ruta_nivel(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         self.pausas_dichas: set[str] = set()   # por qué no escucha su nombre: cada causa se dice una vez
         self.sonadas: list[Any] = []           # para las pruebas: las señales que habrían sonado
         self.no_sale = -1e9                    # hasta cuándo no esperar a que la salida deje el modo de llamada
@@ -353,7 +370,7 @@ class Servicio:
                                        "nivel": 0.0, "pendiente": [], "aviso": "", "cerebro": "", "segundos": 0.0,
                                        "nombre": self.aj.get("nombre") or "Asistente", "voz": self.voz.activa(),
                                        "oido": self.oido.motor, "vez": 0, "sigue": False, "abriendo": False, "callada": False, "suelta": False, "pausa": "", "motivo": "", "oigo": False, "seguro": 0,
-                                       "oye": False, "oyendo": False, "cierre": 0.0, "mirando": "", "vio": "", "guia": {}, "firme": False, "luz": self.aj.get("luz", True) is not False}
+                                       "oye": False, "oyendo": False, "cierre": 0.0, "ventana": 0.0, "mirando": "", "vio": "", "guia": {}, "firme": False, "luz": self.aj.get("luz", True) is not False}
         cerebros.mantener(float(self.aj.get("cerebro_abierto") or 0))
         self.publicar()
 
@@ -361,7 +378,14 @@ class Servicio:
     def publicar(self, **cambios: Any) -> None:
         with self.lock:
             self._sigo()
+            if "nivel" in cambios or "cierre" in cambios:
+                n, c = (float(cambios.get(x, self.estado[x]) or 0) for x in ("nivel", "cierre"))
+                os.pwrite(self._nivel, b"%.2f %.2f\n" % (n, c), 0)
+                if cambios.keys() <= {"nivel", "cierre"}:       # lo demás sigue igual: no se escribe otra vez
+                    self.estado.update(cambios)
+                    return
             if "estado" in cambios:
+                cambios.setdefault("ventana", 0.0)
                 cambios.setdefault("suelta", False)      # vale una vez: si no, lo siguiente le quitaría el teclado a quien ya escribe otra cosa
             if cambios.get("estado") and cambios["estado"] != self.estado.get("estado"):
                 cambios.setdefault("nivel", 0.0)
@@ -401,6 +425,13 @@ class Servicio:
             return self.terminar()
         if o == "confirmar":
             return self.confirmar(bool(args) and args[0] in ("si", "sí", "yes"))
+        if o == "nuevo":                            # conversación nueva: lo de antes no cuenta
+            asistente.olvidar_hilo()
+            return self.terminar()
+        if o == "leer":                             # lo último que contestó, en voz alta
+            if not self.estado["decir"] or not self.voz.activa():
+                return {"ok": False, "mensaje": "nada que leer"}
+            return self.empezar(lambda: self._decir(str(self.estado["decir"]), al_final="respuesta"))
         if o == "frase":
             return self.empezar(lambda: self._una(" ".join(args)))
         if o == "escrito":
@@ -432,6 +463,7 @@ class Servicio:
             self.oido = oido.Transcriptor(self.aj)
             self.voz = voz.Voz(self.aj)
             cerebros.mantener(float(self.aj.get("cerebro_abierto") or 0))
+            asistente.callado_en = ""
             self.publicar(nombre=self.aj.get("nombre") or "Asistente", voz=self.voz.activa(), oido=self.oido.motor,
                           luz=self.aj.get("luz", True) is not False)
             self.vigilar()
@@ -666,27 +698,76 @@ class Servicio:
 
     # ── el trabajo ──
     def _escuchar(self, modo: str, nota: Any = None, viene: oido.Viene | None = None) -> None:
-        texto = self._oir(modo, nota=nota, viene=viene)
-        if texto is None:
-            return
         if modo == "dictado":
-            self._dictar(texto)
-        else:
+            texto = self._oir(modo, nota=nota, viene=viene)
+            if texto is not None:
+                self._dictar(texto)
+            return
+        texto = self._oir_a_mi(nota=nota, viene=viene)
+        if texto is not None:
             self._conversar(texto)
 
     def _conversar(self, texto: str) -> None:
         """Atiende y, al terminar de responder, escucha otra vez (13 §10.2)."""
+        ajenas = 0                                  # seguidas que no eran para él: a la segunda, ya no es una conversación
         for _ in range(VUELTAS):
             espera = self._atender(texto, oyendo=True)
             if self.siguiente:                      # habló encima: eso ya es lo que sigue
-                texto, self.siguiente = self.siguiente, ""
+                texto, self.siguiente, self.seguida = self.siguiente, "", False
                 continue
-            if espera <= 0:
+            ajenas = ajenas + 1 if self.callo else 0
+            if espera <= 0 or ajenas > 1:
                 return
-            sigue = self._oir("orden", sigue=espera, nota=voz.SIGUE)
+            sigue = self._oir_a_mi(sigue=espera, nota=None if self.callo else voz.SIGUE)
             if sigue is None:
                 return
             texto = sigue
+
+    def cerca(self) -> float:
+        """Desde qué tan fuerte puede ser la persona: lo que suena mucho más bajo que ella es otra cosa (13 §10.11)."""
+        return max(oido.UMBRAL_MINIMO, LEJOS * self.fuerte)
+
+    def a_medias(self, texto: str) -> float:
+        """Cuántos segundos esperarla si su frase quedó a medias; 0 si se entiende completa."""
+        return float((self.aj.get("oido") or {}).get("pausa_a_medias", 1.8) or 0) if lenguas.a_medias(texto, lenguas.mios(self.aj)) else 0.0
+
+    def _oir_a_mi(self, sigue: float = 0.0, nota: Any = None, viene: oido.Viene | None = None) -> str | None:
+        """Lo que se oyó, si era para él (13 §10.11). Lo que no, pasa sin contestarlo y sigue oyendo lo que quede del
+        rato. None: no hay nada que atender. «sigue»: tras contestar, cuántos segundos espera otra frase."""
+        self.seguida, por_nombre = sigue > 0, viene is not None
+        antes, decir = self.antes, _ = (self.estado["texto"], str(self.estado["decir"]).rstrip()) if sigue else ("", "")
+        pregunto = self.seguida and (decir.endswith("?") or bool(self.estado.get("guia")))
+        pal, comunes = palabra.la_palabra(self.aj), lenguas.comunes(lenguas.mios(self.aj))
+        hasta = time.monotonic() + sigue
+        for vez in range(OTRAS):
+            texto = self._oir("orden", sigue=sigue, nota=nota, viene=viene, callada=sigue > 0 and nota is None, por_nombre=por_nombre, antes=antes)
+            if texto is None:
+                return None
+            v = atencion.juzga(texto, self.aj, self.seguida, pregunto)
+            if v == "atiende":
+                if not self.seguida:
+                    self.fuerte = self.fuerte_oida
+                return palabra.sin_nombre(texto, pal, False, comunes)
+            espera = float((self.aj.get("oido") or {}).get("espera", 6.0))
+            viene, nota, ya = None, None, time.monotonic()
+            if v == "calla" or vez and v == "nombre" and not self.seguida:
+                break
+            if v == "nombre":                       # solo lo llamó: que diga qué quiere
+                self.seguida, nota, hasta = False, voz.SIGUE, ya + espera
+            elif v == "espera":
+                pregunto, hasta = True, ya + ESPERA_LARGA
+            elif not self.seguida:
+                hasta = max(hasta, ya + espera)
+            sigue = hasta - ya
+            if sigue < 1.0:
+                break
+        self._en_silencio(antes)
+        return None
+
+    def _en_silencio(self, texto: str = "", callada: bool | None = True) -> None:
+        """No hay nada que contestar: sin aviso ni sonido. Si había una respuesta, se queda un momento a la vista."""
+        self.publicar(estado="respuesta" if self.estado["decir"] else "reposo", texto=texto if self.estado["decir"] else "",
+                      aviso="", sigue=False, abriendo=False, callada=callada)
 
     def _callado(self) -> bool:
         """¿Se le escribió, y lo escrito se contesta solo en la tarjeta? (13 §11.1)"""
@@ -723,16 +804,19 @@ class Servicio:
                 wav.unlink(missing_ok=True)         # el audio no se guarda
         return oir
 
-    def _oir(self, modo: str, sigue: float = 0.0, nota: Any = None, viene: oido.Viene | None = None) -> str | None:
+    def _oir(self, modo: str, sigue: float = 0.0, nota: Any = None, viene: oido.Viene | None = None, callada: bool = False,
+             por_nombre: bool = False, antes: str | None = None) -> str | None:
         """Escucha y transcribe. None: no hay nada que atender, y ya se dijo por qué. Con «sigue», la
-        respuesta anterior queda a la vista y el silencio termina la conversación sin avisos. Con «viene»,
-        dijo su nombre: el micrófono ya oye, y lo que siga al nombre es la orden (13 §10.5)."""
+        respuesta anterior queda a la vista y el silencio termina la conversación sin avisos; si se oyó algo que
+        no se entiende, «». Con «viene», dijo su nombre: el micrófono ya oye, y lo que siga al nombre es la orden
+        (13 §10.5). «callada»: sigue oyendo sin otra nota. «por_nombre»: si no dijo nada más, quizá ni lo llamaron."""
         o = self.aj.get("oido") or {}
-        antes = self.estado["texto"] if sigue else ""
+        antes = (self.estado["texto"] if sigue else "") if antes is None else antes
         if sigue:
             self.mantenida, self.soltada, self.cancelado = False, True, False
             self.parar_escucha.clear()
-            self.publicar(estado="escuchando", modo=modo, sigue=True, abriendo=False, aviso="", nivel=0.0, cierre=0.0, oyendo=False)
+            self.publicar(estado="escuchando", modo=modo, sigue=True, abriendo=False, aviso="", nivel=0.0, cierre=0.0, oyendo=False,
+                          ventana=round(sigue, 1), texto=antes, oigo=False)
         else:
             self.publicar(estado="escuchando", modo=modo, texto="", decir="", pasos=[], pendiente=[], aviso="", cerebro="",
                           origen="", papel="", sigue=False, abriendo=False, nivel=0.0, cierre=0.0, oyendo=viene is not None)
@@ -741,8 +825,8 @@ class Servicio:
         teclas_hypr("escuchar")
         self._pausar_medios()
         nota = nota or voz.CAMPANITA
-        suena = self.fuente_audio is None and (self.aj.get("voz") or {}).get("senales") != "no"
-        det = oido.Detector(pausa=float(o.get("pausa_dictado", 0.9) if modo == "dictado" else o.get("pausa", 0.7)), espera=sigue or float(o.get("espera", 6.0)),
+        suena = self.fuente_audio is None and (self.aj.get("voz") or {}).get("senales") != "no" and not callada
+        det = oido.Detector(minimo_umbral=self.cerca() if sigue else oido.UMBRAL_MINIMO, pausa=float(o.get("pausa_dictado", 0.9) if modo == "dictado" else o.get("pausa", 0.7)), espera=sigue or float(o.get("espera", 6.0)),
                             maximo=float(o.get("maximo", 30.0)), sordo=NOTA if suena and viene is None else 0.0)
         if viene is not None:
             det.oye = viene.oye                         # el ruido de fondo ya estaba medido
@@ -757,20 +841,27 @@ class Servicio:
 
         def abierto() -> None:
             self.publicar(abriendo=False, oyendo=True)
-            self._sonar(nota)
+            if not callada:
+                self._sonar(nota)
         for calentar in (self.calentar_oido, self.voz.calentar) + ((_preparar_ia,) if modo != "dictado" else ()):
             threading.Thread(target=calentar, daemon=True).start()
         crudo, pal, yo = self._transcriptor(), palabra.la_palabra(self.aj), threading.current_thread()
 
+        # si tras su nombre hubo un respiro, el nombre ni se transcribe: el oído lo escribe mal («Naughty.») y parecería un pedido
+        corta = (viene.corte - viene.callado + 3) * oido.BYTES_CUADRO if viene is not None and not viene.mas and viene.callado >= 5 else 0
+        comunes = lenguas.comunes(lenguas.mios(self.aj))
+
         def oir(pcm: bytes) -> str:
-            t = crudo(pcm)
-            si, resto = palabra.coincide(t, pal, hasta=2) if viene is not None else (False, "")
-            return resto if si else t                   # a veces Whisper se come el nombre y deja la orden
+            t = crudo(pcm[corta:])
+            if viene is None:
+                return t
+            si, resto = palabra.coincide(t, pal, hasta=2)
+            return resto if si else palabra.sin_nombre(t, pal, True, comunes)      # a veces se come el nombre y deja la orden
         parar = self.parar_escucha
         # con la tecla mantenida se escucha hasta soltarla: ahí una frase completa no la termina
         ade = Adelanto(oir, det, parar, completa=None if modo == "dictado" else
                        lambda t: not self.mantenida and self.soltada and asistente.es_completa(t),
-                       al_saber=self._mostrar_a(yo), rapido=self.oido.rapido)
+                       al_saber=self._mostrar_a(yo), rapido=self.oido.rapido, medias=None if modo == "dictado" else self.a_medias)
 
         def nivel(n: float) -> None:
             oigo = det.hablo and not self.estado.get("oigo")          # la primera voz: se nota ya, aún sin texto
@@ -782,7 +873,7 @@ class Servicio:
         finally:
             if self._vivo():
                 self.detector = None
-                self.t_escucho = time.monotonic()
+                self.t_escucho, self.fuerte_oida = time.monotonic(), det.oye.fuerte
                 teclas_hypr("")
                 if not self.voz.activa() or modo == "dictado":
                     self._seguir_medios()           # sin voz que oír, no hay por qué esperar la respuesta
@@ -791,12 +882,13 @@ class Servicio:
             self.publicar(estado="reposo", aviso="", sigue=False, abriendo=False)
             return None
         if not hablo:
-            if sigue:                               # nadie dijo más: la respuesta se queda y se va sola
-                self.publicar(estado="respuesta", sigue=False, abriendo=False, callada=self.callada)
+            if sigue or por_nombre:                 # nadie dijo más: la respuesta se queda y se va sola
+                self._en_silencio(antes, self.callada)
             else:
                 self.publicar(estado="reposo", aviso=idioma.t("No escuché nada."), abriendo=False)
             return None
-        self._sonar(voz.CIERRA, al_cerrar=True)
+        if not sigue:                               # siguiendo la conversación, primero se ve si era para él
+            self._sonar(voz.CIERRA, al_cerrar=True)
         self.publicar(estado="transcribiendo", abriendo=False, oyendo=False, nivel=0.0, cierre=0.0)
         texto = ade.texto() or oir(pcm)
         self._sigo()
@@ -805,12 +897,11 @@ class Servicio:
         self._sigo()
         if not texto and viene is not None:            # solo se alcanzó a oír el nombre: que diga qué quiere
             self.parar_escucha.clear()
-            return self._oir(modo, nota=voz.SIGUE)
+            return self._oir(modo, nota=voz.SIGUE, por_nombre=True)
+        if not texto and sigue:
+            return ""
         if not texto:
-            if sigue:
-                self.publicar(estado="respuesta", texto=antes, sigue=False, callada=self.callada)
-            else:
-                self.publicar(estado="reposo", aviso=idioma.t("No entendí lo que dijiste."))
+            self.publicar(estado="reposo", aviso="" if por_nombre else idioma.t("No entendí lo que dijiste."))
             return None
         return texto
 
@@ -929,7 +1020,10 @@ class Servicio:
                 if self.anuncio:
                     self._fin_del_anuncio()
                 self.parar_voz.clear()
-                if asistente.coincide("calla", m.dijo):
+                if asistente.coincide("no_contigo", m.dijo):      # «olvídalo», «no es contigo»: ahí termina
+                    self.callo = True
+                    return None
+                if asistente.coincide("calla", m.dijo) or asistente.coincide("espera", m.dijo):
                     return None
                 texto = m.dijo if asistente.es_despedida(m.dijo) else f"{texto.rstrip()} {m.dijo}"
                 self.publicar(estado="pensando", texto=texto, decir="", pasos=[], aviso="", sigue=False)
@@ -943,13 +1037,21 @@ class Servicio:
         """Atiende una frase y dice la respuesta. Devuelve cuántos segundos esperar otra (0: ahí termina).
         «oyendo»: vino de la voz, así que mientras piensa se le puede agregar algo."""
         self._sigo()
-        parar = self.parar_voz
+        parar, self.callo = self.parar_voz, False
+        previo = {"texto": self.antes, **{k: self.estado[k] for k in ("decir", "pasos", "cerebro", "segundos")}} if oyendo and self.seguida else {}
         self._fin_del_anuncio()                     # si quedó uno de lo que se cerró: ya se le pidió callar
         parar.clear()
         self.siguiente = ""
         self.publicar(estado="pensando", texto=texto, decir="", pasos=[], aviso="", origen="", sigue=False, vio="", mirando="")
         asistente.antes_de_hacer, asistente.al_mirar = self._antes_de_hacer, self._al_mirar
+        asistente.como_llego = "" if not oyendo else "se oyó por el micrófono" + (
+            ", siguiendo la conversación: nadie te llamó" if self.seguida else ", tras pulsar tu tecla o decir tu nombre")
         r = self._pensar(texto, oyendo)
+        if r is None and self.callo or r and r.get("tipo") == "silencio":      # no era para él (13 §10.11)
+            self.callo = True
+            self.publicar(**(previo or {"texto": "", "decir": "", "pasos": []}))
+            self._en_silencio(self.estado["texto"])
+            return float((self.aj.get("oido") or {}).get("seguir", 8) or 0) / 2 if r and previo.get("decir") else 0.0
         if r is None:                               # «espera»: se queda para escucharla
             return float((self.aj.get("oido") or {}).get("espera", 6) or 6)
         jugando = self._jugando()
@@ -1008,6 +1110,7 @@ class Servicio:
         """Lo dice. Si la persona habla encima, se calla y devuelve lo que dijo (13 §10.9)."""
         parar = self.parar_voz
         self._fin_del_anuncio()
+        asistente.callado_en, pregunta = "", texto.rstrip().endswith("?")
         if texto and self.voz.activa():
             parar.clear()
             self._pausar_medios()
@@ -1026,14 +1129,17 @@ class Servicio:
                     dijo = self._decir_oyendo(texto, self._se_calla)
                 if self.voz.error:
                     self.publicar(aviso=self.voz.error)
+                asistente.callado_en = self.voz.falta
                 if dijo is None:
                     break
-                if asistente.coincide("calla", dijo):   # «espera»: se calla y se queda escuchando
-                    parar.clear()
+                v = atencion.juzga(dijo, self.aj, True, pregunta)
+                if asistente.coincide("calla", dijo) or v in ("espera", "nombre") or v == "calla" and not asistente.coincide("asiente", dijo):
+                    parar.clear()                   # «espera»: se calla y se queda escuchando
                     break
-                if dijo and not asistente.coincide("asiente", dijo):
+                if v == "atiende" and not asistente.coincide("asiente", dijo):
+                    self.seguida = False            # le habló encima a él
                     return dijo
-                falsas += not dijo                  # una tos, un ruido, o «ajá»: sigue desde la frase en que iba
+                falsas += not dijo                  # una tos, un ruido, «ajá», o alguien que platica: sigue desde la frase en que iba
                 texto = self.voz.falta
                 parar.clear()
                 if not texto:
@@ -1072,7 +1178,7 @@ class Servicio:
             self.detector = det
             al_callar()
         det = oido.Encima(self.voz.salida.nivel, encima, eco=self.eco, pausa=float(o.get("pausa", 0.7)), espera=1e9,
-                          maximo=float(o.get("maximo", 30.0)))
+                          maximo=float(o.get("maximo", 30.0)), minimo_umbral=self.cerca())
 
         def decir() -> None:
             try:
@@ -1085,7 +1191,7 @@ class Servicio:
 
         def oir(x: bytes) -> str:
             return oido.quitar_eco(crudo(x[det.corte:]).strip(), texto)
-        ade = Adelanto(oir, det, fin, completa=asistente.es_completa, al_saber=self._mostrar_a(threading.current_thread()), rapido=self.oido.rapido)
+        ade = Adelanto(oir, det, fin, completa=asistente.es_completa, al_saber=self._mostrar_a(threading.current_thread()), rapido=self.oido.rapido, medias=self.a_medias)
         pcm = b""
         habla.start()
         try:
@@ -1165,9 +1271,9 @@ class Servicio:
                 callado += 1
                 if callado * oido.SEG_CUADRO > APRENDER_ESPERA:
                     break
-                if time.monotonic() - t_nivel > 0.12:
+                if time.monotonic() - t_nivel > oido.CADA_NIVEL:
                     t_nivel = time.monotonic()
-                    self.publicar(nivel=round(min(1.0, oido.rms(datos) / (max(seg.umbral, 350.0) * 4)), 2))
+                    self.publicar(nivel=round(oido.viveza(oido.rms(datos), seg.umbral), 2))
                 trozo = seg.cuadro(datos)
                 if trozo is None:
                     continue

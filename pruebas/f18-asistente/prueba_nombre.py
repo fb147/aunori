@@ -125,7 +125,7 @@ def repetido():
 @escena
 def nada_mas():
     s = llamar(silencio(0.6) + NOMBRE + silencio(3.5), ["Asistente"], ["Asistente"], espera=1.5)
-    return [("solo su nombre y nada más: lo dice y se cierra", not s.pedidos and "No escuché nada" in s.estado["aviso"] and s.estado["estado"] == "reposo")]
+    return [("solo su nombre y nada más: quizá ni lo llamaron, así que se cierra callado", not s.pedidos and not s.estado["aviso"] and s.estado["estado"] == "reposo")]
 
 
 @escena

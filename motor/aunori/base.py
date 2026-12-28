@@ -29,6 +29,17 @@ def xdg_dir(var: str, respaldo: str) -> Path:
     return Path(v) if v and os.path.isabs(v) else Path.home() / respaldo
 
 
+def carpeta_xdg(cual: str) -> Path | None:
+    """Una de ellas por su papel, sin importar el idioma: «download», «documents», «pictures»…"""
+    import re
+    try:
+        texto = (xdg_dir("XDG_CONFIG_HOME", ".config") / "user-dirs.dirs").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(rf'(?m)^\s*XDG_{cual.upper()}_DIR="([^"]+)"', texto)
+    return Path(m[1].replace("$HOME", str(Path.home()))) if m else None
+
+
 def carpetas_xdg() -> list[Path]:
     """Las carpetas de la persona (Descargas, Documentos…), de user-dirs.dirs, en su idioma. Sin la carpeta personal."""
     import re

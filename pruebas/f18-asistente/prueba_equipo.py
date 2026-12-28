@@ -372,7 +372,8 @@ for cod in ("es", "en"):
         except re.error as ex:
             rotas.append((fr["patron"][:40], str(ex)))
             continue
-        if "{{" in patron or not set(re.findall(r"\{(\w+)\}", fr.get("accion", ""))) - {"carpeta"} <= grupos or not set(fr.get("comprueba", ())) <= grupos:
+        datos = {x for x in re.findall(r"\{(\w+)\}", fr.get("accion", "")) if x != "carpeta" and not x.startswith("xdg_")}
+        if "{{" in patron or not datos <= grupos or not set(fr.get("comprueba", ())) <= grupos:
             rotas.append(fr["patron"][:60])
 es("los patrones de fábrica compilan, sin piezas ni grupos sueltos", not rotas, rotas[:3])
 (T / "config/aunori/personal/asistente/frases.json").write_text(json.dumps({"piezas": {"es": {"on": "(?:dale|arranca)"}}, "es": [{"patron": "a dormir", "accion": "aunori sesion suspender"}]}), encoding="utf-8")

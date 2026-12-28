@@ -28,5 +28,5 @@ PanelWindow {
     readonly property string ahora: Asistente.estado
     onAhoraChanged: if (Asistente.conLuz) ultimo = ahora
     DibujoLuz { id: luz; anchors.fill: parent; estado: w.ver ? w.ahora : w.ultimo; nivel: w.ver ? Asistente.nivel : 0
-                cierre: w.ver ? Asistente.cierre : 0; oyendo: Asistente.oyendo; oigo: w.ver && Asistente.oigo; mira: Asistente.mirando !== ""; encendida: w.ver }
+                cierre: w.ver ? Asistente.cierre : 0; oyendo: Asistente.oyendo; oigo: w.ver && Asistente.oigo; resta: w.ver ? Asistente.resta : 1; mira: Asistente.mirando !== ""; encendida: w.ver }
 }

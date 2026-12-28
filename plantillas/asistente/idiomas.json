@@ -1,0 +1,60 @@
+{
+  "_que": "Los idiomas que el asistente puede entender (docs/13 §10.11). Cuáles usa cada persona lo dice «oido.idiomas». «letras»: las que usa además de a–z («alfabeto», si no es el latino). «comunes»: sus palabras más usadas, en minúsculas y sin acentos: con ellas se sabe en qué idioma quedó una frase. «cuelgan»: las que dejan una frase a medias si son la última. «pregunta»: las que empiezan una pregunta. «ruidos»: lo que se dice sin decir nada. Para agregar un idioma, o corregir uno, se pone aquí o en ~/.config/aunori/personal/asistente/idiomas.json, que manda.",
+  "es": {
+    "nombre": "Español",
+    "letras": "áéíóúüñ",
+    "comunes": "a y o el la los las un una unos unas de del al que y en es no se lo le les me te mi tu su por para con como pero mas esta este esto esa ese eso estas estos hay ya muy si cuando donde quien porque tambien solo todo toda todos algo nada aqui ahi hoy ahora bien puedes puedo quiero tengo tienes estoy estas son soy era fue ser hacer haz abre pon ponme dime cierra baja sube busca cambia hola gracias cual otra otro sin sobre entre hasta desde nos ella ellos usted musica cancion ventana pantalla carpeta volumen",
+    "cuelgan": "y o u e pero que de del en con para por a al el la los las un una unos unas mi mis tu tus su sus como cuando donde porque sin sobre entre hasta desde si ni muy tan cada",
+    "pregunta": "que cual cuales quien quienes como cuando cuanto cuanta cuantos cuantas donde adonde por para puedes puedo podrias hay tengo tienes sabes",
+    "ruidos": "eh ehm em mm mmm hm hmm ah ay oh uh uy uf bah este pues o sea jaja jajaja ja je jeje ups"
+  },
+  "en": {
+    "nombre": "English",
+    "letras": "éèêëïöüçñ",
+    "comunes": "the a an of to and in is it you that was for on are with as i my your his her they be this have from or had by not but what all were we when can said there use each which she do how their if will up about out many then them these so some would make like him into time has look two more go see no way could people than first been who its now find down did get come may open close play set turn put tell show please thanks hello yes just want need song music window screen folder volume",
+    "cuelgan": "and or but the a an of to at with for from by my your his her their our as if than are so very these those because about into",
+    "pregunta": "what which who whose when where why how can could do does did is are will would should",
+    "ruidos": "uh um uhm erm hmm hm mm mmm ah oh ooh wow haha ha heh oops"
+  },
+  "pt": {
+    "nombre": "Português",
+    "letras": "áâãàçéêíóôõúü",
+    "comunes": "o a os as um uma uns umas de do da dos das no na nos nas ao que e em nao se por para com como mas mais esta este isto esse isso eu voce ele ela eles meu minha seu sua tem ha ja muito sim quando onde quem porque tambem so tudo nada aqui ali hoje agora bem pode posso quero tenho estou esta sao sou era foi ser fazer abra abre coloque feche obrigado ola qual outra outro sem ate janela tela pasta coloca musica",
+    "cuelgan": "e ou mas que de do da dos das em no na com para por a ao o os as um uma meu minha seu sua como quando onde porque sem sobre entre ate se muito mais",
+    "pregunta": "que qual quais quem como quando quanto quantos onde por pode posso tem",
+    "ruidos": "eh ah hum hm mm ai oh uh ui ne ha haha"
+  },
+  "it": {
+    "nombre": "Italiano",
+    "letras": "àèéìíîòóùú",
+    "comunes": "il lo la i gli le un uno una di del della dei delle a al alla da dal in nel nella con su per tra che e non si mi ti ci vi come ma piu questo questa quello quella io tu lui lei noi voi loro mio tuo suo ho hai ha abbiamo hanno sono sei siamo era molto quando dove chi perche anche solo tutto niente qui oggi adesso ora bene puoi posso voglio apri metti chiudi grazie ciao quale altro altra senza",
+    "cuelgan": "e o ma che di del della a al alla da in nel nella con su per tra il lo la i gli le un uno una mio tuo suo come quando dove perche senza se molto piu",
+    "pregunta": "che cosa quale quali chi come quando quanto quanti dove perche puoi posso hai",
+    "ruidos": "eh ah ehm mm hm oh uh uffa boh beh ahah"
+  },
+  "ru": {
+    "nombre": "Русский",
+    "alfabeto": "а-яё",
+    "letras": "",
+    "comunes": "и в не на я что он с а как это по но они мы она так его все ты за из у же вы от бы о к мне есть да нет для уже или если когда где кто почему тоже только тут там сейчас сегодня хорошо можешь могу хочу открои включи закрои спасибо привет какои другои без",
+    "cuelgan": "и или но что в на с по за из у от о к для как когда где если без мои моя твои",
+    "pregunta": "что как где когда кто почему зачем сколько какои какая можешь есть",
+    "ruidos": "э эм мм хм ах ох ну ага аи ха хаха"
+  },
+  "fr": {
+    "nombre": "Français",
+    "letras": "àâæçéèêëîïôœùûüÿ",
+    "comunes": "le la les un une des du de a au aux et est en que qui dans ce cette ces il elle on nous vous ils je tu me te se mon ton son ma ta sa pas ne plus pour par sur avec sans mais ou comme tout tous rien ici oui non quand quoi comment pourquoi aussi tres bien suis es sont etait fait faire peux veux ouvre ferme mets merci bonjour quel quelle autre",
+    "cuelgan": "et ou mais que qui de du des a au aux en dans sur avec sans pour par le la les un une mon ton son ma ta sa comme quand si tres plus",
+    "pregunta": "que quoi qui quel quelle comment quand combien pourquoi est peux tu",
+    "ruidos": "euh hein ah oh mm hm bah ben ouf aie haha"
+  },
+  "de": {
+    "nombre": "Deutsch",
+    "letras": "äöüß",
+    "comunes": "der die das den dem des ein eine einen einem einer und ist in zu den mit auf fur von nicht sich auch als an nach wie im ich du er sie es wir ihr mein dein sein kein aber oder wenn dass so noch nur schon mehr hier da heute jetzt gut kann kannst will mochte bin bist sind war hat habe haben mach offne schliesse danke hallo was wer wo warum welche andere ohne",
+    "cuelgan": "und oder aber dass der die das den dem ein eine einen in mit fur von nach wie im mein dein sein wenn ohne sehr mehr",
+    "pregunta": "was wer wo wann warum wie welche welcher welches kannst kann ist hast gibt",
+    "ruidos": "ah oh ahm eh hm mm na tja ach haha"
+  }
+}

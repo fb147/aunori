@@ -11,20 +11,6 @@ import re
 import sys
 import wave
 
-# Las letras de cada idioma de Aunori, además de a–z. Parakeet adivina el idioma, y alguna vez se equivoca.
-LETRAS = {"es": "áéíóúüñ", "en": "éèêëïöüçñ", "pt": "áâãàçéêíóôõúü", "it": "àèéìíîòóùú"}
-
-
-def de_otra_lengua(texto, idioma):
-    """¿Trae letras que ese idioma no usa? Con uno que no se conoce, nunca."""
-    letras = {c for c in texto.lower() if c.isalpha()}
-    if idioma == "ru":
-        return bool(letras) and not any("а" <= c <= "я" or c == "ё" for c in letras)
-    if idioma not in LETRAS:
-        return False
-    return any(not ("a" <= c <= "z" or c in LETRAS[idioma]) for c in letras)
-
-
 def main(modelo, hilos):
     import numpy as np
     import sherpa_onnx
@@ -45,10 +31,9 @@ def main(modelo, hilos):
         try:
             with wave.open(p["wav"]) as w:
                 x = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768
+            if p.get("prisa"):                       # la misma voz, un poco más rápida o más lenta
+                x = np.interp(np.arange(0, len(x), float(p["prisa"])), np.arange(len(x)), x)
             t = oye(x) if len(x) > 1600 else ""
-            if t and de_otra_lengua(t, p.get("idioma")):      # un poco más rápido suele salir en el idioma correcto
-                otra = oye(np.interp(np.arange(0, len(x), 1.06), np.arange(len(x)), x))
-                t = otra if otra and not de_otra_lengua(otra, p["idioma"]) else t
             print(json.dumps({"texto": t}), flush=True)
         except Exception as ex:  # noqa: BLE001 — una frase que falla no cierra el proceso
             print(json.dumps({"error": str(ex)[:300]}), flush=True)
