@@ -24,10 +24,13 @@ Singleton {
         else Estado.pildora(Idioma.t("No hay ningún micrófono conectado"))
     }
 
-    // sin enlazar, un nodo no trae sus propiedades: se siguen solo la entrada y los flujos, que son pocos
+    // sin enlazar, un nodo no trae sus propiedades: se siguen las entradas y los flujos, que son pocos
     readonly property var _flujos: Pipewire.nodes.values.filter(n => n && n.isStream)
     readonly property var _fuentes: Pipewire.nodes.values.filter(n => n && !n.isStream && !n.audio)
     PwObjectTracker { objects: [m.entrada] }
+    // todas, no solo la elegida: si PipeWire se corta, «entrada» salta a la siguiente, y enlazar una nueva a media
+    // desconexión cierra Quickshell (0.3.2)
+    PwObjectTracker { objects: m.entradas }
     PwObjectTracker { objects: m._flujos }
     PwObjectTracker { objects: m._fuentes }
 
